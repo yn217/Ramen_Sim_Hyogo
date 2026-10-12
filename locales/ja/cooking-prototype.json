@@ -53,6 +53,7 @@
   "proto.play.story_mode": "ストーリーモード",
   "proto.play.story_mode_status": "序章と五国マップをプレイできます。料理イベントなどは順次接続中です。",
   "proto.play.story_start": "ストーリーを始める",
+  "proto.play.story_back_to_map": "マップへ戻る",
   "proto.play.story_choose": "ストーリーを選ぶ",
   "proto.play.story_resume": "続きから",
   "proto.play.story_new_game": "はじめから",

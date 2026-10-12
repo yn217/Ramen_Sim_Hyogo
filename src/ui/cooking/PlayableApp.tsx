@@ -26,6 +26,12 @@ import { createArrangementGeometryScore } from "../../systems/plating/geometry/a
 import { AudioService } from "../../systems/audio/audio-service.js";
 import { BrowserAudioPlaybackPort } from "../../systems/audio/browser-audio-port.js";
 import { createManifestAvailability } from "../../systems/audio/audio-catalog.js";
+import { StoryKitchenPanel } from "../skin/map/StoryKitchenPanel.js";
+import { readStoryObjectiveFacts } from "../screens/story-cooking-session.js";
+import { loadContestDefinitions } from "../../systems/economy/contest-data.js";
+import storyContestData from "../../../data/contests/contests.json" with { type: "json" };
+import storySeasonData from "../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
+import type { RegionalSeasonData } from "../../systems/map/regional-seasons.js";
 import { getSlotGridDestination } from "./slot-grid-navigation.js";
 import { AutoPlatingButton, BowlInfoPanel, BowlStage, CharacterSidebar, CookingStepTabs, CookingWorkbenchLayout, FlavorMemoPanel, GamePanelFrame, GameTopNav, IngredientCardGrid, PrimaryActionBar, RecipeInspectorPanel, RecipeSummaryPanel, RegisterForSaleButton, ResetPlatingButton, SaveButton, StatBar, TasteButton, TasteStatList, UsedIngredientGrid } from "./CookingScreenParts.js";
 import { FreeCookingModeCard, GameButton, ModeSelectionArea, SaveProgressBadge, StoryModeCard, TitleFooterMenu, TitleHeroCharacter, TitleLogoBlock, TitleScreenLayout } from "../title/TitleScreenComponents.js";
@@ -52,7 +58,7 @@ import {
 import { bowlOpeningViewport } from "./plating-canvas-geometry.js";
 
 type Locale = "ja" | "en";
-type Screen = "title" | "kitchen" | "settings" | "story-entry" | "story-map";
+type Screen = "title" | "kitchen" | "settings" | "story-entry" | "story-map" | "story-kitchen";
 type SaveAvailability = { exists: boolean; valid: boolean; error?: string; storageUnavailable?: boolean };
 
 const SAVE_SLOT = "browser-prototype";
@@ -84,6 +90,8 @@ export function CookingWorkbenchScreen() {
   const [storySave, setStorySave] = useState<{ exists: boolean; valid: boolean }>({ exists: false, valid: false });
   const [storyProgress, setStoryProgress] = useState<StoryProgress | null>(null);
   const [startNewStory, setStartNewStory] = useState(false);
+  const [, setStoryTick] = useState(0);
+  const storyContests = useMemo(() => loadContestDefinitions(storyContestData), []);
   const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
   const [recoveryPort, setRecoveryPort] = useState<LocalStoragePrototypeCookingSavePort | null>(null);
   const [storageReady, setStorageReady] = useState(false);
@@ -724,11 +732,33 @@ export function CookingWorkbenchScreen() {
     );
   }
 
+  if (screen === "story-kitchen") {
+    return (
+      <main className="story-kitchen-screen" data-role="story.kitchen-screen">
+        <button className="text-button back-button" type="button" onClick={() => setScreen("story-map")}>← {text("proto.play.story_back_to_map")}</button>
+        <StoryKitchenPanel
+          port={storyPort}
+          catalogue={prototypeCatalog}
+          rules={prototypeRules}
+          startingRecipe={prototypeRecipes[0]!}
+          contests={storyContests}
+          calendar={(storySeasonData as unknown as RegionalSeasonData).calendar}
+          completedEventIds={() => storyPort.completedEventIds}
+          lang={locale}
+          text={text}
+          onChanged={() => setStoryTick((value) => value + 1)}
+        />
+      </main>
+    );
+  }
+
   if (screen === "story-map") {
     return <StoryMapController
       port={storyPort}
       lang={locale}
-      gameDay={1}
+      gameDay={storyPort.gameDay}
+      objectiveFacts={readStoryObjectiveFacts(storyPort)}
+      onRequestObjective={() => setScreen("story-kitchen")}
       money={startNewStory ? STORY_INITIAL_MONEY : storyProgress?.money ?? storyPort.money}
       startNewStory={startNewStory}
       {...(storyMapBackground ? { backgroundSrc: storyMapBackground } : {})}
