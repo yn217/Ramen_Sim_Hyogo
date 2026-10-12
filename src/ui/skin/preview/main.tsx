@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { CookingScreenPreview } from "./CookingScreenPreview.js";
 import { TitleScreen } from "../title/TitleScreen.js";
@@ -17,6 +17,8 @@ import techniqueCatalog from "../../../../data/techniques/catalog.prototype.json
 import regionData from "../../../../data/regions/story-regions.json" with { type: "json" };
 import uiJa from "../../../../locales/ja/ui.json" with { type: "json" };
 import uiEn from "../../../../locales/en/ui.json" with { type: "json" };
+import { createLocalStoragePort, STORY_MAP_SAVE_KEY } from "../../screens/story-map-session.js";
+import { StoryMapController } from "../map/StoryMapController.js";
 import { EventBanner, RegionInfoPanel } from "../map/FixedPanels.js";
 import { DialogueBox } from "../hud/DialogueBox.js";
 import { Hud } from "../hud/Hud.js";
@@ -99,6 +101,17 @@ function JournalPreview({ lang }: { lang: PreviewLang }) {
   );
 }
 
+const mapImgs = import.meta.glob(["../../../../assets/backgrounds/harbor-kitchen-20261012.png", "../../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const mapBg = Object.entries(mapImgs).find(([k]) => k.endsWith("harbor-kitchen-20261012.png"))?.[1];
+const mapPortrait = Object.entries(mapImgs).find(([k]) => k.includes("ch001"))?.[1];
+
+/** Preview mount: the real controller over a localStorage port (the game replaces the port with its own save). */
+function FiveMapPreview({ lang }: { lang: PreviewLang }) {
+  const port = useMemo(() => createLocalStoragePort(window.localStorage, params.get("save") ?? STORY_MAP_SAVE_KEY), []);
+  return <StoryMapController port={port} lang={lang} gameDay={Number(params.get("day") ?? 12)} money={12340} backgroundSrc={mapBg} portraitSrc={mapPortrait} initialRegionId={params.get("region")}
+    objectiveFacts={{ completedRecipeExperiments: (params.get("recipeDone") ?? "").split(",").filter(Boolean), completedContestEntries: (params.get("contestDone") ?? "").split(",").filter(Boolean) }} />;
+}
+
 function MapPreview({ lang }: { lang: PreviewLang }) {
   const ja = lang === "ja";
   return (
@@ -115,7 +128,7 @@ function App() {
   const screen = params.get("screen") ?? "cooking";
   return (
     <>
-      {screen === "journal" ? <JournalPreview lang={lang} /> : screen === "quests" ? <QuestPreview lang={lang} /> : screen === "story" ? <StoryPreview lang={lang} /> : screen === "map" ? <MapPreview lang={lang} /> : screen === "title" ? <TitlePreview lang={lang} setLang={setLang} /> : <CookingScreenPreview lang={lang} />}
+      {screen === "fivemap" ? <FiveMapPreview lang={lang} /> : screen === "journal" ? <JournalPreview lang={lang} /> : screen === "quests" ? <QuestPreview lang={lang} /> : screen === "story" ? <StoryPreview lang={lang} /> : screen === "map" ? <MapPreview lang={lang} /> : screen === "title" ? <TitlePreview lang={lang} setLang={setLang} /> : <CookingScreenPreview lang={lang} />}
       <div className="cp-toolbar"><button type="button" onClick={() => setLang(lang === "ja" ? "en" : "ja")}>{lang === "ja" ? "EN" : "JA"}</button></div>
     </>
   );

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "note": "Short display names for the small map marker plates only, where the full name does not fit (currently English). A language/region without an entry falls back to the full name from locales/story.json. Display text, not identifiers.",
+  "regions": {
+    "region.aoko": {
+      "en": "Azure Harbor"
+    },
+    "region.shionagi": {
+      "en": "Shionagi"
+    },
+    "region.shirashio": {
+      "en": "White Salt"
+    },
+    "region.setsurei": {
+      "en": "Snowcrest"
+    },
+    "region.suishin": {
+      "en": "Verdant"
+    }
+  }
+}
