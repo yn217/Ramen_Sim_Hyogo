@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import {
+  cancelSession,
+  commitReward,
+  completeSession,
+  createSession,
+  emptyRewardLedger,
+  replaySession,
+  startSession,
+  type MiniGameDefinition,
+  type MiniGameResult,
+  type RewardPolicy,
+} from "../../src/systems/minigames/domain.js";
+
+interface CountState {
+  count: number;
+}
+
+const counter: MiniGameDefinition<CountState> = {
+  gameId: "test.counter",
+  inputKinds: ["tap"],
+  maxInputs: 5,
+  initialState: () => ({ count: 0 }),
+  reduce: (state) => ({ count: state.count + 1 }),
+  isComplete: (state) => state.count >= 2,
+  score: (state) => state.count * 10,
+};
+
+const policy: RewardPolicy = (result) => [{ kind: "point", amount: result.score ?? 0 }];
+
+const completedResult = (sessionId = "s1"): MiniGameResult => {
+  const replay = replaySession(counter, sessionId, [
+    { seq: 1, kind: "tap" },
+    { seq: 2, kind: "tap" },
+  ]);
+  if (!replay.ok) throw new Error(replay.code);
+  return replay.value;
+};
+
+describe("minigame reward commit", () => {
+  it("applies once and returns already_applied for the same transactionId and session", () => {
+    const first = commitReward(emptyRewardLedger(), "tx-1", completedResult(), counter.gameId, policy);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(first.value.status).toBe("applied");
+    expect(first.value.record.grants).toEqual([{ kind: "point", amount: 20 }]);
+
+    let policyCalls = 0;
+    const countingPolicy: RewardPolicy = (result) => {
+      policyCalls++;
+      return policy(result);
+    };
+    const second = commitReward(first.value.ledger, "tx-1", completedResult(), counter.gameId, countingPolicy);
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    expect(second.value.status).toBe("already_applied");
+    expect(second.value.ledger).toBe(first.value.ledger);
+    expect(second.value.record).toEqual(first.value.record);
+    expect(policyCalls).toBe(0);
+  });
+
+  it("rejects a reused transactionId for a different session without changing the ledger", () => {
+    const first = commitReward(emptyRewardLedger(), "tx-1", completedResult("s1"), counter.gameId, policy);
+    if (!first.ok) throw new Error("setup");
+    const conflict = commitReward(first.value.ledger, "tx-1", completedResult("s2"), counter.gameId, policy);
+    expect(conflict).toEqual({ ok: false, code: "transaction_conflict" });
+    expect(first.value.ledger.records["tx-1"]?.sessionId).toBe("s1");
+  });
+
+  it("does not mutate the input ledger when committing", () => {
+    const ledger = emptyRewardLedger();
+    const before = JSON.stringify(ledger);
+    const next = commitReward(ledger, "tx-2", completedResult("s2"), counter.gameId, policy);
+    expect(next.ok).toBe(true);
+    expect(JSON.stringify(ledger)).toBe(before);
+  });
+
+  it("does not grant rewards for cancelled, incomplete or score-less results", () => {
+    const created = createSession(counter, "s3");
+    if (!created.ok) throw new Error("setup");
+    const started = startSession(created.value);
+    if (!started.ok) throw new Error("setup");
+    const cancelled = cancelSession(started.value);
+    if (!cancelled.ok) throw new Error("setup");
+
+    expect(commitReward(emptyRewardLedger(), "tx-c", cancelled.value.result, counter.gameId, policy))
+      .toEqual({ ok: false, code: "not_completed_result" });
+    expect(commitReward(emptyRewardLedger(), "tx-n", { sessionId: "s3", completed: true }, counter.gameId, policy))
+      .toEqual({ ok: false, code: "not_completed_result" });
+  });
+
+  it("refuses to complete an incomplete session, so no completed result can be produced for it", () => {
+    const created = createSession(counter, "s5");
+    if (!created.ok) throw new Error("setup");
+    const started = startSession(created.value);
+    if (!started.ok) throw new Error("setup");
+    expect(completeSession(counter, started.value)).toEqual({ ok: false, code: "not_complete" });
+  });
+
+  it("rejects empty transactionIds and invalid grants atomically", () => {
+    expect(commitReward(emptyRewardLedger(), "", completedResult(), counter.gameId, policy))
+      .toEqual({ ok: false, code: "invalid_transaction_id" });
+
+    const negative: RewardPolicy = () => [{ kind: "point", amount: -1 }];
+    expect(commitReward(emptyRewardLedger(), "tx-x", completedResult(), counter.gameId, negative))
+      .toEqual({ ok: false, code: "invalid_reward_grant" });
+
+    const nan: RewardPolicy = () => [{ kind: "point", amount: Number.NaN }];
+    expect(commitReward(emptyRewardLedger(), "tx-y", completedResult(), counter.gameId, nan))
+      .toEqual({ ok: false, code: "invalid_reward_grant" });
+  });
+
+  it("returns the same reward for the same input list across repeated commits", () => {
+    const a = commitReward(emptyRewardLedger(), "tx-d", completedResult(), counter.gameId, policy);
+    const b = commitReward(emptyRewardLedger(), "tx-d", completedResult(), counter.gameId, policy);
+    expect(a).toEqual(b);
+  });
+});
