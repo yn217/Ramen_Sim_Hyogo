@@ -21,6 +21,7 @@ import {
   type PrototypeTastingPreview,
 } from "../../systems/ingredients/prototype-inventory.js";
 import { loadPrototypeCooking, savePrototypeCooking, type PrototypeCookingSavePort, type PrototypeCookingSaveRecord } from "../../systems/save/prototype-cooking-save.js";
+import { createTasteFeedback, type PreferenceProfile, type TasteFeedback, type TasteFeedbackPolicies } from "../../systems/cooking/tasting/taste-feedback.js";
 
 export class PrototypeCookingSession {
   private state: PrototypeCookingSnapshot;
@@ -208,6 +209,11 @@ export class PrototypeCookingSession {
     }
     this.state = { ...this.state, inventory, lastEvaluation: evaluation, tastingHistory };
     return evaluation;
+  }
+
+  tastingFeedback(options: { customerPreference?: PreferenceProfile; policies?: TasteFeedbackPolicies } = {}): TasteFeedback {
+    if (!this.state.lastEvaluation) throw new Error("tasting_not_confirmed");
+    return createTasteFeedback(this.state.lastEvaluation, options);
   }
 }
 

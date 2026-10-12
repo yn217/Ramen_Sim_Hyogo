@@ -205,3 +205,10 @@ warn or offer recovery rather than silently moving ingredients. Focused tests ve
 round-trip stability at multiple viewport sizes, out-of-bounds behavior, and invalid input.
 This remains renderer-independent math; actual pointer capture and browser resize handling
 wait for ADR-001.
+PLATE04 now has a renderer-independent pointer gesture object that preserves the grab
+offset, previews movement without mutating the source placement, rejects locked slots,
+and returns a commit candidate only on release. Outside-ellipse candidates remain intact
+and include a nearest-boundary suggestion for an explicit recovery choice; cancel returns
+the original placement. The cooking session also exposes COOK04 feedback only after a
+confirmed tasting, without changing its score or inventory. Gesture and integration tests
+are focused; actual OS/browser pointer capture remains untested pending the UI stack.

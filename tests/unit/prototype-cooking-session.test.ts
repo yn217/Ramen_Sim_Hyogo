@@ -26,6 +26,23 @@ it("plays preview then confirms a tasting with exactly one gram-based inventory 
   expect(session.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
 });
 
+it("exposes localized tasting feedback only after confirmation without changing score or inventory", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  expect(() => session.tastingFeedback()).toThrow("tasting_not_confirmed");
+  session.preview();
+  expect(() => session.tastingFeedback()).toThrow("tasting_not_confirmed");
+
+  const score = session.confirmTasting("feedback-taste");
+  const inventory = session.snapshot.inventory;
+  expect(session.tastingFeedback()).toEqual({
+    rulesVersion: score.rulesVersion,
+    diagnostic: { axis: "salty", direction: "low" },
+    diagnosticTextKey: "proto.cooking.hint.taste_low_salty",
+  });
+  expect(session.snapshot.lastEvaluation).toEqual(score);
+  expect(session.snapshot.inventory).toEqual(inventory);
+});
+
 it("does not partially consume inventory or bypass region unlocks", () => {
   const session = new PrototypeCookingSession(recipes[2]!, { ...stock, "ingredient.salt": 0 }, catalogue, rules, new Set(["PRO001", "PRO002", "AW001", "AW002"]));
   const before = session.snapshot;
