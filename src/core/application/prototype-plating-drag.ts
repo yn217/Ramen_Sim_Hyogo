@@ -1,0 +1,74 @@
+import type { PrototypeCookingSession } from "./prototype-cooking-session.js";
+import { screenToVesselPoint } from "../../systems/plating/geometry/coordinate-transform.js";
+import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
+import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
+import { beginPointerDrag } from "../../systems/plating/interaction/pointer-drag.js";
+import type { DragPlacement, PointerDragGesture } from "../../systems/plating/interaction/pointer-drag.js";
+
+export type PlatingDragStart =
+  | { accepted: true; slotId: number }
+  | { accepted: false; reason: "locked" | "empty_slot" };
+
+export type PlatingDragRelease =
+  | { accepted: true; slotId: number; changed: boolean; placement: DragPlacement; revision: number }
+  | { accepted: false; slotId: number; reason: "outside_ellipse"; candidate: DragPlacement; nearestBoundarySuggestion: Point2 }
+  | { accepted: false; slotId: number; reason: "stale_recipe_revision" };
+
+/** Bridges a renderer pointer gesture to one atomic, undoable cooking-session edit. */
+export class PrototypePlatingDrag {
+  private gesture: PointerDragGesture | undefined;
+  private viewport: ViewportRect | undefined;
+  private recipeRevision = -1;
+  private original: DragPlacement | undefined;
+
+  constructor(private readonly cooking: PrototypeCookingSession) {}
+
+  begin(slotId: number, pointer: Point2, viewport: ViewportRect): PlatingDragStart {
+    if (this.gesture) throw new Error("pointer_drag_already_active");
+    if (!Number.isInteger(slotId) || slotId < 0 || slotId >= 12) throw new RangeError("invalid_drag_slot");
+    const snapshot = this.cooking.snapshot;
+    const slot = snapshot.recipe.slots[slotId];
+    if (!slot) return { accepted: false, reason: "empty_slot" };
+    const result = beginPointerDrag({ slotId, placement: slot.placement }, screenToVesselPoint(pointer, viewport));
+    if (!result.accepted) return result;
+    this.gesture = result.gesture;
+    this.viewport = { ...viewport };
+    this.recipeRevision = snapshot.revision;
+    this.original = { ...slot.placement };
+    return { accepted: true, slotId };
+  }
+
+  move(pointer: Point2, mask: EllipseMask): DragPlacement {
+    if (!this.gesture || !this.viewport) throw new Error("pointer_drag_not_active");
+    return this.gesture.moveFromScreen(pointer, this.viewport, mask);
+  }
+
+  release(mask: EllipseMask): PlatingDragRelease {
+    if (!this.gesture || !this.original) throw new Error("pointer_drag_not_active");
+    const gesture = this.gesture;
+    const original = this.original;
+    const expectedRevision = this.recipeRevision;
+    this.clear();
+    const result = gesture.release(mask);
+    if (!result.accepted) return result;
+    const snapshot = this.cooking.snapshot;
+    if (snapshot.revision !== expectedRevision) return { accepted: false, slotId: result.slotId, reason: "stale_recipe_revision" };
+    const changed = JSON.stringify(original) !== JSON.stringify(result.candidate);
+    const committed = changed ? this.cooking.setToppingPlacement(result.slotId, result.candidate) : snapshot;
+    return { accepted: true, slotId: result.slotId, changed, placement: result.candidate, revision: committed.revision };
+  }
+
+  cancel(): DragPlacement {
+    if (!this.gesture) throw new Error("pointer_drag_not_active");
+    const placement = this.gesture.cancel();
+    this.clear();
+    return placement;
+  }
+
+  private clear(): void {
+    this.gesture = undefined;
+    this.viewport = undefined;
+    this.recipeRevision = -1;
+    this.original = undefined;
+  }
+}

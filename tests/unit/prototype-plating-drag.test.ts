@@ -1,0 +1,70 @@
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
+import { PrototypePlatingDrag } from "../../src/core/application/prototype-plating-drag.js";
+import type { PrototypeRecipe, PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
+import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
+import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
+
+const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
+const catalogue = loadPrototypeCatalog("data/ingredients/catalog.prototype.json", "data/techniques/catalog.prototype.json");
+const rules = readJson("data/balance/cooking-prototype-rules.json") as PrototypeRules;
+const recipe = readJson("data/recipes/examples.prototype.json").recipes[0] as PrototypeRecipe;
+const viewport = { left: 100, top: 50, width: 1920, height: 1080 };
+const mask: EllipseMask = { center: { x: 0.5, y: 0.5 }, radii: { x: 0.4, y: 0.34 } };
+const makeSession = () => new PrototypeCookingSession(recipe, {
+  "ingredient.chicken_bones": 200,
+  "ingredient.noodles": 240,
+  "ingredient.scallion": 20,
+}, catalogue, rules, new Set(["PRO001", "PRO002"]));
+
+it("previews a real screen drag, commits once on release, and integrates with recipe undo", () => {
+  const session = makeSession();
+  const drag = new PrototypePlatingDrag(session);
+  const before = session.snapshot;
+  const start = { x: viewport.left + before.recipe.slots[0]!.placement.x * viewport.width, y: viewport.top + before.recipe.slots[0]!.placement.y * viewport.height };
+  expect(drag.begin(0, start, viewport)).toEqual({ accepted: true, slotId: 0 });
+
+  const preview = drag.move({ x: start.x + 96, y: start.y + 54 }, mask);
+  expect(session.snapshot).toEqual(before);
+  const result = drag.release(mask);
+  expect(result).toMatchObject({ accepted: true, changed: true, placement: preview, revision: before.revision + 1 });
+  expect(session.snapshot.recipe.slots[0]?.placement).toEqual(preview);
+  expect(session.undo().recipe.slots[0]?.placement).toEqual(before.recipe.slots[0]?.placement);
+});
+
+it("keeps cancellation and outside-mask release non-mutating", () => {
+  const session = makeSession();
+  const drag = new PrototypePlatingDrag(session);
+  const before = session.snapshot;
+  const start = { x: viewport.left + 0.52 * viewport.width, y: viewport.top + 0.33 * viewport.height };
+
+  drag.begin(0, start, viewport);
+  drag.move({ x: start.x + 50, y: start.y }, mask);
+  expect(drag.cancel()).toEqual(before.recipe.slots[0]?.placement);
+  expect(session.snapshot).toEqual(before);
+
+  drag.begin(0, start, viewport);
+  drag.move({ x: viewport.left + 0.99 * viewport.width, y: start.y }, mask);
+  expect(drag.release(mask)).toMatchObject({ accepted: false, reason: "outside_ellipse" });
+  expect(session.snapshot).toEqual(before);
+});
+
+it("rejects locked, empty, and stale-revision drags without overwriting newer edits", () => {
+  const session = makeSession();
+  const drag = new PrototypePlatingDrag(session);
+  const start = { x: viewport.left + 0.52 * viewport.width, y: viewport.top + 0.33 * viewport.height };
+  const locked = structuredClone(recipe);
+  locked.slots[0]!.placement.locked = true;
+  const lockedSession = new PrototypeCookingSession(locked, {}, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  expect(new PrototypePlatingDrag(lockedSession).begin(0, start, viewport)).toEqual({ accepted: false, reason: "locked" });
+  expect(drag.begin(1, start, viewport)).toEqual({ accepted: false, reason: "empty_slot" });
+  expect(() => drag.begin(12, start, viewport)).toThrow("invalid_drag_slot");
+
+  expect(drag.begin(0, start, viewport)).toEqual({ accepted: true, slotId: 0 });
+  drag.move({ x: start.x + 80, y: start.y + 20 }, mask);
+  session.setToppingQuantity(0, 10);
+  const afterConcurrentEdit = session.snapshot;
+  expect(drag.release(mask)).toEqual({ accepted: false, slotId: 0, reason: "stale_recipe_revision" });
+  expect(session.snapshot).toEqual(afterConcurrentEdit);
+});

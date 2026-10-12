@@ -267,6 +267,17 @@ motion preference changes, pointer non-interference, and loader failure recovery
 manifest-backed asset loading/static-frame selection, DialogueRunner integration, browser
 rendering, and performance/reduced-motion visual validation remain pending.
 
+The PLATE04 pointer gesture is now connected to the mass-based `PrototypeCookingSession`
+through `PrototypePlatingDrag`. A renderer can supply screen pointer coordinates, the vessel
+viewport and placement mask; previews remain transient, an in-mask release commits exactly
+one placement edit to the session's Undo stack, and cancel/outside-mask/stale-revision
+results do not overwrite recipe state. The viewport used at pointer-down is retained for
+the full gesture. Focused interaction tests cover commit+Undo, cancel, outside release,
+locked/empty/invalid slots and a concurrent recipe revision. This does not implement OS
+pointer capture, rendered UI, final bowl masks or visual/performance validation. Verification:
+`npm exec vitest run tests/unit/prototype-plating-drag.test.ts tests/unit/plating-pointer-drag.test.ts tests/unit/prototype-cooking-user-operation.test.ts`
+(3 files, 9 tests), `npm run typecheck`, and `git diff --check` passed.
+
 TRADE01 now includes `loadVendorOffers`, a pure adapter for already-loaded offer records.
 It validates unique offer IDs, vendor/ingredient references, safe-integer nonnegative
 prices, finite/unlimited stock, unlock flags, and localization reason keys, then returns a
