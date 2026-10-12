@@ -36,6 +36,7 @@ import {
   prototypeRules,
   prototypeStartingInventory,
   prototypeFreeUnlockedEvents,
+  prototypeArrangementCatalog,
   prototypeVesselMask,
 } from "./prototype-data.js";
 import { bowlOpeningViewport } from "./plating-canvas-geometry.js";
@@ -432,6 +433,27 @@ export function CookingWorkbenchScreen() {
     }
   }, [addQuantity, persistAndRefresh, text]);
 
+  const autoArrangeNow = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const layouts = prototypeArrangementCatalog.vessels["vessel.indigo_bowl"] ?? [];
+    try {
+      const result = session.autoArrange({
+        layoutVersion: prototypeArrangementCatalog.layoutVersion,
+        mask: prototypeVesselMask,
+        templates: layouts,
+        // The checked-in ring layouts are explicitly draft geometry and have no sprite footprints yet.
+        // Use the domain's stable seeded tie-break rather than pretending a visual-quality loss is measured.
+        score: () => 0,
+      });
+      if (result.templateId === null) return;
+      if (!persistAndRefresh(session)) return;
+      setNotice(text("proto.play.auto_arrange_draft_notice"));
+    } catch {
+      setNotice(text("proto.play.error.generic"));
+    }
+  }, [persistAndRefresh, text]);
+
   const removeSelectedTopping = useCallback(() => {
     const session = sessionRef.current;
     if (!session || selectedSlotId === null) return;
@@ -668,9 +690,10 @@ export function CookingWorkbenchScreen() {
             />
           </Suspense></BowlStage>
           <div className="preview-actions">
-            <AutoPlatingButton label={text("proto.cooking.action.auto_arrange")} />
+            <AutoPlatingButton label={text("proto.cooking.action.auto_arrange")} disabled={!activeRecipe.slots.some((slot) => slot && !slot.placement.locked)} onClick={autoArrangeNow} />
             <ResetPlatingButton label={text("proto.ui.undo_plating")} />
           </div>
+          <p className="prototype-layout-note" role="note">{text("proto.play.auto_arrange_draft_note")}</p>
           {settings.showInputHelp && <div className="canvas-hint" role="note" aria-live="polite">
             <FlavorMemoPanel><p>{text("proto.play.drag_hint")}</p></FlavorMemoPanel>
           </div>}

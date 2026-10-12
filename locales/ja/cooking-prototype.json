@@ -12,6 +12,8 @@
   "proto.cooking.action.taste": "試食する",
   "proto.cooking.action.confirm_taste": "材料を使って試食",
   "proto.cooking.action.auto_arrange": "自動盛り付け",
+  "proto.play.auto_arrange_draft_note": "自動配置は試作テンプレートです。位置ロックした具材は動かしません。",
+  "proto.play.auto_arrange_draft_notice": "試作テンプレートで配置しました。Undoで元に戻せます。",
   "proto.cooking.action.save_recipe": "レシピを保存",
   "proto.cooking.action.retry": "もう一度作る",
   "proto.cooking.error.ingredient_locked": "この食材はまだ見つけていません。",

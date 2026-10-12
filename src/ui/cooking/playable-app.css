@@ -502,3 +502,4 @@ select, input { min-height: 38px; border: 1px solid var(--line); border-radius: 
 .save-confirm-actions .primary-button { color: #fff8e8; background: #a53f30; }
 .save-confirm-actions .secondary-button { color: #50351d; border-color: #b68a52; background: #f8edcf; }
 .save-confirm-actions .text-button { justify-self: center; color: #765637; }
+.prototype-layout-note { margin: 2px 0 8px; color: var(--muted); font-size: 11px; line-height: 1.4; text-align: center; }
