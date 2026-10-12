@@ -314,6 +314,29 @@ function drawDish(
   }
   app.stage.addChild(toppingLayer);
 
+  // Reuse the exact vessel texture and transform as a foreground occluder.
+  // This keeps toppings and broth behind the near wall without a mismatched
+  // separately-authored rim asset for the current oblique prototype bowl.
+  const frontMask = new Graphics();
+  const bowlLeft = cx - size * 0.55;
+  const bowlTop = dishLayout.bowlCenterY - size * 0.37;
+  const bowlWidth = size * 1.1;
+  const bowlHeight = size * 0.74;
+  frontMask
+    .moveTo(bowlLeft + bowlWidth * 0.025, bowlTop + bowlHeight * 0.57)
+    .quadraticCurveTo(cx, bowlTop + bowlHeight * 0.95, bowlLeft + bowlWidth * 0.975, bowlTop + bowlHeight * 0.57)
+    .lineTo(bowlLeft + bowlWidth, bowlTop + bowlHeight)
+    .lineTo(bowlLeft, bowlTop + bowlHeight)
+    .closePath()
+    .fill({ color: 0xffffff });
+  const frontRim = new Sprite(dishTextures.get(bowlAssetUrl)!);
+  frontRim.anchor.set(0.5);
+  frontRim.width = bowlWidth;
+  frontRim.height = bowlHeight;
+  frontRim.position.set(cx, dishLayout.bowlCenterY);
+  frontRim.mask = frontMask;
+  app.stage.addChild(frontMask, frontRim);
+
   if (props.selectedSlotId !== null) {
     const selected = occupied.find((slot) => slot.slotId === props.selectedSlotId);
     if (selected) {
