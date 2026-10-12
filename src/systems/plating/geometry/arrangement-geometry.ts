@@ -1,4 +1,4 @@
-import type { RecipeSlot } from "../../cooking/prototype/index.js";
+import type { PrototypeRecipe, RecipeSlot } from "../../cooking/prototype/index.js";
 import { containsPoint, type EllipseMask } from "./ellipse-mask.js";
 import { validateOccupiedBitmapMask, type OccupiedBitmapMask } from "./alpha-occupancy-mask.js";
 
@@ -21,6 +21,13 @@ export interface ArrangementGeometryWeights {
   outsideVessel: number;
   /** Explicit slot-pair exemptions resolved by the caller from asset overlap policy. */
   permittedOverlapPairs?: readonly string[];
+}
+
+export interface ArrangementGeometryScoreOptions {
+  footprints: Readonly<Record<string, PlatingFootprint>>;
+  vesselMask: EllipseMask;
+  resolution: number;
+  weights: ArrangementGeometryWeights;
 }
 
 /**
@@ -103,4 +110,16 @@ export function scoreArrangementGeometryLoss(geometry: ArrangementGeometry, weig
   }, 0);
   if (!Number.isSafeInteger(geometry.outsideVesselCells) || geometry.outsideVesselCells < 0) throw new Error("invalid_arrangement_geometry_result");
   return overlapLoss * weights.overlap + geometry.outsideVesselCells * weights.outsideVessel;
+}
+
+/** Creates the candidate-score callback consumed by autoArrangeRecipe. */
+export function createArrangementGeometryScore(options: ArrangementGeometryScoreOptions): (
+  recipe: PrototypeRecipe,
+  placements: Readonly<Record<number, RecipeSlot["placement"]>>,
+) => number {
+  if (!Number.isSafeInteger(options.resolution) || options.resolution < 1 || options.resolution > 512) throw new Error("invalid_arrangement_geometry_options");
+  return (recipe, placements) => scoreArrangementGeometryLoss(
+    measureArrangementGeometry(recipe.slots, placements, options.footprints, options.vesselMask, options.resolution),
+    options.weights,
+  );
 }

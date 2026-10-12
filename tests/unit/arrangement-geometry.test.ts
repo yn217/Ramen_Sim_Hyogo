@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import type { PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
-import { measureArrangementGeometry, scoreArrangementGeometryLoss, type PlatingFootprint } from "../../src/systems/plating/geometry/arrangement-geometry.js";
+import { autoArrangeRecipe, type ArrangementTemplate } from "../../src/systems/plating/auto/auto-arrange.js";
+import { createArrangementGeometryScore, measureArrangementGeometry, scoreArrangementGeometryLoss, type PlatingFootprint } from "../../src/systems/plating/geometry/arrangement-geometry.js";
 import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
 
 const recipe = JSON.parse(readFileSync("data/recipes/examples.prototype.json", "utf8")).recipes[0] as PrototypeRecipe;
@@ -38,4 +39,23 @@ it("uses only explicit weights and caller-resolved allowed-overlap pairs", () =>
   expect(scoreArrangementGeometryLoss(geometry, { overlap: 2, outsideVessel: 5, permittedOverlapPairs: ["0:1"] })).toBe(15);
   expect(() => scoreArrangementGeometryLoss(geometry, { overlap: -1, outsideVessel: 1 })).toThrow("invalid_arrangement_geometry_weights");
   expect(() => scoreArrangementGeometryLoss(geometry, { overlap: 1, outsideVessel: 1, permittedOverlapPairs: ["1:0"] })).toThrow("invalid_arrangement_overlap_exemptions");
+});
+
+it("connects measured occupied-pixel collisions to the deterministic auto-arranger", () => {
+  const source = structuredClone(recipe);
+  const item = structuredClone(source.slots.find((slot) => slot !== null)!);
+  source.slots = Array.from({ length: 12 }, () => null);
+  source.slots[0] = { ...item, slotId: 0, placement: placement(0.5, 0.5) };
+  source.slots[1] = { ...item, slotId: 1, placement: placement(0.5, 0.5) };
+  const candidates: ArrangementTemplate[] = [
+    { id: "overlapping", placements: { 0: placement(0.5, 0.5), 1: placement(0.5, 0.5) } },
+    { id: "separated", placements: { 0: placement(0.4, 0.5), 1: placement(0.6, 0.5) } },
+  ];
+  const score = createArrangementGeometryScore({
+    footprints: { [item.ingredientId]: footprint }, vesselMask: vessel, resolution: 20,
+    weights: { overlap: 1, outsideVessel: 10 },
+  });
+  const result = autoArrangeRecipe(source, { layoutVersion: "geometry-test-1", mask: vessel, templates: candidates, score });
+  expect(result.templateId).toBe("separated");
+  expect(result.score).toBe(0);
 });

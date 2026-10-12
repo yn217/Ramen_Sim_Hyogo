@@ -349,3 +349,10 @@ typecheck passes, and a CLI smoke run read local `top001.png` (1024×1024) into 
 That local untracked art was only read and is not approved production data. Indexed-color/other
 bit depths, interlacing, ICC handling, optimized derivatives, and license approval remain
 out of scope.
+
+`createArrangementGeometryScore` now adapts the measured mask geometry directly to the
+deterministic candidate selector. A user-operation contract proves that, with explicit
+test-only weights, the auto-arranger selects a separated two-topping candidate over an
+overlapping one and reports the selected loss. Production masks, vessel geometry and score
+weights are still not authored. The connected geometry/auto-arrangement suites pass
+(12 tests); typecheck, data validation and `git diff --check` pass.
