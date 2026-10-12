@@ -27,3 +27,22 @@ describe("QuestLog", () => {
     expect(html.match(/disabled=""/g)).toHaveLength(1);
   });
 });
+
+import { Journal } from "../../src/ui/skin/map/Journal.js";
+describe("Journal", () => {
+  it("renders kind tabs with counts, marks the selected one and shows masked rows without body", () => {
+    const vm = {
+      kinds: [{ kind: "ingredient" as const, count: 2, unlocked: 1 }],
+      rows: [
+        { id: "a", kind: "ingredient" as const, unlocked: true, title: "Onion", body: "Sweet", tags: [], discoveredDay: 2, links: [{ kind: "shop", targetId: "v", label: "Shop" }] },
+        { id: "b", kind: "ingredient" as const, unlocked: false, title: "???", body: "", tags: [], discoveredDay: undefined, links: [] },
+      ],
+    };
+    const html = renderToString(<Journal vm={vm} width={900} selectedKind="ingredient" onSelectKind={() => undefined} labels={{ title: "Notes", all: "All", kinds: { recipe: "R", ingredient: "Ing", technique: "T", region: "Rg", tip: "Tp" }, day: "Day {day}" }} />);
+    expect(html).toContain("Ing 1/2");
+    expect(html).toContain('aria-selected="true"');
+    expect(html).toContain("Sweet");
+    expect(html).toContain("Day 2");
+    expect(html).toContain('data-unlocked="false"');
+  });
+});

@@ -28,3 +28,18 @@ test("skin sprite button changes state with the mouse", async ({ page }) => {
   await expect(taste).toHaveAttribute("data-state", "pressed");
   await page.mouse.up();
 });
+
+test("journal kind tabs filter the entries and quest rows can be tracked", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/ui-preview.html?screen=journal");
+  const rows = page.locator('[data-role="journal"] li');
+  const all = await rows.count();
+  await page.getByRole("tab", { name: /^地域/ }).click();
+  const regions = await rows.count();
+  expect(regions).toBeGreaterThan(0);
+  expect(regions).toBeLessThan(all);
+  await page.goto("/ui-preview.html?screen=quests");
+  const second = page.locator('[data-role="quest.log"] button[data-status="available"], [data-role="quest.log"] button[data-status="active"]').first();
+  await second.click();
+  await expect(page.locator('[data-role="quest.tracked"]')).toBeVisible();
+});
