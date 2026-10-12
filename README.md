@@ -54,3 +54,7 @@
 ## 料理プロトタイプ用データ（設計フィクスチャ）
 
 [技法選択と盛り付けの操作仕様](docs/game-design/cooking-interactions.md) / [料理3例](docs/game-design/recipe-examples.md) / [6食材・3技法と検証式](docs/implementation/cooking-prototype-contract.md) / [序章からの操作導線](docs/game-design/first-15-minutes.md)。仮ルールで味スコア68→77→87、原価45→50→84 coinを期待する。**試作数値で、ゲームコード・完成画像は未制作。**
+
+## 通常調理とミニゲームの区別（確定）
+
+[調理操作](docs/game-design/cooking-interactions.md)では、ロースト等は**技法ボタンを1回押すだけ**。温度・時間の操作は不要で、調理エフェクトは視覚的な結果表示に限る。[ミニゲーム](docs/game-design/minigames.md)は別機能として扱い、通常の調理/物語進行の必須条件にしない。

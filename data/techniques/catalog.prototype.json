@@ -21,7 +21,8 @@
       },
       "resultState": "clear_chicken_broth",
       "visualAssetId": "BRO001",
-      "effectId": "CFX005"
+      "effectId": "CFX005",
+      "interactionMode": "single_press"
     },
     {
       "id": "tech.roast_onion",
@@ -41,7 +42,8 @@
       },
       "resultState": "roasted",
       "visualAssetId": "TOP002",
-      "effectId": "CFX007"
+      "effectId": "CFX007",
+      "interactionMode": "single_press"
     },
     {
       "id": "tech.salt_balance",
@@ -61,7 +63,8 @@
       },
       "resultState": "dissolved",
       "visualAssetId": null,
-      "effectId": "CFX004"
+      "effectId": "CFX004",
+      "interactionMode": "single_press"
     }
   ]
 }
