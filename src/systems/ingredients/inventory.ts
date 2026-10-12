@@ -22,6 +22,8 @@ const clone = (state: InventoryState): InventoryState => ({
 
 export function buyIngredients(state: InventoryState, transactionId: string, offer: IngredientOffer, quantity: number): InventoryState {
   if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error("invalid_quantity");
+  if (!transactionId) throw new Error("invalid_transaction_id");
+  if (!Number.isSafeInteger(state.money) || state.money < 0) throw new Error("invalid_inventory_money");
   const previous = state.appliedTransactions[transactionId];
   if (previous) {
     if (previous.kind !== "purchase" || previous.offerId !== offer.id || previous.quantity !== quantity) throw new Error("transaction_mismatch");
@@ -30,9 +32,11 @@ export function buyIngredients(state: InventoryState, transactionId: string, off
   const cost = offer.unitPrice * quantity;
   if (!Number.isSafeInteger(offer.unitPrice) || offer.unitPrice < 0 || !Number.isSafeInteger(cost) || cost < 0) throw new Error("invalid_cost");
   if (state.money < cost) throw new Error("insufficient_money");
+  const owned = state.quantities[offer.ingredientId] ?? 0;
+  if (!Number.isSafeInteger(owned) || owned < 0 || !Number.isSafeInteger(owned + quantity)) throw new Error("invalid_inventory_quantity");
   const next = clone(state);
   next.money -= cost;
-  next.quantities[offer.ingredientId] = (next.quantities[offer.ingredientId] ?? 0) + quantity;
+  next.quantities[offer.ingredientId] = owned + quantity;
   next.appliedTransactions[transactionId] = { kind: "purchase", offerId: offer.id, quantity, cost, ingredientId: offer.ingredientId };
   return next;
 }

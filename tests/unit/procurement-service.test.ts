@@ -53,6 +53,21 @@ it.each([
   expect(result.state).toEqual(before);
 });
 
+it("rejects unsafe wallet or resulting inventory totals without partial updates", () => {
+  const service = new CatalogProcurementService();
+  const invalidWallet = game();
+  invalidWallet.inventory.money = Number.NaN;
+  const walletBefore = structuredClone(invalidWallet);
+  expect(service.purchase(invalidWallet, { transactionId: "nan-wallet", offerId: "onion", quantity: 1 }).result).toEqual({ ok: false, reason: "conflict" });
+  expect(invalidWallet).toEqual(walletBefore);
+
+  const overflow = game({ stock: null });
+  overflow.inventory.quantities["ingredient.onion"] = Number.MAX_SAFE_INTEGER;
+  const inventoryBefore = structuredClone(overflow);
+  expect(service.purchase(overflow, { transactionId: "overflow-stock", offerId: "onion", quantity: 1 }).result).toEqual({ ok: false, reason: "conflict" });
+  expect(overflow).toEqual(inventoryBefore);
+});
+
 it("rejects invalid quantities and replays a persisted purchase without a second stock or wallet change", () => {
   const initial = game();
   const service = new CatalogProcurementService();

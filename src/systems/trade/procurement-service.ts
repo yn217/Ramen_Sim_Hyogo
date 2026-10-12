@@ -68,7 +68,9 @@ export class CatalogProcurementService implements ProcurementService {
     if (totalCost === null) reasonKey = "trade.purchase.invalid_amount";
     else if (!this.isAvailable(offer, state)) reasonKey = offer.reasonKey ?? "trade.offer.locked";
     else if (stock !== null && (!Number.isSafeInteger(stock) || stock < quantity)) reasonKey = "trade.purchase.out_of_stock";
+    else if (!Number.isSafeInteger(state.inventory.money) || state.inventory.money < 0) reasonKey = "trade.purchase.invalid_state";
     else if (state.inventory.money < totalCost) reasonKey = "trade.purchase.insufficient_funds";
+    else if (!Number.isSafeInteger(state.inventory.quantities[offer.ingredientId] ?? 0) || (state.inventory.quantities[offer.ingredientId] ?? 0) < 0 || !Number.isSafeInteger((state.inventory.quantities[offer.ingredientId] ?? 0) + quantity)) reasonKey = "trade.purchase.invalid_state";
     return {
       offerId,
       ingredientId: offer.ingredientId,

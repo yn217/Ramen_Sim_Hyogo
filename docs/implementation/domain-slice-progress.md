@@ -108,3 +108,7 @@ and `git diff --check` passed. Performance was not measured; this is pure domain
 The service also exposes a non-mutating quote with owned quantity, current stock, unit
 price, total, availability and localization reason key. Tests cover stock, funds, invalid
 amount and no-mutation behavior.
+Purchase validation also rejects corrupted non-integer/negative wallets and unsafe
+post-purchase inventory totals before any state change. Verification: 4 focused suites,
+21 tests passed; typecheck, data check and diff check passed. Multi-process atomicity and
+production shop definitions remain outside this in-memory state-owner implementation.
