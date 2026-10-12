@@ -6,10 +6,10 @@
 
 | sceneId | 主画面 | 主要操作・表示 | 表示元データ |
 |---|---|---|---|
-| title | タイトル | New/Continue/Settings/Credits | SYS01/SAVE01 |
+| title | タイトル | **ストーリーモード／ラーメン制作モード**の2つの主ボタン、各モード内で新規/続き、設定/クレジット | SYS01/SAVE01 |
 | map | 五国マップ | 地域選択・季節・探索・イベントバッジ | MAP01/MAP02/EVT01/QUEST01 |
 | procurement | 食材屋 | 商品、手持ち、単価、数量、確認、入手先 | TRADE01/ING01 |
-| cooking | 料理制作 | スープ/麺/油/器/12枠、調理、盛付け、Undo | COOK01/PLATE04/CFX |
+| cooking | 料理制作 | スープ/麺/油/器/12枠、調理、盛付け、Undo、Story/Free共通画面 | COOK01/PLATE04/CFX |
 | tasting | 試食 | 6軸スコア、診断、ヒント、再編集 | COOK03/COOK04 |
 | recipes | レシピ・研究ノート | 作成履歴・技法・食材図鑑・比較 | COOK05/JOURNAL01 |
 | shop | 店舗営業 | メニュー、値付け、売上、客層、残材料 | ECO01/CUSTOMER01 |
@@ -60,3 +60,7 @@ interface ScreenController {
 ## 技術選定（2026-10-12 採用）
 
 PCブラウザ / Vite + TypeScript + React (DOM UI) + PixiJS (器・スープ・麺・具材の2D描画) を正式採用。Reactが画面・ボタン・12枠・試食スコア/会話を管理し、PixiJSはCanvas内のスプライトを描画する。画面ごとに不透明でない全面DOMレイヤーを作ってクリックを奪わない。ゲーム状態はPR #17のドメインを通して更新し、Canvas側に在庫/採点の第2の真実源を置かない。[ADR-001](../technology.md)。最初の実画面の受入先は[Issue #19](https://github.com/yn217/Ramen_Sim_Hyogo/issues/19)。
+
+## タイトルの2モード仕様
+
+[タイトル・保存・遷移](../../game-design/title-and-game-modes.md)：StoryではPRO001/ストーリー専用Save、Freeではイベント・在庫/お金なしで料理へ直接。ストーリーと自由料理は別セーブで、味評価と料理UIは共通。まず#19の自由料理モードを実際に触れるようにする。

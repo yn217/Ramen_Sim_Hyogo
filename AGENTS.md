@@ -46,3 +46,9 @@ Specification completeness is not implementation completeness.
 - Do not reimplement scoring/inventory in React/Pixi. React handles UI; Pixi owns sprites, with explicit event/coordinate boundary.
 - Deliver `npm run dev` and a human-operable: title -> add/drag topping -> roast single press -> taste/feedback -> retry -> save/load. Simple neutral placeholder shapes are acceptable.
 - Prioritize actual manual browser operation over additional unit test volume; retain minimum build/type safety and tests for state corruption and double consumption.
+
+## Title mode selection (confirmed)
+- The title screen MUST present two equally prominent choices: **Story Mode** and **Ramen Creation Mode**, per `docs/game-design/title-and-game-modes.md`.
+- Story starts PRO001 with progression, money, and unlock-limited inventory. Free Cooking enters the shared cooking GUI immediately, with all currently implemented ingredients/techniques unlocked and no resource costs. Keep the same COOK/PLATE/evaluation logic.
+- Isolate story progress/save from the free ramen draft and saved recipes. Settings can be shared. Free Mode must never change story flags, money, reputation, or inventory.
+- On #19, prioritize the playable Free Cooking entry and kitchen before fleshing out all story scenes. Never present placeholder story scenes as completed features.

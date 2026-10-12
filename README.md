@@ -78,4 +78,8 @@ Viteが表示するローカルURLをブラウザーで開きます。ストー�
 
 ## Web試遊版の現在地
 
-[Issue #19](https://github.com/yn217/Ramen_Sim_Hyogo/issues/19)に対応するブラウザー料理画面を実装中です。Reactの画面からレシピ・食材・技法・試食を操作し、PixiJSの器上で具材をドラッグできます。自由制作の保存領域はストーリー保存と分離されています。Node.js/npm環境で`npm ci`、`npm run dev`を実行して試遊してください。[現在の画面キャプチャ](docs/screenshots/cooking-workbench-after.png)も参照できます。試遊用の数値・素材を使う未完成プロトタイプであり、Issue #19およびゲーム全体の完了を意味しません。残件はGitHub Issue #19とPR #17を参照してください。
+[Issue #19](https://github.com/yn217/Ramen_Sim_Hyogo/issues/19) に対応するブラウザー料理画面を実装中です。Reactの画面からレシピ・食材・技法・試食を操作し、PixiJSの器上で具材をドラッグできます。自由制作の保存領域はストーリー保存と分離されています。Node.js/npm環境で `npm ci`、`npm run dev` を実行して試遊してください。[現在の画面キャプチャ](docs/screenshots/cooking-workbench-after-restructure.png)も参照できます。試遊用の数値・素材を使う未完成プロトタイプであり、Issue #19およびゲーム全体の完了を意味しません。残件はGitHub Issue #19とPR #17を参照してください。
+
+## タイトルの二つの遊び方
+
+[タイトル画面・モード仕様](docs/game-design/title-and-game-modes.md)は、「ストーリーモード」「ラーメン制作モード」の二択です。ストーリーモードは小春と五国の進行・在庫/経営を含み、ラーメン制作モードは在庫/資金を消費せず自由に料理できます。現在のブラウザー試遊ではラーメン制作モードから料理画面へ進みます。ストーリーモードの進行実装は未完了です。

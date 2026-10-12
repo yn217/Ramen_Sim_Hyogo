@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "status": "expected_behavior_only_not_executed",
+  "relatedSpec": "docs/game-design/title-and-game-modes.md",
+  "testCases": [
+    {
+      "id": "first_launch_two_modes",
+      "action": "boot_with_no_saves",
+      "expect": [
+        "title_story_and_free_selectable",
+        "no_auto_start_prologue",
+        "no_blocking_assets"
+      ]
+    },
+    {
+      "id": "story_new_prologue",
+      "action": "select_story_first_launch",
+      "expect": [
+        "playMode_story",
+        "event_PRO001_entry"
+      ]
+    },
+    {
+      "id": "free_new_direct",
+      "action": "select_free_first_launch",
+      "expect": [
+        "playMode_free_cooking",
+        "cooking_scene",
+        "empty_12_slots",
+        "all_implemented_content_available"
+      ]
+    },
+    {
+      "id": "story_save_alone",
+      "action": "open_title_with_only_story_save",
+      "expect": [
+        "story_continue_offered",
+        "free_continue_not_offered"
+      ]
+    },
+    {
+      "id": "free_draft_alone",
+      "action": "open_title_with_only_free_save",
+      "expect": [
+        "free_continue_offered",
+        "story_continue_not_offered"
+      ]
+    },
+    {
+      "id": "prevent_story_overwrite",
+      "action": "new_story_when_story_save_exists_without_confirm",
+      "expect": [
+        "no_save_mutation",
+        "show_confirmation"
+      ]
+    },
+    {
+      "id": "prevent_free_overwrite",
+      "action": "new_free_when_free_draft_exists_without_confirm",
+      "expect": [
+        "no_save_mutation",
+        "show_confirmation"
+      ]
+    },
+    {
+      "id": "free_uses_common_evaluation",
+      "action": "roast_then_taste_same_recipe_both_modes",
+      "expect": [
+        "same_scores_and_cost_calculation",
+        "free_no_inventory_debit"
+      ]
+    },
+    {
+      "id": "free_never_changes_story",
+      "action": "free_cook_taste_save_then_continue_story",
+      "expect": [
+        "same_story_money",
+        "same_story_inventory",
+        "same_story_events",
+        "same_story_reputation"
+      ]
+    },
+    {
+      "id": "independent_reload",
+      "action": "save_story_and_free_then_reload",
+      "expect": [
+        "story_progress_restored",
+        "free_recipe_restored",
+        "settings_shared"
+      ]
+    },
+    {
+      "id": "broken_save_isolated",
+      "action": "corrupt_free_draft_then_read_story",
+      "expect": [
+        "story_load_succeeds",
+        "free_error_not_deleted"
+      ]
+    },
+    {
+      "id": "back_to_title_unsaved",
+      "action": "return_to_title_with_unsaved_changes",
+      "expect": [
+        "save_discard_cancel_options",
+        "cancel_preserves_draft"
+      ]
+    },
+    {
+      "id": "keyboard_and_locale",
+      "action": "operate_title_with_keyboard_in_en_and_ja",
+      "expect": [
+        "both_modes_accessible",
+        "focus_visible",
+        "all_labels_translated"
+      ]
+    }
+  ]
+}
