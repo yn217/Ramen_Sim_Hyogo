@@ -66,14 +66,30 @@ export class PrototypeCookingSession {
       if (!Number.isFinite(quantity) || quantity < 0) throw new Error("invalid_inventory_quantity");
     }
     for (const [transactionId, transaction] of Object.entries(snapshot.inventory.appliedTransactions)) {
-      if (!transactionId || transaction.kind !== "prototype-tasting" || typeof transaction.recipeFingerprint !== "string") throw new Error("invalid_tasting_transaction");
+      if (!transactionId || transaction.kind !== "prototype-tasting" || typeof transaction.recipeFingerprint !== "string" || !transaction.recipeFingerprint || !transaction.requirements || typeof transaction.requirements !== "object") throw new Error("invalid_tasting_transaction");
+      for (const [ingredientId, quantity] of Object.entries(transaction.requirements)) {
+        if (!this.catalogue.ingredients.some((item) => item.id === ingredientId) || !Number.isFinite(quantity) || quantity <= 0) throw new Error("invalid_tasting_transaction");
+      }
     }
     const tastingHistory = snapshot.tastingHistory ?? [];
     const historyTransactions = new Set<string>();
     for (const entry of tastingHistory) {
       if (!entry.transactionId || historyTransactions.has(entry.transactionId) || !entry.rulesVersion || entry.evaluation.rulesVersion !== entry.rulesVersion || !snapshot.inventory.appliedTransactions[entry.transactionId]) throw new Error("invalid_tasting_history");
+      validateRecipe(entry.recipe, this.catalogue, this.rules);
+      validateRecipeUnlocks(entry.recipe, this.catalogue, this.unlockedEventIds);
+      const transaction = snapshot.inventory.appliedTransactions[entry.transactionId]!;
+      const expectedRequirements = recipeRequirements(entry.recipe);
+      if (entry.recipeId !== entry.recipe.id || entry.recipeFingerprint !== JSON.stringify(entry.recipe) || transaction.recipeFingerprint !== entry.recipeFingerprint ||
+        !sameNumericRecord(transaction.requirements, expectedRequirements) ||
+        JSON.stringify(entry.evaluation) !== JSON.stringify(evaluateRecipe(entry.recipe, this.catalogue, this.rules)) ||
+        !Number.isSafeInteger(entry.recipeRevision) || entry.recipeRevision < 0 || entry.recipeRevision > snapshot.revision ||
+        !Array.isArray(entry.changesFromPrevious) || (entry.improvementReasonKey !== undefined && !entry.improvementReasonKey.trim())) throw new Error("invalid_tasting_history");
+      const priorEntry = tastingHistory[historyTransactions.size - 1];
+      const expectedChanges = priorEntry ? diffRecipe(priorEntry.recipe, entry.recipe) : [];
+      if (JSON.stringify(entry.changesFromPrevious) !== JSON.stringify(expectedChanges)) throw new Error("invalid_tasting_history");
       historyTransactions.add(entry.transactionId);
     }
+    if (snapshot.lastEvaluation && JSON.stringify(snapshot.lastEvaluation) !== JSON.stringify(evaluateRecipe(snapshot.recipe, this.catalogue, this.rules))) throw new Error("invalid_last_tasting_evaluation");
     const undoRecipes = snapshot.undoRecipes ?? [];
     const redoRecipes = snapshot.redoRecipes ?? [];
     for (const previous of [...undoRecipes, ...redoRecipes]) {
@@ -227,4 +243,19 @@ function diffRecipe(previous: PrototypeCookingSnapshot["recipe"], current: Proto
   ] as const) if (JSON.stringify(before) !== JSON.stringify(after)) changes.push(label);
   for (let i = 0; i < 12; i++) if (JSON.stringify(previous.slots[i]) !== JSON.stringify(current.slots[i])) changes.push(`slot:${i}`);
   return changes;
+}
+
+function recipeRequirements(recipe: PrototypeRecipe): MassInventory {
+  const requirements: MassInventory = {};
+  const add = (ingredientId: string, quantityGrams: number) => { requirements[ingredientId] = (requirements[ingredientId] ?? 0) + quantityGrams; };
+  recipe.broth.sourceItems.forEach((line) => add(line.ingredientId, line.quantityGrams));
+  recipe.seasonings.forEach((line) => add(line.ingredientId, line.quantityGrams));
+  add(recipe.noodles.ingredientId, recipe.noodles.quantityGrams);
+  recipe.slots.forEach((slot) => { if (slot) add(slot.ingredientId, slot.quantityGrams); });
+  return requirements;
+}
+
+function sameNumericRecord(left: MassInventory, right: MassInventory): boolean {
+  const keys = Object.keys(left).sort();
+  return JSON.stringify(keys) === JSON.stringify(Object.keys(right).sort()) && keys.every((key) => left[key] === right[key]);
 }

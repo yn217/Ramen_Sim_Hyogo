@@ -111,6 +111,25 @@ it("saves and restores the full tasting comparison without duplicate transaction
   expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(100);
 });
 
+it("rejects a save whose tasting history or consumed requirements no longer match its recorded recipe", () => {
+  const port = new MemoryPrototypeCookingSavePort();
+  const unlocked = new Set(["PRO001", "PRO002"]);
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked);
+  session.confirmTasting("integrity-check");
+  session.save(port, "integrity-slot");
+
+  const tamperedEvaluation = port.read("integrity-slot")!;
+  tamperedEvaluation.state.tastingHistory![0]!.evaluation.scores.taste += 1;
+  port.write("integrity-slot", tamperedEvaluation);
+  expect(() => PrototypeCookingSession.load(port, "integrity-slot", catalogue, rules, unlocked)).toThrow("invalid_tasting_history");
+
+  const tamperedConsumption = port.read("integrity-slot")!;
+  tamperedConsumption.state.tastingHistory![0]!.evaluation.scores.taste -= 1;
+  tamperedConsumption.state.inventory.appliedTransactions["integrity-check"]!.requirements["ingredient.chicken_bones"] = 1;
+  port.write("integrity-slot", tamperedConsumption);
+  expect(() => PrototypeCookingSession.load(port, "integrity-slot", catalogue, rules, unlocked)).toThrow("invalid_tasting_history");
+});
+
 it("retries a stored tasting as a new editable draft without changing history or inventory", () => {
   const edited = structuredClone(recipes[2]!);
   const onion = edited.slots[0]!;
