@@ -1,0 +1,39 @@
+# Ramen Sim Hyogo — アセット制作台帳
+
+## 収録状況
+
+- 登録アセット: **187 件**（P0: 95、P1: 80、P2: 12）
+- 実ファイル納品済み: **0 件**。すべて `planned`（未制作）。
+- **マニフェスト:** [data/assets/asset-manifest.json](../../data/assets/asset-manifest.json)
+- **制作仕様と権利確認:** [production-spec.md](production-spec.md)
+- **制作チェックリスト:** [checklist.md](checklist.md)
+- **生成品質の検収条件:** [acceptance.md](acceptance.md)
+
+## 優先度
+
+P0 = 最初の試遊版のための素材。P1 = 地域探索・イベント拡張。P2 = 演出と終盤コンテンツ。
+各項目のプロンプトは**英語で記載**（画像/音声生成向け）し、ID・タイトル・保存先・レビュー項目を日本語で管理する。専門的な地理マスクは画像生成ではなくベクター制作作業の手順を記載している。
+
+## 種別別プロンプト
+
+- [キャラクター・表情・ポーズ](prompts/characters.md) — 20 件
+- [背景・ロケーション](prompts/backgrounds.md) — 15 件
+- [世界地図・地域・ロケーションマーカー](prompts/world-map.md) — 16 件
+- [食材の基本素材](prompts/ingredients.md) — 30 件
+- [調理後の食材・具材差分](prompts/prepared-food.md) — 24 件
+- [スープ・麺・油・ソース](prompts/broths-noodles-oils.md) — 18 件
+- [器・盛り付けジオメトリ](prompts/tableware.md) — 10 件
+- [UI・操作部品](prompts/ui.md) — 22 件
+- [エフェクト・アニメーション](prompts/effects.md) — 8 件
+- [BGM・効果音](prompts/audio.md) — 18 件
+- [イベント用一枚絵](prompts/events.md) — 6 件
+
+## 使い方
+
+1. `checklist.md` からP0素材を選び、IDを控える。
+2. 同じIDの [プロンプト](prompts/) を使う。小春素材は元PSDの人物同一性を保持する。図形情報が正確である必要のあるマップは先にベクター作業を行う。
+3. レンダリング用成果物と、必要な元データ・マスクを指定パスに保存。
+4. `asset-manifest.json` のstatusを `draft` に変更し、検収後に `approved` / `integrated` とする。
+5. チェックリストの確認欄を更新する。
+
+このディレクトリに**ゲーム画面全体を1枚で描いたモックアップは置かない**。背景・立ち絵・料理・UIを別々のアセットに分割すること。
