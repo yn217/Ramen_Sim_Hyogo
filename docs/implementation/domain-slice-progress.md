@@ -321,3 +321,11 @@ data only: no ingredient footprint/overlap metadata or collision loss has been i
 and the numbers are not approved visual placements. Seven focused auto-arrangement tests,
 typecheck, data validation (26 JSON files, 54 module dependencies, two draft templates),
 and `git diff --check` passed.
+
+Plating asset-pipeline groundwork adds `deriveAlphaOccupancyMask`, a renderer-independent
+conservative max-pooling conversion from caller-provided source alpha bytes to a normalized
+binary grid, plus structural validation for persisted masks. This does not decode PNGs,
+assign masks to ingredient records, or implement overlap/collision scoring; source artwork
+and per-asset threshold/resolution decisions remain explicit integration work. Focused
+mask and auto-arrangement tests (11 tests), typecheck, data validation, and `git diff --check`
+passed.
