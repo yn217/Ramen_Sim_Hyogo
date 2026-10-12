@@ -199,3 +199,98 @@ describe("buildDayResultViewModel", () => {
     for (const key of keys) expect(isKnownKey(key), key).toBe(true);
   });
 });
+
+describe("buildDayResultViewModel pending-close rows", () => {
+  it("shows the current day's service result before CLOSE_DAY, with cost and profit left null", () => {
+    const vm = buildDayResultViewModel(stateWith({ serviceDays: { 5: serviceResult(5) } }, 5));
+    expect(vm.emptyKey).toBeNull();
+    expect(vm.days).toHaveLength(1);
+    expect(vm.days[0]).toMatchObject({
+      gameDay: 5,
+      status: "pending-close",
+      statusKey: "result.status.pendingClose",
+      failureReasonKey: null,
+      servedCount: 3,
+      unservedCount: 1,
+      revenue: 2400,
+      costOfGoods: null,
+      profit: null,
+      pendingNoticeKey: "result.pending.profitAfterClose",
+    });
+    // Fame after is the current value; before is recovered from the domain delta.
+    expect(vm.days[0]!.fame).toEqual({ before: 2, after: 5, delta: 3 });
+    // Reputation before is not used; only the change and the current value are shown.
+    expect(vm.days[0]!.reputation).toEqual({ before: null, after: 14, delta: 4, showBefore: false });
+    expect(vm.days[0]!.soldRecipes).toEqual([
+      { recipeId: "miso", nameKey: "recipe.miso.name", quantity: 1 },
+      { recipeId: "shoyu", nameKey: "recipe.shoyu.name", quantity: 2 },
+    ]);
+    expect(vm.days[0]!.stockDelta).toEqual([
+      { ingredientId: "broth", nameKey: "ingredient.broth.name", delta: -1 },
+      { ingredientId: "noodle", nameKey: "ingredient.noodle.name", delta: -3 },
+    ]);
+  });
+
+  it("does not duplicate a closed day: a day with a record never gets a pending row", () => {
+    const vm = buildDayResultViewModel(
+      stateWith({ dayRecords: { 4: committedSummary(4) }, serviceDays: { 4: serviceResult(4), 5: serviceResult(5) } }, 5),
+    );
+    expect(vm.days.map((day) => [day.gameDay, day.status])).toEqual([
+      [4, "committed"],
+      [5, "pending-close"],
+    ]);
+  });
+
+  it("keeps only the confirmed row after CLOSE_DAY moves the game to the next day", () => {
+    const closedState = stateWith(
+      { dayRecords: { 5: committedSummary(5) }, serviceDays: { 5: serviceResult(5) }, phase: "explore" },
+      6,
+    );
+    const vm = buildDayResultViewModel(closedState);
+    expect(vm.days.map((day) => [day.gameDay, day.status])).toEqual([[5, "committed"]]);
+    expect(vm.days[0]).toMatchObject({ costOfGoods: 450, profit: 1950, pendingNoticeKey: null });
+  });
+
+  it("shows a no-service pending row only in the result phase", () => {
+    const inResult = buildDayResultViewModel(stateWith({ phase: "result" }, 5));
+    expect(inResult.emptyKey).toBeNull();
+    expect(inResult.days).toHaveLength(1);
+    expect(inResult.days[0]).toMatchObject({
+      gameDay: 5,
+      status: "pending-close",
+      statusKey: "result.status.pendingCloseNone",
+      noCustomers: true,
+      servedCount: 0,
+      revenue: 0,
+      costOfGoods: 0,
+      profit: 0,
+      pendingNoticeKey: null,
+    });
+    expect(inResult.days[0]!.reputation).toEqual({ before: 14, after: 14, delta: 0, showBefore: true });
+
+    expect(buildDayResultViewModel(stateWith({}, 5))).toMatchObject({ days: [], emptyKey: "result.empty" });
+    expect(buildDayResultViewModel(stateWith({ phase: "service" }, 5)).days).toEqual([]);
+  });
+
+  it("does not show service results of older days that have no record as pending", () => {
+    const vm = buildDayResultViewModel(stateWith({ serviceDays: { 3: serviceResult(3) } }, 5));
+    expect(vm.days).toEqual([]);
+    expect(vm.emptyKey).toBe("result.empty");
+  });
+
+  it("is deterministic and does not mutate the input for pending rows", () => {
+    const state = stateWith({ serviceDays: { 5: serviceResult(5) }, phase: "result" }, 5);
+    const snapshot = structuredClone(state);
+    const first = buildDayResultViewModel(state);
+    expect(buildDayResultViewModel(state)).toEqual(first);
+    expect(state).toEqual(snapshot);
+  });
+
+  it("emits only declared localization keys for pending rows", () => {
+    const vm = buildDayResultViewModel(stateWith({ serviceDays: { 5: serviceResult(5) } }, 5));
+    const keys = collectKeys(vm);
+    expect(keys).toContain("result.status.pendingClose");
+    expect(keys).toContain("result.pending.profitAfterClose");
+    for (const key of keys) expect(isKnownKey(key), key).toBe(true);
+  });
+});

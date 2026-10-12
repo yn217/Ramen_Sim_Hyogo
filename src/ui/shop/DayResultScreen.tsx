@@ -38,6 +38,11 @@ function ReputationLine({ row, api }: { row: DayResultRowView; api: TranslateApi
     : <>{api.t("result.delta.afterOnly", { after, delta })}</>;
 }
 
+/** Text shown in place of cost and profit on a pending-close row. */
+function pendingNotice(row: DayResultRowView, t: TranslateApi["t"]): string {
+  return row.pendingNoticeKey !== null ? t(row.pendingNoticeKey) : "";
+}
+
 function DayResultRow({ row, api }: { row: DayResultRowView; api: TranslateApi }) {
   const { t, n, d } = api;
   const headingId = `result-day-${row.gameDay}`;
@@ -53,8 +58,14 @@ function DayResultRow({ row, api }: { row: DayResultRowView; api: TranslateApi }
         <div><dt>{t("result.field.served")}</dt><dd>{n(row.servedCount)}</dd></div>
         <div><dt>{t("result.field.unserved")}</dt><dd>{n(row.unservedCount)}</dd></div>
         <div><dt>{t("result.field.revenue")}</dt><dd>{t("shop.money.value", { amount: n(row.revenue) })}</dd></div>
-        <div><dt>{t("result.field.costOfGoods")}</dt><dd>{t("shop.money.value", { amount: n(row.costOfGoods) })}</dd></div>
-        <div><dt>{t("result.field.profit")}</dt><dd>{t("shop.money.value", { amount: n(row.profit) })}</dd></div>
+        <div>
+          <dt>{t("result.field.costOfGoods")}</dt>
+          <dd>{row.costOfGoods !== null ? t("shop.money.value", { amount: n(row.costOfGoods) }) : pendingNotice(row, t)}</dd>
+        </div>
+        <div>
+          <dt>{t("result.field.profit")}</dt>
+          <dd>{row.profit !== null ? t("shop.money.value", { amount: n(row.profit) }) : pendingNotice(row, t)}</dd>
+        </div>
         <div>
           <dt>{t("result.field.fame")}</dt>
           <dd>

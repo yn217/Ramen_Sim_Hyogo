@@ -254,3 +254,48 @@ describe("localization coverage", () => {
     expect(lookupText("ja", "shop.action.startService")).toBe("営業開始");
   });
 });
+
+describe("DayResultScreen pending-close (SSR)", () => {
+  // React escapes apostrophes in text content.
+  const escaped = (text: string | undefined): string => (text ?? "").replace(/'/g, "&#x27;");
+
+  it("shows a committed service before CLOSE_DAY, then only the confirmed row after it", () => {
+    const session = serviceSession();
+    const controller = controllerFor(session, simulation());
+    expect(session.dispatch({ type: "COMMIT_SERVICE_DAY", transactionId: "commit-1", menuRevision: 0, seed: "shop-day-1" })).toMatchObject({ ok: true, code: "applied" });
+    expect(session.dispatch({ type: "ADVANCE_PHASE", transactionId: "phase-3", from: "service", to: "result" })).toMatchObject({ ok: true });
+    const day = session.snapshot.gameDay;
+
+    for (const locale of LOCALES) {
+      const html = resultHtml(locale, session.snapshot, controller);
+      const d = dict(locale);
+      expect(html).not.toContain(escaped(d["result.empty"]));
+      expect(html).toContain(escaped(d["result.status.pendingClose"]));
+      expect(html).toContain(escaped(d["result.pending.profitAfterClose"]));
+      expect(html).toContain(`id="result-day-${day}"`);
+      expect(buttonFor(html, d["result.action.endDay"]!)).not.toContain("disabled");
+    }
+
+    expect(session.dispatch({ type: "CLOSE_DAY", transactionId: "close-1", gameDay: day })).toMatchObject({ ok: true, code: "applied" });
+    for (const locale of LOCALES) {
+      const html = resultHtml(locale, session.snapshot, controller);
+      const d = dict(locale);
+      expect(html).not.toContain(escaped(d["result.status.pendingClose"]));
+      expect(html).not.toContain(escaped(d["result.pending.profitAfterClose"]));
+      expect(html).toContain(escaped(d["result.status.committed"]));
+      // The day appears once, as the confirmed row.
+      expect(html.split(`id="result-day-${day}"`).length - 1).toBe(1);
+    }
+  });
+
+  it("shows the no-service pending row in the result phase when the day was not committed", () => {
+    const session = serviceSession();
+    expect(session.dispatch({ type: "ADVANCE_PHASE", transactionId: "phase-3", from: "service", to: "result" })).toMatchObject({ ok: true });
+    const controller = controllerFor(session, simulation());
+    for (const locale of LOCALES) {
+      const html = resultHtml(locale, session.snapshot, controller);
+      expect(html).not.toContain(escaped(dict(locale)["result.empty"]));
+      expect(html).toContain(escaped(dict(locale)["result.status.pendingCloseNone"]));
+    }
+  });
+});
