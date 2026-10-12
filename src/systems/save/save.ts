@@ -28,6 +28,7 @@ export function saveGame(port: SavePort, slotId: string, state: GameState, now =
 export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: number): GameState | undefined {
   const record = port.read(slotId);
   if (!record) return undefined;
+  if (typeof record.savedAt !== "string" || !Number.isFinite(Date.parse(record.savedAt))) throw new Error("invalid_save_record");
   if (!KNOWN_SAVE_SCHEMA_VERSIONS.includes(record.schemaVersion as typeof KNOWN_SAVE_SCHEMA_VERSIONS[number])) throw new Error("save_schema_version_mismatch");
   if (expectedSchemaVersion !== CURRENT_SAVE_SCHEMA_VERSION) throw new Error("unsupported_target_schema_version");
   const state = structuredClone(record.state);

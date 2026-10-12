@@ -59,7 +59,7 @@ it("requires explicit overwrite confirmation and initializes only once per reque
 it("continues valid saves, rejects corrupt/empty slots, and exposes navigation actions", async () => {
   const saves = new MemorySavePort();
   saveGame(saves, "valid", createNewGame(catalog));
-  saves.write("bad", { schemaVersion: 99, contentVersion: "bad", savedAt: "", state: createNewGame(catalog) } as unknown as SaveRecord);
+  saves.write("bad", { schemaVersion: 99, contentVersion: "bad", savedAt: "2026-10-12T00:00:00.000Z", state: createNewGame(catalog) } as unknown as SaveRecord);
   const menu = serviceFor(saves);
   expect(await menu.execute({ kind: "continue", requestId: "continue-valid", saveSlotId: "valid" })).toMatchObject({ ok: true, scene: "game" });
   expect(await menu.execute({ kind: "continue", requestId: "continue-bad", saveSlotId: "bad" })).toMatchObject({ ok: false, errorCode: "save_schema_version_mismatch" });
@@ -67,4 +67,10 @@ it("continues valid saves, rejects corrupt/empty slots, and exposes navigation a
   expect(await menu.execute({ kind: "settings" })).toEqual({ ok: true, scene: "settings" });
   expect(await menu.execute({ kind: "credits" })).toEqual({ ok: true, scene: "credits" });
   expect(await menu.execute({ kind: "returnToTitle" })).toEqual({ ok: true, scene: "title" });
+});
+
+it("treats a record with an invalid timestamp as corrupt", async () => {
+  const saves = new MemorySavePort();
+  saves.write("bad-time", { schemaVersion: 1, contentVersion: "phase-1", savedAt: "not-a-date", state: createNewGame(catalog) });
+  expect(await serviceFor(saves).listSlots()).toMatchObject([{ slotId: "bad-time", valid: false, reason: "invalid_save_record" }]);
 });

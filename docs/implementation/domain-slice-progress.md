@@ -145,3 +145,5 @@ requires explicit confirmation before replacing any existing slot (including cor
 saves), and deduplicates repeated start requests by request ID. Settings/credits/title
 navigation return engine-neutral scene intents. This is not a rendered title UI; settings
 storage, platform-specific controls, prologue scene and user-operation tests remain.
+Save validation now also classifies invalid timestamps as corrupt. Verification: 5 focused
+suites/21 tests, typecheck, data check and diff check passed.
