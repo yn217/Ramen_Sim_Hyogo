@@ -169,3 +169,37 @@ describe("story map session: events with a cooking / contest objective", () => {
     expect(entered.playEvent("FIN002").applied).toBe(true);
   });
 });
+
+describe("story map session: seasonal events", () => {
+  const calendar = { provisional: true, order: ["spring", "summer", "autumn", "winter"] as const, seasonLengthDays: 30, firstDaySeason: "spring" as const };
+  const make = (storage = memory(), day = 1) => new StoryMapSession(events, regions, createLocalStoragePort(storage), { gameDay: day, calendar, objectiveFacts: () => ({ completedRecipeExperiments: [], completedContestEntries: [] }) });
+  /** Complete every ordinary dialogue event so SEA001's prerequisite (AW001) is met. */
+  const prepare = (s: StoryMapSession) => {
+    for (let pass = 0; pass < 40; pass += 1) for (const e of events) if (!(e as { repeat?: { mode?: string } }).repeat || (e as { repeat: { mode?: string } }).repeat.mode === "once") s.playEvent(e.id);
+  };
+
+  it("runs only in its season; the same occurrence cannot be repeated", () => {
+    const s = make();
+    prepare(s);
+    expect(s.playEvent("SEA002")).toMatchObject({ applied: false, reason: "not_in_season" }); // summer event in spring
+    expect(s.playEvent("SEA001").applied).toBe(true);
+    expect(s.playEvent("SEA001")).toMatchObject({ applied: false, reason: "already_applied" });
+  });
+
+  it("an earlier year never blocks participation in the next year's occurrence", () => {
+    const storage = memory();
+    const y1 = make(storage, 1);
+    prepare(y1);
+    expect(y1.playEvent("SEA001").applied).toBe(true);
+    const y2 = make(storage, 121);
+    expect(y2.playEvent("SEA001").applied).toBe(true);
+    expect(y2.state().occurrenceHistory).toEqual(expect.arrayContaining(["SEA001:SEA001:1:spring", "SEA001:SEA001:2:spring"]));
+  });
+
+  it("an any-season event is available in every season", () => {
+    const s = make(memory(), 75);
+    prepare(s);
+    for (const e of events) if (e.id === "FIN001" || e.id.startsWith("COOK")) s.playEvent(e.id);
+    expect(s.playEvent("SEA005").reason).not.toBe("not_in_season");
+  });
+});

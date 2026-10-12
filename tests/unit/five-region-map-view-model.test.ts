@@ -109,3 +109,31 @@ describe("events with a cooking / contest objective", () => {
     expect(locked.title).toBe("???");
   });
 });
+
+describe("seasonal events in the region list", () => {
+  const seasonal = seasons;
+  const base: MapProgress = { completedEventIds: ["PRO001", "PRO002", "PRO003", "AW001"], visitedRegions: {} };
+  const list = (day: number, progress: MapProgress = base) =>
+    buildFiveRegionMapViewModel(regions, events, progress, (k) => k, "region.aoko", { seasons: seasonal, gameDay: day }).selected!.events.map((e) => e.id);
+  const row = (day: number, id: string, progress: MapProgress = base) =>
+    buildFiveRegionMapViewModel(regions, events, progress, (k) => k, "region.aoko", { seasons: seasonal, gameDay: day }).selected!.events.find((e) => e.id === id);
+
+  it("lists a seasonal event only while it is running", () => {
+    const sea001 = events.find((e) => e.id === "SEA001")!;
+    const region = sea001.regionId!;
+    const inRegion = (day: number) => buildFiveRegionMapViewModel(regions, events, base, (k) => k, region, { seasons: seasonal, gameDay: day }).selected!.events.map((e) => e.id);
+    expect(inRegion(1)).toContain("SEA001"); // spring
+    expect(inRegion(31)).not.toContain("SEA001"); // summer
+    expect(list(1)).not.toContain("SEA999");
+  });
+
+  it("is complete for this occurrence only: done in year 1, available again in year 2", () => {
+    const sea001 = events.find((e) => e.id === "SEA001")!;
+    const region = sea001.regionId!;
+    const doneY1: MapProgress = { ...base, completedEventIds: [...base.completedEventIds, "SEA001"], occurrenceHistory: ["SEA001:SEA001:1:spring"] };
+    const status = (day: number) => buildFiveRegionMapViewModel(regions, events, doneY1, (k) => k, region, { seasons: seasonal, gameDay: day }).selected!.events.find((e) => e.id === "SEA001")?.status;
+    expect(status(1)).toBe("complete");
+    expect(status(121)).toBe("available");
+    expect(row(1, "PRO001")?.status).toBe("complete");
+  });
+});

@@ -164,3 +164,45 @@ test("an event that needs cooking routes to the kitchen instead of silently doin
   const after = await page.locator('[data-role="map.events"]').innerText();
   expect(after).not.toBe(before);
 });
+
+test("seasonal events appear only while running and can be joined again the next year", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const save = `e2e-seasonal-${Date.now()}`;
+  await page.goto(url(save));
+  await page.getByRole("button", { name: "あとで読む" }).click();
+  const events = await page.evaluate(async () => (await (await fetch("/data/events/story-events.json")).json()).events as { id: string; objective: { type: string }; repeat: { mode: string } }[]);
+  const done = events.filter((e) => e.objective.type === "dialogue_complete" && e.repeat.mode === "once").map((e) => e.id);
+  await page.evaluate(([key, ids]) => {
+    window.localStorage.setItem(key as string, JSON.stringify({ schemaVersion: 1, state: { completedEventIds: ids, unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 0, visitedRegions: {} } }));
+  }, [save, done] as const);
+
+  const titles = await page.evaluate(async () => (await (await fetch("/locales/ja/story.json")).json()) as Record<string, string>);
+  const spring = titles["story.SEA001.title"]!;
+  const summer = titles["story.SEA002.title"]!;
+  const eventsPanel = page.locator('[data-role="map.events"]');
+  const open = async (day: number) => {
+    await page.goto(url(save, `&day=${day}`));
+    await page.locator('[data-region-id="region.shionagi"]').click();
+  };
+
+  // spring (day 1): the spring event is listed and playable; the summer event is not listed
+  await open(1);
+  await expect(eventsPanel).toContainText(spring);
+  await expect(eventsPanel).not.toContainText(summer);
+  await page.locator('[data-role="map.detail"] button', { hasText: /^イベント$/ }).click();
+  await readToEnd(page);
+  await expect(eventsPanel.locator("li", { hasText: spring })).toHaveAttribute("data-status", "complete");
+
+  // summer (day 31): the spring event is gone, the summer one is listed
+  await open(31);
+  await expect(eventsPanel).toContainText(summer);
+  await expect(eventsPanel).not.toContainText(spring);
+
+  // next spring (day 121): last year's participation does not block this year's occurrence
+  await open(121);
+  await expect(eventsPanel.locator("li", { hasText: spring })).toHaveAttribute("data-status", "available");
+  await page.locator('[data-role="map.detail"] button', { hasText: /^イベント$/ }).click();
+  await expect(dialogue(page)).toBeVisible();
+  await readToEnd(page);
+  await expect(eventsPanel.locator("li", { hasText: spring })).toHaveAttribute("data-status", "complete");
+});

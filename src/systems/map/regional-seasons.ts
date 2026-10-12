@@ -43,3 +43,30 @@ export function seasonForGameDay(calendar: RegionalSeasonData["calendar"], gameD
 }
 
 export const isInSeason = (entry: SeasonalEntry, season: Season): boolean => entry.seasons === "all" || entry.seasons.includes(season);
+
+/** 1-based year on the provisional calendar (a year = 4 seasons). */
+export function yearForGameDay(calendar: RegionalSeasonData["calendar"], gameDay: number): number {
+  if (!Number.isSafeInteger(gameDay) || gameDay < 1) throw new Error("invalid_game_day");
+  return Math.floor((gameDay - 1) / (calendar.seasonLengthDays * calendar.order.length)) + 1;
+}
+
+export interface SeasonalRepeatLike { mode?: string; season?: string; occurrenceKey?: string }
+export interface SeasonalOccurrence {
+  /** Is the event running in the current season? ("any" is always running.) */
+  active: boolean;
+  /** `occurrenceKey` with {year} resolved; this is the EventEngine occurrence id, so next year's run is a new occurrence. */
+  occurrenceId: string;
+}
+
+/**
+ * Resolve a seasonal event's current occurrence. Returns null for ordinary (once) events.
+ * Participation in an earlier year never blocks a later one: only the same resolved key counts as already done.
+ */
+export function seasonalOccurrence(repeat: SeasonalRepeatLike | undefined, calendar: RegionalSeasonData["calendar"], gameDay: number): SeasonalOccurrence | null {
+  if (!repeat || repeat.mode !== "seasonal") return null;
+  const current = seasonForGameDay(calendar, gameDay);
+  const year = yearForGameDay(calendar, gameDay);
+  const season = repeat.season ?? "any";
+  const template = repeat.occurrenceKey ?? `${season}:{year}`;
+  return { active: season === "any" || season === current, occurrenceId: template.replace("{year}", String(year)) };
+}

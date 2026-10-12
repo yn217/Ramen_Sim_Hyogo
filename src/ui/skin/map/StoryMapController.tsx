@@ -78,7 +78,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const [hint, setHint] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const session = useMemo(
-    () => new StoryMapSession(EVENTS, REGIONS, port, { gameDay, objectiveFacts: () => factsRef.current ?? NO_FACTS, ...(onChange ? { onChange } : {}), onSaveError: (reason) => { setSaveError(reason); onSaveError?.(reason); } }),
+    () => new StoryMapSession(EVENTS, REGIONS, port, { gameDay, calendar: SEASONS.calendar, objectiveFacts: () => factsRef.current ?? NO_FACTS, ...(onChange ? { onChange } : {}), onSaveError: (reason) => { setSaveError(reason); onSaveError?.(reason); } }),
     // The session is created once per port; gameDay changes are pushed below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [port],
@@ -104,7 +104,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const isPrologueRun = activeId !== null && activeId === nextPrologue?.id && playing === null;
 
   const sync = (): void => { setProgress(session.state()); setStatus(session.status); };
-  const vm = buildFiveRegionMapViewModel(REGIONS, EVENTS, { completedEventIds: progress.completedEventIds, unlockedIngredientIds: progress.unlockedIngredientIds, visitedRegions: progress.visitedRegions ?? {} }, (k) => dict[k] ?? k, selected,
+  const vm = buildFiveRegionMapViewModel(REGIONS, EVENTS, { completedEventIds: progress.completedEventIds, unlockedIngredientIds: progress.unlockedIngredientIds, occurrenceHistory: progress.occurrenceHistory ?? [], visitedRegions: progress.visitedRegions ?? {} }, (k) => dict[k] ?? k, selected,
     { lockedLabel: "???", ingredientVisuals: VISUALS, seasons: SEASONS, cookableIngredientIds: COOKABLE, gameDay, objectiveFacts: objectiveFacts ?? NO_FACTS });
 
   const overlay = (

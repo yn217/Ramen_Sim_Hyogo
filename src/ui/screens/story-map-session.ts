@@ -1,4 +1,5 @@
 import { EventEngine, type EventResult, type EventState, type GameEvent } from "../../systems/events/event-engine.js";
+import { seasonalOccurrence, type RegionalSeasonData } from "../../systems/map/regional-seasons.js";
 import { ExplorationService, type RegionDefinition, type RegionVisitResult } from "../../systems/map/exploration-service.js";
 
 /**
@@ -24,7 +25,7 @@ export interface StoryProgressPort {
   quarantine?(): void;
 }
 
-export type StoryMapCommandReason = EventResult["reason"] | RegionVisitResult["reason"] | "save_failed" | "save_corrupt" | "unknown_event";
+export type StoryMapCommandReason = EventResult["reason"] | RegionVisitResult["reason"] | "save_failed" | "save_corrupt" | "unknown_event" | "not_in_season";
 export interface StoryMapCommandResult { applied: boolean; reason: StoryMapCommandReason; state: StoryProgress }
 
 /** Facts the game (cooking / contest systems) holds; the map never invents them. */
@@ -35,6 +36,8 @@ export interface StoryObjectiveFacts {
 }
 
 export interface StoryMapSessionOptions {
+  /** Provisional season calendar. With it, seasonal events run only in their season and are recorded per occurrence (year). */
+  calendar?: RegionalSeasonData["calendar"];
   /** Supplies the current objective facts when an event needs more than its dialogue (recipe_experiment / contest_entry). */
   objectiveFacts?: () => StoryObjectiveFacts;
   gameDay?: number;
@@ -194,7 +197,10 @@ export class StoryMapSession {
     // Dry-run on a copy so nothing changes unless the save succeeds.
     const trial = new EventEngine(before);
     const facts = this.options.objectiveFacts?.();
-    const result = trial.complete(event, "once", {
+    // Seasonal events: only while running, and each year/season is its own occurrence (an earlier year never blocks this one).
+    const occurrence = this.options.calendar ? seasonalOccurrence((event as { repeat?: { mode?: string; season?: string; occurrenceKey?: string } }).repeat, this.options.calendar, this.gameDay) : null;
+    if (occurrence && !occurrence.active) return { applied: false, reason: "not_in_season", state: before };
+    const result = trial.complete(event, occurrence?.occurrenceId ?? "once", {
       gameDay: this.gameDay,
       completedDialogues: event.dialogueId ? [event.dialogueId] : [],
       ...(facts ? { completedRecipeExperiments: facts.completedRecipeExperiments, completedContestEntries: facts.completedContestEntries } : {}),

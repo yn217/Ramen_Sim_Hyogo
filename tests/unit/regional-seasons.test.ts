@@ -52,3 +52,22 @@ describe("MAP02 provisional regional seasons", () => {
     expect(bad((d) => { d.regions["region.aoko"]![0]!.seasons = []; })).toThrow("invalid_season_list");
   });
 });
+
+import { seasonalOccurrence, yearForGameDay } from "../../src/systems/map/regional-seasons.js";
+describe("seasonal event occurrences", () => {
+  const cal = seasonal.calendar;
+  it("derives the year and resolves the occurrence key per year", () => {
+    expect(yearForGameDay(cal, 1)).toBe(1);
+    expect(yearForGameDay(cal, 120)).toBe(1);
+    expect(yearForGameDay(cal, 121)).toBe(2);
+    const spring = { mode: "seasonal", season: "spring", occurrenceKey: "SEA001:{year}:spring" };
+    expect(seasonalOccurrence(spring, cal, 1)).toEqual({ active: true, occurrenceId: "SEA001:1:spring" });
+    expect(seasonalOccurrence(spring, cal, 31)).toEqual({ active: false, occurrenceId: "SEA001:1:spring" });
+    expect(seasonalOccurrence(spring, cal, 121)).toEqual({ active: true, occurrenceId: "SEA001:2:spring" });
+  });
+  it("any-season events are always running; ordinary events have no occurrence", () => {
+    expect(seasonalOccurrence({ mode: "seasonal", season: "any", occurrenceKey: "X:{year}:any" }, cal, 75)?.active).toBe(true);
+    expect(seasonalOccurrence({ mode: "once" }, cal, 1)).toBeNull();
+    expect(seasonalOccurrence(undefined, cal, 1)).toBeNull();
+  });
+});

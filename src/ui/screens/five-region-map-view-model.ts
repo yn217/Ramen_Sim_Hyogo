@@ -1,17 +1,20 @@
 import type { StoryEventLike } from "./quest-log-view-model.js";
-import { isInSeason, seasonForGameDay, type RegionalSeasonData, type Season } from "../../systems/map/regional-seasons.js";
+import { isInSeason, seasonForGameDay, seasonalOccurrence, type RegionalSeasonData, type Season } from "../../systems/map/regional-seasons.js";
 
 export interface RegionLike { id: string; nameKey: string; mapArea: string; nameJa?: string; nameEn?: string }
 export interface MapEventLike extends StoryEventLike {
   chapter?: string;
   dialogueId?: string;
   objective?: { type: string; techniqueId?: string; contestId?: string; retryable?: boolean };
+  repeat?: { mode?: string; season?: string; occurrenceKey?: string; oncePerOccurrence?: boolean };
   rewards?: readonly { kind: string; id?: string }[];
 }
 /** The slice of EventState the map reads. The caller owns the real state; nothing here is persisted. */
 export interface MapProgress {
   completedEventIds: readonly string[];
   unlockedIngredientIds?: readonly string[];
+  /** EventEngine occurrence history (`<eventId>:<occurrenceId>`); seasonal events are done per occurrence. */
+  occurrenceHistory?: readonly string[];
   visitedRegions: Readonly<Record<string, { firstVisitedGameDay: number; visitIds: readonly string[] }>>;
 }
 
@@ -75,8 +78,19 @@ export interface FiveRegionMapViewModel {
   visitedCount: number;
 }
 
-const eventStatus = (event: MapEventLike, done: ReadonlySet<string>): EventStatus =>
-  done.has(event.id) ? "complete" : event.requiresCompleted.every((id) => done.has(id)) ? "available" : "locked";
+interface StatusContext { done: ReadonlySet<string>; history: ReadonlySet<string>; calendar?: RegionalSeasonData["calendar"]; gameDay?: number }
+
+/** Seasonal events are done per occurrence (this year/season), not once forever. Without a calendar they behave like ordinary events. */
+const occurrenceOf = (event: MapEventLike, ctx: StatusContext) => (ctx.calendar && ctx.gameDay !== undefined ? seasonalOccurrence(event.repeat, ctx.calendar, ctx.gameDay) : null);
+
+/** Off-season seasonal events are not listed at all ("only while running"). */
+const isListed = (event: MapEventLike, ctx: StatusContext): boolean => occurrenceOf(event, ctx)?.active !== false;
+
+const eventStatus = (event: MapEventLike, ctx: StatusContext): EventStatus => {
+  const occurrence = occurrenceOf(event, ctx);
+  const complete = occurrence ? ctx.history.has(`${event.id}:${occurrence.occurrenceId}`) : ctx.done.has(event.id);
+  return complete ? "complete" : event.requiresCompleted.every((id) => ctx.done.has(id)) ? "available" : "locked";
+};
 
 const objectiveKind = (event: MapEventLike): EventObjectiveKind =>
   !event.objective || event.objective.type === "dialogue_complete" ? "dialogue" : event.objective.type === "recipe_experiment" ? "recipe_experiment" : event.objective.type === "contest_entry" ? "contest_entry" : "other";
@@ -100,8 +114,9 @@ export function buildFiveRegionMapViewModel(
   const lockedLabel = options.lockedLabel ?? "???";
   const visuals = options.ingredientVisuals ?? {};
   const done = new Set(progress.completedEventIds);
+  const ctx: StatusContext = { done, history: new Set(progress.occurrenceHistory ?? []), ...(options.seasons && options.gameDay !== undefined ? { calendar: options.seasons.calendar, gameDay: options.gameDay } : {}) };
   const nodes = regions.map((region): RegionNodeViewModel => {
-    const own = events.filter((event) => event.regionId === region.id);
+    const own = events.filter((event) => event.regionId === region.id && isListed(event, ctx));
     const visit = progress.visitedRegions[region.id];
     return {
       id: region.id,
@@ -109,8 +124,8 @@ export function buildFiveRegionMapViewModel(
       name: t(region.nameKey),
       visited: Boolean(visit),
       firstVisitedDay: visit?.firstVisitedGameDay,
-      availableEvents: own.filter((event) => eventStatus(event, done) === "available").length,
-      completedEvents: own.filter((event) => done.has(event.id)).length,
+      availableEvents: own.filter((event) => eventStatus(event, ctx) === "available").length,
+      completedEvents: own.filter((event) => eventStatus(event, ctx) === "complete").length,
       totalEvents: own.length,
     };
   });
@@ -118,7 +133,7 @@ export function buildFiveRegionMapViewModel(
   if (selectedRegionId !== null) {
     const node = nodes.find((candidate) => candidate.id === selectedRegionId);
     if (!node) throw new Error("unknown_region_id");
-    const own = events.filter((event) => event.regionId === selectedRegionId);
+    const own = events.filter((event) => event.regionId === selectedRegionId && isListed(event, ctx));
     // Real unlock state wins; fall back to "reward of a completed event" only when the caller did not pass the unlocked list.
     const unlockedIds = new Set(progress.unlockedIngredientIds ?? rewardIngredientIds(own.filter((event) => done.has(event.id))));
     const season = options.seasons && options.gameDay !== undefined ? seasonForGameDay(options.seasons.calendar, options.gameDay) : undefined;
@@ -131,7 +146,7 @@ export function buildFiveRegionMapViewModel(
       node,
       currentSeason: season,
       events: own.map((event): RegionEventRow => {
-        const status = eventStatus(event, done);
+        const status = eventStatus(event, ctx);
         const kind = objectiveKind(event);
         const facts = options.objectiveFacts;
         const objectiveMet = kind === "recipe_experiment" ? Boolean(facts?.completedRecipeExperiments.includes(event.objective?.techniqueId ?? event.id))

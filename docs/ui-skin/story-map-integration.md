@@ -52,6 +52,9 @@ Rules the session enforces:
 ## Events that need cooking or a contest
 6 of the 36 events (COOK001-005: `recipe_experiment`, FIN002: `contest_entry`) cannot be completed by their dialogue alone. The map marks them (tag + button "料理で挑戦" / "大会へ"), and pressing the button calls `onRequestObjective(event)` (plus an on-screen hint) instead of playing a dialogue that would record nothing. Once the game reports the fact in `objectiveFacts` (technique id for a recipe experiment, `contest.five_land` for the contest), the same button plays the event's dialogue and `EventEngine` commits it. The map never invents these facts; the cooking / contest systems own them.
 
+## Seasonal events (SEA001-005)
+`repeat.mode = "seasonal"` events are listed and playable only while their season runs (`season: "any"` always). Completion is recorded per occurrence: the `{year}` in `occurrenceKey` is resolved from the game day (provisional calendar: 30 days per season, 120 per year), so a previous year's participation never blocks the next one; replaying the same occurrence is `already_applied`. Off-season events are not listed and `playEvent` returns `not_in_season`. This depends on the provisional calendar in `data/map/region-seasonal-ingredients.json`; replace it when `GameCalendar` models seasons.
+
 ## MAP02 provisional seasonal ingredients (`data/map/region-seasonal-ingredients.json`)
 Display information only: a season never unlocks an ingredient, never removes owned stock, and carries no flavor/price numbers. Cooking use stays limited to ingredients with a numeric catalog entry (`data/ingredients/catalog.prototype.json`); the map flags the others as not cookable. The calendar (30 days per season, spring first) is provisional and lives in the same file; `GameCalendar` does not model seasons yet.
 
