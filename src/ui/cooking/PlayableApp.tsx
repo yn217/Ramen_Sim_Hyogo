@@ -28,7 +28,7 @@ import {
 
 type Locale = "ja" | "en";
 type Screen = "title" | "kitchen" | "settings";
-type SaveAvailability = { exists: boolean; valid: boolean; error?: string };
+type SaveAvailability = { exists: boolean; valid: boolean; error?: string; storageUnavailable?: boolean };
 
 const SAVE_SLOT = "browser-prototype";
 const dictionaries = {
@@ -45,6 +45,7 @@ export function PlayableApp() {
   const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
   const [persistentStorage, setPersistentStorage] = useState(false);
   const [saveAvailability, setSaveAvailability] = useState<SaveAvailability>({ exists: false, valid: false });
+  const [titleActionPending, setTitleActionPending] = useState(false);
   const [snapshot, setSnapshot] = useState<PrototypeCookingSnapshot | null>(null);
   const [selectedRecipeId, setSelectedRecipeId] = useState(prototypeRecipes[0]!.id);
   const [selectedIngredientId, setSelectedIngredientId] = useState("ingredient.scallion");
@@ -53,6 +54,7 @@ export function PlayableApp() {
   const [notice, setNotice] = useState("");
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
   const sessionRef = useRef<PrototypeCookingSession | null>(null);
+  const titleActionLockRef = useRef(false);
   const settingsServiceRef = useRef<SettingsService | null>(null);
   const settingsReturnScreenRef = useRef<Screen>("title");
   const dragBridgeRef = useRef<PrototypePlatingDrag | null>(null);
@@ -118,7 +120,7 @@ export function PlayableApp() {
     } catch (error) {
       const code = error instanceof Error ? error.message : "save_load_failed";
       const storageFailure = code.startsWith("save_storage_");
-      setSaveAvailability({ exists: !storageFailure, valid: false, error: code });
+      setSaveAvailability({ exists: !storageFailure, valid: false, error: code, storageUnavailable: storageFailure });
     }
   }, [savePort]);
 
@@ -149,30 +151,41 @@ export function PlayableApp() {
   }, [persistAndRefresh]);
 
   const startNewGame = useCallback(() => {
-    if (!savePort) return;
-    if (saveAvailability.exists && !window.confirm(text("proto.play.overwrite_confirm"))) return;
-    const recipe = prototypeRecipes.find((item) => item.id === selectedRecipeId) ?? prototypeRecipes[0]!;
+    if (!savePort || titleActionLockRef.current || saveAvailability.storageUnavailable) return;
+    titleActionLockRef.current = true;
+    setTitleActionPending(true);
     try {
+      if (saveAvailability.exists && !window.confirm(text("proto.play.overwrite_confirm"))) return;
+      const recipe = prototypeRecipes.find((item) => item.id === selectedRecipeId) ?? prototypeRecipes[0]!;
       installSession(new PrototypeCookingSession(recipe, prototypeStartingInventory, prototypeCatalog, prototypeRules, prototypeUnlockedEvents));
       setNotice(persistentStorage ? text("proto.play.notice") : `${text("proto.play.notice")} ${text("proto.play.save_failed")}`);
     } catch {
       setNotice(text("proto.play.error.generic"));
+    } finally {
+      titleActionLockRef.current = false;
+      setTitleActionPending(false);
     }
-  }, [installSession, persistentStorage, saveAvailability.exists, savePort, selectedRecipeId, text]);
+  }, [installSession, persistentStorage, saveAvailability.exists, saveAvailability.storageUnavailable, savePort, selectedRecipeId, text, titleActionPending]);
 
   const continueGame = useCallback(() => {
+    if (titleActionLockRef.current) return;
     if (!savePort || !saveAvailability.valid) {
       setNotice(text("proto.play.save_missing"));
       return;
     }
+    titleActionLockRef.current = true;
+    setTitleActionPending(true);
     try {
       installSession(PrototypeCookingSession.load(savePort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeUnlockedEvents));
       setNotice("");
     } catch {
       setSaveAvailability({ exists: true, valid: false, error: "save_invalid" });
       setNotice(text("proto.play.save_corrupt"));
+    } finally {
+      titleActionLockRef.current = false;
+      setTitleActionPending(false);
     }
-  }, [installSession, saveAvailability.valid, savePort, text]);
+  }, [installSession, saveAvailability.valid, savePort, text, titleActionPending]);
 
   const updateRecipe = useCallback((recipe: PrototypeRecipe) => {
     try {
@@ -387,11 +400,12 @@ export function PlayableApp() {
               {prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}
             </select>
             <div className="title-actions">
-              <button className="primary-button" onClick={startNewGame} disabled={!savePort}>{text("proto.play.new_game")}</button>
-              <button className="secondary-button" onClick={continueGame} disabled={!saveAvailability.valid}>{text("proto.play.continue")}</button>
+              <button className="primary-button" onClick={startNewGame} disabled={!savePort || titleActionPending || saveAvailability.storageUnavailable}>{text(titleActionPending ? "proto.play.loading" : "proto.play.new_game")}</button>
+              <button className="secondary-button" onClick={continueGame} disabled={!saveAvailability.valid || titleActionPending}>{text(titleActionPending ? "proto.play.loading" : "proto.play.continue")}</button>
               <button className="secondary-button" onClick={() => openSettings("title")}>{text("proto.play.settings_open")}</button>
             </div>
-            {saveAvailability.exists && !saveAvailability.valid && <p className="inline-warning">{text("proto.play.save_corrupt")}</p>}
+            {saveAvailability.storageUnavailable && <p className="inline-warning">{text("proto.play.save_storage_unavailable")}</p>}
+            {saveAvailability.exists && !saveAvailability.valid && !saveAvailability.storageUnavailable && <p className="inline-warning">{text("proto.play.save_corrupt")}</p>}
             {notice && <p className="inline-notice">{notice}</p>}
           </div>
         </section>
