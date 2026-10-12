@@ -193,3 +193,8 @@ existing localization keys and diagnostic structure. Customer preference deltas 
 overall comment thresholds require injected policy because production values are not
 specified; no default threshold is claimed. Its focused tests cover deterministic output,
 unknown diagnostics, policy injection, and input immutability.
+PLATE02 now has an engine-independent ellipse placement mask using normalized vessel
+coordinates. It supports containment and nearest-boundary projection for pointer release,
+validates malformed inputs, and tolerates floating-point error at the boundary. The
+current vessel geometry is explicitly a placeholder ellipse; no final art mask, renderer
+hit-testing, or performance measurement is claimed. Three focused geometry tests pass.
