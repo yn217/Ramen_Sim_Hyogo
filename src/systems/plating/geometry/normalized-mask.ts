@@ -60,6 +60,22 @@ export function containsNormalizedMaskPoint(mask: NormalizedPlatingMask, point: 
   return !!point && createNormalizedMaskPointTester(mask)(point.x, point.y);
 }
 
+/** Alpha-aware hit test for a centered sprite in its local (pre-transform) pixel bounds. */
+export function containsSpriteFootprintLocalPoint(point: Point2, footprint: NormalizedSpriteFootprint): boolean {
+  if (!point || ![point.x, point.y, footprint?.width, footprint?.height].every(Number.isFinite) ||
+      footprint.width <= 0 || footprint.height <= 0) throw new Error("invalid_sprite_footprint_hit_test");
+  const anchorX = footprint.anchorX ?? 0.5;
+  const anchorY = footprint.anchorY ?? 0.5;
+  if (![anchorX, anchorY].every(Number.isFinite) || anchorX < 0 || anchorX > 1 || anchorY < 0 || anchorY > 1) {
+    throw new Error("invalid_masked_sprite_anchor");
+  }
+  const mask = validateOccupiedBitmapMask(footprint.mask);
+  const normalizedX = point.x / footprint.width + anchorX;
+  const normalizedY = point.y / footprint.height + anchorY;
+  if (!isNormalizedCoordinates(normalizedX, normalizedY)) return false;
+  return mask.rows[Math.floor(normalizedY * mask.height)]![Math.floor(normalizedX * mask.width)] === "1";
+}
+
 /** Projects to an occupied cell center for bitmap masks, or to the ellipse boundary. */
 export function nearestNormalizedMaskPoint(mask: NormalizedPlatingMask, point: Point2): Point2 {
   if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new RangeError("invalid_mask_point");

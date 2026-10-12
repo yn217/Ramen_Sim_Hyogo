@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { containsMaskedSpritePoint, containsNormalizedMaskPoint, nearestNormalizedMaskPoint, normalizeImageAnchor } from "../../src/systems/plating/geometry/normalized-mask.js";
+import { containsMaskedSpritePoint, containsNormalizedMaskPoint, containsSpriteFootprintLocalPoint, nearestNormalizedMaskPoint, normalizeImageAnchor } from "../../src/systems/plating/geometry/normalized-mask.js";
 
 const bitmap = { width: 2, height: 2, rows: ["10", "01"] };
 
@@ -17,6 +17,13 @@ it("hit-tests sprite alpha after inverse rotation and scale without treating tra
   expect(containsMaskedSpritePoint({ x: 0.6, y: 0.4 }, transform, footprint)).toBe(true);
   expect(containsMaskedSpritePoint({ x: 0.4, y: 0.4 }, transform, footprint)).toBe(false);
   expect(containsMaskedSpritePoint({ x: 0.9, y: 0.9 }, transform, footprint)).toBe(false);
+});
+
+it("uses the alpha occupancy grid for local renderer hit areas", () => {
+  const footprint = { mask: bitmap, width: 0.4, height: 0.2 };
+  expect(containsSpriteFootprintLocalPoint({ x: -0.1, y: -0.05 }, footprint)).toBe(true);
+  expect(containsSpriteFootprintLocalPoint({ x: 0.1, y: -0.05 }, footprint)).toBe(false);
+  expect(containsSpriteFootprintLocalPoint({ x: 0.21, y: 0 }, footprint)).toBe(false);
 });
 
 it("positions sprite pixels relative to an explicit non-center image anchor", () => {

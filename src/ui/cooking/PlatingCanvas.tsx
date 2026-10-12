@@ -5,6 +5,7 @@ import type { DragPlacement } from "../../systems/plating/interaction/pointer-dr
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
+import { containsSpriteFootprintLocalPoint } from "../../systems/plating/geometry/normalized-mask.js";
 import { bowlOpeningSize, bowlOpeningViewport, fitObliqueDish, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { prototypeArrangementFootprints, prototypeFootprintCatalog } from "./prototype-data.js";
 
@@ -279,14 +280,17 @@ function drawDish(
     const assetUrl = toppingAssetUrls[footprintKey] ?? toppingAssetUrls[slot.ingredientId];
     const texture = assetUrl ? dishTextures.get(assetUrl) : undefined;
     const topping = new Container();
-    topping.hitArea = new Ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.34);
+    const hitArea = footprint
+      ? { contains: (x: number, y: number) => containsSpriteFootprintLocalPoint({ x, y }, { mask: footprint.mask, width: footprintWidth, height: footprintHeight }) }
+      : new Ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.34);
+    topping.hitArea = hitArea;
     if (texture) {
       const sprite = new Sprite(texture);
       sprite.anchor.set(0.5);
       sprite.width = footprintWidth;
       sprite.height = footprintHeight;
       // Keep interaction centered on the food, not the transparent square around its artwork.
-      sprite.hitArea = new Ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.34);
+      sprite.hitArea = hitArea;
       topping.addChild(sprite);
     } else {
       topping.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.28, footprintHeight * 0.28).fill({ color: 0x9a8063 }));
