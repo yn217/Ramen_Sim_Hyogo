@@ -1,0 +1,17 @@
+{
+  "menu.map": "ワールドマップ",
+  "menu.cooking": "ラーメン開発",
+  "menu.ingredients": "食材図鑑",
+  "menu.shop": "お店",
+  "menu.events": "イベント",
+  "cooking.recipe": "レシピ",
+  "cooking.technique": "調理",
+  "cooking.plating": "盛り付け",
+  "cooking.taste": "試食",
+  "button.autoArrange": "自動盛り付け",
+  "button.undo": "元に戻す",
+  "button.redo": "やり直す",
+  "dialogue.skip": "スキップ",
+  "dialogue.auto": "オート",
+  "dialogue.history": "会話履歴"
+}

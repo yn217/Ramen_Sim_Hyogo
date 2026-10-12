@@ -1,0 +1,17 @@
+{
+  "menu.map": "World Map",
+  "menu.cooking": "Ramen Creation",
+  "menu.ingredients": "Ingredients",
+  "menu.shop": "Shop",
+  "menu.events": "Events",
+  "cooking.recipe": "Recipe",
+  "cooking.technique": "Cooking",
+  "cooking.plating": "Plating",
+  "cooking.taste": "Taste Test",
+  "button.autoArrange": "Auto Arrange",
+  "button.undo": "Undo",
+  "button.redo": "Redo",
+  "dialogue.skip": "Skip",
+  "dialogue.auto": "Auto",
+  "dialogue.history": "Dialogue Log"
+}
