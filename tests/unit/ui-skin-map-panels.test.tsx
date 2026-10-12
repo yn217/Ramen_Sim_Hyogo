@@ -46,3 +46,12 @@ describe("Journal", () => {
     expect(html).toContain('data-unlocked="false"');
   });
 });
+
+import { labelScale } from "../../src/ui/skin/map/FiveRegionMap.js";
+describe("map marker label scale", () => {
+  it("keeps CJK names large, shrinks long Latin names, and never goes below the readable floor", () => {
+    expect(labelScale("雪嶺地方")).toBeCloseTo(0.12, 5);
+    expect(labelScale("Azure Harbor Metropolis")).toBeLessThan(labelScale("Aoko"));
+    expect(labelScale("An extremely long region name that would never fit on the plate")).toBe(0.07);
+  });
+});

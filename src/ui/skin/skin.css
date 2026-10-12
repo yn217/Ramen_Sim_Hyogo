@@ -36,3 +36,7 @@
 .skin-gauge-value { color: var(--skin-text-light); text-shadow: 0 1px 2px rgba(40, 8, 0, 0.9); }
 .skin-hud-text { color: var(--skin-text); white-space: nowrap; }
 .skin-gauge-window { pointer-events: none; }
+
+/* Five-province map: no rectangular focus box around a polygon; keyboard focus is shown as a white outline stroke. */
+.skin-region { outline: none; }
+.skin-region:focus-visible { stroke: #fff; stroke-width: 11; }
