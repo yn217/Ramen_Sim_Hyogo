@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "build:domain": "tsc",
     "demo:cooking": "npm run build:domain && node dist/src/headless/cooking-demo.js",
+    "balance:sim": "npm run build:domain && node tools/balance-sim/run.mjs",
     "data:check": "node tools/validate-data/index.mjs",
     "assets:check": "node tools/assets/audit-manifest.mjs --manifest data/assets/asset-manifest.json --root .",
     "assets:mask": "npm run build:domain && node tools/assets/derive-alpha-mask.mjs",

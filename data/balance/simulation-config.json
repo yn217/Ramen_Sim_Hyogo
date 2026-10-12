@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "status": "draft",
+  "simulationRulesVersion": "balsim-draft-1",
+  "poolSize": 200,
+  "scoringPortionGrid": [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
+  "menuPortionGrid": [1, 2, 3],
+  "menuSize": 5,
+  "restockTargetDishes": 10,
+  "festivalIntervalDays": 30,
+  "festival": {
+    "id": "festival.draft.regional",
+    "rulesVersion": "contest-draft-1",
+    "weights": { "taste": 1 },
+    "tiers": { "finalistMinScore": 60, "championMinScore": 80 }
+  },
+  "archetypes": [
+    { "id": "local", "nameKey": "customer.local", "weights": { "umami": 1, "salt": 1 }, "priceSensitivity": 1.5, "regionPreferences": [] },
+    { "id": "tourist", "nameKey": "customer.tourist", "weights": { "umami": 1, "texture": 0.5 }, "priceSensitivity": 0.8, "regionPreferences": [] },
+    { "id": "connoisseur", "nameKey": "customer.connoisseur", "weights": { "umami": 1, "aroma": 1, "texture": 1 }, "priceSensitivity": 0.5, "regionPreferences": [] },
+    { "id": "western", "nameKey": "customer.western", "weights": { "salt": 1, "aroma": 1 }, "priceSensitivity": 1, "regionPreferences": [] },
+    { "id": "novelty", "nameKey": "customer.novelty", "weights": { "aroma": 1 }, "priceSensitivity": 0.3, "regionPreferences": [] }
+  ],
+  "scenarios": [
+    { "id": "sim.30d.seed1", "seed": 1, "gameDays": 30, "initialMoney": 1000, "scenarioFlags": [], "strategyId": "fair_price_top_menu" },
+    { "id": "sim.30d.seed2", "seed": 2, "gameDays": 30, "initialMoney": 1000, "scenarioFlags": [], "strategyId": "fair_price_top_menu" },
+    { "id": "sim.30d.seed3", "seed": 3, "gameDays": 30, "initialMoney": 1000, "scenarioFlags": [], "strategyId": "fair_price_top_menu" },
+    { "id": "sim.60d.seed4", "seed": 4, "gameDays": 60, "initialMoney": 1000, "scenarioFlags": [], "strategyId": "fair_price_top_menu" },
+    { "id": "sim.120d.seed5", "seed": 5, "gameDays": 120, "initialMoney": 1000, "scenarioFlags": [], "strategyId": "fair_price_top_menu" }
+  ]
+}
