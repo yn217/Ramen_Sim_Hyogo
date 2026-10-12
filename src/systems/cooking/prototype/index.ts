@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-
 export type FlavorAxis = "sweet" | "salty" | "sour" | "bitter" | "umami" | "aroma" | "fat";
 export type Flavor = Record<FlavorAxis, number>;
 export interface PrototypeIngredient { id: string; category: string; referenceQuantityGrams: number; costCoinsPerReference: number; baseFlavor: Flavor; visualAssetId: string; unlockEventId: string; tags?: string[]; }
@@ -10,8 +8,90 @@ export interface PrototypeCatalogue { ingredients: PrototypeIngredient[]; techni
 export interface PrototypeRules { rulesVersion: string; limits: { toppingSlots: number; scoreMin: number; scoreMax: number }; axes: FlavorAxis[]; baseTaste: number; idealFlavor: Flavor; distanceWeights: Flavor; excessPenalty: Array<{ axis: FlavorAxis; above: number; rate: number }>; toppingOverQuantityPenalty: { thresholdMultipleOfReference: number; pointsPerExtraMultiple: number }; }
 export interface EvaluationResult { rulesVersion: string; flavor: Flavor; scores: { taste: number; texture: number; visual: number; novelty: number; regionalIdentity: number; costEfficiency: number }; totalIngredientCostCoins: number; topDiagnostic: { axis: string; direction: "high" | "low" }; }
 
-export function loadPrototypeCatalog(ingredientsPath: string, techniquesPath: string): PrototypeCatalogue {
-  return { ingredients: JSON.parse(readFileSync(ingredientsPath, "utf8")).ingredients, techniques: JSON.parse(readFileSync(techniquesPath, "utf8")).techniques };
+const flavorAxes: FlavorAxis[] = ["sweet", "salty", "sour", "bitter", "umami", "aroma", "fat"];
+
+/** Builds a browser-safe prototype catalogue from already-loaded JSON values. */
+export function createPrototypeCatalog(ingredientsSource: unknown, techniquesSource: unknown): PrototypeCatalogue {
+  const ingredientsDoc = record(ingredientsSource, "invalid_ingredient_catalog");
+  const techniquesDoc = record(techniquesSource, "invalid_technique_catalog");
+  assertPrototypeDocument(ingredientsDoc, "ingredients");
+  assertPrototypeDocument(techniquesDoc, "techniques");
+  if (ingredientsDoc.rulesVersion !== techniquesDoc.rulesVersion) throw new Error("prototype_catalog_rules_version_mismatch");
+  if (!Array.isArray(ingredientsDoc.ingredients) || !Array.isArray(techniquesDoc.techniques)) throw new Error("invalid_prototype_catalog_entries");
+
+  const ingredients = ingredientsDoc.ingredients.map((entry) => validateIngredient(entry));
+  const techniques = techniquesDoc.techniques.map((entry) => validateTechnique(entry));
+  const ingredientIds = new Set<string>();
+  for (const item of ingredients) {
+    if (ingredientIds.has(item.id)) throw new Error(`duplicate_ingredient:${item.id}`);
+    ingredientIds.add(item.id);
+  }
+  const techniqueIds = new Set<string>();
+  for (const item of techniques) {
+    if (techniqueIds.has(item.id)) throw new Error(`duplicate_technique:${item.id}`);
+    techniqueIds.add(item.id);
+    for (const ingredientId of item.allowedIngredientIds) if (!ingredientIds.has(ingredientId)) throw new Error(`unknown_ingredient:${ingredientId}`);
+  }
+  return structuredClone({ ingredients, techniques });
+}
+
+function record(value: unknown, errorCode: string): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(errorCode);
+  return value as Record<string, unknown>;
+}
+
+function assertPrototypeDocument(value: Record<string, unknown>, key: "ingredients" | "techniques"): void {
+  if (value.schemaVersion !== 1 || value.status !== "prototype_balancing_only" || typeof value.rulesVersion !== "string" || !value.rulesVersion.trim() || !(key in value)) {
+    throw new Error(`invalid_${key === "ingredients" ? "ingredient" : "technique"}_catalog`);
+  }
+}
+
+function validateFlavor(value: unknown): Flavor {
+  const flavor = record(value, "invalid_ingredient_flavor");
+  if (flavorAxes.some((axis) => typeof flavor[axis] !== "number" || !Number.isFinite(flavor[axis]) || (flavor[axis] as number) < 0 || (flavor[axis] as number) > 100)) throw new Error("invalid_ingredient_flavor");
+  return Object.fromEntries(flavorAxes.map((axis) => [axis, flavor[axis]])) as Flavor;
+}
+
+function validateFlavorDelta(value: unknown): Flavor {
+  const delta = record(value, "invalid_technique_flavor_delta");
+  if (flavorAxes.some((axis) => typeof delta[axis] !== "number" || !Number.isFinite(delta[axis]) || Math.abs(delta[axis] as number) > 100)) throw new Error("invalid_technique_flavor_delta");
+  return Object.fromEntries(flavorAxes.map((axis) => [axis, delta[axis]])) as Flavor;
+}
+
+function validateIngredient(value: unknown): PrototypeIngredient {
+  const item = record(value, "invalid_prototype_ingredient");
+  if (typeof item.id !== "string" || !item.id.trim() || typeof item.category !== "string" || !item.category.trim() ||
+    typeof item.unit !== "string" || !item.unit.trim() || typeof item.referenceQuantityGrams !== "number" || !Number.isFinite(item.referenceQuantityGrams) || item.referenceQuantityGrams <= 0 ||
+    typeof item.costCoinsPerReference !== "number" || !Number.isSafeInteger(item.costCoinsPerReference) || item.costCoinsPerReference < 0 ||
+    typeof item.visualAssetId !== "string" || !item.visualAssetId.trim() || typeof item.unlockEventId !== "string" || !item.unlockEventId.trim() ||
+    (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.some((tag) => typeof tag !== "string")))) throw new Error("invalid_prototype_ingredient");
+  return {
+    id: item.id,
+    category: item.category,
+    referenceQuantityGrams: item.referenceQuantityGrams,
+    costCoinsPerReference: item.costCoinsPerReference,
+    baseFlavor: validateFlavor(item.baseFlavor),
+    visualAssetId: item.visualAssetId,
+    unlockEventId: item.unlockEventId,
+    ...(item.tags ? { tags: [...item.tags as string[]] } : {}),
+  };
+}
+
+function validateTechnique(value: unknown): TechniqueRule {
+  const item = record(value, "invalid_prototype_technique");
+  if (typeof item.id !== "string" || !item.id.trim() || !Array.isArray(item.allowedIngredientIds) || item.allowedIngredientIds.length === 0 ||
+    item.allowedIngredientIds.some((id) => typeof id !== "string" || !id.trim()) || typeof item.unlockEventId !== "string" || !item.unlockEventId.trim() ||
+    typeof item.resultState !== "string" || !item.resultState.trim() || (item.visualAssetId !== null && (typeof item.visualAssetId !== "string" || !item.visualAssetId.trim())) ||
+    item.interactionMode !== "single_press") throw new Error("invalid_prototype_technique");
+  return {
+    id: item.id,
+    allowedIngredientIds: [...item.allowedIngredientIds as string[]],
+    flavorDeltaPerReference: validateFlavorDelta(item.flavorDeltaPerReference),
+    resultState: item.resultState,
+    visualAssetId: item.visualAssetId as string | null,
+    unlockEventId: item.unlockEventId,
+    interactionMode: "single_press",
+  };
 }
 const clamp = (n: number, min = 0, max = 100) => Math.min(max, Math.max(min, Math.round(n)));
 const emptyFlavor = (): Flavor => ({ sweet: 0, salty: 0, sour: 0, bitter: 0, umami: 0, aroma: 0, fat: 0 });

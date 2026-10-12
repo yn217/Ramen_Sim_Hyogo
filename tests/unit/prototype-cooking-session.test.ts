@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
-import { loadPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
+import { type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
+import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
 import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype-cooking-save.js";
 
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { evaluateRecipe, loadPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../systems/cooking/prototype/index.js";
+import { evaluateRecipe, type PrototypeRecipe, type PrototypeRules } from "../systems/cooking/prototype/index.js";
+import { loadPrototypeCatalog } from "../systems/cooking/prototype/node-loader.js";
 
 const catalog = loadPrototypeCatalog("data/ingredients/catalog.prototype.json", "data/techniques/catalog.prototype.json");
 const rules = JSON.parse(readFileSync("data/balance/cooking-prototype-rules.json", "utf8")) as PrototypeRules;

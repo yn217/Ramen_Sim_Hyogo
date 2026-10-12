@@ -170,3 +170,10 @@ of callback presence and is allowed for desktop only when both host capability a
 exit callback are supplied. Title new/continue/session routing, settings/credits back
 navigation and web/desktop exit policy have focused tests. This does not implement a
 native desktop bridge or rendered controls, and the P0 prologue is still not launched.
+COOK catalog construction is now a renderer-independent function that validates already-
+loaded documents, while filesystem loading lives in a separate Node adapter. This keeps
+the domain module browser-importable without resolving ADR-001 or changing prototype
+balancing data. Focused tests check the six/three draft catalog, negative technique flavor
+deltas, mismatched versions, duplicate/dangling IDs, input-mode rejection, and detached
+output. This is data-loading groundwork only; Issue #16 and cooking UI/scoring acceptance
+remain open.
