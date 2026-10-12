@@ -19,7 +19,7 @@
 - `tests/`: 単体・統合テスト
 - `tools/`: 素材・データ制作支援ツール
 
-実装エンジン・技術スタックは未決定。初期フォルダは特定のフレームワークに依存しません。
+**技術選定は確定済み：** PCブラウザ向け **Vite + TypeScript + React（画面UI）+ PixiJS（2D描画）**。詳細は[ADR-001](docs/implementation/technology.md)。選定済みですが、mainへゲーム画面を実装・公開済みという意味ではありません。
 
 ## アセット制作台帳・プロンプト
 
@@ -31,7 +31,7 @@
 
 ## 実装に必要なコードと開発計画
 
-[実装仕様の目次](docs/implementation/README.md)に、必要な42コードモジュール、採用技術の候補、会話・立ち絵・感情エフェクト、料理12スロット・盛り付け、マップ・イベント・経営・セーブのコード構造、API、受入テストを登録しました。[機械可読モジュール台帳](data/implementation/module-registry.json)で進捗を管理できます。**現時点では設計のみ、ゲーム本体の実装は未着手です。**
+[実装仕様の目次](docs/implementation/README.md)に、必要な54コードモジュール、採用技術の候補、会話・立ち絵・感情エフェクト、料理12スロット・盛り付け、マップ・イベント・経営・セーブのコード構造、API、受入テストを登録しました。[機械可読モジュール台帳](data/implementation/module-registry.json)で進捗を管理できます。**現時点では設計のみ、ゲーム本体の実装は未着手です。**
 
 ### 小春の表情・仕草（追加）
 
@@ -49,7 +49,7 @@
 
 不足していた**12システム**（タイトル/チュートリアル/仕入れ/正式数値/画面UI/クエスト/研究ノート/接客/BGM・SE/バランス検証/アセットパイプライン/ビルド・配布）を [設計仕様](docs/implementation/gaps/README.md) に登録。コード設計台帳は**42→54モジュール**へ更新し、[Codex引継ぎ](docs/implementation/codex-handoff.md)も用意。**設計のみでコードは未実装**。
 
-実装タスクは [GitHub Issue #2](https://github.com/yn217/Ramen_Sim_Hyogo/issues/2) を起点に12件へ分割。[エンジン選定ADR-001](https://github.com/yn217/Ramen_Sim_Hyogo/issues/15)は未決定のため、CodexのUI/エンジン実装前に確認する。
+実装タスクは [GitHub Issue #2](https://github.com/yn217/Ramen_Sim_Hyogo/issues/2) を起点に12件へ分割。[エンジン選定ADR-001](https://github.com/yn217/Ramen_Sim_Hyogo/issues/15)は2026-10-12に採用決定済み。今後の最優先は[ブラウザで実際に触れる料理画面 #19](https://github.com/yn217/Ramen_Sim_Hyogo/issues/19)で、PR #17のゲームロジックを利用する。
 
 ## 料理プロトタイプ用データ（設計フィクスチャ）
 
@@ -62,3 +62,7 @@
 ## 合成音声キャラクター5人の配役（仕様のみ）
 
 小春以外の登場人物は東北ずん子・東北きりたん・ONE・結月ゆかり・紲星あかりの5人に再編。[新キャスト](data/dialogues/story-characters.json)、[36イベントと旧NPC移行](docs/story/cast-migration.md)、[音声プロフィール](data/voices/casting.json)、[立ち絵・音声の権利確認](docs/assets/voice-cast-licensing.md)を参照。立ち絵/生成音声は**未制作、ライセンス未確認**。
+
+## 最優先のWeb試遊版
+
+[Issue #19](https://github.com/yn217/Ramen_Sim_Hyogo/issues/19) の実装が最優先。ゲーム画面はReact（UI）＋PixiJS（器・具材の描画）。 `npm run dev` でブラウザ試遊できるようCodexが実装予定。**このコミットは採用技術の仕様決定のみ**で、実際のゲーム画面や開発サーバーを追加したものではない。

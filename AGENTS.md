@@ -1,6 +1,6 @@
 # Repository agent guidance
 
-This repository is a **design-first game project**. Its gameplay engine and UI framework have **not yet been selected**.
+This repository is a **design-first game project**. **ADR-001 is accepted**: the first playable game targets PC browsers with Vite + TypeScript + React (DOM interface) + PixiJS (2D rendering). This choice is not proof the GUI is implemented.
 
 ## Read first
 - `docs/implementation/codex-handoff.md`
@@ -21,7 +21,7 @@ This repository is a **design-first game project**. Its gameplay engine and UI f
 - Do not declare any asset `approved` or module `complete` without actual evidence.
 
 ## Workflow
-1. Determine if ADR-001 is resolved; do not silently choose an engine. Domain/data work may begin regardless.
+1. ADR-001 is resolved; prioritize a runnable browser cooking preview (#19), using the existing PR #17 TypeScript domain logic. Do not delay GUI work to compare engines again.
 2. Work on one vertical feature per PR, linking the relevant issue and docs.
 3. Add focused unit/contract tests plus a small independent user-operation test where relevant.
 4. Report exact changed files, test commands and results, untested paths, performance measurements, and follow-on issues.
@@ -40,3 +40,9 @@ Specification completeness is not implementation completeness.
 - Old nine story NPC IDs have been migrated; do not recreate old roles as extra speaker characters. See `docs/story/cast-migration.md`.
 - All third-party character portraits, voices, logos, or AI-derived likenesses are RIGHTS-PENDING, NOT APPROVED for distribution. Owning synthesis software is not permission to redistribute its characters. See `docs/assets/voice-cast-licensing.md`.
 - Preserve 36 event IDs, branching, rewards, gameplay scoring, and 5-province free order. Never bake synthesized speech into the English locale without actual approved recordings.
+
+## First-playable browser priority
+- Use Vite+React+PixiJS as specified in `docs/implementation/technology.md`. Keep domains engine-independent.
+- Do not reimplement scoring/inventory in React/Pixi. React handles UI; Pixi owns sprites, with explicit event/coordinate boundary.
+- Deliver `npm run dev` and a human-operable: title -> add/drag topping -> roast single press -> taste/feedback -> retry -> save/load. Simple neutral placeholder shapes are acceptable.
+- Prioritize actual manual browser operation over additional unit test volume; retain minimum build/type safety and tests for state corruption and double consumption.
