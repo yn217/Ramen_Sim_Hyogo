@@ -1,0 +1,19 @@
+{
+  "name": "ramen-sim-hyogo-domain",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:integration": "vitest run tests/unit/game-session.test.ts tests/unit/command-replay.test.ts tests/unit/event-engine.test.ts tests/unit/quest-service.test.ts",
+    "test:fast": "npm run data:check && npm run typecheck && npm run test:integration",
+    "typecheck": "tsc --noEmit",
+    "build:domain": "tsc",
+    "demo:cooking": "npm run build:domain && node dist/src/headless/cooking-demo.js",
+    "data:check": "node tools/validate-data/index.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,59 @@
+import { GameSession } from "../../src/core/application/game-session.js";
+import { createNewGame } from "../../src/systems/shell/title-menu.js";
+import { MemorySavePort } from "../../src/systems/save/save.js";
+
+const onion = { id: "onion", price: 2, flavor: { umami: 2, salt: 0, aroma: 3, texture: 2 }, compatibleTechniques: ["roast"] };
+const catalog = { offers: { onion: { id: "onion", ingredientId: "onion", unitPrice: 2 } }, ingredients: { onion }, techniques: {} };
+
+it("keeps tasting history and Undo/Redo through save and reload", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  session.dispatch({ type: "BUY_INGREDIENTS", transactionId: "buy", offerId: "onion", quantity: 1 });
+  session.editRecipe({ type: "ADD_TOPPING", slot: 0, ingredientId: "onion" });
+  const command = { type: "CONFIRM_TASTING" as const, transactionId: "taste", recipeId: "draft", recipeRevision: session.snapshot.recipeRevision };
+  expect(session.dispatch(command).ok).toBe(true);
+  session.dispatch(command);
+  expect(session.snapshot.recipeHistory).toHaveLength(1);
+  session.editRecipe({ type: "UNDO" });
+  session.save();
+  const loaded = GameSession.load(port);
+  loaded.editRecipe({ type: "REDO" });
+  expect(loaded.snapshot.recipe.toppings[0]).toBe("onion");
+  expect(loaded.snapshot.recipeHistory).toHaveLength(1);
+  expect(loaded.dispatch(command).code).toBe("already_applied");
+  expect(loaded.snapshot.inventory.quantities.onion).toBe(0);
+});
+
+it("persists event rewards atomically with the wallet and prevents duplicate rewards after load", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  const event = { id: "AW001", dialogueId: "dialogue.AW001", objective: { type: "dialogue_complete" as const }, rewards: [{ kind: "money" as const, amount: 5 }] };
+  expect(session.completeEvent(event, "once").reason).toBe("objective_not_met");
+  expect(session.snapshot.inventory.money).toBe(10);
+  expect(session.completeEvent(event, "once", { completedDialogues: ["dialogue.AW001"] }).applied).toBe(true);
+  session.save();
+  const loaded = GameSession.load(port);
+  expect(loaded.completeEvent(event, "once").reason).toBe("already_applied");
+  expect(loaded.snapshot.inventory.money).toBe(15);
+});
+
+it("connects edit, purchase, save and load without losing the draft", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  session.dispatch({ type: "BUY_INGREDIENTS", transactionId: "buy-1", offerId: "onion", quantity: 1 });
+  session.editRecipe({ type: "ADD_TOPPING", slot: 0, ingredientId: "onion" });
+  session.save("slot-1", new Date("2026-10-12T00:00:00.000Z"));
+  const loaded = GameSession.load(port);
+  expect(loaded.snapshot.recipe.toppings[0]).toBe("onion");
+  expect(loaded.snapshot.inventory.quantities.onion).toBe(1);
+});
+
+it("does not change state when tasting fails", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  session.editRecipe({ type: "ADD_TOPPING", slot: 0, ingredientId: "onion" });
+  const before = session.snapshot;
+  const result = session.dispatch({ type: "CONFIRM_TASTING", transactionId: "taste-1", recipeId: "draft", recipeRevision: session.snapshot.recipeRevision });
+  expect(result).toEqual({ ok: false, code: "insufficient_inventory:onion", events: [] });
+  expect(session.snapshot.inventory).toEqual(before.inventory);
+});

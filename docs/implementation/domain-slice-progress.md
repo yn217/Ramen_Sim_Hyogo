@@ -1,0 +1,42 @@
+# Domain implementation slice — 2026-10-12
+
+Related issues: #2, #5, #6, #8, #9, #16. ADR-001 (#15) remains pending.
+
+Implemented code includes command-driven purchase/tasting, persisted tasting history,
+recipe editor Undo/Redo restoration, atomic event rewards and persisted occurrence keys,
+and quest progress derived from accepted facts. Money has one owner in inventory;
+story progress stores no duplicate wallet.
+
+The separate prototype cooking evaluator reads the new main-branch numeric catalogs.
+All six score axes, flavor values, cost and diagnostic match the three supplied fixtures.
+`specialToppingCount` is interpreted as the catalog's `regional` topping tag (onion
+and octopus); the catalog has no separate special tag. This interpretation needs review.
+
+Run from repository root:
+
+```sh
+npm ci
+npm run typecheck
+npm run data:check
+npm run test:integration
+npx vitest run tests/unit/prototype-cooking.test.ts tests/unit/recipe-history.test.ts
+npm run demo:cooking
+```
+
+Observed demo results: clear chicken 68 / 45 coin; roasted onion 77 / 50 coin;
+sea breeze 87 / 84 coin. Data check: 22 JSON files, 4 locale pairs, 54 module dependencies.
+The data checker currently checks JSON syntax, locale key parity and dependency existence;
+it does not yet implement complete JSON Schema or asset reference validation.
+
+Known limitations:
+
+- Prototype mass-based recipes/evaluator are not yet wired to the older count-based
+  GameSession recipe and inventory. Do not silently convert grams to units.
+- Legacy cooking-domain test expects 97 but its legacy formula returns 61; this failed
+  check is retained, not skipped or rewritten. The new prototype fixtures pass.
+- Save adapter is memory-only; disk/browser persistence, migrations and validation remain.
+- Event context is supplied by the caller; full dialogue/objective orchestration and
+  calendar-authoritative seasonal availability remain to implement.
+- GUI, renderer, actual dragging, visual tests and performance measurement are pending.
+- Review is deferred at the user's request. No modules or assets are marked complete.
+- Existing local artwork is excluded from this code change.

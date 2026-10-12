@@ -1,0 +1,31 @@
+import type { Ingredient, Recipe, Technique, TasteScore } from "../../systems/cooking/domain.js";
+import type { IngredientOffer, InventoryState } from "../../systems/ingredients/inventory.js";
+import type { RecipeEditorState } from "../../systems/cooking/recipes/recipe-editor.js";
+import type { RecipeHistoryEntry } from "../../systems/cooking/history/recipe-history.js";
+import type { EventState } from "../../systems/events/event-engine.js";
+
+export interface GameState {
+  schemaVersion: number;
+  contentVersion: string;
+  gameDay: number;
+  inventory: InventoryState;
+  recipe: Recipe;
+  recipeRevision: number;
+  catalog: { offers: Record<string, IngredientOffer>; ingredients: Record<string, Ingredient>; techniques: Record<string, Technique> };
+  tasting: { lastScore?: TasteScore; lastRecipeRevision?: number };
+  appliedCommands: Record<string, CommandResult>;
+  commandInputs?: Record<string, string>;
+  /** Persisted cooking journal; optional for saves created before history was added. */
+  recipeHistory?: readonly RecipeHistoryEntry[];
+  /** Persisted editor stacks; view-only state is intentionally excluded. */
+  recipeEditorState?: RecipeEditorState;
+  storyProgress?: Omit<EventState, "money">;
+}
+
+export type CommandResult =
+  | { ok: true; code: "applied" | "already_applied"; transactionId?: string; events: DomainEvent[]; score?: TasteScore }
+  | { ok: false; code: string; events: [] };
+
+export type DomainEvent =
+  | { type: "IngredientPurchased"; transactionId: string; ingredientId: string; quantity: number }
+  | { type: "RecipeTasted"; transactionId: string; recipeId: string; scoreId: string };

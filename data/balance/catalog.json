@@ -1,0 +1,17 @@
+{
+  "rulesVersion": "BAL01-draft-1",
+  "ingredients": {
+    "ingredient.noodles": { "unit": "g", "baseFlavor": { "sweet": 0, "salty": 0, "sour": 0, "bitter": 0, "umami": 0, "aroma": 5, "fat": 0 }, "costPerUnit": 1, "regionId": "region.harima", "tags": ["noodles"], "imageId": "NDL001", "status": "draft" },
+    "ingredient.chicken_bones": { "unit": "g", "baseFlavor": { "sweet": 0, "salty": 0, "sour": 0, "bitter": 0, "umami": 30, "aroma": 20, "fat": 25 }, "costPerUnit": 2, "regionId": "region.tajima", "tags": ["stock", "chicken"], "imageId": "ING006", "status": "draft" },
+    "ingredient.scallion": { "unit": "g", "baseFlavor": { "sweet": 10, "salty": 0, "sour": 0, "bitter": 8, "umami": 0, "aroma": 25, "fat": 0 }, "costPerUnit": 2, "regionId": "region.harima", "tags": ["aromatic", "topping"], "imageId": "ING003", "status": "draft" },
+    "ingredient.onion": { "unit": "g", "baseFlavor": { "sweet": 35, "salty": 0, "sour": 2, "bitter": 3, "umami": 4, "aroma": 20, "fat": 0 }, "costPerUnit": 2, "regionId": "region.awaji", "tags": ["aromatic", "onion"], "imageId": "ING001", "status": "draft" },
+    "ingredient.octopus": { "unit": "g", "baseFlavor": { "sweet": 8, "salty": 12, "sour": 0, "bitter": 0, "umami": 28, "aroma": 15, "fat": 4 }, "costPerUnit": 8, "regionId": "region.harima", "tags": ["seafood", "topping"], "imageId": "ING002", "status": "draft" },
+    "ingredient.salt": { "unit": "g", "baseFlavor": { "sweet": 0, "salty": 100, "sour": 0, "bitter": 0, "umami": 0, "aroma": 0, "fat": 0 }, "costPerUnit": 1, "regionId": "region.sea", "tags": ["seasoning", "salt"], "imageId": "ING025", "status": "draft" }
+  },
+  "techniques": {
+    "tech.clear_stock": { "allowedTags": ["stock", "chicken"], "steps": [{ "kind": "multiply", "target": "umami", "value": 1.1 }], "status": "draft" },
+    "tech.roast_onion": { "allowedTags": ["onion", "aromatic"], "steps": [{ "kind": "multiply", "target": "sweet", "value": 1.15 }], "status": "draft" },
+    "tech.salt_balance": { "allowedTags": ["seasoning", "salt"], "steps": [{ "kind": "add", "target": "salty", "value": 5 }], "status": "draft" }
+  },
+  "limits": { "toppingSlots": 12, "scoreMin": 0, "scoreMax": 100 }
+}

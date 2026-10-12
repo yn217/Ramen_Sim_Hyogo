@@ -1,0 +1,54 @@
+import type { IngredientId, Recipe } from "../cooking/domain.js";
+
+export interface InventoryState {
+  money: number;
+  quantities: Record<IngredientId, number>;
+  appliedTransactions: Record<string, TransactionRecord>;
+}
+
+export type TransactionRecord =
+  | { kind: "purchase"; offerId: string; quantity: number; cost: number }
+  | { kind: "tasting"; recipeFingerprint: string; ingredientIds: IngredientId[] };
+
+export interface IngredientOffer { id: string; ingredientId: IngredientId; unitPrice: number; }
+
+export const createInventory = (money = 0): InventoryState => ({ money, quantities: {}, appliedTransactions: {} });
+
+const clone = (state: InventoryState): InventoryState => ({
+  money: state.money,
+  quantities: { ...state.quantities },
+  appliedTransactions: { ...state.appliedTransactions },
+});
+
+export function buyIngredients(state: InventoryState, transactionId: string, offer: IngredientOffer, quantity: number): InventoryState {
+  if (!Number.isInteger(quantity) || quantity <= 0) throw new Error("invalid_quantity");
+  const previous = state.appliedTransactions[transactionId];
+  if (previous) {
+    if (previous.kind !== "purchase" || previous.offerId !== offer.id || previous.quantity !== quantity) throw new Error("transaction_mismatch");
+    return state;
+  }
+  const cost = offer.unitPrice * quantity;
+  if (!Number.isFinite(cost) || cost < 0) throw new Error("invalid_cost");
+  if (state.money < cost) throw new Error("insufficient_money");
+  const next = clone(state);
+  next.money -= cost;
+  next.quantities[offer.ingredientId] = (next.quantities[offer.ingredientId] ?? 0) + quantity;
+  next.appliedTransactions[transactionId] = { kind: "purchase", offerId: offer.id, quantity, cost };
+  return next;
+}
+
+export function consumeRecipe(state: InventoryState, transactionId: string, recipe: Recipe): InventoryState {
+  const ingredientIds = [recipe.soup, recipe.noodles, recipe.tare, recipe.oil, ...recipe.toppings].filter((id): id is string => Boolean(id));
+  const recipeFingerprint = JSON.stringify(recipe);
+  const previous = state.appliedTransactions[transactionId];
+  if (previous) {
+    if (previous.kind !== "tasting" || previous.recipeFingerprint !== recipeFingerprint) throw new Error("transaction_mismatch");
+    return state;
+  }
+  const required = ingredientIds.reduce<Record<string, number>>((counts, id) => ({ ...counts, [id]: (counts[id] ?? 0) + 1 }), {});
+  for (const [id, count] of Object.entries(required)) if ((state.quantities[id] ?? 0) < count) throw new Error(`insufficient_inventory:${id}`);
+  const next = clone(state);
+  for (const [id, count] of Object.entries(required)) next.quantities[id] = (next.quantities[id] ?? 0) - count;
+  next.appliedTransactions[transactionId] = { kind: "tasting", recipeFingerprint, ingredientIds };
+  return next;
+}
