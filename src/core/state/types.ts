@@ -30,4 +30,5 @@ export type CommandResult =
 
 export type DomainEvent =
   | { type: "IngredientPurchased"; transactionId: string; ingredientId: string; quantity: number }
+  | { type: "BasicStockRestocked"; transactionId: string; gameDay: number; items: { ingredientId: string; quantity: number }[] }
   | { type: "RecipeTasted"; transactionId: string; recipeId: string; scoreId: string };

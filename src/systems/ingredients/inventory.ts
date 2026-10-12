@@ -3,11 +3,14 @@ import type { IngredientId, Recipe } from "../cooking/domain.js";
 export interface InventoryState {
   money: number;
   quantities: Record<IngredientId, number>;
+  /** Quantities supplied by rescue restock and therefore never eligible for resale. */
+  nonTradeableQuantities?: Record<IngredientId, number>;
   appliedTransactions: Record<string, TransactionRecord>;
 }
 
 export type TransactionRecord =
   | { kind: "purchase"; offerId: string; quantity: number; cost: number; ingredientId?: IngredientId }
+  | { kind: "basic-stock-restock"; gameDay: number; quantities: Record<IngredientId, number> }
   | { kind: "tasting"; recipeFingerprint: string; ingredientIds: IngredientId[] };
 
 export interface IngredientOffer { id: string; ingredientId: IngredientId; unitPrice: number; vendorId?: string; stock?: number | null; available?: boolean; requiresUnlock?: boolean; reasonKey?: string; }
@@ -17,6 +20,7 @@ export const createInventory = (money = 0): InventoryState => ({ money, quantiti
 const clone = (state: InventoryState): InventoryState => ({
   money: state.money,
   quantities: { ...state.quantities },
+  nonTradeableQuantities: { ...(state.nonTradeableQuantities ?? {}) },
   appliedTransactions: { ...state.appliedTransactions },
 });
 
@@ -52,7 +56,10 @@ export function consumeRecipe(state: InventoryState, transactionId: string, reci
   const required = ingredientIds.reduce<Record<string, number>>((counts, id) => ({ ...counts, [id]: (counts[id] ?? 0) + 1 }), {});
   for (const [id, count] of Object.entries(required)) if ((state.quantities[id] ?? 0) < count) throw new Error(`insufficient_inventory:${id}`);
   const next = clone(state);
-  for (const [id, count] of Object.entries(required)) next.quantities[id] = (next.quantities[id] ?? 0) - count;
+  for (const [id, count] of Object.entries(required)) {
+    next.quantities[id] = (next.quantities[id] ?? 0) - count;
+    next.nonTradeableQuantities![id] = Math.max(0, (next.nonTradeableQuantities![id] ?? 0) - count);
+  }
   next.appliedTransactions[transactionId] = { kind: "tasting", recipeFingerprint, ingredientIds };
   return next;
 }

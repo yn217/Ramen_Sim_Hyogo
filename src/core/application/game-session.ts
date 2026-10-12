@@ -5,11 +5,12 @@ import { RecipeHistory } from "../../systems/cooking/history/recipe-history.js";
 import { loadGame, saveGame, type SavePort, type SaveRecord } from "../../systems/save/save.js";
 import { EventEngine, type GameEvent, type EventContext, type EventResult } from "../../systems/events/event-engine.js";
 import { ExplorationService, type RegionVisitResult } from "../../systems/map/exploration-service.js";
+import type { BasicStockRestockService } from "../../systems/trade/basic-stock-restock.js";
 
 export class GameSession {
   private editor: RecipeEditor;
 
-  constructor(private state: GameState, private readonly savePort: SavePort, private readonly exploration?: ExplorationService) {
+  constructor(private state: GameState, private readonly savePort: SavePort, private readonly exploration?: ExplorationService, private readonly restock?: BasicStockRestockService) {
     this.editor = state.recipeEditorState ? GameSession.restoreEditor(state.recipeEditorState) : new RecipeEditor(state.recipe);
     this.state = { ...state, recipe: this.editor.state.recipe, recipeEditorState: this.editor.state };
   }
@@ -49,7 +50,7 @@ export class GameSession {
   }
 
   dispatch(command: GameCommand): CommandResult {
-    const dispatched = dispatch(this.state, command);
+    const dispatched = dispatch(this.state, command, this.restock);
     if (dispatched.result.ok) {
       this.state = dispatched.state;
       this.state = { ...this.state, recipeEditorState: this.editor.state };
@@ -71,9 +72,9 @@ export class GameSession {
 
   save(slotId = "slot-1", now?: Date): SaveRecord { return saveGame(this.savePort, slotId, this.state, now); }
 
-  static load(savePort: SavePort, slotId = "slot-1", exploration?: ExplorationService): GameSession {
+  static load(savePort: SavePort, slotId = "slot-1", exploration?: ExplorationService, restock?: BasicStockRestockService): GameSession {
     const state = loadGame(savePort, slotId, 1);
     if (!state) throw new Error("save_not_found");
-    return new GameSession(state, savePort, exploration);
+    return new GameSession(state, savePort, exploration, restock);
   }
 }

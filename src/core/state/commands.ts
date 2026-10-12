@@ -1,17 +1,19 @@
 import { evaluateRecipe } from "../../systems/cooking/domain.js";
 import { consumeRecipe } from "../../systems/ingredients/inventory.js";
 import { CatalogProcurementService } from "../../systems/trade/procurement-service.js";
+import type { BasicStockRestockService } from "../../systems/trade/basic-stock-restock.js";
 import type { GameState, CommandResult, DomainEvent } from "./types.js";
 
 export type GameCommand =
   | { type: "BUY_INGREDIENTS"; transactionId: string; offerId: string; quantity: number }
+  | { type: "BASIC_STOCK_RESTOCK"; transactionId: string }
   | { type: "CONFIRM_TASTING"; transactionId: string; recipeId: string; recipeRevision: number; improvementReasonKey?: string };
 
 const clone = (state: GameState): GameState => structuredClone(state);
 const failure = (code: string): CommandResult => ({ ok: false, code, events: [] });
 const procurement = new CatalogProcurementService();
 
-export function dispatch(state: GameState, command: GameCommand): { state: GameState; result: CommandResult } {
+export function dispatch(state: GameState, command: GameCommand, restock?: BasicStockRestockService): { state: GameState; result: CommandResult } {
   const key = command.transactionId;
   const previous = state.appliedCommands[key];
   const fingerprint = JSON.stringify(command);
@@ -35,6 +37,20 @@ export function dispatch(state: GameState, command: GameCommand): { state: GameS
       Object.assign(next, purchase.state);
       const event: DomainEvent = { type: "IngredientPurchased", transactionId: key, ingredientId: offer.ingredientId, quantity: command.quantity };
       result = { ok: true, code: "applied", transactionId: key, events: [event], receipt: purchase.result.receipt };
+    } else if (command.type === "BASIC_STOCK_RESTOCK") {
+      if (!restock) return { state, result: failure("restock_policy_unavailable") };
+      const outcome = restock.apply(state, state.gameDay);
+      if (!outcome.result.ok) return { state, result: failure(outcome.result.code) };
+      if (outcome.result.code === "not_needed") return { state, result: failure("restock_not_needed") };
+      Object.assign(next, outcome.state);
+      const alreadyApplied = outcome.result.code === "already_restocked";
+      const event: DomainEvent | undefined = alreadyApplied ? undefined : {
+        type: "BasicStockRestocked",
+        transactionId: key,
+        gameDay: state.gameDay,
+        items: Object.entries(outcome.result.quantities).filter(([, quantity]) => quantity > 0).map(([ingredientId, quantity]) => ({ ingredientId, quantity })),
+      };
+      result = { ok: true, code: alreadyApplied ? "already_applied" : "applied", transactionId: key, events: event ? [event] : [] };
     } else {
       if (command.recipeRevision !== state.recipeRevision) return { state, result: failure("recipe_revision_mismatch") };
       next.inventory = consumeRecipe(state.inventory, key, state.recipe);

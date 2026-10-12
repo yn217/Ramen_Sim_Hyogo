@@ -112,3 +112,14 @@ Purchase validation also rejects corrupted non-integer/negative wallets and unsa
 post-purchase inventory totals before any state change. Verification: 4 focused suites,
 21 tests passed; typecheck, data check and diff check passed. Multi-process atomicity and
 production shop definitions remain outside this in-memory state-owner implementation.
+
+TRADE01 recovery slice: added `BasicStockRestockService`, configured by an injected
+minimum-recipe ingredient-quantity policy rather than guessed production values. It only
+tops up deficits, uses a game-day idempotency record, grants no money, marks supplied
+quantities non-tradeable, and consumes those tags along with recipe tasting consumption.
+`BASIC_STOCK_RESTOCK` routes through GameSession/Command and preserves state through the
+save port. A test demonstrates zero money/zero stock -> recovery supply -> successful
+tasting -> save/load/replay. BAL01 recovery quantities and production wiring/UI remain
+unconfigured. Focused validation: 4 suites/24 tests, typecheck, data check and diff check
+passed. No sale path exists yet; non-tradeable quantities are tracked for future sale
+validation, not claimed as fully enforced against a not-yet-implemented sale command.
