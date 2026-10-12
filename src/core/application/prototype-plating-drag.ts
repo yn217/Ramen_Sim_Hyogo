@@ -5,6 +5,7 @@ import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { NormalizedPlatingMask } from "../../systems/plating/geometry/normalized-mask.js";
 import { beginPointerDrag } from "../../systems/plating/interaction/pointer-drag.js";
 import type { DragPlacement, PointerDragGesture } from "../../systems/plating/interaction/pointer-drag.js";
+import { nudgeVesselPoint, type PlacementNudgeDirection } from "../../systems/plating/interaction/keyboard-nudge.js";
 
 export type PlatingDragStart =
   | { accepted: true; slotId: number }
@@ -15,6 +16,10 @@ export type PlatingDragRelease =
   | { accepted: false; slotId: number; reason: "outside_mask"; candidate: DragPlacement; nearestBoundarySuggestion: Point2 }
   | { accepted: false; slotId: number; reason: "stale_recipe_revision" };
 
+export type PlatingNudgeResult =
+  | { accepted: true; slotId: number; changed: boolean; placement: DragPlacement; revision: number }
+  | { accepted: false; slotId: number; reason: "locked" | "empty_slot" | "outside_mask" | "pointer_drag_active" };
+
 /** Bridges a renderer pointer gesture to one atomic, undoable cooking-session edit. */
 export class PrototypePlatingDrag {
   private gesture: PointerDragGesture | undefined;
@@ -23,6 +28,21 @@ export class PrototypePlatingDrag {
   private original: DragPlacement | undefined;
 
   constructor(private readonly cooking: PrototypeCookingSession) {}
+
+  nudge(slotId: number, direction: PlacementNudgeDirection, mask: NormalizedPlatingMask): PlatingNudgeResult {
+    if (!Number.isInteger(slotId) || slotId < 0 || slotId >= 12) throw new RangeError("invalid_drag_slot");
+    if (this.gesture) return { accepted: false, slotId, reason: "pointer_drag_active" };
+    const snapshot = this.cooking.snapshot;
+    const slot = snapshot.recipe.slots[slotId];
+    if (!slot) return { accepted: false, slotId, reason: "empty_slot" };
+    if (slot.placement.locked) return { accepted: false, slotId, reason: "locked" };
+    const moved = nudgeVesselPoint({ x: slot.placement.x, y: slot.placement.y }, direction, mask);
+    if (!moved.accepted) return { accepted: false, slotId, reason: moved.reason };
+    const placement = { ...slot.placement, ...moved.point };
+    const changed = placement.x !== slot.placement.x || placement.y !== slot.placement.y;
+    const committed = changed ? this.cooking.setToppingPlacement(slotId, placement) : snapshot;
+    return { accepted: true, slotId, changed, placement, revision: committed.revision };
+  }
 
   begin(slotId: number, pointer: Point2, viewport: ViewportRect): PlatingDragStart {
     if (this.gesture) throw new Error("pointer_drag_already_active");
