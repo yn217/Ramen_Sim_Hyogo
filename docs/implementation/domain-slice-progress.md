@@ -374,7 +374,11 @@ templates); visual validation remains pending.
 An engine-neutral `buildPlatingRenderPlan` now emits the documented bowl/soup/noodle/
 ingredient/garnish/front-rim/effect/gizmo order using asset IDs only. Toppings sort by
 normalized y then slot ID; effects/garnishes retain catalog order, and gizmos appear only
-when a nonempty slot is selected. This supplies a renderer contract, not a renderer or
-asset loader. The combined render-plan, mask, geometry, auto-arrangement and drag suites
-pass (35 tests); typecheck and data validation above also pass. Visual output and rendering
-performance remain unverified pending ADR-001.
+when a nonempty slot is selected. `projectPlatingRenderPlan` adds placement transforms and
+alpha-tight occupied bounds, while `pickPlatingIngredient` hit-tests reverse draw order and
+falls through transparent sprite pixels. Locked toppings remain selectable but not
+draggable; gizmos are bound to the selected slot as pointer targets. These supply a
+renderer contract, not a renderer or asset loader. The combined render-plan/projection,
+mask, geometry, auto-arrangement and drag suites pass (39 tests); typecheck and data
+validation above also pass. Visual output and rendering performance remain unverified
+pending ADR-001.

@@ -48,6 +48,7 @@ describe("buildPlatingRenderPlan", () => {
     expect(buildPlatingRenderPlan(input).slice(-2).map(({ layerGroup }) => layerGroup)).toEqual([
       "transform_gizmo", "transform_gizmo",
     ]);
+    expect(buildPlatingRenderPlan(input).slice(-2).map(({ slotId }) => slotId)).toEqual([1, 1]);
     expect(buildPlatingRenderPlan({ ...input, selectedSlotId: null })).toHaveLength(10);
   });
 
