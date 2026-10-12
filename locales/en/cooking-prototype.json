@@ -12,7 +12,7 @@
   "proto.cooking.action.taste": "Taste",
   "proto.cooking.action.confirm_taste": "Use Ingredients & Taste",
   "proto.cooking.action.auto_arrange": "Auto Arrange",
-  "proto.play.auto_arrange_draft_note": "Auto placement uses draft templates; position-locked toppings stay fixed.",
+  "proto.play.auto_arrange_draft_note": "Prototype placement uses sprite shapes to reduce overlap. Bowl geometry, weights and candidate positions remain under tuning; locked toppings stay fixed.",
   "proto.play.auto_arrange_draft_notice": "Placed with a draft template. Use Undo to restore the previous layout.",
   "proto.cooking.action.save_recipe": "Save Recipe",
   "proto.cooking.action.retry": "Try Again",

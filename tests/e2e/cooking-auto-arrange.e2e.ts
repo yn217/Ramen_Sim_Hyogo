@@ -7,7 +7,7 @@ test("free cooking applies the draft auto-arrangement through undo, redo, and re
 
   const canvas = page.locator(".dish-canvas canvas");
   await expect(canvas).toBeVisible();
-  await expect(page.getByRole("note").filter({ hasText: "自動配置は試作テンプレートです" })).toBeVisible();
+  await expect(page.getByRole("note").filter({ hasText: "素材の形を使って重なりを抑える試作配置" })).toBeVisible();
   const initial = await canvas.screenshot();
 
   const autoArrange = page.getByRole("button", { name: "自動盛り付け" });

@@ -6,6 +6,7 @@ import type { PlatingDragRelease } from "../../core/application/prototype-platin
 import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { bowlOpeningViewport, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { prototypeArrangementFootprints, prototypeFootprintCatalog } from "./prototype-data.js";
 
 export interface PlatingCanvasProps {
   recipe: PrototypeRecipe;
@@ -269,28 +270,32 @@ function drawDish(
   const occupied = props.recipe.slots.filter((slot): slot is RecipeSlot => slot !== null)
     .sort((a, b) => a.placement.y - b.placement.y || a.slotId - b.slotId);
   for (const slot of occupied) {
-    const assetUrl = toppingAssetUrls[slot.variantState === "roasted" ? `${slot.ingredientId}:roasted` : slot.ingredientId];
+    const footprintKey = `${slot.ingredientId}:${slot.variantState}`;
+    const footprint = prototypeArrangementFootprints[footprintKey] ?? prototypeArrangementFootprints[slot.ingredientId];
+    const footprintWidth = footprint?.width ?? prototypeFootprintCatalog.prototypeRenderBounds.width;
+    const footprintHeight = footprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
+    const assetUrl = toppingAssetUrls[footprintKey] ?? toppingAssetUrls[slot.ingredientId];
     const texture = assetUrl ? dishTextures.get(assetUrl) : undefined;
-    const slotSize = size * 0.22 * slot.placement.scale;
     const topping = new Container();
-    topping.hitArea = new Ellipse(0, 0, slotSize * 0.34, slotSize * 0.34);
+    topping.hitArea = new Ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.34);
     if (texture) {
       const sprite = new Sprite(texture);
       sprite.anchor.set(0.5);
-      sprite.width = slotSize;
-      sprite.height = slotSize;
+      sprite.width = footprintWidth;
+      sprite.height = footprintHeight;
       // Keep interaction centered on the food, not the transparent square around its artwork.
-      sprite.hitArea = new Ellipse(0, 0, slotSize * 0.34, slotSize * 0.34);
+      sprite.hitArea = new Ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.34);
       topping.addChild(sprite);
     } else {
-      topping.addChild(new Graphics().circle(0, 0, slotSize * 0.28).fill({ color: 0x9a8063 }));
+      topping.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.28, footprintHeight * 0.28).fill({ color: 0x9a8063 }));
     }
     if (slot.placement.locked) {
-      topping.addChild(new Graphics().ellipse(0, 0, slotSize * 0.42, slotSize * 0.42)
-        .stroke({ color: 0x427d85, width: Math.max(2, size * 0.006) }));
+      topping.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.42, footprintHeight * 0.42)
+        .stroke({ color: 0x427d85, width: 0.014 }));
     }
     topping.position.set(...projectCanvasPoint(slot.placement, width, height));
     topping.rotation = slot.placement.rotationDeg * Math.PI / 180;
+    topping.scale.set(width * 0.8 * slot.placement.scale, height * 0.24 * slot.placement.scale);
     topping.eventMode = "static";
     topping.cursor = slot.placement.locked ? "pointer" : "grab";
     topping.on("pointerdown", (event: FederatedPointerEvent) => {
@@ -311,8 +316,12 @@ function drawDish(
   if (props.selectedSlotId !== null) {
     const selected = occupied.find((slot) => slot.slotId === props.selectedSlotId);
     if (selected) {
+      const selectedFootprint = prototypeArrangementFootprints[`${selected.ingredientId}:${selected.variantState}`]
+        ?? prototypeArrangementFootprints[selected.ingredientId];
+      const footprintWidth = selectedFootprint?.width ?? prototypeFootprintCatalog.prototypeRenderBounds.width;
+      const footprintHeight = selectedFootprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
       const ring = new Graphics()
-        .ellipse(0, 0, size * 0.06 * selected.placement.scale, size * 0.052 * selected.placement.scale)
+        .ellipse(0, 0, width * 0.8 * footprintWidth * 0.56 * selected.placement.scale, height * 0.24 * footprintHeight * 0.56 * selected.placement.scale)
         .stroke({ color: 0xf8f1df, width: Math.max(2, size * 0.007) });
       ring.position.set(...projectCanvasPoint(selected.placement, width, height));
       app.stage.addChild(ring);

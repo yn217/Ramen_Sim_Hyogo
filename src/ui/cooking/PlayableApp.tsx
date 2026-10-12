@@ -20,6 +20,7 @@ import type { ViewportRect } from "../../systems/plating/geometry/coordinate-tra
 import { screenToVesselPoint } from "../../systems/plating/geometry/coordinate-transform.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { PlacementNudgeDirection } from "../../systems/plating/interaction/keyboard-nudge.js";
+import { createArrangementGeometryScore } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { getSlotGridDestination } from "./slot-grid-navigation.js";
 import { AutoPlatingButton, BowlInfoPanel, BowlStage, CharacterSidebar, CookingStepTabs, CookingWorkbenchLayout, FlavorMemoPanel, GamePanelFrame, GameTopNav, IngredientCardGrid, PrimaryActionBar, RecipeInspectorPanel, RecipeSummaryPanel, RegisterForSaleButton, ResetPlatingButton, SaveButton, StatBar, TasteButton, TasteStatList, UsedIngredientGrid } from "./CookingScreenParts.js";
 import { FreeCookingModeCard, GameButton, ModeSelectionArea, SaveProgressBadge, StoryModeCard, TitleFooterMenu, TitleHeroCharacter, TitleLogoBlock, TitleScreenLayout } from "../title/TitleScreenComponents.js";
@@ -37,6 +38,8 @@ import {
   prototypeStartingInventory,
   prototypeFreeUnlockedEvents,
   prototypeArrangementCatalog,
+  prototypeArrangementFootprints,
+  prototypeFootprintCatalog,
   prototypeVesselMask,
 } from "./prototype-data.js";
 import { bowlOpeningViewport } from "./plating-canvas-geometry.js";
@@ -442,9 +445,14 @@ export function CookingWorkbenchScreen() {
         layoutVersion: prototypeArrangementCatalog.layoutVersion,
         mask: prototypeVesselMask,
         templates: layouts,
-        // Draft sprite art is now rendered, but normalized footprint dimensions and overlap tuning
-        // have not been measured. Keep the documented stable seeded tie-break until that data exists.
-        score: () => 0,
+        // Alpha footprints are measured from the actual sprites, while vessel geometry and weights
+        // remain explicitly prototype-only. The catalog and score are not production tuning.
+        score: createArrangementGeometryScore({
+          footprints: prototypeArrangementFootprints,
+          vesselMask: prototypeVesselMask,
+          resolution: 48,
+          weights: prototypeFootprintCatalog.geometryLossWeights,
+        }),
       });
       if (result.templateId === null) return;
       if (!persistAndRefresh(session)) return;
