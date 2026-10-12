@@ -44,5 +44,7 @@ jobs:
           tests/unit/command-replay.test.ts
           tests/unit/event-engine.test.ts
           tests/unit/quest-service.test.ts
+          tests/unit/prototype-cooking-session.test.ts
+          tests/unit/prototype-cooking-user-operation.test.ts
           tests/unit/prototype-plating-drag.test.ts
           tests/unit/slot-grid-navigation.test.ts
