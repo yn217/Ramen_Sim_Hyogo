@@ -19,3 +19,13 @@ Branch `claude/cooking-ui-spec2`. Screenshots (real browser, Playwright, 1920x10
 - Bowl change Undo/Redo and save/restore already work through `setRecipe` (vesselId is part of the recipe).
 - The enlarged canvas clips the bowl's left/right edges at some sizes (bowl art wider than the square canvas); that is the Pixi fit in PR #30's area (`PlatingCanvas.tsx`, `plating-canvas-geometry.ts`), which this branch does not touch.
 - Flat tab art, bowl previews at the oblique angle for BWL002-BWL010 (panel currently shows their top-down `*-base.png`), aroma-oil category data.
+
+## Assets that still differ from the mockup (to be re-made)
+
+These are drawn from existing provisional skin parts, not from the mockup; code only references them by part id, so re-made art drops in through `data/ui-skin/skin.json` without UI changes.
+
+- Step tabs: UI006 medallions (`tab.cooking`) instead of the mockup's flat tab plates.
+- Panels / frames: `window.dialogue` 9-slice (palette, right panel, speech bubble) and `window.namePlate` (HUD plates, sign, category chips' frame) are not the mockup's frames.
+- Category chips / pager buttons / zoom, bowl-change, reset buttons (`button.preview`): stand-in art.
+- Top nav (`tab.topMenu`) and money plate (`ui005`): not the mockup's.
+- Modal frames (bowl zoom, bowl select) are plain CSS parchment boxes with no art.
