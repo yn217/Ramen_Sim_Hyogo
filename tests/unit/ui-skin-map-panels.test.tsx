@@ -15,3 +15,15 @@ describe("UI012 / UI018 fixed panels", () => {
     for (const r of all) { expect(r.x + r.w).toBeLessThanOrEqual(UI012_SIZE[0]); expect(r.y + r.h).toBeLessThanOrEqual(UI012_SIZE[1]); }
   });
 });
+
+import { QuestLog } from "../../src/ui/skin/map/QuestLog.js";
+describe("QuestLog", () => {
+  it("renders rows as buttons, disables locked ones and shows the tracked quest", () => {
+    const row = (id: string, status: "complete" | "active" | "locked", tracked = false) => ({ id, title: id, summary: status === "locked" ? "" : "s", status, progress: 0, target: 1, tracked, regionId: undefined });
+    const vm = { rows: [row("a", "complete"), row("b", "active", true), row("c", "locked")], counts: { complete: 1, available: 1, locked: 1, total: 3 }, tracked: row("b", "active", true) };
+    const html = renderToString(<QuestLog vm={vm} width={900} labels={{ title: "Q", complete: "Done", available: "A", locked: "L", tracking: "Tracking", track: "Track" }} />);
+    expect(html.match(/<button/g)).toHaveLength(3);
+    expect(html).toContain('data-role="quest.tracked"');
+    expect(html.match(/disabled=""/g)).toHaveLength(1);
+  });
+});

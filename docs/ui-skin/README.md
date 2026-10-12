@@ -28,7 +28,7 @@ hud: `Hud`, `StatusGauge`, `DialogueBox`, `Tooltip`, `TopMenuTabs` (icon tab art
 ## Missing / insufficient art (not invented)
 Title logo; mode-card illustrations; "ラーメン開発" sign (name plate + React text used); category chips (すべて/タレ/香味油/麺/具材);
 dialogue choice-button frame; UI021 medal contents and bowl (baked fake checkerboard); label art on UI006 tabs; technique-specific
-button art; UI012 (`RegionInfoPanel`) and UI018 (`EventBanner`) are wired in `src/ui/skin/map/FixedPanels.tsx` (preview: `?screen=map`). Dialogue/story composition: `?screen=story` (DialogueBox accepts `height`). The original chat-generated title/cooking UI sheets are not on GitHub — originals needed.
+button art; UI012 (`RegionInfoPanel`) and UI018 (`EventBanner`) are wired in `src/ui/skin/map/FixedPanels.tsx` (preview: `?screen=map`). Quest log (QuestService over the 36 story events, locked text hidden): `?screen=quests`. Dialogue/story composition: `?screen=story` (DialogueBox accepts `height`). The original chat-generated title/cooking UI sheets are not on GitHub — originals needed.
 Koharu portrait (`assets/characters/portraits/ch001`) is only in Codex's working tree; the preview draws nothing if absent.
 Ingredient names in the preview are guessed from the art (ING004–005, 012+ unnamed) — preview copy only.
 

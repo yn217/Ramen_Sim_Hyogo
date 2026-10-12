@@ -4,6 +4,11 @@ import { CookingScreenPreview } from "./CookingScreenPreview.js";
 import { TitleScreen } from "../title/TitleScreen.js";
 import { makeTitleT, type TitleLocale } from "../title/strings.js";
 import type { PreviewLang } from "./preview-strings.js";
+import { QuestLog } from "../map/QuestLog.js";
+import { buildQuestLogViewModel, type StoryEventLike } from "../../screens/quest-log-view-model.js";
+import storyEvents from "../../../../data/events/story-events.json" with { type: "json" };
+import storyJa from "../../../../locales/ja/story.json" with { type: "json" };
+import storyEn from "../../../../locales/en/story.json" with { type: "json" };
 import { EventBanner, RegionInfoPanel } from "../map/FixedPanels.js";
 import { DialogueBox } from "../hud/DialogueBox.js";
 import { Hud } from "../hud/Hud.js";
@@ -53,6 +58,21 @@ function TitlePreview({ lang, setLang }: { lang: TitleLocale; setLang: (l: Title
   );
 }
 
+function QuestPreview({ lang }: { lang: PreviewLang }) {
+  const dict = (lang === "ja" ? storyJa : storyEn) as Record<string, string>;
+  const [completed, setCompleted] = useState<string[]>(["PRO001"]);
+  const [tracked, setTracked] = useState<string | null>("quest.PRO002");
+  const events = (storyEvents as { events: StoryEventLike[] }).events;
+  const vm = buildQuestLogViewModel(events, { completedEventIds: completed, visitedRegionIds: [], submittedContestIds: [], recipeActions: [] }, (k) => dict[k] ?? k, tracked);
+  const ja = lang === "ja";
+  return (
+    <div style={{ background: "#2a1a0e", width: px(1920), height: px(1080), display: "grid", placeItems: "center", overflow: "hidden" }}>
+      <QuestLog vm={vm} width={940} labels={ja ? { title: "クエスト", complete: "達成", available: "受注可", locked: "未開放", tracking: "追跡中", track: "追跡" } : { title: "Quests", complete: "Done", available: "Available", locked: "Locked", tracking: "Tracking", track: "Track" }}
+        onTrack={(id) => { setTracked(id); const evId = id.replace("quest.", ""); setCompleted((c) => (c.includes(evId) ? c : [...c, evId])); }} />
+    </div>
+  );
+}
+
 function MapPreview({ lang }: { lang: PreviewLang }) {
   const ja = lang === "ja";
   return (
@@ -69,7 +89,7 @@ function App() {
   const screen = params.get("screen") ?? "cooking";
   return (
     <>
-      {screen === "story" ? <StoryPreview lang={lang} /> : screen === "map" ? <MapPreview lang={lang} /> : screen === "title" ? <TitlePreview lang={lang} setLang={setLang} /> : <CookingScreenPreview lang={lang} />}
+      {screen === "quests" ? <QuestPreview lang={lang} /> : screen === "story" ? <StoryPreview lang={lang} /> : screen === "map" ? <MapPreview lang={lang} /> : screen === "title" ? <TitlePreview lang={lang} setLang={setLang} /> : <CookingScreenPreview lang={lang} />}
       <div className="cp-toolbar"><button type="button" onClick={() => setLang(lang === "ja" ? "en" : "ja")}>{lang === "ja" ? "EN" : "JA"}</button></div>
     </>
   );
