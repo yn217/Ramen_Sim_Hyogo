@@ -4078,6 +4078,20 @@
       "prompt_en": "Original empty ivory ceramic ramen bowl with cobalt waves, viewed from a three-quarter oblique angle, isolated on transparent background. Prototype compositing asset; requires visual and release-license review.",
       "releaseAllowed": false,
       "depends_on": []
+    },
+    {
+      "id": "BWL012",
+      "group": "tableware",
+      "name_ja": "藍波文様の俯瞰寄り斜め視点ラーメン鉢 v3",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/bowls/bwl001/bowl-oblique-v3.png",
+      "format": "PNG RGBA; shallow three-quarter oblique view with wide visible interior, transparent background",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/tableware.md#bwl001",
+      "prompt_en": "Original empty ivory ceramic ramen bowl with cobalt waves, viewed from a slightly elevated three-quarter angle matching the ramen development reference; the interior opening must be wide and clearly visible for later noodle and topping compositing. Transparent background, no food, no text, no character. Prototype replacement candidate; requires visual and release-license review.",
+      "releaseAllowed": false,
+      "depends_on": ["BWL001"]
     }
   ]
 }
