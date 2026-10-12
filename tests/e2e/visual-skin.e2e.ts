@@ -67,3 +67,19 @@ test("five-region map: any region can be selected in any order, visit is idempot
   await page.mouse.click(440, 160);
   await expect(region("aoko")).toHaveAttribute("data-selected", "true");
 });
+
+test("five-region map: story progress survives a reload and prerequisite events stay locked", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const save = `e2e-story-${Date.now()}`;
+  await page.goto(`/ui-preview.html?screen=fivemap&lang=ja&save=${save}`);
+  await page.locator('[data-region-id="region.aoko"]').click();
+  await page.locator('[data-role="map.detail"] button', { hasText: "訪れる" }).click();
+  await page.locator('[data-role="map.detail"] button', { hasText: /^イベント$/ }).click();
+  await expect(page.locator('[data-role="map.events"]')).toContainText("1/20");
+  await page.reload();
+  await page.locator('[data-region-id="region.aoko"]').click();
+  await expect(page.locator('[data-role="map.events"]')).toContainText("1/20");
+  await expect(page.getByText("訪問 1/5")).toBeVisible();
+  // a later event cannot be forced: its row stays masked
+  await expect(page.locator('[data-role="map.events"] li[data-status="locked"]').first()).toContainText("???");
+});
