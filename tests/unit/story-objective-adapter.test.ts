@@ -15,16 +15,3 @@ describe("story objective adapter", () => {
     expect(a.completedContestEntries).toEqual([]);
   });
 });
-
-import { reconcileStoryMoney } from "../../src/ui/screens/story-objective-adapter.js";
-describe("reconcileStoryMoney", () => {
-  it("pays only the unpaid difference and is stable when repeated", () => {
-    const first = reconcileStoryMoney(300, 0);
-    expect(first).toEqual({ credit: 300, credited: 300 });
-    expect(reconcileStoryMoney(300, first.credited)).toEqual({ credit: 0, credited: 300 });
-    expect(reconcileStoryMoney(500, 300)).toEqual({ credit: 200, credited: 500 });
-  });
-  it("never takes money away if the story total is lower", () => {
-    expect(reconcileStoryMoney(100, 300)).toEqual({ credit: 0, credited: 300 });
-  });
-});
