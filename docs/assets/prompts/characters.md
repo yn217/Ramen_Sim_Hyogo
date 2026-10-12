@@ -2,7 +2,7 @@
 
 すべて制作待ち。各プロンプトは独立して使う。共通仕様は [制作仕様](../production-spec.md) を参照。
 
-合計 **20 件**。
+既存セット **20 件**。追加の小春表情・仕草24件は [こちら](koharu-playful.md)。
 
 ---
 
@@ -405,3 +405,7 @@ Target deliverable: PNG RGBA 2048x3072 (expression overlays aligned to master ca
 
 Quality constraints / negative prompt: Avoid changing the named character's hairstyle, eyes, wardrobe or accessories; no alternate costume unless specified; no background, no text, no extra characters, no pose drift for face overlays, no watermark.
 ```
+
+### 追加の小春バリエーション
+
+[CH021〜CH044：表情12種・仕草12種](koharu-playful.md) はCH001の人物像と表情タッチを維持して制作。

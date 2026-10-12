@@ -1,0 +1,471 @@
+{
+  "schemaVersion": 1,
+  "project": "Ramen Sim Hyogo",
+  "manifestType": "koharu-playful-expressions-and-gestures",
+  "created": "2026-10-12",
+  "statusDefinitions": [
+    "planned",
+    "draft",
+    "review",
+    "approved",
+    "integrated"
+  ],
+  "assets": [
+    {
+      "id": "CH021",
+      "group": "koharu-playful",
+      "subgroup": "expression",
+      "name_ja": "小春・上目遣いのにっこり",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/expressions/ch021/",
+      "format": "PNG RGBA 2048x3072 facial replacement layers matching CH001 canvas",
+      "production_method": "reference_matched_expression_overlay",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch021",
+      "prompt_en": "Asset CH021: 上目遣いのにっこり (playful facial expression).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFACE-ONLY OVERLAY: match CH001's exact neutral portrait canvas and face/neck/shoulder transforms. Change ONLY eyebrows, eyelids, gaze, mouth, blush and nearby face shading. Keep hair silhouette, pose, shoulders and clothing pixel-registered; deliver a layer-ready transparent overlay and reference composite. Do NOT move or rotate the whole head.\n\nSpecific action: Warm, slightly upward-looking pink-violet eyes under soft lashes, small sincere playful smile, gentle eyebrows. Not a different face.\nGame context: 試食を勧める. Recommended separate emotion overlay: EFX009; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX009",
+      "usage_context": "試食を勧める",
+      "compatibility": "Exact neutral CH001 face registration only"
+    },
+    {
+      "id": "CH022",
+      "group": "koharu-playful",
+      "subgroup": "expression",
+      "name_ja": "小春・ぱちっとウィンク",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/expressions/ch022/",
+      "format": "PNG RGBA 2048x3072 facial replacement layers matching CH001 canvas",
+      "production_method": "reference_matched_expression_overlay",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch022",
+      "prompt_en": "Asset CH022: ぱちっとウィンク (playful facial expression).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFACE-ONLY OVERLAY: match CH001's exact neutral portrait canvas and face/neck/shoulder transforms. Change ONLY eyebrows, eyelids, gaze, mouth, blush and nearby face shading. Keep hair silhouette, pose, shoulders and clothing pixel-registered; deliver a layer-ready transparent overlay and reference composite. Do NOT move or rotate the whole head.\n\nSpecific action: Crisp wink closing just one eye, other pink-lilac iris sparkling, tiny asymmetric cheeky grin; exact neutral facial alignment.\nGame context: 料理の秘密を教える. Recommended separate emotion overlay: EFX009; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX009",
+      "usage_context": "料理の秘密を教える",
+      "compatibility": "Exact neutral CH001 face registration only"
+    },
+    {
+      "id": "CH023",
+      "group": "koharu-playful",
+      "subgroup": "expression",
+      "name_ja": "小春・てへっ・ちょこっと舌出し",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/expressions/ch023/",
+      "format": "PNG RGBA 2048x3072 facial replacement layers matching CH001 canvas",
+      "production_method": "reference_matched_expression_overlay",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch023",
+      "prompt_en": "Asset CH023: てへっ・ちょこっと舌出し (playful facial expression).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFACE-ONLY OVERLAY: match CH001's exact neutral portrait canvas and face/neck/shoulder transforms. Change ONLY eyebrows, eyelids, gaze, mouth, blush and nearby face shading. Keep hair silhouette, pose, shoulders and clothing pixel-registered; deliver a layer-ready transparent overlay and reference composite. Do NOT move or rotate the whole head.\n\nSpecific action: Tiny visible tongue tip at mouth corner, sheepish warm smile, mild blush, amused eyebrows; friendly harmless acknowledgment of a mishap.\nGame context: 計量ミスからすぐやり直す. Recommended separate emotion overlay: EFX005; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX005",
+      "usage_context": "計量ミスからすぐやり直す",
+      "compatibility": "Exact neutral CH001 face registration only"
+    },
+    {
+      "id": "CH024",
+      "group": "koharu-playful",
+      "subgroup": "expression",
+      "name_ja": "小春・ほっぺぷくっと",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/expressions/ch024/",
+      "format": "PNG RGBA 2048x3072 facial replacement layers matching CH001 canvas",
+      "production_method": "reference_matched_expression_overlay",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch024",
+      "prompt_en": "Asset CH024: ほっぺぷくっと (playful facial expression).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFACE-ONLY OVERLAY: match CH001's exact neutral portrait canvas and face/neck/shoulder transforms. Change ONLY eyebrows, eyelids, gaze, mouth, blush and nearby face shading. Keep hair silhouette, pose, shoulders and clothing pixel-registered; deliver a layer-ready transparent overlay and reference composite. Do NOT move or rotate the whole head.\n\nSpecific action: Subtle one-cheek puff, restrained cute pout, friendly eye contact and slightly bent eyebrows; playful mock annoyance not hostility.\nGame context: ライバルにからかわれる. Recommended separate emotion overlay: EFX008; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX008",
+      "usage_context": "ライバルにからかわれる",
+      "compatibility": "Exact neutral CH001 face registration only"
+    },
+    {
+      "id": "CH025",
+      "group": "koharu-playful",
+      "subgroup": "expression",
+      "name_ja": "小春・いたずらっぽいニヤリ",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/expressions/ch025/",
+      "format": "PNG RGBA 2048x3072 facial replacement layers matching CH001 canvas",
+      "production_method": "reference_matched_expression_overlay",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch025",
+      "prompt_en": "Asset CH025: いたずらっぽいニヤリ (playful facial expression).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFACE-ONLY OVERLAY: match CH001's exact neutral portrait canvas and face/neck/shoulder transforms. Change ONLY eyebrows, eyelids, gaze, mouth, blush and nearby face shading. Keep hair silhouette, pose, shoulders and clothing pixel-registered; deliver a layer-ready transparent overlay and reference composite. Do NOT move or rotate the whole head.\n\nSpecific action: Slightly lifted one eyebrow and uneven knowing grin, bright sideways glance and mischievous anticipation, never villainous or alluring.\nGame context: 新レシピを思いつく. Recommended separate emotion overlay: EFX004; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX004",
+      "usage_context": "新レシピを思いつく",
+      "compatibility": "Exact neutral CH001 face registration only"
+    },
+    {
+      "id": "CH026",
+      "group": "koharu-playful",
+      "subgroup": "expression",
+      "name_ja": "小春・困り眉のお願い笑顔",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/expressions/ch026/",
+      "format": "PNG RGBA 2048x3072 facial replacement layers matching CH001 canvas",
+      "production_method": "reference_matched_expression_overlay",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch026",
+      "prompt_en": "Asset CH026: 困り眉のお願い笑顔 (playful facial expression).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFACE-ONLY OVERLAY: match CH001's exact neutral portrait canvas and face/neck/shoulder transforms. Change ONLY eyebrows, eyelids, gaze, mouth, blush and nearby face shading. Keep hair silhouette, pose, shoulders and clothing pixel-registered; deliver a layer-ready transparent overlay and reference composite. Do NOT move or rotate the whole head.\n\nSpecific action: Hopeful inward raised eyebrows, little sincere smile, bright eyes; pleading gently but upbeat and not distressed.\nGame context: もう一度味見をお願いする. Recommended separate emotion overlay: EFX001; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX001",
+      "usage_context": "もう一度味見をお願いする",
+      "compatibility": "Exact neutral CH001 face registration only"
+    },
+    {
+      "id": "CH027",
+      "group": "koharu-playful",
+      "subgroup": "expression",
+      "name_ja": "小春・目を閉じた幸せ笑顔",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/characters/expressions/ch027/",
+      "format": "PNG RGBA 2048x3072 facial replacement layers matching CH001 canvas",
+      "production_method": "reference_matched_expression_overlay",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch027",
+      "prompt_en": "Asset CH027: 目を閉じた幸せ笑顔 (playful facial expression).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFACE-ONLY OVERLAY: match CH001's exact neutral portrait canvas and face/neck/shoulder transforms. Change ONLY eyebrows, eyelids, gaze, mouth, blush and nearby face shading. Keep hair silhouette, pose, shoulders and clothing pixel-registered; deliver a layer-ready transparent overlay and reference composite. Do NOT move or rotate the whole head.\n\nSpecific action: Both eyes curved shut as gentle crescents, relaxed lifted cheeks, broad happy smile, warm blush, pleasure from tasty food.\nGame context: おいしいスープを試食する. Recommended separate emotion overlay: EFX010; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX010",
+      "usage_context": "おいしいスープを試食する",
+      "compatibility": "Exact neutral CH001 face registration only"
+    },
+    {
+      "id": "CH028",
+      "group": "koharu-playful",
+      "subgroup": "expression",
+      "name_ja": "小春・期待でキラキラした瞳",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/expressions/ch028/",
+      "format": "PNG RGBA 2048x3072 facial replacement layers matching CH001 canvas",
+      "production_method": "reference_matched_expression_overlay",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch028",
+      "prompt_en": "Asset CH028: 期待でキラキラした瞳 (playful facial expression).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFACE-ONLY OVERLAY: match CH001's exact neutral portrait canvas and face/neck/shoulder transforms. Change ONLY eyebrows, eyelids, gaze, mouth, blush and nearby face shading. Keep hair silhouette, pose, shoulders and clothing pixel-registered; deliver a layer-ready transparent overlay and reference composite. Do NOT move or rotate the whole head.\n\nSpecific action: Both eyes wide with nuanced multilayer translucent iris highlights, raised eyebrows and tiny anticipatory open-mouth smile; genuine curiosity.\nGame context: 新しい食材を見つける. Recommended separate emotion overlay: EFX009; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX009",
+      "usage_context": "新しい食材を見つける",
+      "compatibility": "Exact neutral CH001 face registration only"
+    },
+    {
+      "id": "CH029",
+      "group": "koharu-playful",
+      "subgroup": "expression",
+      "name_ja": "小春・照れ隠しの目そらし",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/characters/expressions/ch029/",
+      "format": "PNG RGBA 2048x3072 facial replacement layers matching CH001 canvas",
+      "production_method": "reference_matched_expression_overlay",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch029",
+      "prompt_en": "Asset CH029: 照れ隠しの目そらし (playful facial expression).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFACE-ONLY OVERLAY: match CH001's exact neutral portrait canvas and face/neck/shoulder transforms. Change ONLY eyebrows, eyelids, gaze, mouth, blush and nearby face shading. Keep hair silhouette, pose, shoulders and clothing pixel-registered; deliver a layer-ready transparent overlay and reference composite. Do NOT move or rotate the whole head.\n\nSpecific action: Pink subtle cheek blush, glance to the side and slightly downward, tucked shy smile; playful embarrassment after praise.\nGame context: 褒められた時. Recommended separate emotion overlay: EFX005; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX005",
+      "usage_context": "褒められた時",
+      "compatibility": "Exact neutral CH001 face registration only"
+    },
+    {
+      "id": "CH030",
+      "group": "koharu-playful",
+      "subgroup": "expression",
+      "name_ja": "小春・きょとんぽかん顔",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/characters/expressions/ch030/",
+      "format": "PNG RGBA 2048x3072 facial replacement layers matching CH001 canvas",
+      "production_method": "reference_matched_expression_overlay",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch030",
+      "prompt_en": "Asset CH030: きょとんぽかん顔 (playful facial expression).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFACE-ONLY OVERLAY: match CH001's exact neutral portrait canvas and face/neck/shoulder transforms. Change ONLY eyebrows, eyelids, gaze, mouth, blush and nearby face shading. Keep hair silhouette, pose, shoulders and clothing pixel-registered; deliver a layer-ready transparent overlay and reference composite. Do NOT move or rotate the whole head.\n\nSpecific action: Innocent round open eyes, tiny o-shaped open mouth, relaxed brows; pause after sudden realization with unchanged facial proportions.\nGame context: ドジに後から気づく. Recommended separate emotion overlay: EFX001; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX001",
+      "usage_context": "ドジに後から気づく",
+      "compatibility": "Exact neutral CH001 face registration only"
+    },
+    {
+      "id": "CH031",
+      "group": "koharu-playful",
+      "subgroup": "expression",
+      "name_ja": "小春・うるうるお願い目",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/characters/expressions/ch031/",
+      "format": "PNG RGBA 2048x3072 facial replacement layers matching CH001 canvas",
+      "production_method": "reference_matched_expression_overlay",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch031",
+      "prompt_en": "Asset CH031: うるうるお願い目 (playful facial expression).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFACE-ONLY OVERLAY: match CH001's exact neutral portrait canvas and face/neck/shoulder transforms. Change ONLY eyebrows, eyelids, gaze, mouth, blush and nearby face shading. Keep hair silhouette, pose, shoulders and clothing pixel-registered; deliver a layer-ready transparent overlay and reference composite. Do NOT move or rotate the whole head.\n\nSpecific action: Glossy pink irises with delicate reflections and hopeful small smile, eyebrows raised; no large tears or despair.\nGame context: もうひと口食べてほしい. Recommended separate emotion overlay: EFX010; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX010",
+      "usage_context": "もうひと口食べてほしい",
+      "compatibility": "Exact neutral CH001 face registration only"
+    },
+    {
+      "id": "CH032",
+      "group": "koharu-playful",
+      "subgroup": "expression",
+      "name_ja": "小春・内緒をこらえる笑顔",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/characters/expressions/ch032/",
+      "format": "PNG RGBA 2048x3072 facial replacement layers matching CH001 canvas",
+      "production_method": "reference_matched_expression_overlay",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch032",
+      "prompt_en": "Asset CH032: 内緒をこらえる笑顔 (playful facial expression).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFACE-ONLY OVERLAY: match CH001's exact neutral portrait canvas and face/neck/shoulder transforms. Change ONLY eyebrows, eyelids, gaze, mouth, blush and nearby face shading. Keep hair silhouette, pose, shoulders and clothing pixel-registered; deliver a layer-ready transparent overlay and reference composite. Do NOT move or rotate the whole head.\n\nSpecific action: Suppressed small closed-mouth giggle, smiling eyes and softly flushed cheeks, hint of exciting secret; no hands in face overlay.\nGame context: 隠し味を考える. Recommended separate emotion overlay: EFX009; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX009",
+      "usage_context": "隠し味を考える",
+      "compatibility": "Exact neutral CH001 face registration only"
+    },
+    {
+      "id": "CH033",
+      "group": "koharu-playful",
+      "subgroup": "gesture",
+      "name_ja": "小春・小首をこてん",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/portraits/ch033/",
+      "format": "PNG RGBA 2048x3072 full standing pose with optional separable motion keyframes",
+      "production_method": "reference_matched_gesture_pose",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch033",
+      "prompt_en": "Asset CH033: 小首をこてん (playful gesture).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFULL-BODY GESTURE: draw the same recognizable Koharu with natural arm/hand/head pose and fixed full-body height/camera/foot baseline as CH001. Provide transparent layered sprite, reference composite and optionally 2-4 distinct pose keys with anchors for rigging. Do not slap a face overlay from CH001 onto a rotated head unless deliberately re-registered.\n\nSpecific action: Tilt the head about eight degrees with questioning smile, natural shoulder balance and clear neck alignment, arms relaxed.\nGame context: 初めての食材の説明を聞く. Recommended separate emotion overlay: EFX001; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX001",
+      "usage_context": "初めての食材の説明を聞く",
+      "compatibility": "New pose may require separately registered face overlay and head/eye anchors"
+    },
+    {
+      "id": "CH034",
+      "group": "koharu-playful",
+      "subgroup": "gesture",
+      "name_ja": "小春・胸元で両手を合わせてお願い",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/portraits/ch034/",
+      "format": "PNG RGBA 2048x3072 full standing pose with optional separable motion keyframes",
+      "production_method": "reference_matched_gesture_pose",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch034",
+      "prompt_en": "Asset CH034: 胸元で両手を合わせてお願い (playful gesture).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFULL-BODY GESTURE: draw the same recognizable Koharu with natural arm/hand/head pose and fixed full-body height/camera/foot baseline as CH001. Provide transparent layered sprite, reference composite and optionally 2-4 distinct pose keys with anchors for rigging. Do not slap a face overlay from CH001 onto a rotated head unless deliberately re-registered.\n\nSpecific action: Gently clasp both hands in front of chest with relaxed five fingers, elbows tucked, soft hopeful lean, cheerful request.\nGame context: 味見をお願いする. Recommended separate emotion overlay: EFX010; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX010",
+      "usage_context": "味見をお願いする",
+      "compatibility": "New pose may require separately registered face overlay and head/eye anchors"
+    },
+    {
+      "id": "CH035",
+      "group": "koharu-playful",
+      "subgroup": "gesture",
+      "name_ja": "小春・頬の横で小さくピース",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/portraits/ch035/",
+      "format": "PNG RGBA 2048x3072 full standing pose with optional separable motion keyframes",
+      "production_method": "reference_matched_gesture_pose",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch035",
+      "prompt_en": "Asset CH035: 頬の横で小さくピース (playful gesture).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFULL-BODY GESTURE: draw the same recognizable Koharu with natural arm/hand/head pose and fixed full-body height/camera/foot baseline as CH001. Provide transparent layered sprite, reference composite and optionally 2-4 distinct pose keys with anchors for rigging. Do not slap a face overlay from CH001 onto a rotated head unless deliberately re-registered.\n\nSpecific action: One hand makes a clear V sign beside cheek without hiding the eyes, bright playful smile, anatomically correct fingers.\nGame context: 完成した一杯の記念. Recommended separate emotion overlay: EFX009; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX009",
+      "usage_context": "完成した一杯の記念",
+      "compatibility": "New pose may require separately registered face overlay and head/eye anchors"
+    },
+    {
+      "id": "CH036",
+      "group": "koharu-playful",
+      "subgroup": "gesture",
+      "name_ja": "小春・唇の前で内緒のしーっ",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/characters/portraits/ch036/",
+      "format": "PNG RGBA 2048x3072 full standing pose with optional separable motion keyframes",
+      "production_method": "reference_matched_gesture_pose",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch036",
+      "prompt_en": "Asset CH036: 唇の前で内緒のしーっ (playful gesture).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFULL-BODY GESTURE: draw the same recognizable Koharu with natural arm/hand/head pose and fixed full-body height/camera/foot baseline as CH001. Provide transparent layered sprite, reference composite and optionally 2-4 distinct pose keys with anchors for rigging. Do not slap a face overlay from CH001 onto a rotated head unless deliberately re-registered.\n\nSpecific action: Hold a single index finger lightly upright before closed lips, mischievous but gentle smile, natural elbow; not sensual.\nGame context: こっそり隠し味を教える. Recommended separate emotion overlay: EFX001; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX001",
+      "usage_context": "こっそり隠し味を教える",
+      "compatibility": "New pose may require separately registered face overlay and head/eye anchors"
+    },
+    {
+      "id": "CH037",
+      "group": "koharu-playful",
+      "subgroup": "gesture",
+      "name_ja": "小春・頬に指をとんとん",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/characters/portraits/ch037/",
+      "format": "PNG RGBA 2048x3072 full standing pose with optional separable motion keyframes",
+      "production_method": "reference_matched_gesture_pose",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch037",
+      "prompt_en": "Asset CH037: 頬に指をとんとん (playful gesture).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFULL-BODY GESTURE: draw the same recognizable Koharu with natural arm/hand/head pose and fixed full-body height/camera/foot baseline as CH001. Provide transparent layered sprite, reference composite and optionally 2-4 distinct pose keys with anchors for rigging. Do not slap a face overlay from CH001 onto a rotated head unless deliberately re-registered.\n\nSpecific action: One index finger taps cheek lightly in thought, the other arm relaxed; 2-3 keyframes for small finger movement.\nGame context: 材料の相性を考える. Recommended separate emotion overlay: EFX001; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX001",
+      "usage_context": "材料の相性を考える",
+      "compatibility": "New pose may require separately registered face overlay and head/eye anchors"
+    },
+    {
+      "id": "CH038",
+      "group": "koharu-playful",
+      "subgroup": "gesture",
+      "name_ja": "小春・両手を頬に添える感動",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/portraits/ch038/",
+      "format": "PNG RGBA 2048x3072 full standing pose with optional separable motion keyframes",
+      "production_method": "reference_matched_gesture_pose",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch038",
+      "prompt_en": "Asset CH038: 両手を頬に添える感動 (playful gesture).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFULL-BODY GESTURE: draw the same recognizable Koharu with natural arm/hand/head pose and fixed full-body height/camera/foot baseline as CH001. Provide transparent layered sprite, reference composite and optionally 2-4 distinct pose keys with anchors for rigging. Do not slap a face overlay from CH001 onto a rotated head unless deliberately re-registered.\n\nSpecific action: Both palms held beside cheeks in delighted surprise about good food, fingers spread naturally, eyes sparkle.\nGame context: 新しいだしに感動. Recommended separate emotion overlay: EFX010; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX010",
+      "usage_context": "新しいだしに感動",
+      "compatibility": "New pose may require separately registered face overlay and head/eye anchors"
+    },
+    {
+      "id": "CH039",
+      "group": "koharu-playful",
+      "subgroup": "gesture",
+      "name_ja": "小春・くるっと振り向く",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/characters/portraits/ch039/",
+      "format": "PNG RGBA 2048x3072 full standing pose with optional separable motion keyframes",
+      "production_method": "reference_matched_gesture_pose",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch039",
+      "prompt_en": "Asset CH039: くるっと振り向く (playful gesture).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFULL-BODY GESTURE: draw the same recognizable Koharu with natural arm/hand/head pose and fixed full-body height/camera/foot baseline as CH001. Provide transparent layered sprite, reference composite and optionally 2-4 distinct pose keys with anchors for rigging. Do not slap a face overlay from CH001 onto a rotated head unless deliberately re-registered.\n\nSpecific action: Body angled 30 degrees away, head looks back over shoulder with open cheerful smile, bag and buns keep consistency; prepare turn keyframes.\nGame context: 探索先に向かう時. Recommended separate emotion overlay: EFX002; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX002",
+      "usage_context": "探索先に向かう時",
+      "compatibility": "New pose may require separately registered face overlay and head/eye anchors"
+    },
+    {
+      "id": "CH040",
+      "group": "koharu-playful",
+      "subgroup": "gesture",
+      "name_ja": "小春・小さな指ハート",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/characters/portraits/ch040/",
+      "format": "PNG RGBA 2048x3072 full standing pose with optional separable motion keyframes",
+      "production_method": "reference_matched_gesture_pose",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch040",
+      "prompt_en": "Asset CH040: 小さな指ハート (playful gesture).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFULL-BODY GESTURE: draw the same recognizable Koharu with natural arm/hand/head pose and fixed full-body height/camera/foot baseline as CH001. Provide transparent layered sprite, reference composite and optionally 2-4 distinct pose keys with anchors for rigging. Do not slap a face overlay from CH001 onto a rotated head unless deliberately re-registered.\n\nSpecific action: One thumb and index finger form a clear small heart near shoulder, friendly food-appreciation grin, keep natural anatomy.\nGame context: 好きな料理を見つける. Recommended separate emotion overlay: EFX010; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX010",
+      "usage_context": "好きな料理を見つける",
+      "compatibility": "New pose may require separately registered face overlay and head/eye anchors"
+    },
+    {
+      "id": "CH041",
+      "group": "koharu-playful",
+      "subgroup": "gesture",
+      "name_ja": "小春・両手でラーメン鉢を見せる",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/portraits/ch041/",
+      "format": "PNG RGBA 2048x3072 full standing pose with optional separable motion keyframes",
+      "production_method": "reference_matched_gesture_pose",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch041",
+      "prompt_en": "Asset CH041: 両手でラーメン鉢を見せる (playful gesture).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFULL-BODY GESTURE: draw the same recognizable Koharu with natural arm/hand/head pose and fixed full-body height/camera/foot baseline as CH001. Provide transparent layered sprite, reference composite and optionally 2-4 distinct pose keys with anchors for rigging. Do not slap a face overlay from CH001 onto a rotated head unless deliberately re-registered.\n\nSpecific action: Both hands safely hold and present an imaginary ramen bowl at waist-to-chest level, separate bowl prop layer, wrists and fingers natural.\nGame context: 新作ラーメンのお披露目. Recommended separate emotion overlay: EFX009; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX009",
+      "usage_context": "新作ラーメンのお披露目",
+      "compatibility": "New pose may require separately registered face overlay and head/eye anchors"
+    },
+    {
+      "id": "CH042",
+      "group": "koharu-playful",
+      "subgroup": "gesture",
+      "name_ja": "小春・じゃじゃーんと手を広げる",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/characters/portraits/ch042/",
+      "format": "PNG RGBA 2048x3072 full standing pose with optional separable motion keyframes",
+      "production_method": "reference_matched_gesture_pose",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch042",
+      "prompt_en": "Asset CH042: じゃじゃーんと手を広げる (playful gesture).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFULL-BODY GESTURE: draw the same recognizable Koharu with natural arm/hand/head pose and fixed full-body height/camera/foot baseline as CH001. Provide transparent layered sprite, reference composite and optionally 2-4 distinct pose keys with anchors for rigging. Do not slap a face overlay from CH001 onto a rotated head unless deliberately re-registered.\n\nSpecific action: One arm extends in enthusiastic presenting gesture with open palm, other arm bent joyfully; clear silhouette without covering UI.\nGame context: マップ・料理の案内. Recommended separate emotion overlay: EFX002; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX002",
+      "usage_context": "マップ・料理の案内",
+      "compatibility": "New pose may require separately registered face overlay and head/eye anchors"
+    },
+    {
+      "id": "CH043",
+      "group": "koharu-playful",
+      "subgroup": "gesture",
+      "name_ja": "小春・胸元で小さくガッツポーズ",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/characters/portraits/ch043/",
+      "format": "PNG RGBA 2048x3072 full standing pose with optional separable motion keyframes",
+      "production_method": "reference_matched_gesture_pose",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch043",
+      "prompt_en": "Asset CH043: 胸元で小さくガッツポーズ (playful gesture).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFULL-BODY GESTURE: draw the same recognizable Koharu with natural arm/hand/head pose and fixed full-body height/camera/foot baseline as CH001. Provide transparent layered sprite, reference composite and optionally 2-4 distinct pose keys with anchors for rigging. Do not slap a face overlay from CH001 onto a rotated head unless deliberately re-registered.\n\nSpecific action: Two small clenched fists close to chest in excited determination, elbows tucked, upbeat lively energy, not aggressive.\nGame context: 失敗後の再挑戦. Recommended separate emotion overlay: EFX004; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX004",
+      "usage_context": "失敗後の再挑戦",
+      "compatibility": "New pose may require separately registered face overlay and head/eye anchors"
+    },
+    {
+      "id": "CH044",
+      "group": "koharu-playful",
+      "subgroup": "gesture",
+      "name_ja": "小春・手を口横に添えてひそひそ",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/characters/portraits/ch044/",
+      "format": "PNG RGBA 2048x3072 full standing pose with optional separable motion keyframes",
+      "production_method": "reference_matched_gesture_pose",
+      "prompt_document": "docs/assets/prompts/koharu-playful.md#ch044",
+      "prompt_en": "Asset CH044: 手を口横に添えてひそひそ (playful gesture).\n\nCreate an original production-ready visual novel character asset for Koharu from the previously supplied ORIGINAL Koharu PSD. Character identity must remain exact: short pale silver / faint lilac bob with small side buns, little flower hair clip, soft pink-magenta irises, white short-sleeved blouse, large pink ribbon at collar, navy pleated skirt, cream jacket tied at waist, backpack strap and small pink octopus charm. Maintain her established high-quality soft pastel semi-painterly anime rendering: fine eyelashes, layered translucent iris gradients, smooth luminous skin shadows, detailed silver hair highlights and delicate restrained linework. Personality: cheerful, optimistic, slightly clumsy, playfully and knowingly cute. Her charming expressions must be wholesome, without suggestive pose, camera angle, body emphasis or costume changes.\n\nFULL-BODY GESTURE: draw the same recognizable Koharu with natural arm/hand/head pose and fixed full-body height/camera/foot baseline as CH001. Provide transparent layered sprite, reference composite and optionally 2-4 distinct pose keys with anchors for rigging. Do not slap a face overlay from CH001 onto a rotated head unless deliberately re-registered.\n\nSpecific action: One hand cupped beside mouth sharing a cheerful secret, slight forward lean, clear hand anatomy and facial visibility.\nGame context: ライバルにこっそり助言. Recommended separate emotion overlay: EFX001; do not paint the symbol directly into the portrait. The result should read at dialogue-scene scale and be emotionally recognizable even without any overlay.\n\nDeliverable: transparent RGBA 2048x3072, registration/pivots and source layers, no environment, writing, watermark, unrelated props or new accessories. No anatomy glitches, no altered eye color or hairstyle; no seductive expressions. Review alongside CH001 for identity and proportion stability.",
+      "depends_on": [
+        "CH001"
+      ],
+      "recommended_effect_id": "EFX001",
+      "usage_context": "ライバルにこっそり助言",
+      "compatibility": "New pose may require separately registered face overlay and head/eye anchors"
+    }
+  ]
+}

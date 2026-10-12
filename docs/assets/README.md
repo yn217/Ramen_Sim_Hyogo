@@ -2,7 +2,7 @@
 
 ## 収録状況
 
-- 登録アセット: **211 件**（P0: 105、P1: 88、P2: 18）
+- 登録アセット: **235 件**（P0: 118、P1: 99、P2: 18）
 - 実ファイル納品済み: **0 件**。すべて `planned`（未制作）。
 - **マニフェスト:** [data/assets/asset-manifest.json](../../data/assets/asset-manifest.json)
 - **制作仕様と権利確認:** [production-spec.md](production-spec.md)
@@ -17,6 +17,7 @@ P0 = 最初の試遊版のための素材。P1 = 地域探索・イベント拡�
 ## 種別別プロンプト
 
 - [キャラクター・表情・ポーズ](prompts/characters.md) — 20 件
+- [小春の愛嬌ある表情・仕草](prompts/koharu-playful.md) — 24 件（[仕様](koharu-playful-spec.md)、[専用JSON](../../data/assets/koharu-playful-manifest.json)）
 - [背景・ロケーション](prompts/backgrounds.md) — 15 件
 - [世界地図・地域・ロケーションマーカー](prompts/world-map.md) — 16 件
 - [食材の基本素材](prompts/ingredients.md) — 30 件
