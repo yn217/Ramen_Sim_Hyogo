@@ -32,7 +32,7 @@ export function BowlZoomModal({ title, closeLabel, zoomLabel, zoom, onZoom, onCl
   }, [onClose]);
   return (
     <div className="zoom-backdrop" data-role="bowl-zoom-backdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="zoom-dialog" role="dialog" aria-modal="true" aria-label={title} data-role="bowl-zoom">
+      <div className="zoom-dialog mock-frame mock-panel" role="dialog" aria-modal="true" aria-label={title} data-role="bowl-zoom">
         <header className="zoom-header">
           <strong>{title}</strong>
           <div role="group" aria-label={zoomLabel} className="zoom-levels">

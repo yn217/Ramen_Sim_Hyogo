@@ -20,12 +20,8 @@ Branch `claude/cooking-ui-spec2`. Screenshots (real browser, Playwright, 1920x10
 - The enlarged canvas clips the bowl's left/right edges at some sizes (bowl art wider than the square canvas); that is the Pixi fit in PR #30's area (`PlatingCanvas.tsx`, `plating-canvas-geometry.ts`), which this branch does not touch.
 - Flat tab art, bowl previews at the oblique angle for BWL002-BWL010 (panel currently shows their top-down `*-base.png`), aroma-oil category data.
 
-## Assets that still differ from the mockup (to be re-made)
+## Assets that still differ from the mockup
 
-These are drawn from existing provisional skin parts, not from the mockup; code only references them by part id, so re-made art drops in through `data/ui-skin/skin.json` without UI changes.
+Remade as provisional, code-drawn or script-generated art (none approved as final): step tab plates, parchment panel / plate / dark pill frames (`assets/ui-parts/frames/`, `scripts/generate_mockup_frames.py`), category chips (flat CSS pills), top nav (dark pill bar with text buttons; icons are emoji glyphs), money / free-cooking plate, zoom and bowl-select modal frames.
 
-- Step tabs: now provisional flat SVG plates (`assets/ui-parts/step-tabs-flat/`, from `scripts/generate_flat_step_tabs.py`, not approved); the glyphs are placeholders, final art swaps via `STEP_TAB_IMAGE` in `StepTabs.tsx`.
-- Panels / frames: remade as provisional generated SVG 9-slice frames in the mockup's style (`assets/ui-parts/frames/`, `scripts/generate_mockup_frames.py`, class `MockFrame`): parchment panel (palette, right panel, speech bubble), parchment plate (date/title/sign), dark pill (money / free-cooking label). Not approved as final. Category-chip frames still use the old skin.
-- Category chips / pager buttons / zoom, bowl-change, reset buttons (`button.preview`): stand-in art.
-- Top nav (`tab.topMenu`) and money plate (`ui005`): not the mockup's.
-- Modal frames (bowl zoom, bowl select) are plain CSS parchment boxes with no art.
+Still the old skin art: the four round preview buttons under the bowl (`button.preview`) and the action buttons (taste / save / sale), the status gauges, ingredient cards.

@@ -25,7 +25,7 @@ export function BowlSelectPanel({ title, closeLabel, preparingLabel, currentLabe
   }, [onClose]);
   return (
     <div className="zoom-backdrop" data-role="bowl-select-backdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="zoom-dialog bowl-select" role="dialog" aria-modal="true" aria-label={title} data-role="bowl-select">
+      <div className="zoom-dialog bowl-select mock-frame mock-panel" role="dialog" aria-modal="true" aria-label={title} data-role="bowl-select">
         <header className="zoom-header"><strong>{title}</strong><button ref={closeRef} type="button" className="secondary-button zoom-close" onClick={onClose}>{closeLabel}</button></header>
         <ul className="bowl-grid">
           {options.map((option) => {

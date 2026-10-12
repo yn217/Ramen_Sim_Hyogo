@@ -23,7 +23,7 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await expect(page.locator(".dialogue-skin")).toHaveCSS("border-image-source", /url\(/);
   await expect(page.locator(".top-game-nav [data-role=\"kitchen.currency\"]")).toHaveText("食材無制限"); // free cooking: label only, no wallet
   await expect(page.locator(".slot-tile")).toHaveCount(12);
-  await expect(page.locator(".top-game-nav nav .skin-sprite-button")).toHaveCount(4);
+  await expect(page.locator(".top-game-nav nav button")).toHaveCount(4);
   const toppingTab = page.getByRole("tab", { name: "具材", exact: true });
   const seasoningTab = page.getByRole("tab", { name: "タレ・調味料" });
   await seasoningTab.click();
