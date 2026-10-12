@@ -14,11 +14,10 @@ const stock = { "ingredient.chicken_bones": 300, "ingredient.noodles": 360, "ing
 it("edits broth source, broth volume, and noodles independently with history and save restoration", () => {
   const unlocked = new Set(["PRO001", "PRO002"]);
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked);
-  const edited = structuredClone(session.snapshot.recipe);
-  edited.broth.sourceItems[0]!.quantityGrams = 150;
-  edited.broth.volumeMl = 420;
-  edited.noodles.quantityGrams = 150;
-  session.setRecipe(edited);
+  session.setBrothSourceQuantity(0, 150);
+  session.setBrothVolume(420);
+  session.setNoodleQuantity(150);
+  const edited = session.snapshot.recipe;
 
   expect(session.snapshot.recipe.broth.sourceItems[0]!.quantityGrams).toBe(150);
   expect(session.snapshot.recipe.broth.volumeMl).toBe(420);
@@ -27,6 +26,13 @@ it("edits broth source, broth volume, and noodles independently with history and
     "ingredient.chicken_bones": 150,
     "ingredient.noodles": 150,
   });
+  const revision = session.snapshot.revision;
+  expect(session.setNoodleQuantity(150).revision).toBe(revision);
+  expect(() => session.setBrothSourceQuantity(1, 150)).toThrow("broth_source_out_of_range");
+  expect(() => session.setBrothVolume(Number.NaN)).toThrow("invalid_quantity");
+  const malformedVolume = structuredClone(recipes[0]!);
+  malformedVolume.broth.volumeMl = 0;
+  expect(() => new PrototypeCookingSession(malformedVolume, stock, catalogue, rules, unlocked)).toThrow("invalid_quantity");
 
   const port = new MemoryPrototypeCookingSavePort();
   session.save(port, "components");
@@ -34,8 +40,12 @@ it("edits broth source, broth volume, and noodles independently with history and
   expect(loaded.snapshot.recipe.broth).toEqual(edited.broth);
   expect(loaded.snapshot.recipe.noodles).toEqual(edited.noodles);
   loaded.undo();
+  loaded.undo();
+  loaded.undo();
   expect(loaded.snapshot.recipe.broth).toEqual(recipes[0]!.broth);
   expect(loaded.snapshot.recipe.noodles).toEqual(recipes[0]!.noodles);
+  loaded.redo();
+  loaded.redo();
   loaded.redo();
   expect(loaded.snapshot.recipe.broth).toEqual(edited.broth);
   expect(loaded.snapshot.recipe.noodles).toEqual(edited.noodles);
