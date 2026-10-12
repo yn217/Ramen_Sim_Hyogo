@@ -12,6 +12,11 @@ All six score axes, flavor values, cost and diagnostic match the three supplied 
 `specialToppingCount` is interpreted as the catalog's `regional` topping tag (onion
 and octopus); the catalog has no separate special tag. This interpretation needs review.
 
+The prototype cooking session now supports broth/seasoning/topping techniques, event-based
+unlock checks, non-mutating previews, gram-based stock validation and idempotent atomic
+tasting consumption. This remains a separate prototype contract; it does not convert
+the older count-based GameSession inventory. Animation and UI timing are not inputs.
+
 Run from repository root:
 
 ```sh
@@ -20,6 +25,7 @@ npm run typecheck
 npm run data:check
 npm run test:integration
 npx vitest run tests/unit/prototype-cooking.test.ts tests/unit/recipe-history.test.ts
+npx vitest run tests/unit/prototype-cooking-session.test.ts tests/unit/prototype-inventory.test.ts tests/unit/prototype-cooking.test.ts
 npm run demo:cooking
 ```
 
@@ -27,6 +33,7 @@ Observed demo results: clear chicken 68 / 45 coin; roasted onion 77 / 50 coin;
 sea breeze 87 / 84 coin. Data check: 22 JSON files, 4 locale pairs, 54 module dependencies.
 The data checker currently checks JSON syntax, locale key parity and dependency existence;
 it does not yet implement complete JSON Schema or asset reference validation.
+Focused prototype verification: 3 test files, 8 tests passed; TypeScript typecheck passed.
 
 Known limitations:
 

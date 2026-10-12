@@ -24,7 +24,54 @@ export function validateRecipe(recipe: PrototypeRecipe, catalogue: PrototypeCata
   for (const line of [...recipe.broth.sourceItems, ...recipe.seasonings, recipe.noodles]) { const item = ingredient(catalogue, line.ingredientId); validateQuantity(line.quantityGrams, item.category === "seasoning" ? 5 : undefined); if ("techniqueId" in line && line.techniqueId) { const t = technique(catalogue, line.techniqueId); if (!t.allowedIngredientIds.includes(item.id)) throw new Error("technique_not_compatible"); } }
   recipe.slots.forEach((slot, i) => { if (!slot) return; if (slot.slotId !== i) throw new Error("slot_id_mismatch"); const item = ingredient(catalogue, slot.ingredientId); validateQuantity(slot.quantityGrams); if (slot.techniqueId) { const t = technique(catalogue, slot.techniqueId); if (!t.allowedIngredientIds.includes(item.id)) throw new Error("technique_not_compatible"); } });
 }
-export function applyTechnique(recipe: PrototypeRecipe, slotId: number, techniqueId: string, catalogue: PrototypeCatalogue): PrototypeRecipe { if (!Number.isInteger(slotId) || slotId < 0 || slotId >= 12) throw new Error("technique_slot_out_of_range"); const slot = recipe.slots[slotId]; if (!slot) throw new Error("ingredient_not_in_slot"); const t = technique(catalogue, techniqueId); if (!t.allowedIngredientIds.includes(slot.ingredientId)) throw new Error("technique_not_compatible"); return { ...recipe, slots: recipe.slots.map((s, i) => i === slotId && s ? { ...s, techniqueId, variantState: t.resultState, visualAssetId: t.visualAssetId } : s) } as PrototypeRecipe; }
+export function applyTechnique(recipe: PrototypeRecipe, slotId: number, techniqueId: string, catalogue: PrototypeCatalogue, unlockedEventIds: ReadonlySet<string> = new Set()): PrototypeRecipe {
+  if (!Number.isInteger(slotId) || slotId < 0 || slotId >= 12) throw new Error("technique_slot_out_of_range");
+  const slot = recipe.slots[slotId];
+  if (!slot) throw new Error("ingredient_not_in_slot");
+  const item = ingredient(catalogue, slot.ingredientId);
+  const rule = technique(catalogue, techniqueId);
+  if (rule.unlockEventId && !unlockedEventIds.has(rule.unlockEventId)) throw new Error(`technique_locked:${techniqueId}`);
+  if (!rule.allowedIngredientIds.includes(slot.ingredientId)) throw new Error("technique_not_compatible");
+  return { ...recipe, slots: recipe.slots.map((current, index) => index === slotId && current ? { ...current, techniqueId, variantState: rule.resultState, visualAssetId: rule.visualAssetId ?? item.visualAssetId } : current) };
+}
+
+export type TechniqueTarget =
+  | { kind: "broth"; sourceIndex: number }
+  | { kind: "seasoning"; index: number }
+  | { kind: "topping"; slotId: number };
+
+/** Applies a selected cooking method to its declared recipe component. No timers or animation state enter the result. */
+export function applyTechniqueToTarget(recipe: PrototypeRecipe, target: TechniqueTarget, techniqueId: string, catalogue: PrototypeCatalogue, unlockedEventIds: ReadonlySet<string> = new Set()): PrototypeRecipe {
+  const rule = technique(catalogue, techniqueId);
+  if (rule.unlockEventId && !unlockedEventIds.has(rule.unlockEventId)) throw new Error(`technique_locked:${techniqueId}`);
+  if (target.kind === "broth") {
+    const index = target.sourceIndex;
+    const line = recipe.broth.sourceItems[index];
+    if (!Number.isInteger(index) || !line) throw new Error("technique_target_out_of_range");
+    if (!rule.allowedIngredientIds.includes(line.ingredientId)) throw new Error("technique_not_compatible");
+    return { ...recipe, broth: { ...recipe.broth, sourceItems: recipe.broth.sourceItems.map((entry, i) => i === index ? { ...entry, techniqueId } : entry) } };
+  }
+  if (target.kind === "seasoning") {
+    const index = target.index;
+    const line = recipe.seasonings[index];
+    if (!Number.isInteger(index) || !line) throw new Error("technique_target_out_of_range");
+    if (!rule.allowedIngredientIds.includes(line.ingredientId)) throw new Error("technique_not_compatible");
+    return { ...recipe, seasonings: recipe.seasonings.map((entry, i) => i === index ? { ...entry, techniqueId } : entry) };
+  }
+  return applyTechnique(recipe, target.slotId, techniqueId, catalogue, unlockedEventIds);
+}
+
+export function validateRecipeUnlocks(recipe: PrototypeRecipe, catalogue: PrototypeCatalogue, unlockedEventIds: ReadonlySet<string>): void {
+  const used = [...recipe.broth.sourceItems, ...recipe.seasonings, recipe.noodles, ...recipe.slots.filter((slot): slot is RecipeSlot => slot !== null)];
+  for (const line of used) {
+    const item = ingredient(catalogue, line.ingredientId);
+    if (item.unlockEventId && !unlockedEventIds.has(item.unlockEventId)) throw new Error(`ingredient_locked:${item.id}`);
+    if ("techniqueId" in line && line.techniqueId) {
+      const applied = technique(catalogue, line.techniqueId);
+      if (applied.unlockEventId && !unlockedEventIds.has(applied.unlockEventId)) throw new Error(`technique_locked:${applied.id}`);
+    }
+  }
+}
 export function evaluateRecipe(recipe: PrototypeRecipe, catalogue: PrototypeCatalogue, rules: PrototypeRules): EvaluationResult {
   validateRecipe(recipe, catalogue, rules); const flavor = emptyFlavor(); let cost = 0; const add = (id: string, q: number, tid?: string | null) => { const item = ingredient(catalogue, id); const t = tid ? technique(catalogue, tid) : undefined; addLine(flavor, item, q, t); cost += Math.ceil(item.costCoinsPerReference * q / item.referenceQuantityGrams); return item; };
   recipe.broth.sourceItems.forEach(x => add(x.ingredientId, x.quantityGrams, x.techniqueId)); recipe.seasonings.forEach(x => add(x.ingredientId, x.quantityGrams, x.techniqueId)); const noodle = ingredient(catalogue, recipe.noodles.ingredientId); validateQuantity(recipe.noodles.quantityGrams); cost += Math.ceil(noodle.costCoinsPerReference * recipe.noodles.quantityGrams / noodle.referenceQuantityGrams); const occupied = recipe.slots.filter(Boolean) as RecipeSlot[]; occupied.forEach(x => add(x.ingredientId, x.quantityGrams, x.techniqueId));
