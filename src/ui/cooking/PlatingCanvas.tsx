@@ -25,7 +25,7 @@ const toppingColors: Readonly<Record<string, number>> = {
   "ingredient.onion": 0xd9a453,
   "ingredient.octopus": 0xd77c73,
 };
-const bowlAssetUrl = new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v2.png", import.meta.url).href;
+const bowlAssetUrl = new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v6.png", import.meta.url).href;
 
 /** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
 export function PlatingCanvas(props: PlatingCanvasProps) {
@@ -196,9 +196,9 @@ function drawDish(
   const cy = height * 0.49;
   // The editor plate is mapped into the visible opening of this oblique three-quarter bowl.
   const rx = size * 0.51;
-  const ry = size * 0.13;
+  const ry = size * 0.19;
   const foodY = cy;
-  const foodRy = ry * 0.86;
+  const foodRy = ry * 0.94;
   const toppingGraphics = new Map<number, Graphics>();
   const origins = new Map<number, Point2>();
 
