@@ -297,3 +297,17 @@ placement, or lock values are unchanged. Pointer operation coverage now exercise
 regression also verifies that recipe Undo leaves the committed inventory and immutable
 tasting history untouched. Verification: four focused suites, 26 tests, `npm run typecheck`,
 and `git diff --check` passed.
+
+PLATE03 now has a pure `autoArrangeRecipe` candidate selector and a session command. It
+accepts vessel/data-version templates and a caller-supplied loss function, validates slot
+coverage and placement-mask bounds, preserves every locked slot exactly, selects the
+lowest finite loss, and uses a stable recipe/version/template hash for deterministic ties.
+The selected arrangement is committed as one recipe edit and therefore participates in
+Undo/Redo; empty/already-locked layouts are no-ops. Focused tests cover all 12 occupied
+slots, lock preservation, best-candidate selection, stable ties independent of template
+array order, invalid/outside candidates and session history. Actual vessel templates,
+ingredient occupied masks/overlap permissions, objective weights, adaptive scaling and
+visual acceptance are not yet authored, so this solver is integration-ready infrastructure
+and PLATE03 remains incomplete. Verification: the auto-arrange, cooking user-operation
+and cooking-session suites (3 suites, 22 tests), `npm run typecheck`, and `git diff --check`
+passed.

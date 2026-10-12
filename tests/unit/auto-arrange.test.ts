@@ -1,0 +1,96 @@
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
+import type { PrototypeRecipe, PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
+import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
+import { autoArrangeRecipe, type ArrangementTemplate } from "../../src/systems/plating/auto/auto-arrange.js";
+import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
+
+const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
+const catalogue = loadPrototypeCatalog("data/ingredients/catalog.prototype.json", "data/techniques/catalog.prototype.json");
+const rules = readJson("data/balance/cooking-prototype-rules.json") as PrototypeRules;
+const recipe = readJson("data/recipes/examples.prototype.json").recipes[0] as PrototypeRecipe;
+const mask: EllipseMask = { center: { x: 0.5, y: 0.5 }, radii: { x: 0.4, y: 0.34 } };
+const unlocked = new Set(["PRO001", "PRO002", "AW001"]);
+
+const templates = (): ArrangementTemplate[] => [
+  { id: "candidate-a", placements: { 1: { x: 0.65, y: 0.5, rotationDeg: 0, scale: 1 } } },
+  { id: "candidate-b", placements: { 1: { x: 0.45, y: 0.5, rotationDeg: 15, scale: 0.9 } } },
+];
+const options = (candidates = templates()) => ({
+  layoutVersion: "prototype-layout-1",
+  mask,
+  templates: candidates,
+  score: (_recipe: PrototypeRecipe, placements: Readonly<Record<number, { x: number; y: number; rotationDeg: number; scale: number; locked: boolean }>>) => Math.abs(placements[1]!.x - 0.45),
+});
+
+it("selects the lowest supplied loss, preserves locked slots, and makes one undoable session edit", () => {
+  const session = new PrototypeCookingSession(recipe, { "ingredient.chicken_bones": 200, "ingredient.noodles": 240, "ingredient.scallion": 20, "ingredient.onion": 40 }, catalogue, rules, unlocked);
+  session.addTopping("ingredient.onion", 20);
+  session.setToppingLocked(0, true);
+  const before = session.snapshot;
+
+  const result = session.autoArrange(options());
+  expect(result.templateId).toBe("candidate-b");
+  expect(result.score).toBe(0);
+  expect(result.snapshot.revision).toBe(before.revision + 1);
+  expect(result.snapshot.recipe.slots[0]?.placement).toEqual(before.recipe.slots[0]?.placement);
+  expect(result.snapshot.recipe.slots[1]?.placement).toEqual({ ...templates()[1]!.placements[1], locked: false });
+  expect(session.undo().recipe).toEqual(before.recipe);
+  expect(session.redo().recipe).toEqual(result.snapshot.recipe);
+});
+
+it("arranges all twelve occupied topping slots while leaving a locked location fixed", () => {
+  const full = structuredClone(recipe);
+  const first = full.slots[0]!;
+  first.placement.locked = true;
+  for (let slotId = 1; slotId < 12; slotId += 1) {
+    full.slots[slotId] = { ...structuredClone(first), slotId, placement: { ...first.placement, x: 0.5, y: 0.5, locked: false } };
+  }
+  const template: ArrangementTemplate = {
+    id: "twelve-slot-template",
+    placements: Object.fromEntries(Array.from({ length: 11 }, (_, index) => {
+      const angle = (Math.PI * 2 * index) / 11;
+      return [index + 1, { x: 0.5 + Math.cos(angle) * 0.2, y: 0.5 + Math.sin(angle) * 0.15, rotationDeg: angle * 180 / Math.PI, scale: 1 }];
+    })),
+  };
+  const session = new PrototypeCookingSession(full, {}, catalogue, rules, unlocked);
+  const result = session.autoArrange({ ...options([template]), score: (_recipe, placements) => Object.keys(placements).length });
+  expect(Object.keys(template.placements)).toHaveLength(11);
+  expect(result.score).toBe(12);
+  expect(result.snapshot.recipe.slots).toHaveLength(12);
+  expect(result.snapshot.recipe.slots[0]?.placement).toEqual(full.slots[0]?.placement);
+  expect(result.snapshot.recipe.slots.slice(1).every((slot) => slot?.placement.x !== 0.5 || slot.placement.y !== 0.5)).toBe(true);
+});
+
+it("skips out-of-mask candidates, is deterministic for ties, and does not mutate its input", () => {
+  const source = structuredClone(recipe);
+  source.slots[0]!.placement.locked = false;
+  const candidates: ArrangementTemplate[] = [
+    { id: "outside", placements: { 0: { x: 0.99, y: 0.5, rotationDeg: 0, scale: 1 } } },
+    { id: "tie-a", placements: { 0: { x: 0.45, y: 0.5, rotationDeg: 0, scale: 1 } } },
+    { id: "tie-b", placements: { 0: { x: 0.55, y: 0.5, rotationDeg: 0, scale: 1 } } },
+  ];
+  const tied = { ...options(candidates), score: () => 1 };
+  const first = autoArrangeRecipe(source, tied);
+  const second = autoArrangeRecipe(source, { ...tied, templates: [...candidates].reverse() });
+  expect(first.templateId).not.toBe("outside");
+  expect(second.templateId).toBe(first.templateId);
+  expect(source).toEqual(recipe);
+});
+
+it("rejects incomplete templates and fails atomically when no candidate fits the mask", () => {
+  const source = structuredClone(recipe);
+  source.slots[0]!.placement.locked = false;
+  expect(() => autoArrangeRecipe(source, options([{ id: "missing-slot", placements: {} }]))).toThrow("incomplete_auto_arrange_template");
+  expect(() => autoArrangeRecipe(source, options([{ id: "outside", placements: { 0: { x: 1, y: 1, rotationDeg: 0, scale: 1 } } }]))).toThrow("no_valid_auto_arrangement");
+  expect(source).toEqual(recipe);
+});
+
+it("does not create an edit when every occupied topping is locked", () => {
+  const source = structuredClone(recipe);
+  source.slots[0]!.placement.locked = true;
+  const session = new PrototypeCookingSession(source, {}, catalogue, rules, unlocked);
+  const before = session.snapshot;
+  expect(session.autoArrange({ ...options(), templates: [] })).toMatchObject({ snapshot: before, templateId: null, score: 0 });
+});

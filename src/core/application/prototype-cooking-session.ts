@@ -22,6 +22,7 @@ import {
 } from "../../systems/ingredients/prototype-inventory.js";
 import { loadPrototypeCooking, savePrototypeCooking, type PrototypeCookingSavePort, type PrototypeCookingSaveRecord } from "../../systems/save/prototype-cooking-save.js";
 import { createTasteFeedback, type PreferenceProfile, type TasteFeedback, type TasteFeedbackPolicies } from "../../systems/cooking/tasting/taste-feedback.js";
+import { autoArrangeRecipe, type AutoArrangeOptions } from "../../systems/plating/auto/auto-arrange.js";
 
 export class PrototypeCookingSession {
   private state: PrototypeCookingSnapshot;
@@ -177,6 +178,12 @@ export class PrototypeCookingSession {
     if (typeof locked !== "boolean") throw new Error("invalid_topping_placement");
     if (locked === current.placement.locked) return this.snapshot;
     return this.setToppingPlacement(slotId, { ...current.placement, locked });
+  }
+
+  autoArrange(options: AutoArrangeOptions): { snapshot: PrototypeCookingSnapshot; templateId: string | null; score: number } {
+    const result = autoArrangeRecipe(this.state.recipe, options);
+    const snapshot = JSON.stringify(result.recipe) === JSON.stringify(this.state.recipe) ? this.snapshot : this.setRecipe(result.recipe);
+    return { snapshot, templateId: result.templateId, score: result.score };
   }
 
   undo(): PrototypeCookingSnapshot {
