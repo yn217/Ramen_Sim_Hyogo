@@ -19,7 +19,7 @@
         "LOC01"
       ],
       "work_package": "BOOT-02",
-      "issue_url": null,
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/3",
       "acceptance_summary": "新規ゲーム、続きから、上書き確認、設定、タイトルへ戻る操作。"
     },
     {
@@ -33,7 +33,7 @@
         "COOK01"
       ],
       "work_package": "FLOW-02",
-      "issue_url": null,
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/4",
       "acceptance_summary": "会話・調理・改良・地図・購入の操作をコマンド完了と同期して案内。スキップ可能。"
     },
     {
@@ -47,7 +47,7 @@
         "CORE01"
       ],
       "work_package": "ECON-03",
-      "issue_url": null,
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/5",
       "acceptance_summary": "食材屋の売買、所持金・在庫の原子的更新と二重適用防止、初心者救済。"
     },
     {
@@ -59,7 +59,7 @@
         "DATA02"
       ],
       "work_package": "DATA-03",
-      "issue_url": null,
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/6",
       "acceptance_summary": "食材/技法/器/店舗の実数値を型付きカタログで提供、評価係数を版管理。"
     },
     {
@@ -73,7 +73,7 @@
         "CORE02"
       ],
       "work_package": "UI-04",
-      "issue_url": null,
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/7",
       "acceptance_summary": "タイトル・マップ・仕入・制作・試食・図鑑・店・日次結果などの画面ViewModel。"
     },
     {
@@ -86,7 +86,7 @@
         "CORE01"
       ],
       "work_package": "FLOW-03",
-      "issue_url": null,
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/8",
       "acceptance_summary": "五国の旅・料理/季節/地域クエストをイベント状態から計算、追跡する。"
     },
     {
@@ -99,7 +99,7 @@
         "ING01"
       ],
       "work_package": "FOOD-07",
-      "issue_url": null,
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/9",
       "acceptance_summary": "発見食材・技法・レシピ履歴・改良前後の比較、未発見項目の伏せ表示。"
     },
     {
@@ -112,7 +112,7 @@
         "COOK04"
       ],
       "work_package": "SHOP-03",
-      "issue_url": null,
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/10",
       "acceptance_summary": "客層嗜好・注文・提供判定・反応、営業結果確定を売上エンジンに接続。"
     },
     {
@@ -125,7 +125,7 @@
         "CORE02"
       ],
       "work_package": "MEDIA-04",
-      "issue_url": null,
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/11",
       "acceptance_summary": "場面別BGM/SE、ミュート、音量、クロスフェード、重複再生/背景停止。"
     },
     {
@@ -140,7 +140,7 @@
         "CUSTOMER01"
       ],
       "work_package": "QA-05",
-      "issue_url": null,
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/12",
       "acceptance_summary": "料理・経済・地域進行を実ドメインルールでヘッドレス再現し、詰みや偏りを検出。"
     },
     {
@@ -153,7 +153,7 @@
         "ASSET02"
       ],
       "work_package": "MEDIA-05",
-      "issue_url": null,
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/13",
       "acceptance_summary": "立ち絵/料理差分/EFXアトラス/マップマスク/音声素材を検証・最適化。"
     },
     {
@@ -167,8 +167,10 @@
         "ASSET03"
       ],
       "work_package": "QA-06",
-      "issue_url": null,
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/14",
       "acceptance_summary": "開発環境/クリーン起動/テスト/リリース検査/ライセンスゲートを整備。"
     }
-  ]
+  ],
+  "parentIssue": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/2",
+  "technologyDecisionIssue": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/15"
 }

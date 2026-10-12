@@ -26,3 +26,5 @@
 ## Codex実装前に必須の判断
 
 ADR-001が未決の間はRender/UI/Build環境の特定フレームワークを正式採用したとは書かない。**pure-domainの契約/単体テスト、JSONスキーマと参照検証**は先行できる。必要な判断項目は[Codex引継ぎ](codex-handoff.md)の手順と[BUILD01仕様](gaps/build-release.md)を参照。
+
+設計判断の記録先：[ADR-001 Issue #15](https://github.com/yn217/Ramen_Sim_Hyogo/issues/15)。このIssueが決定されるまで、実装エンジンを選定済みとしない。

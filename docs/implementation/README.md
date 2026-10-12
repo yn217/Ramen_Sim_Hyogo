@@ -41,3 +41,5 @@
 ## 追加12システム（実装前の設計）
 
 [12領域の仕様一覧](gaps/README.md) / [設計監査](coverage-audit.md) / [横断インターフェース契約](interface-contracts.md) / [Codex実装指示書](codex-handoff.md)。既存42モジュールに12件を追加し、**設計上は54モジュール、全て未実装**。ユーザーが後でCodexに任せられるようIssue/仕様/依存関係を紐付ける。
+
+実装管理：[親Issue #2](https://github.com/yn217/Ramen_Sim_Hyogo/issues/2) / [ADR-001 #15](https://github.com/yn217/Ramen_Sim_Hyogo/issues/15)。

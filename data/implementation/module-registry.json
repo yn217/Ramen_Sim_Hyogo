@@ -600,7 +600,8 @@
         "LOC01"
       ],
       "work_package": "BOOT-02",
-      "spec_document": "docs/implementation/gaps/title-menu.md"
+      "spec_document": "docs/implementation/gaps/title-menu.md",
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/3"
     },
     {
       "id": "TUT01",
@@ -616,7 +617,8 @@
         "COOK01"
       ],
       "work_package": "FLOW-02",
-      "spec_document": "docs/implementation/gaps/tutorial.md"
+      "spec_document": "docs/implementation/gaps/tutorial.md",
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/4"
     },
     {
       "id": "TRADE01",
@@ -632,7 +634,8 @@
         "CORE01"
       ],
       "work_package": "ECON-03",
-      "spec_document": "docs/implementation/gaps/procurement.md"
+      "spec_document": "docs/implementation/gaps/procurement.md",
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/5"
     },
     {
       "id": "BAL01",
@@ -646,7 +649,8 @@
         "DATA02"
       ],
       "work_package": "DATA-03",
-      "spec_document": "docs/implementation/gaps/balance-data.md"
+      "spec_document": "docs/implementation/gaps/balance-data.md",
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/6"
     },
     {
       "id": "SCREEN01",
@@ -662,7 +666,8 @@
         "CORE02"
       ],
       "work_package": "UI-04",
-      "spec_document": "docs/implementation/gaps/screens.md"
+      "spec_document": "docs/implementation/gaps/screens.md",
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/7"
     },
     {
       "id": "QUEST01",
@@ -677,7 +682,8 @@
         "CORE01"
       ],
       "work_package": "FLOW-03",
-      "spec_document": "docs/implementation/gaps/quests.md"
+      "spec_document": "docs/implementation/gaps/quests.md",
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/8"
     },
     {
       "id": "JOURNAL01",
@@ -692,7 +698,8 @@
         "ING01"
       ],
       "work_package": "FOOD-07",
-      "spec_document": "docs/implementation/gaps/journal.md"
+      "spec_document": "docs/implementation/gaps/journal.md",
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/9"
     },
     {
       "id": "CUSTOMER01",
@@ -707,7 +714,8 @@
         "COOK04"
       ],
       "work_package": "SHOP-03",
-      "spec_document": "docs/implementation/gaps/customers.md"
+      "spec_document": "docs/implementation/gaps/customers.md",
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/10"
     },
     {
       "id": "AUDIO01",
@@ -722,7 +730,8 @@
         "CORE02"
       ],
       "work_package": "MEDIA-04",
-      "spec_document": "docs/implementation/gaps/audio.md"
+      "spec_document": "docs/implementation/gaps/audio.md",
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/11"
     },
     {
       "id": "BALSIM01",
@@ -739,7 +748,8 @@
         "CUSTOMER01"
       ],
       "work_package": "QA-05",
-      "spec_document": "docs/implementation/gaps/balance-simulation.md"
+      "spec_document": "docs/implementation/gaps/balance-simulation.md",
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/12"
     },
     {
       "id": "ASSET03",
@@ -754,7 +764,8 @@
         "ASSET02"
       ],
       "work_package": "MEDIA-05",
-      "spec_document": "docs/implementation/gaps/asset-pipeline.md"
+      "spec_document": "docs/implementation/gaps/asset-pipeline.md",
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/13"
     },
     {
       "id": "BUILD01",
@@ -770,7 +781,8 @@
         "ASSET03"
       ],
       "work_package": "QA-06",
-      "spec_document": "docs/implementation/gaps/build-release.md"
+      "spec_document": "docs/implementation/gaps/build-release.md",
+      "issue_url": "https://github.com/yn217/Ramen_Sim_Hyogo/issues/14"
     }
   ],
   "designRevision": "coverage-gaps-12-v1",

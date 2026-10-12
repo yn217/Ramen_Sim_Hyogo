@@ -56,3 +56,7 @@ UIフレームワークの採用を決め打ちしないでください。
 - 既存42＋新規12＝**54件**、全て`planned`。
 - 仕様/イベント/アセット台帳の登録は完了しているが、実働コード・テスト・正式パラメータ・最終素材は未完了。
 - GitHub Issueの親タスクから各12システムへリンクし、実装単位と依存を追跡する。
+
+## GitHub Issueナビゲーション
+
+[実装親Issue #2](https://github.com/yn217/Ramen_Sim_Hyogo/issues/2)、[技術選定のADR-001 #15](https://github.com/yn217/Ramen_Sim_Hyogo/issues/15)、および [新12モジュールの子Issue #3〜#14](gaps/README.md) を利用。各子Issueの実装範囲と受入条件を1PRに対応付ける。

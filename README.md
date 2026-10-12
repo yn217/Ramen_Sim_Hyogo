@@ -48,3 +48,5 @@
 ## 実装開始前のシステム設計補完
 
 不足していた**12システム**（タイトル/チュートリアル/仕入れ/正式数値/画面UI/クエスト/研究ノート/接客/BGM・SE/バランス検証/アセットパイプライン/ビルド・配布）を [設計仕様](docs/implementation/gaps/README.md) に登録。コード設計台帳は**42→54モジュール**へ更新し、[Codex引継ぎ](docs/implementation/codex-handoff.md)も用意。**設計のみでコードは未実装**。
+
+実装タスクは [GitHub Issue #2](https://github.com/yn217/Ramen_Sim_Hyogo/issues/2) を起点に12件へ分割。[エンジン選定ADR-001](https://github.com/yn217/Ramen_Sim_Hyogo/issues/15)は未決定のため、CodexのUI/エンジン実装前に確認する。
