@@ -264,9 +264,9 @@ select, input { min-height: 38px; border: 1px solid var(--line); border-radius: 
 .dish-canvas {
   width: min(100%, 700px);
   margin: 12px auto 5px;
-  border: 1px solid rgba(160, 124, 78, .42);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(250, 231, 190, .72), rgba(166, 119, 67, .22) 72%, transparent 73%);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   touch-action: none;
 }
 .dish-canvas canvas { touch-action: none; }
