@@ -146,6 +146,14 @@ export function CookingWorkbenchScreen() {
     audioServiceRef.current?.setMuted(settings.muted);
   }, [settings.masterVolume, settings.bgmVolume, settings.seVolume, settings.voiceVolume, settings.muted]);
 
+  useEffect(() => {
+    if (screen === "title") {
+      // Attempt title music on entry; if autoplay is denied, the next user-triggered
+      // transition retries this cue through AudioService without blocking the UI.
+      audioServiceRef.current?.transitionBgm("bgm.title", 350, { ownerScene: "title" });
+    }
+  }, [screen]);
+
   const updateSettings = useCallback((patch: Partial<Omit<UserSettings, "schemaVersion">>) => {
     const next = { ...settings, ...patch };
     setSettings(next);
