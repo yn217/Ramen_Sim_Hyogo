@@ -33,6 +33,7 @@ describe("cue catalog against the real ASSET01 manifest", () => {
     expect(mappings.get("SFX010")).toBe("sfx.ingredient_unlock");
     expect(mappings.get("SFX011")).toBe("sfx.contest_award");
     expect(mappings.get("SFX012")).toBe("sfx.low_score");
+    expect(AUDIO_CUES.find((cue) => cue.id === "bgm.title")?.assetId).toBe("BGM001");
   });
 
   it("cue ids are unique and bus matches kind", () => {

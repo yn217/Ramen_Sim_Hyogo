@@ -156,6 +156,7 @@ export function CookingWorkbenchScreen() {
 
   const openSettings = useCallback((from: Screen) => {
     settingsReturnScreenRef.current = from;
+    if (from === "title") audioServiceRef.current?.transitionBgm("bgm.title", 0, { ownerScene: "title" });
     audioServiceRef.current?.play("sfx.button_confirm", { ownerScene: from === "kitchen" ? "cooking" : "title" });
     setScreen("settings");
     setNotice("");
@@ -206,6 +207,7 @@ export function CookingWorkbenchScreen() {
     setSnapshot(session.snapshot);
     setSelectedSlotId(null);
     setScreen("kitchen");
+    audioServiceRef.current?.transitionBgm("bgm.title", 0, { ownerScene: "title" });
     audioServiceRef.current?.transitionBgm("bgm.cooking", 350, { ownerScene: "cooking" });
     setSaveState("idle");
     persistAndRefresh(session);
@@ -332,7 +334,7 @@ export function CookingWorkbenchScreen() {
     if (!session) return;
     try {
       session.applyTechnique(target, techniqueId);
-      audioServiceRef.current?.play("sfx.roast", { ownerScene: "cooking" });
+      if (techniqueId === "tech.roast_onion") audioServiceRef.current?.play("sfx.roast", { ownerScene: "cooking" });
       persistAndRefresh(session);
       setNotice(techniqueId === "tech.roast_onion" ? text("proto.cooking.dialogue.onion") : text("proto.play.technique_applied"));
     } catch { setNotice(text("proto.play.error.locked")); }

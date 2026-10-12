@@ -3,6 +3,9 @@ import { expect, test } from "@playwright/test";
 test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reload and 12-slot limit", async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 940 });
   await page.goto("/");
+  await page.getByRole("button", { name: "設定" }).click();
+  await expect(page.locator("#settings-master")).toBeVisible();
+  await page.getByRole("button", { name: /戻る/ }).click();
   await page.getByRole("button", { name: "ラーメン制作モード（自由制作）" }).click();
 
   const dish = page.locator(".dish-canvas");

@@ -19,7 +19,7 @@ export interface AudioCue {
 
 export const AUDIO_CUES: readonly AudioCue[] = [
   // Scene/event BGM mappings follow the asset manifest's authored purpose. Unmapped scenes stay silent.
-  { id: "bgm.title", kind: "bgm", assetId: null, bus: "bgm", priority: 5, loop: true },
+  { id: "bgm.title", kind: "bgm", assetId: "BGM001", bus: "bgm", priority: 5, loop: true },
   { id: "bgm.map", kind: "bgm", assetId: "BGM003", bus: "bgm", priority: 5, loop: true },
   { id: "bgm.cooking", kind: "bgm", assetId: "BGM002", bus: "bgm", priority: 5, loop: true },
   { id: "bgm.harbor", kind: "bgm", assetId: "BGM001", bus: "bgm", priority: 5, loop: true },
