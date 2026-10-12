@@ -159,3 +159,8 @@ leaving a dirty session for title; cancel restores the exact session, confirm cl
 session and navigation stack. Focused tests preserve a modified recipe plus Undo/Redo
 state through settings open/close and cover save/return confirmation. Renderer-level
 navigation and input tests remain pending ADR-001.
+Pause-menu navigation now offers resume, session-backed save and settings; title-leave
+confirmation can originate from either game or pause menu, and cancellation restores the
+correct origin without corrupting the back stack. Failed SavePort writes leave the
+session dirty. Verification: 4 focused suites/22 tests, typecheck, data check and diff
+check passed.
