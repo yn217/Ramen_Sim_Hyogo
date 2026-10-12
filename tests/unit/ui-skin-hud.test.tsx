@@ -61,3 +61,13 @@ describe("skin HUD", () => {
     expect(html).toContain("Body");
   });
 });
+
+import { TopMenuTabs } from "../../src/ui/skin/hud/TopMenuTabs.js";
+describe("TopMenuTabs", () => {
+  it("renders four tabs with real-text labels and marks the selected one", () => {
+    const html = renderToString(<TopMenuTabs selected="cooking" labels={{ map: "マップ", cooking: "料理", shop: "お店", festival: "イベント" }} />);
+    expect(html.match(/data-role="tab.topMenu"/g)).toHaveLength(4);
+    expect(html).toContain("料理");
+    expect(html).toContain('aria-pressed="true"');
+  });
+});

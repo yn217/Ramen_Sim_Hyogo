@@ -7,6 +7,7 @@ import type { PreviewLang } from "./preview-strings.js";
 import { EventBanner, RegionInfoPanel } from "../map/FixedPanels.js";
 import { DialogueBox } from "../hud/DialogueBox.js";
 import { Hud } from "../hud/Hud.js";
+import { TopMenuTabs } from "../hud/TopMenuTabs.js";
 import { SpriteButton } from "../primitives.js";
 import { createHudTranslate } from "../hud/strings.js";
 import "./cooking-preview.css";
@@ -25,8 +26,8 @@ function StoryPreview({ lang }: { lang: PreviewLang }) {
       {storyBg ? <img src={storyBg} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
       {storyPortrait ? <img src={storyPortrait} alt="" style={{ position: "absolute", left: px(40), top: px(60), width: px(760) }} /> : null}
       <div style={{ position: "absolute", left: px(40), top: px(24) }}><Hud day={12} phase="morning" money={12340} t={ht} plateWidth={330} /></div>
-      <div style={{ position: "absolute", left: px(1010), top: px(14), display: "flex", gap: px(6) }}>
-        {(["map", "cooking", "shop", "festival"] as const).map((v) => <SpriteButton key={v} role="tab.topMenu" variant={v} width={162} ariaLabel={v} />)}
+      <div style={{ position: "absolute", left: px(1010), top: px(14), }}>
+        <TopMenuTabs labels={ja ? { map: "マップ", cooking: "料理", shop: "お店", festival: "イベント" } : { map: "Map", cooking: "Cook", shop: "Shop", festival: "Events" }} />
       </div>
       <div style={{ position: "absolute", left: px(410), top: px(800) }}>
         <DialogueBox speaker={ja ? "六花" : "Rikka"} t={ht} width={1280} height={230}

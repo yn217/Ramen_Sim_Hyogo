@@ -5,6 +5,7 @@ import { IngredientCard } from "../cooking/IngredientCard.js";
 import { ToppingSlotGrid12, type ToppingSlotView } from "../cooking/ToppingSlotGrid12.js";
 import { StatusGauge } from "../hud/StatusGauge.js";
 import { Hud } from "../hud/Hud.js";
+import { TopMenuTabs } from "../hud/TopMenuTabs.js";
 import { createT } from "../cooking/strings.js";
 import { createHudTranslate } from "../hud/strings.js";
 import { PREVIEW_STRINGS, type PreviewLang } from "./preview-strings.js";
@@ -75,11 +76,7 @@ export function CookingScreenPreview({ lang }: { lang: PreviewLang }) {
 
       {/* Top bar: date + money plates, top menu tabs */}
       <Box x={40} y={24} z={5}><Hud day={12} phase="morning" money={12340} t={ht} plateWidth={330} /></Box>
-      <Box x={1010} y={14} z={5} style={{ display: "flex", gap: "calc(var(--u) * 6)" }}>
-        {(["map", "cooking", "shop", "festival"] as const).map((v) => (
-          <SpriteButton key={v} role="tab.topMenu" variant={v} width={162} selected={v === "cooking"} ariaLabel={s[`top.${v}`] ?? v} />
-        ))}
-      </Box>
+      <Box x={1010} y={14} z={5}><TopMenuTabs selected="cooking" labels={{ map: s["top.map"] ?? "", cooking: s["top.cooking"] ?? "", shop: s["top.shop"] ?? "", festival: s["top.festival"] ?? "" }} /></Box>
 
       {/* Title sign (no dedicated sign art exists: the name plate frame carries React text) */}
       <Box x={660} y={96} z={4}>

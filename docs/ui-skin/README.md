@@ -23,7 +23,7 @@ Scale: design space 1920×1080, CSS `--u = min(100vw/1920, 100vh/1080)`; define 
 ## Components
 cooking: `IngredientCard`, `ToppingSlotGrid12` (exactly 12), `CookingTabs`, `TechniqueButton` (single press), `ActionBar`, `TastingResultPanel`.
 title: `TitleScreen`, `ModeCard` (story / ramen-making, equal size), `DialogFrame`, `ConfirmDialog`, `SettingsDialog`.
-hud: `Hud`, `StatusGauge`, `DialogueBox`, `Tooltip`. Composition example: `preview/CookingScreenPreview.tsx`.
+hud: `Hud`, `StatusGauge`, `DialogueBox`, `Tooltip`, `TopMenuTabs` (icon tab art + React text label underneath). Composition example: `preview/CookingScreenPreview.tsx`.
 
 ## Missing / insufficient art (not invented)
 Title logo; mode-card illustrations; "ラーメン開発" sign (name plate + React text used); category chips (すべて/タレ/香味油/麺/具材);
