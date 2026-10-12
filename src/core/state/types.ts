@@ -3,6 +3,7 @@ import type { IngredientOffer, InventoryState } from "../../systems/ingredients/
 import type { RecipeEditorState } from "../../systems/cooking/recipes/recipe-editor.js";
 import type { RecipeHistoryEntry } from "../../systems/cooking/history/recipe-history.js";
 import type { EventState } from "../../systems/events/event-engine.js";
+import type { TutorialProgress } from "../../systems/tutorial/tutorial-service.js";
 
 export interface GameState {
   schemaVersion: number;
@@ -22,6 +23,7 @@ export interface GameState {
   /** Persisted editor stacks; view-only state is intentionally excluded. */
   recipeEditorState?: RecipeEditorState;
   storyProgress?: Omit<EventState, "money">;
+  tutorialProgress?: TutorialProgress;
 }
 
 export type CommandResult =

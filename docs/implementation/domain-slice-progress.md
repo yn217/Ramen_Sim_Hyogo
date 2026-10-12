@@ -212,3 +212,11 @@ and include a nearest-boundary suggestion for an explicit recovery choice; cance
 the original placement. The cooking session also exposes COOK04 feedback only after a
 confirmed tasting, without changing its score or inventory. Gesture and integration tests
 are focused; actual OS/browser pointer capture remains untested pending the UI stack.
+TUT01 now has an injected, validated step-catalog service wired through GameSession and
+GameSessionFactory. A step is presented once its prerequisites and scene context match;
+completion is separate and requires its declared committed command/event/UI fact. Only
+newly applied GameCommands, successful RecipeCommands, and committed story events are
+observed. Pending facts are saved in `GameState.tutorialProgress`, consumed when a step is
+completed, and restored after load; skippability and dependency cycles are validated.
+The tutorial prompts, actual localized step catalog, UI presentation/highlighting, and
+full PRO001→cooking→map progression content still need to be authored/connected.

@@ -6,14 +6,16 @@ import { loadGame, saveGame, type SavePort, type SaveRecord } from "../../system
 import { EventEngine, type GameEvent, type EventContext, type EventResult } from "../../systems/events/event-engine.js";
 import { ExplorationService, type RegionVisitResult } from "../../systems/map/exploration-service.js";
 import type { BasicStockRestockService } from "../../systems/trade/basic-stock-restock.js";
+import { TutorialService, type TutorialStep, type TutorialServiceOptions } from "../../systems/tutorial/tutorial-service.js";
 
 export class GameSession {
   private editor: RecipeEditor;
   private persistedFingerprint: string;
 
-  constructor(private state: GameState, private readonly savePort: SavePort, private readonly exploration?: ExplorationService, private readonly restock?: BasicStockRestockService) {
+  constructor(private state: GameState, private readonly savePort: SavePort, private readonly exploration?: ExplorationService, private readonly restock?: BasicStockRestockService, private readonly tutorial?: TutorialService) {
     this.editor = state.recipeEditorState ? GameSession.restoreEditor(state.recipeEditorState) : new RecipeEditor(state.recipe);
     this.state = { ...state, recipe: this.editor.state.recipe, recipeEditorState: this.editor.state };
+    if (tutorial) this.syncTutorialProgress(tutorial.restoreProgress(state.tutorialProgress ?? tutorial.serialize()));
     this.persistedFingerprint = JSON.stringify(this.state);
   }
 
@@ -28,6 +30,8 @@ export class GameSession {
     if (result.applied) {
       const { money, ...storyProgress } = result.state;
       this.state = { ...this.state, storyProgress: structuredClone(storyProgress), inventory: { ...this.state.inventory, money } };
+      this.tutorial?.onEventCompleted(event.id);
+      this.persistTutorialProgress();
     }
     return result;
   }
@@ -49,6 +53,8 @@ export class GameSession {
   editRecipe(command: RecipeCommand): GameState {
     this.editor = this.editor.execute(command);
     this.state = { ...this.state, recipe: this.editor.state.recipe, recipeRevision: this.state.recipeRevision + 1, recipeEditorState: this.editor.state };
+    this.tutorial?.onCommandCommitted(command);
+    this.persistTutorialProgress();
     return this.snapshot;
   }
 
@@ -57,6 +63,8 @@ export class GameSession {
     if (dispatched.result.ok) {
       this.state = dispatched.state;
       this.state = { ...this.state, recipeEditorState: this.editor.state };
+      if (dispatched.result.code === "applied") this.tutorial?.onCommandCommitted(command);
+      this.persistTutorialProgress();
       if (dispatched.result.code === "applied" && dispatched.result.score) {
         const history = new RecipeHistory(this.state.recipeHistory);
         const entry = history.record({
@@ -73,15 +81,46 @@ export class GameSession {
     return dispatched.result;
   }
 
+  nextTutorialStep(): TutorialStep | null {
+    return this.tutorial?.next(this.state, this.state.tutorialProgress) ?? null;
+  }
+
+  completeTutorialStep(stepId: string): GameState {
+    if (!this.tutorial) throw new Error("tutorial_service_unavailable");
+    this.syncTutorialProgress(this.tutorial.complete(stepId, this.state, this.state.tutorialProgress));
+    return this.snapshot;
+  }
+
+  skipTutorialStep(stepId: string): GameState {
+    if (!this.tutorial) throw new Error("tutorial_service_unavailable");
+    this.syncTutorialProgress(this.tutorial.skip(stepId, this.state.tutorialProgress));
+    return this.snapshot;
+  }
+
+  confirmTutorialUi(key: string): GameState {
+    if (!this.tutorial) throw new Error("tutorial_service_unavailable");
+    this.tutorial.onUiConfirmed(key);
+    this.persistTutorialProgress();
+    return this.snapshot;
+  }
+
+  private persistTutorialProgress(): void {
+    if (this.tutorial) this.syncTutorialProgress(this.tutorial.serialize());
+  }
+
+  private syncTutorialProgress(progress: NonNullable<GameState["tutorialProgress"]>): void {
+    this.state = { ...this.state, tutorialProgress: structuredClone(progress) };
+  }
+
   save(slotId = "slot-1", now?: Date): SaveRecord {
     const record = saveGame(this.savePort, slotId, this.state, now);
     this.persistedFingerprint = JSON.stringify(this.state);
     return record;
   }
 
-  static load(savePort: SavePort, slotId = "slot-1", exploration?: ExplorationService, restock?: BasicStockRestockService): GameSession {
+  static load(savePort: SavePort, slotId = "slot-1", exploration?: ExplorationService, restock?: BasicStockRestockService, tutorial?: TutorialService): GameSession {
     const state = loadGame(savePort, slotId, 1);
     if (!state) throw new Error("save_not_found");
-    return new GameSession(state, savePort, exploration, restock);
+    return new GameSession(state, savePort, exploration, restock, tutorial);
   }
 }

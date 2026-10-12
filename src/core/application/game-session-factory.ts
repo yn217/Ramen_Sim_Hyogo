@@ -2,8 +2,9 @@ import type { GameState } from "../state/types.js";
 import { GameSession } from "./game-session.js";
 import type { ExplorationService } from "../../systems/map/exploration-service.js";
 import { BasicStockRestockService } from "../../systems/trade/basic-stock-restock.js";
-import type { SavePort } from "../../systems/save/save.js";
+import { loadGame, type SavePort } from "../../systems/save/save.js";
 import { createNewGame, type TitleAction } from "../../systems/shell/title-menu.js";
+import { TutorialService, type TutorialServiceOptions, type TutorialStep } from "../../systems/tutorial/tutorial-service.js";
 
 export interface GameSessionFactoryOptions {
   savePort: SavePort;
@@ -11,6 +12,9 @@ export interface GameSessionFactoryOptions {
   /** Validated by BasicStockRestockService; omitted until BAL01 policy data is supplied. */
   basicStockRestockPolicy?: unknown;
   initialMoney?: number;
+  /** Omit until localized tutorial steps are supplied by the content catalog. */
+  tutorialSteps?: readonly TutorialStep[];
+  tutorialOptions?: TutorialServiceOptions;
 }
 
 /** Application composition root shared by title actions and subsequent game sessions. */
@@ -22,12 +26,13 @@ export class GameSessionFactory {
   }
 
   start(action: TitleAction, catalog: GameState["catalog"], slotId = "slot-1"): GameSession {
-    if (action === "new_game") return new GameSession(
-      createNewGame(catalog, this.options.initialMoney ?? 100),
-      this.options.savePort,
-      this.options.exploration,
-      this.restock,
-    );
-    return GameSession.load(this.options.savePort, slotId, this.options.exploration, this.restock);
+    const state = action === "new_game"
+      ? createNewGame(catalog, this.options.initialMoney ?? 100)
+      : loadGame(this.options.savePort, slotId, 1);
+    if (!state) throw new Error("save_not_found");
+    const tutorial = this.options.tutorialSteps
+      ? new TutorialService(this.options.tutorialSteps, state.tutorialProgress, this.options.tutorialOptions)
+      : undefined;
+    return new GameSession(state, this.options.savePort, this.options.exploration, this.restock, tutorial);
   }
 }

@@ -160,6 +160,26 @@ it("migrates schema 1 saves by preserving inventory transactions and initializin
   expect(port.read("legacy-slot")?.schemaVersion).toBe(3);
 });
 
+it("migrates schema 2 saves by initializing recipe edit histories without changing progress", () => {
+  const port = new MemoryPrototypeCookingSavePort();
+  const unlocked = new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]);
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked);
+  session.setRecipe(recipes[1]!);
+  const current = session.save(port, "legacy-v2");
+  const legacyState = { ...current.state } as Record<string, unknown>;
+  delete legacyState.undoRecipes;
+  delete legacyState.redoRecipes;
+  port.write("legacy-v2", { ...current, schemaVersion: 2, state: legacyState as typeof current.state });
+
+  const loaded = PrototypeCookingSession.load(port, "legacy-v2", catalogue, rules, unlocked);
+  expect(loaded.snapshot.recipe.id).toBe(recipes[1]!.id);
+  expect(loaded.snapshot.undoRecipes).toEqual([]);
+  expect(loaded.snapshot.redoRecipes).toEqual([]);
+  expect(loaded.snapshot.inventory).toEqual(session.snapshot.inventory);
+  loaded.addTopping("ingredient.octopus", 10);
+  expect(loaded.undo().recipe.slots[2]).toBeNull();
+});
+
 it("edits twelve topping slots, rejects a thirteenth atomically, and restores undo/redo after save", () => {
   const emptyToppings = structuredClone(recipes[0]!);
   emptyToppings.slots = Array.from({ length: 12 }, () => null);
