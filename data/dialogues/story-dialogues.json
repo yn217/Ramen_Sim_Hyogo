@@ -1,0 +1,1487 @@
+{
+  "schemaVersion": 1,
+  "status": "design_content_only",
+  "dialogues": [
+    {
+      "id": "dialogue.PRO001",
+      "eventId": "PRO001",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.PRO001.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.PRO001.l2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.PRO001.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.PRO001.l4",
+          "expressionId": "CH004",
+          "effectId": "EFX005",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.PRO002",
+      "eventId": "PRO002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.PRO002.l1",
+          "expressionId": "CH004",
+          "effectId": "EFX003",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.PRO002.l2",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.PRO002.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.PRO002.l4",
+          "expressionId": "CH009",
+          "effectId": "EFX004",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.PRO003",
+      "eventId": "PRO003",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.PRO003.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.PRO003.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX002",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.PRO003.l3",
+          "next": "choice"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.PRO003.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        },
+        {
+          "id": "choice",
+          "type": "choice",
+          "options": [
+            {
+              "id": "c1",
+              "textKey": "story.PRO003.choice1",
+              "next": "r1"
+            },
+            {
+              "id": "c2",
+              "textKey": "story.PRO003.choice2",
+              "next": "r2"
+            }
+          ]
+        },
+        {
+          "id": "r1",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.PRO003.reply1",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l4"
+        },
+        {
+          "id": "r2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.PRO003.reply2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l4"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.AW001",
+      "eventId": "AW001",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "hinata",
+          "textKey": "story.AW001.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.AW001.l2",
+          "expressionId": "CH007",
+          "effectId": "EFX007",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "hinata",
+          "textKey": "story.AW001.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.AW001.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.AW002",
+      "eventId": "AW002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "ao",
+          "textKey": "story.AW002.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.AW002.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX003",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "ao",
+          "textKey": "story.AW002.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.AW002.l4",
+          "expressionId": "CH009",
+          "effectId": "EFX004",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.HA001",
+      "eventId": "HA001",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "shio",
+          "textKey": "story.HA001.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.HA001.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX005",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "shio",
+          "textKey": "story.HA001.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.HA001.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.HA002",
+      "eventId": "HA002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.HA002.l1",
+          "expressionId": "CH003",
+          "effectId": "EFX010",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "shio",
+          "textKey": "story.HA002.l2",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.HA002.l3",
+          "expressionId": "CH004",
+          "effectId": "EFX002",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "shio",
+          "textKey": "story.HA002.l4",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.SE001",
+      "eventId": "SE001",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "camille",
+          "textKey": "story.SE001.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SE001.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX002",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "camille",
+          "textKey": "story.SE001.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SE001.l4",
+          "expressionId": "CH009",
+          "effectId": "EFX004",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.SE002",
+      "eventId": "SE002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "ren",
+          "textKey": "story.SE002.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SE002.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX005",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "ren",
+          "textKey": "story.SE002.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SE002.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l5"
+        },
+        {
+          "id": "l5",
+          "type": "line",
+          "speakerId": "ren",
+          "textKey": "story.SE002.l5",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.TA001",
+      "eventId": "TA001",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.TA001.l1",
+          "expressionId": "CH004",
+          "effectId": "EFX003",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.TA001.l2",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "yuki",
+          "textKey": "story.TA001.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.TA001.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX010",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.TA002",
+      "eventId": "TA002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.TA002.l1",
+          "expressionId": "CH005",
+          "effectId": "EFX001",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "yuki",
+          "textKey": "story.TA002.l2",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.TA002.l3",
+          "expressionId": "CH009",
+          "effectId": "EFX004",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "yuki",
+          "textKey": "story.TA002.l4",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.TB001",
+      "eventId": "TB001",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "midori",
+          "textKey": "story.TB001.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.TB001.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX002",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "midori",
+          "textKey": "story.TB001.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.TB001.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.TB002",
+      "eventId": "TB002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.TB002.l1",
+          "expressionId": "CH004",
+          "effectId": "EFX005",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "midori",
+          "textKey": "story.TB002.l2",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.TB002.l3",
+          "expressionId": "CH004",
+          "effectId": "EFX002",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "midori",
+          "textKey": "story.TB002.l4",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.FIN001",
+      "eventId": "FIN001",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.FIN001.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.FIN001.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX005",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "ren",
+          "textKey": "story.FIN001.l3",
+          "next": "choice"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.FIN001.l4",
+          "expressionId": "CH009",
+          "effectId": "EFX004",
+          "next": "end"
+        },
+        {
+          "id": "choice",
+          "type": "choice",
+          "options": [
+            {
+              "id": "c1",
+              "textKey": "story.FIN001.choice1",
+              "next": "r1"
+            },
+            {
+              "id": "c2",
+              "textKey": "story.FIN001.choice2",
+              "next": "r2"
+            }
+          ]
+        },
+        {
+          "id": "r1",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.FIN001.reply1",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l4"
+        },
+        {
+          "id": "r2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.FIN001.reply2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l4"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.FIN002",
+      "eventId": "FIN002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "sumi",
+          "textKey": "story.FIN002.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.FIN002.l2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "ren",
+          "textKey": "story.FIN002.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.FIN002.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX010",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.FIN003",
+      "eventId": "FIN003",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.FIN003.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.FIN003.l2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "ren",
+          "textKey": "story.FIN003.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.FIN003.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX010",
+          "next": "l5"
+        },
+        {
+          "id": "l5",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.FIN003.l5",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.SIDE001",
+      "eventId": "SIDE001",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "hinata",
+          "textKey": "story.SIDE001.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SIDE001.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX005",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "hinata",
+          "textKey": "story.SIDE001.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SIDE001.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.SIDE002",
+      "eventId": "SIDE002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "shio",
+          "textKey": "story.SIDE002.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SIDE002.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX003",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "shio",
+          "textKey": "story.SIDE002.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SIDE002.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.SIDE003",
+      "eventId": "SIDE003",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "camille",
+          "textKey": "story.SIDE003.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SIDE003.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX003",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "camille",
+          "textKey": "story.SIDE003.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SIDE003.l4",
+          "expressionId": "CH009",
+          "effectId": "EFX004",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.SIDE004",
+      "eventId": "SIDE004",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "yuki",
+          "textKey": "story.SIDE004.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SIDE004.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX003",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "yuki",
+          "textKey": "story.SIDE004.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SIDE004.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.SIDE005",
+      "eventId": "SIDE005",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "midori",
+          "textKey": "story.SIDE005.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SIDE005.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX005",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "midori",
+          "textKey": "story.SIDE005.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SIDE005.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.COOK001",
+      "eventId": "COOK001",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.COOK001.l1",
+          "expressionId": "CH004",
+          "effectId": "EFX003",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.COOK001.l2",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.COOK001.l3",
+          "expressionId": "CH009",
+          "effectId": "EFX004",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.COOK001.l4",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.COOK002",
+      "eventId": "COOK002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.COOK002.l1",
+          "expressionId": "CH004",
+          "effectId": "EFX003",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.COOK002.l2",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.COOK002.l3",
+          "expressionId": "CH009",
+          "effectId": "EFX004",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.COOK002.l4",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.COOK003",
+      "eventId": "COOK003",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.COOK003.l1",
+          "expressionId": "CH004",
+          "effectId": "EFX003",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.COOK003.l2",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.COOK003.l3",
+          "expressionId": "CH009",
+          "effectId": "EFX004",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.COOK003.l4",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.COOK004",
+      "eventId": "COOK004",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.COOK004.l1",
+          "expressionId": "CH004",
+          "effectId": "EFX003",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.COOK004.l2",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.COOK004.l3",
+          "expressionId": "CH009",
+          "effectId": "EFX004",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.COOK004.l4",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.COOK005",
+      "eventId": "COOK005",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.COOK005.l1",
+          "expressionId": "CH004",
+          "effectId": "EFX003",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.COOK005.l2",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.COOK005.l3",
+          "expressionId": "CH009",
+          "effectId": "EFX004",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.COOK005.l4",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.REL001",
+      "eventId": "REL001",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.REL001.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.REL001.l2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "gen",
+          "textKey": "story.REL001.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.REL001.l4",
+          "expressionId": "CH002",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.REL002",
+      "eventId": "REL002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "hinata",
+          "textKey": "story.REL002.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.REL002.l2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "hinata",
+          "textKey": "story.REL002.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.REL002.l4",
+          "expressionId": "CH002",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.REL003",
+      "eventId": "REL003",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "ao",
+          "textKey": "story.REL003.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.REL003.l2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "ao",
+          "textKey": "story.REL003.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.REL003.l4",
+          "expressionId": "CH002",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.REL004",
+      "eventId": "REL004",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "ren",
+          "textKey": "story.REL004.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.REL004.l2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "ren",
+          "textKey": "story.REL004.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.REL004.l4",
+          "expressionId": "CH002",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.REL005",
+      "eventId": "REL005",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "sumi",
+          "textKey": "story.REL005.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.REL005.l2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "sumi",
+          "textKey": "story.REL005.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.REL005.l4",
+          "expressionId": "CH002",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.SEA001",
+      "eventId": "SEA001",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "hinata",
+          "textKey": "story.SEA001.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SEA001.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX005",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.SEA001.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SEA001.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.SEA002",
+      "eventId": "SEA002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "ao",
+          "textKey": "story.SEA002.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SEA002.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX005",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.SEA002.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SEA002.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.SEA003",
+      "eventId": "SEA003",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "midori",
+          "textKey": "story.SEA003.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SEA003.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX005",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.SEA003.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SEA003.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.SEA004",
+      "eventId": "SEA004",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "yuki",
+          "textKey": "story.SEA004.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SEA004.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX005",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.SEA004.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SEA004.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.SEA005",
+      "eventId": "SEA005",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "ren",
+          "textKey": "story.SEA005.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SEA005.l2",
+          "expressionId": "CH004",
+          "effectId": "EFX005",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "narrator",
+          "textKey": "story.SEA005.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.SEA005.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    }
+  ]
+}

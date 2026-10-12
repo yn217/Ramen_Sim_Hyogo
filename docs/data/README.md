@@ -10,3 +10,12 @@
 
 **表示名・セリフはIDを介して `locales/ja/` と `locales/en/` から取得する。**
 ゲームロジックで言語依存の文字列を比較しない。
+
+## ストーリー・イベントの具体例
+
+- [36イベント本体](../../data/events/story-events.json) — 前提条件・達成条件・報酬・季節再演
+- [会話ノード](../../data/dialogues/story-dialogues.json) — 小春の表情/EFX/選択肢を含む
+- [大会結果3分岐](../../data/events/contest-outcomes.json) と [会話](../../data/dialogues/contest-result-dialogues.json)
+- [仮の食材報酬ID](../../data/ingredients/story-unlock-ingredients.json) と [技法報酬ID](../../data/techniques/story-unlock-techniques.json) — 料理数値は未定義
+- [ストーリー仕様](../story/README.md) — 物語全体、ゲームへの組み込み条件
+- [日本語セリフ](../../locales/ja/story.json) / [英語セリフ](../../locales/en/story.json)

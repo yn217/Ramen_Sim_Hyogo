@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "regions": [
+    {
+      "id": "region.aoko",
+      "nameKey": "story.region.region.aoko",
+      "nameJa": "蒼港都市圏",
+      "nameEn": "Azure Harbor Metropolis",
+      "motif": "摂津/神戸・阪神",
+      "mapArea": "settsu",
+      "note": "県形状/クリックマスクは既存MAP001/MAP002を使用"
+    },
+    {
+      "id": "region.shionagi",
+      "nameKey": "story.region.region.shionagi",
+      "nameJa": "潮凪諸島",
+      "nameEn": "Shionagi Isles",
+      "motif": "淡路",
+      "mapArea": "awaji",
+      "note": "県形状/クリックマスクは既存MAP001/MAP002を使用"
+    },
+    {
+      "id": "region.shirashio",
+      "nameKey": "story.region.region.shirashio",
+      "nameJa": "白塩海岸",
+      "nameEn": "White Salt Coast",
+      "motif": "播磨",
+      "mapArea": "harima",
+      "note": "県形状/クリックマスクは既存MAP001/MAP002を使用"
+    },
+    {
+      "id": "region.setsurei",
+      "nameKey": "story.region.region.setsurei",
+      "nameJa": "雪嶺地方",
+      "nameEn": "Snowcrest Highlands",
+      "motif": "但馬",
+      "mapArea": "tajima",
+      "note": "県形状/クリックマスクは既存MAP001/MAP002を使用"
+    },
+    {
+      "id": "region.suishin",
+      "nameKey": "story.region.region.suishin",
+      "nameJa": "翠森地方",
+      "nameEn": "Verdant Forestlands",
+      "motif": "丹波",
+      "mapArea": "tamba",
+      "note": "県形状/クリックマスクは既存MAP001/MAP002を使用"
+    }
+  ]
+}

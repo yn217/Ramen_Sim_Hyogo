@@ -33,3 +33,7 @@
 - 依存素材が未制作なら仮の図形・代替画像で試作し、素材完成を実装停止理由にしない。
 
 参照: [ゲーム概要](../game-design/overview.md) / [会話レイアウト](../ui/dialogue-layout.md) / [感情エフェクトの素材仕様](../assets/expression-effects-spec.md) / [アセット台帳](../assets/README.md)。
+
+## ストーリーデータの実装対象
+
+[物語・イベント仕様](../story/README.md) には会話文、表情+EFXの使用例、発生条件・報酬、季節再演、大会評価分岐を収録。DialogueRunnerとEventEngineの実装時にこれらのデータをシナリオフィクスチャとして検証する。素材やシナリオは登録済みでも**ゲーム実装は未着手**。

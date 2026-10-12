@@ -67,3 +67,7 @@ EventEngine.resolve(eventId, choiceId, currentState)
 - 店舗メニュー原価・利益・売上・評判・知名度は仕様通り独立。
 - 料理編集中に会話やマップに切り替えても未保存編集は不意に消えない。
 - セーブ→ロード後、同一条件なら料理評価と盛り付け配置・進行フラグが一致。
+
+## ストーリーイベント初期データ
+
+[ストーリーシステム連携](../story/gameplay-hooks.md)、[実データ一覧](../../data/events/story-events.json)、[大会3分岐](../../data/events/contest-outcomes.json) を参照。現時点ではJSONとローカライズ文を登録しただけで、EventEngine/DialogueRunnerとの接続は未実装。イベントは全36件、メイン16件、寄り道/調理/仲間/季節が各5件。五国は順不同で旅行でき、FIN001は各地域最後の5イベントのみ必須とする。

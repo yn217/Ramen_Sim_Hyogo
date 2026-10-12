@@ -1,0 +1,1163 @@
+{
+  "schemaVersion": 1,
+  "status": "design_content_only",
+  "initialEventId": "PRO001",
+  "events": [
+    {
+      "id": "PRO001",
+      "category": "main",
+      "chapter": "prologue",
+      "regionId": "region.aoko",
+      "titleKey": "story.PRO001.title",
+      "summaryKey": "story.PRO001.summary",
+      "dialogueId": "dialogue.PRO001",
+      "requiresCompleted": [],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.chicken_bones"
+        },
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.noodles"
+        },
+        {
+          "kind": "setFlag",
+          "id": "flag.story_started"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.PRO001.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG003",
+        "CH001",
+        "CH015"
+      ]
+    },
+    {
+      "id": "PRO002",
+      "category": "main",
+      "chapter": "prologue",
+      "regionId": "region.aoko",
+      "titleKey": "story.PRO002.title",
+      "summaryKey": "story.PRO002.summary",
+      "dialogueId": "dialogue.PRO002",
+      "requiresCompleted": [
+        "PRO001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.egg"
+        },
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.scallion"
+        },
+        {
+          "kind": "unlockTechnique",
+          "id": "tech.clear_stock"
+        },
+        {
+          "kind": "setFlag",
+          "id": "flag.retry_unlocked"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.PRO002.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG003",
+        "EFX003",
+        "EFX004"
+      ]
+    },
+    {
+      "id": "PRO003",
+      "category": "main",
+      "chapter": "prologue",
+      "regionId": "region.aoko",
+      "titleKey": "story.PRO003.title",
+      "summaryKey": "story.PRO003.summary",
+      "dialogueId": "dialogue.PRO003",
+      "requiresCompleted": [
+        "PRO002"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.regions_open"
+        },
+        {
+          "kind": "setFlag",
+          "id": "flag.festival_invitation"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.PRO003.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "MAP003"
+      ]
+    },
+    {
+      "id": "AW001",
+      "category": "main",
+      "chapter": "shionagi",
+      "regionId": "region.shionagi",
+      "titleKey": "story.AW001.title",
+      "summaryKey": "story.AW001.summary",
+      "dialogueId": "dialogue.AW001",
+      "requiresCompleted": [
+        "PRO003"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.onion"
+        },
+        {
+          "kind": "unlockTechnique",
+          "id": "tech.roast_onion"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.AW001.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG006",
+        "CH018",
+        "EFX007"
+      ]
+    },
+    {
+      "id": "AW002",
+      "category": "main",
+      "chapter": "shionagi",
+      "regionId": "region.shionagi",
+      "titleKey": "story.AW002.title",
+      "summaryKey": "story.AW002.summary",
+      "dialogueId": "dialogue.AW002",
+      "requiresCompleted": [
+        "AW001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.octopus"
+        },
+        {
+          "kind": "unlockTechnique",
+          "id": "tech.sea_stock"
+        },
+        {
+          "kind": "setFlag",
+          "id": "flag.note_shionagi"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.AW002.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG007",
+        "CH017"
+      ]
+    },
+    {
+      "id": "HA001",
+      "category": "main",
+      "chapter": "shirashio",
+      "regionId": "region.shirashio",
+      "titleKey": "story.HA001.title",
+      "summaryKey": "story.HA001.summary",
+      "dialogueId": "dialogue.HA001",
+      "requiresCompleted": [
+        "PRO003"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.salt"
+        },
+        {
+          "kind": "unlockTechnique",
+          "id": "tech.salt_balance"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.HA001.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG008",
+        "ING025"
+      ]
+    },
+    {
+      "id": "HA002",
+      "category": "main",
+      "chapter": "shirashio",
+      "regionId": "region.shirashio",
+      "titleKey": "story.HA002.title",
+      "summaryKey": "story.HA002.summary",
+      "dialogueId": "dialogue.HA002",
+      "requiresCompleted": [
+        "HA001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.soy"
+        },
+        {
+          "kind": "unlockTechnique",
+          "id": "tech.soy_finish"
+        },
+        {
+          "kind": "setFlag",
+          "id": "flag.note_shirashio"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.HA002.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG008",
+        "ING024"
+      ]
+    },
+    {
+      "id": "SE001",
+      "category": "main",
+      "chapter": "aoko",
+      "regionId": "region.aoko",
+      "titleKey": "story.SE001.title",
+      "summaryKey": "story.SE001.summary",
+      "dialogueId": "dialogue.SE001",
+      "requiresCompleted": [
+        "PRO003"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.beef"
+        },
+        {
+          "kind": "unlockTechnique",
+          "id": "tech.confit"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.SE001.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG011"
+      ]
+    },
+    {
+      "id": "SE002",
+      "category": "main",
+      "chapter": "aoko",
+      "regionId": "region.aoko",
+      "titleKey": "story.SE002.title",
+      "summaryKey": "story.SE002.summary",
+      "dialogueId": "dialogue.SE002",
+      "requiresCompleted": [
+        "SE001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockTechnique",
+          "id": "tech.emulsion"
+        },
+        {
+          "kind": "setFlag",
+          "id": "flag.note_aoko"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.SE002.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG011",
+        "CH019"
+      ]
+    },
+    {
+      "id": "TA001",
+      "category": "main",
+      "chapter": "setsurei",
+      "regionId": "region.setsurei",
+      "titleKey": "story.TA001.title",
+      "summaryKey": "story.TA001.summary",
+      "dialogueId": "dialogue.TA001",
+      "requiresCompleted": [
+        "PRO003"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.crab"
+        },
+        {
+          "kind": "unlockTechnique",
+          "id": "tech.crab_stock"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.TA001.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG009",
+        "ING019"
+      ]
+    },
+    {
+      "id": "TA002",
+      "category": "main",
+      "chapter": "setsurei",
+      "regionId": "region.setsurei",
+      "titleKey": "story.TA002.title",
+      "summaryKey": "story.TA002.summary",
+      "dialogueId": "dialogue.TA002",
+      "requiresCompleted": [
+        "TA001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.leek"
+        },
+        {
+          "kind": "unlockTechnique",
+          "id": "tech.slow_simmer"
+        },
+        {
+          "kind": "setFlag",
+          "id": "flag.note_setsurei"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.TA002.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG009"
+      ]
+    },
+    {
+      "id": "TB001",
+      "category": "main",
+      "chapter": "suishin",
+      "regionId": "region.suishin",
+      "titleKey": "story.TB001.title",
+      "summaryKey": "story.TB001.summary",
+      "dialogueId": "dialogue.TB001",
+      "requiresCompleted": [
+        "PRO003"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.chestnut"
+        },
+        {
+          "kind": "unlockTechnique",
+          "id": "tech.chestnut_puree"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.TB001.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG010",
+        "ING016"
+      ]
+    },
+    {
+      "id": "TB002",
+      "category": "main",
+      "chapter": "suishin",
+      "regionId": "region.suishin",
+      "titleKey": "story.TB002.title",
+      "summaryKey": "story.TB002.summary",
+      "dialogueId": "dialogue.TB002",
+      "requiresCompleted": [
+        "TB001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockIngredient",
+          "id": "ingredient.blackbean"
+        },
+        {
+          "kind": "unlockTechnique",
+          "id": "tech.toast_beans"
+        },
+        {
+          "kind": "setFlag",
+          "id": "flag.note_suishin"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.TB002.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG010",
+        "ING015"
+      ]
+    },
+    {
+      "id": "FIN001",
+      "category": "main",
+      "chapter": "finale",
+      "regionId": "region.aoko",
+      "titleKey": "story.FIN001.title",
+      "summaryKey": "story.FIN001.summary",
+      "dialogueId": "dialogue.FIN001",
+      "requiresCompleted": [
+        "AW002",
+        "HA002",
+        "SE002",
+        "TA002",
+        "TB002"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "unlockTechnique",
+          "id": "tech.layered_stock"
+        },
+        {
+          "kind": "setFlag",
+          "id": "flag.finale_ready"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.FIN001.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG003"
+      ]
+    },
+    {
+      "id": "FIN002",
+      "category": "main",
+      "chapter": "finale",
+      "regionId": "region.aoko",
+      "titleKey": "story.FIN002.title",
+      "summaryKey": "story.FIN002.summary",
+      "dialogueId": "dialogue.FIN002",
+      "requiresCompleted": [
+        "FIN001"
+      ],
+      "objective": {
+        "type": "contest_entry",
+        "contestId": "contest.five_land",
+        "retryable": true,
+        "scoringContract": "docs/story/gameplay-hooks.md"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.festival_entered"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.FIN002.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG012",
+        "EV005"
+      ]
+    },
+    {
+      "id": "FIN003",
+      "category": "main",
+      "chapter": "epilogue",
+      "regionId": "region.aoko",
+      "titleKey": "story.FIN003.title",
+      "summaryKey": "story.FIN003.summary",
+      "dialogueId": "dialogue.FIN003",
+      "requiresCompleted": [
+        "FIN002"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.main_complete"
+        },
+        {
+          "kind": "setFlag",
+          "id": "flag.freeplay_open"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.FIN003.completed",
+      "status": "draft_content",
+      "assetCues": [
+        "BG014"
+      ]
+    },
+    {
+      "id": "SIDE001",
+      "category": "side",
+      "chapter": "side",
+      "regionId": "region.shionagi",
+      "titleKey": "story.SIDE001.title",
+      "summaryKey": "story.SIDE001.summary",
+      "dialogueId": "dialogue.SIDE001",
+      "requiresCompleted": [
+        "AW001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.side_onion_race"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.SIDE001.completed",
+      "status": "draft_content",
+      "assetCues": []
+    },
+    {
+      "id": "SIDE002",
+      "category": "side",
+      "chapter": "side",
+      "regionId": "region.shirashio",
+      "titleKey": "story.SIDE002.title",
+      "summaryKey": "story.SIDE002.summary",
+      "dialogueId": "dialogue.SIDE002",
+      "requiresCompleted": [
+        "HA001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.side_salt_quiz"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.SIDE002.completed",
+      "status": "draft_content",
+      "assetCues": []
+    },
+    {
+      "id": "SIDE003",
+      "category": "side",
+      "chapter": "side",
+      "regionId": "region.aoko",
+      "titleKey": "story.SIDE003.title",
+      "summaryKey": "story.SIDE003.summary",
+      "dialogueId": "dialogue.SIDE003",
+      "requiresCompleted": [
+        "SE001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.side_fork"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.SIDE003.completed",
+      "status": "draft_content",
+      "assetCues": []
+    },
+    {
+      "id": "SIDE004",
+      "category": "side",
+      "chapter": "side",
+      "regionId": "region.setsurei",
+      "titleKey": "story.SIDE004.title",
+      "summaryKey": "story.SIDE004.summary",
+      "dialogueId": "dialogue.SIDE004",
+      "requiresCompleted": [
+        "TA001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.side_snowman"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.SIDE004.completed",
+      "status": "draft_content",
+      "assetCues": []
+    },
+    {
+      "id": "SIDE005",
+      "category": "side",
+      "chapter": "side",
+      "regionId": "region.suishin",
+      "titleKey": "story.SIDE005.title",
+      "summaryKey": "story.SIDE005.summary",
+      "dialogueId": "dialogue.SIDE005",
+      "requiresCompleted": [
+        "TB001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.side_chestnuts"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.SIDE005.completed",
+      "status": "draft_content",
+      "assetCues": []
+    },
+    {
+      "id": "COOK001",
+      "category": "cooking",
+      "chapter": "cooking",
+      "regionId": "region.aoko",
+      "titleKey": "story.COOK001.title",
+      "summaryKey": "story.COOK001.summary",
+      "dialogueId": "dialogue.COOK001",
+      "requiresCompleted": [
+        "AW001"
+      ],
+      "objective": {
+        "type": "recipe_experiment",
+        "techniqueId": "tech.roast_onion",
+        "retryable": true,
+        "practiceFallback": true,
+        "noMandatoryScoreThreshold": true
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.lesson_cook001"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.COOK001.completed",
+      "status": "draft_content",
+      "assetCues": [],
+      "designNote": "学習イベント。試食結果を強制失敗にはせず、満足したときはヒント会話を適切に切り替える。"
+    },
+    {
+      "id": "COOK002",
+      "category": "cooking",
+      "chapter": "cooking",
+      "regionId": "region.aoko",
+      "titleKey": "story.COOK002.title",
+      "summaryKey": "story.COOK002.summary",
+      "dialogueId": "dialogue.COOK002",
+      "requiresCompleted": [
+        "AW002"
+      ],
+      "objective": {
+        "type": "recipe_experiment",
+        "techniqueId": "tech.sea_stock",
+        "retryable": true,
+        "practiceFallback": true,
+        "noMandatoryScoreThreshold": true
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.lesson_cook002"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.COOK002.completed",
+      "status": "draft_content",
+      "assetCues": [],
+      "designNote": "学習イベント。試食結果を強制失敗にはせず、満足したときはヒント会話を適切に切り替える。"
+    },
+    {
+      "id": "COOK003",
+      "category": "cooking",
+      "chapter": "cooking",
+      "regionId": "region.aoko",
+      "titleKey": "story.COOK003.title",
+      "summaryKey": "story.COOK003.summary",
+      "dialogueId": "dialogue.COOK003",
+      "requiresCompleted": [
+        "HA001"
+      ],
+      "objective": {
+        "type": "recipe_experiment",
+        "techniqueId": "tech.salt_balance",
+        "retryable": true,
+        "practiceFallback": true,
+        "noMandatoryScoreThreshold": true
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.lesson_cook003"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.COOK003.completed",
+      "status": "draft_content",
+      "assetCues": [],
+      "designNote": "学習イベント。試食結果を強制失敗にはせず、満足したときはヒント会話を適切に切り替える。"
+    },
+    {
+      "id": "COOK004",
+      "category": "cooking",
+      "chapter": "cooking",
+      "regionId": "region.aoko",
+      "titleKey": "story.COOK004.title",
+      "summaryKey": "story.COOK004.summary",
+      "dialogueId": "dialogue.COOK004",
+      "requiresCompleted": [
+        "PRO003"
+      ],
+      "objective": {
+        "type": "recipe_experiment",
+        "techniqueId": "tech.clear_stock",
+        "retryable": true,
+        "practiceFallback": true,
+        "noMandatoryScoreThreshold": true
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.lesson_cook004"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.COOK004.completed",
+      "status": "draft_content",
+      "assetCues": [],
+      "designNote": "学習イベント。試食結果を強制失敗にはせず、満足したときはヒント会話を適切に切り替える。"
+    },
+    {
+      "id": "COOK005",
+      "category": "cooking",
+      "chapter": "cooking",
+      "regionId": "region.aoko",
+      "titleKey": "story.COOK005.title",
+      "summaryKey": "story.COOK005.summary",
+      "dialogueId": "dialogue.COOK005",
+      "requiresCompleted": [
+        "PRO002"
+      ],
+      "objective": {
+        "type": "recipe_experiment",
+        "techniqueId": "tech.clear_stock",
+        "retryable": true,
+        "practiceFallback": true,
+        "noMandatoryScoreThreshold": true
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.lesson_cook005"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.COOK005.completed",
+      "status": "draft_content",
+      "assetCues": [],
+      "designNote": "学習イベント。試食結果を強制失敗にはせず、満足したときはヒント会話を適切に切り替える。"
+    },
+    {
+      "id": "REL001",
+      "category": "character",
+      "chapter": "bonds",
+      "regionId": "region.aoko",
+      "titleKey": "story.REL001.title",
+      "summaryKey": "story.REL001.summary",
+      "dialogueId": "dialogue.REL001",
+      "requiresCompleted": [
+        "PRO002"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.bond_gen"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.REL001.completed",
+      "status": "draft_content",
+      "assetCues": []
+    },
+    {
+      "id": "REL002",
+      "category": "character",
+      "chapter": "bonds",
+      "regionId": "region.aoko",
+      "titleKey": "story.REL002.title",
+      "summaryKey": "story.REL002.summary",
+      "dialogueId": "dialogue.REL002",
+      "requiresCompleted": [
+        "AW002"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.bond_hinata"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.REL002.completed",
+      "status": "draft_content",
+      "assetCues": []
+    },
+    {
+      "id": "REL003",
+      "category": "character",
+      "chapter": "bonds",
+      "regionId": "region.aoko",
+      "titleKey": "story.REL003.title",
+      "summaryKey": "story.REL003.summary",
+      "dialogueId": "dialogue.REL003",
+      "requiresCompleted": [
+        "AW002"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.bond_ao"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.REL003.completed",
+      "status": "draft_content",
+      "assetCues": []
+    },
+    {
+      "id": "REL004",
+      "category": "character",
+      "chapter": "bonds",
+      "regionId": "region.aoko",
+      "titleKey": "story.REL004.title",
+      "summaryKey": "story.REL004.summary",
+      "dialogueId": "dialogue.REL004",
+      "requiresCompleted": [
+        "SE002"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.bond_ren"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.REL004.completed",
+      "status": "draft_content",
+      "assetCues": []
+    },
+    {
+      "id": "REL005",
+      "category": "character",
+      "chapter": "bonds",
+      "regionId": "region.aoko",
+      "titleKey": "story.REL005.title",
+      "summaryKey": "story.REL005.summary",
+      "dialogueId": "dialogue.REL005",
+      "requiresCompleted": [
+        "FIN001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.bond_sumi"
+        }
+      ],
+      "repeat": {
+        "mode": "once"
+      },
+      "completionFlag": "event.REL005.completed",
+      "status": "draft_content",
+      "assetCues": []
+    },
+    {
+      "id": "SEA001",
+      "category": "seasonal",
+      "chapter": "seasonal",
+      "regionId": "region.shionagi",
+      "titleKey": "story.SEA001.title",
+      "summaryKey": "story.SEA001.summary",
+      "dialogueId": "dialogue.SEA001",
+      "requiresCompleted": [
+        "AW001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.attended_sea001"
+        }
+      ],
+      "repeat": {
+        "mode": "seasonal",
+        "season": "spring",
+        "occurrenceKey": "SEA001:{year}:spring",
+        "oncePerOccurrence": true
+      },
+      "completionFlag": "event.SEA001.completed",
+      "status": "draft_content",
+      "assetCues": [],
+      "designNote": "シーズンごとに再開催。完成報酬はoccurrenceKeyで一度だけ。暦の日付は未確定。"
+    },
+    {
+      "id": "SEA002",
+      "category": "seasonal",
+      "chapter": "seasonal",
+      "regionId": "region.shionagi",
+      "titleKey": "story.SEA002.title",
+      "summaryKey": "story.SEA002.summary",
+      "dialogueId": "dialogue.SEA002",
+      "requiresCompleted": [
+        "AW002"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.attended_sea002"
+        }
+      ],
+      "repeat": {
+        "mode": "seasonal",
+        "season": "summer",
+        "occurrenceKey": "SEA002:{year}:summer",
+        "oncePerOccurrence": true
+      },
+      "completionFlag": "event.SEA002.completed",
+      "status": "draft_content",
+      "assetCues": [],
+      "designNote": "シーズンごとに再開催。完成報酬はoccurrenceKeyで一度だけ。暦の日付は未確定。"
+    },
+    {
+      "id": "SEA003",
+      "category": "seasonal",
+      "chapter": "seasonal",
+      "regionId": "region.suishin",
+      "titleKey": "story.SEA003.title",
+      "summaryKey": "story.SEA003.summary",
+      "dialogueId": "dialogue.SEA003",
+      "requiresCompleted": [
+        "TB002"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.attended_sea003"
+        }
+      ],
+      "repeat": {
+        "mode": "seasonal",
+        "season": "autumn",
+        "occurrenceKey": "SEA003:{year}:autumn",
+        "oncePerOccurrence": true
+      },
+      "completionFlag": "event.SEA003.completed",
+      "status": "draft_content",
+      "assetCues": [],
+      "designNote": "シーズンごとに再開催。完成報酬はoccurrenceKeyで一度だけ。暦の日付は未確定。"
+    },
+    {
+      "id": "SEA004",
+      "category": "seasonal",
+      "chapter": "seasonal",
+      "regionId": "region.setsurei",
+      "titleKey": "story.SEA004.title",
+      "summaryKey": "story.SEA004.summary",
+      "dialogueId": "dialogue.SEA004",
+      "requiresCompleted": [
+        "TA001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.attended_sea004"
+        }
+      ],
+      "repeat": {
+        "mode": "seasonal",
+        "season": "winter",
+        "occurrenceKey": "SEA004:{year}:winter",
+        "oncePerOccurrence": true
+      },
+      "completionFlag": "event.SEA004.completed",
+      "status": "draft_content",
+      "assetCues": [],
+      "designNote": "シーズンごとに再開催。完成報酬はoccurrenceKeyで一度だけ。暦の日付は未確定。"
+    },
+    {
+      "id": "SEA005",
+      "category": "seasonal",
+      "chapter": "seasonal",
+      "regionId": "region.aoko",
+      "titleKey": "story.SEA005.title",
+      "summaryKey": "story.SEA005.summary",
+      "dialogueId": "dialogue.SEA005",
+      "requiresCompleted": [
+        "FIN001"
+      ],
+      "objective": {
+        "type": "dialogue_complete"
+      },
+      "rewards": [
+        {
+          "kind": "setFlag",
+          "id": "flag.attended_sea005"
+        }
+      ],
+      "repeat": {
+        "mode": "seasonal",
+        "season": "any",
+        "occurrenceKey": "SEA005:{year}:any",
+        "oncePerOccurrence": true
+      },
+      "completionFlag": "event.SEA005.completed",
+      "status": "draft_content",
+      "assetCues": [],
+      "designNote": "シーズンごとに再開催。完成報酬はoccurrenceKeyで一度だけ。暦の日付は未確定。"
+    }
+  ]
+}

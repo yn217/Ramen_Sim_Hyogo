@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "status": "narrative_id_seeds_no_game_balance",
+  "items": [
+    {
+      "id": "ingredient.chicken_bones",
+      "nameKey": "story.item.ingredient.chicken_bones",
+      "nameJa": "鶏ガラ",
+      "nameEn": "Chicken Bones",
+      "visualAssetId": "ING006"
+    },
+    {
+      "id": "ingredient.noodles",
+      "nameKey": "story.item.ingredient.noodles",
+      "nameJa": "細麺",
+      "nameEn": "Thin Noodles",
+      "visualAssetId": "NDL001"
+    },
+    {
+      "id": "ingredient.egg",
+      "nameKey": "story.item.ingredient.egg",
+      "nameJa": "卵",
+      "nameEn": "Egg",
+      "visualAssetId": "ING004"
+    },
+    {
+      "id": "ingredient.scallion",
+      "nameKey": "story.item.ingredient.scallion",
+      "nameJa": "青ねぎ",
+      "nameEn": "Scallion",
+      "visualAssetId": "ING003"
+    },
+    {
+      "id": "ingredient.onion",
+      "nameKey": "story.item.ingredient.onion",
+      "nameJa": "潮凪の玉ねぎ",
+      "nameEn": "Shionagi Onion",
+      "visualAssetId": "ING001"
+    },
+    {
+      "id": "ingredient.octopus",
+      "nameKey": "story.item.ingredient.octopus",
+      "nameJa": "港のタコ",
+      "nameEn": "Harbor Octopus",
+      "visualAssetId": "ING002"
+    },
+    {
+      "id": "ingredient.salt",
+      "nameKey": "story.item.ingredient.salt",
+      "nameJa": "白塩の海塩",
+      "nameEn": "White Salt Sea Salt",
+      "visualAssetId": "ING025"
+    },
+    {
+      "id": "ingredient.soy",
+      "nameKey": "story.item.ingredient.soy",
+      "nameJa": "薄口醤油",
+      "nameEn": "Light Soy Sauce",
+      "visualAssetId": "ING024"
+    },
+    {
+      "id": "ingredient.beef",
+      "nameKey": "story.item.ingredient.beef",
+      "nameJa": "蒼港牛",
+      "nameEn": "Azure Harbor Beef",
+      "visualAssetId": "ING014"
+    },
+    {
+      "id": "ingredient.crab",
+      "nameKey": "story.item.ingredient.crab",
+      "nameJa": "雪嶺の蟹",
+      "nameEn": "Snowcrest Crab",
+      "visualAssetId": "ING019"
+    },
+    {
+      "id": "ingredient.leek",
+      "nameKey": "story.item.ingredient.leek",
+      "nameJa": "雪太ねぎ",
+      "nameEn": "Snow Leek",
+      "visualAssetId": "ING018"
+    },
+    {
+      "id": "ingredient.chestnut",
+      "nameKey": "story.item.ingredient.chestnut",
+      "nameJa": "翠森の栗",
+      "nameEn": "Verdant Chestnut",
+      "visualAssetId": "ING016"
+    },
+    {
+      "id": "ingredient.blackbean",
+      "nameKey": "story.item.ingredient.blackbean",
+      "nameJa": "翠森の黒豆",
+      "nameEn": "Verdant Black Soybean",
+      "visualAssetId": "ING015"
+    }
+  ]
+}

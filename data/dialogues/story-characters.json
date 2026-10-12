@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "characters": [
+    {
+      "id": "koharu",
+      "nameKey": "story.character.koharu",
+      "nameJa": "小春",
+      "nameEn": "Koharu",
+      "portraitAssetId": "CH001",
+      "characterNotes": "明るく前向きで、食べることが大好き。時々ドジだが、失敗を笑って学びすぐ再挑戦する。",
+      "assetPending": false
+    },
+    {
+      "id": "gen",
+      "nameKey": "story.character.gen",
+      "nameJa": "灯守 玄",
+      "nameEn": "Gen Tomori",
+      "portraitAssetId": "CH015",
+      "characterNotes": "波灯亭の師匠。優しく茶目っ気がある。",
+      "assetPending": false
+    },
+    {
+      "id": "hinata",
+      "nameKey": "story.character.hinata",
+      "nameJa": "朝凪 ひなた",
+      "nameEn": "Hinata Asanagi",
+      "portraitAssetId": "CH018",
+      "characterNotes": "玉ねぎ農家。元気で気さく。",
+      "assetPending": false
+    },
+    {
+      "id": "ao",
+      "nameKey": "story.character.ao",
+      "nameJa": "潮路 蒼",
+      "nameEn": "Ao Shioji",
+      "portraitAssetId": "CH017",
+      "characterNotes": "漁師。海の旬に詳しい。",
+      "assetPending": false
+    },
+    {
+      "id": "ren",
+      "nameKey": "story.character.ren",
+      "nameJa": "榊 蓮",
+      "nameEn": "Ren Sakaki",
+      "portraitAssetId": "CH019",
+      "characterNotes": "真面目で再現性重視のライバル。",
+      "assetPending": false
+    },
+    {
+      "id": "sumi",
+      "nameKey": "story.character.sumi",
+      "nameJa": "月白 澄",
+      "nameEn": "Sumi Tsukishiro",
+      "portraitAssetId": "CH020",
+      "characterNotes": "公正で温かい審査員。",
+      "assetPending": false
+    },
+    {
+      "id": "shio",
+      "nameKey": "story.character.shio",
+      "nameJa": "汐音",
+      "nameEn": "Shione",
+      "portraitAssetId": null,
+      "characterNotes": "塩職人。食材のよさを引き出す。",
+      "assetPending": true
+    },
+    {
+      "id": "camille",
+      "nameKey": "story.character.camille",
+      "nameJa": "カミーユ",
+      "nameEn": "Camille",
+      "portraitAssetId": null,
+      "characterNotes": "洋食料理人。創意工夫を応援。",
+      "assetPending": true
+    },
+    {
+      "id": "yuki",
+      "nameKey": "story.character.yuki",
+      "nameJa": "雪乃",
+      "nameEn": "Yukino",
+      "portraitAssetId": null,
+      "characterNotes": "雪山の宿の主人。",
+      "assetPending": true
+    },
+    {
+      "id": "midori",
+      "nameKey": "story.character.midori",
+      "nameJa": "翠",
+      "nameEn": "Midori",
+      "portraitAssetId": null,
+      "characterNotes": "森林の生産者。",
+      "assetPending": true
+    },
+    {
+      "id": "narrator",
+      "nameKey": "story.character.narrator",
+      "nameJa": "地の文",
+      "nameEn": "Narrator",
+      "portraitAssetId": null,
+      "characterNotes": "情景描写の声。",
+      "assetPending": true
+    }
+  ]
+}

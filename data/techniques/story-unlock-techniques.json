@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "status": "narrative_id_seeds_no_mechanics",
+  "techniques": [
+    {
+      "id": "tech.clear_stock",
+      "nameKey": "story.technique.tech.clear_stock",
+      "nameJa": "澄んだ鶏だし",
+      "nameEn": "Clear Chicken Stock"
+    },
+    {
+      "id": "tech.roast_onion",
+      "nameKey": "story.technique.tech.roast_onion",
+      "nameJa": "甘火ロースト",
+      "nameEn": "Gentle Onion Roast"
+    },
+    {
+      "id": "tech.sea_stock",
+      "nameKey": "story.technique.tech.sea_stock",
+      "nameJa": "潮の合わせだし",
+      "nameEn": "Coastal Mixed Stock"
+    },
+    {
+      "id": "tech.salt_balance",
+      "nameKey": "story.technique.tech.salt_balance",
+      "nameJa": "塩味の調律",
+      "nameEn": "Balancing Salt"
+    },
+    {
+      "id": "tech.soy_finish",
+      "nameKey": "story.technique.tech.soy_finish",
+      "nameJa": "醤油の後香り",
+      "nameEn": "Soy Finish"
+    },
+    {
+      "id": "tech.confit",
+      "nameKey": "story.technique.tech.confit",
+      "nameJa": "しっとりコンフィ",
+      "nameEn": "Gentle Confit"
+    },
+    {
+      "id": "tech.emulsion",
+      "nameKey": "story.technique.tech.emulsion",
+      "nameJa": "香味油の乳化",
+      "nameEn": "Aromatic Emulsion"
+    },
+    {
+      "id": "tech.crab_stock",
+      "nameKey": "story.technique.tech.crab_stock",
+      "nameJa": "蟹だし抽出",
+      "nameEn": "Crab Stock"
+    },
+    {
+      "id": "tech.slow_simmer",
+      "nameKey": "story.technique.tech.slow_simmer",
+      "nameJa": "休ませ煮込み",
+      "nameEn": "Rested Slow Simmer"
+    },
+    {
+      "id": "tech.chestnut_puree",
+      "nameKey": "story.technique.tech.chestnut_puree",
+      "nameJa": "栗のピューレ",
+      "nameEn": "Chestnut Puree"
+    },
+    {
+      "id": "tech.toast_beans",
+      "nameKey": "story.technique.tech.toast_beans",
+      "nameJa": "黒豆の香ばし焼き",
+      "nameEn": "Toasted Black Beans"
+    },
+    {
+      "id": "tech.layered_stock",
+      "nameKey": "story.technique.tech.layered_stock",
+      "nameJa": "五国の重ねだし",
+      "nameEn": "Five-Region Layered Stock"
+    }
+  ]
+}

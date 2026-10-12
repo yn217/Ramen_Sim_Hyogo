@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "status": "draft_content",
+  "dialogues": [
+    {
+      "id": "dialogue.contest.champion",
+      "hookEventId": "FIN002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "sumi",
+          "textKey": "story.contest.champion.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.contest.champion.l2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "ren",
+          "textKey": "story.contest.champion.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.contest.champion.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.contest.finalist",
+      "hookEventId": "FIN002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "sumi",
+          "textKey": "story.contest.finalist.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.contest.finalist.l2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "ren",
+          "textKey": "story.contest.finalist.l3",
+          "next": "end"
+        }
+      ]
+    },
+    {
+      "id": "dialogue.contest.encouraged",
+      "hookEventId": "FIN002",
+      "startNode": "l1",
+      "nodes": [
+        {
+          "id": "l1",
+          "type": "line",
+          "speakerId": "sumi",
+          "textKey": "story.contest.encouraged.l1",
+          "next": "l2"
+        },
+        {
+          "id": "l2",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.contest.encouraged.l2",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "l3"
+        },
+        {
+          "id": "l3",
+          "type": "line",
+          "speakerId": "ren",
+          "textKey": "story.contest.encouraged.l3",
+          "next": "l4"
+        },
+        {
+          "id": "l4",
+          "type": "line",
+          "speakerId": "koharu",
+          "textKey": "story.contest.encouraged.l4",
+          "expressionId": "CH003",
+          "effectId": "EFX009",
+          "next": "end"
+        }
+      ]
+    }
+  ]
+}

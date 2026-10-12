@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "status": "draft_content",
+  "hookEventId": "FIN002",
+  "resolvedBy": "ContestJudge",
+  "outcomes": [
+    {
+      "id": "champion",
+      "dialogueId": "dialogue.contest.champion",
+      "titleKey": "story.contest.champion.title",
+      "scoreTier": "champion",
+      "descriptionJa": "味・構成・食べ手への工夫が高く評価された",
+      "descriptionEn": "The dish received an outstanding evaluation"
+    },
+    {
+      "id": "finalist",
+      "dialogueId": "dialogue.contest.finalist",
+      "titleKey": "story.contest.finalist.title",
+      "scoreTier": "finalist",
+      "descriptionJa": "入賞・高評価だが最高賞ではない",
+      "descriptionEn": "A strong result short of the top prize"
+    },
+    {
+      "id": "encouraged",
+      "dialogueId": "dialogue.contest.encouraged",
+      "titleKey": "story.contest.encouraged.title",
+      "scoreTier": "encouraged",
+      "descriptionJa": "今回は入賞に届かなかったが再挑戦可能",
+      "descriptionEn": "No award this time; the path remains open to another try"
+    }
+  ],
+  "notes": "No hard-coded score thresholds here; set by contest scoring rules once balanced. All tiers progress to FIN003; contest may be replayed."
+}

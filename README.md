@@ -36,3 +36,7 @@
 ### 小春の表情・仕草（追加）
 
 [表情12種・仕草12種の制作仕様](docs/assets/koharu-playful-spec.md)と[全24件の生成プロンプト](docs/assets/prompts/koharu-playful.md)を登録。元の小春の髪・衣装を固定し、明るさ・ちょっとドジ・前向きな性格に合う演技として整理。**画像・アニメーションは未制作です。**
+
+## メインストーリー・イベント
+
+港のラーメン店で小春が新メニュー作りを始め、五国の食材と料理人を訪ねる**明るい食の冒険**。ドジをしても前向きに研究し直す主人公像、五国を順不同で探索できる進行、料理祭と大会結果の3分岐を [ストーリー仕様](docs/story/README.md) に登録しました。[36イベントの条件・報酬](data/events/story-events.json)、[会話グラフ](data/dialogues/story-dialogues.json)、[日本語](locales/ja/story.json)・[英語](locales/en/story.json)もあります。シナリオ設計でありプレイ可能なコードは未実装です。
