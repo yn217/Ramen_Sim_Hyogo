@@ -1,6 +1,9 @@
 import type { GameState } from "../../core/state/types.js";
 
 export interface SaveRecord { schemaVersion: number; contentVersion: string; savedAt: string; state: GameState; }
+export const CURRENT_SAVE_SCHEMA_VERSION = 1;
+export const LEGACY_SAVE_SCHEMA_VERSION = 0;
+export const KNOWN_SAVE_SCHEMA_VERSIONS = [LEGACY_SAVE_SCHEMA_VERSION, CURRENT_SAVE_SCHEMA_VERSION] as const;
 export interface SavePort { read(slotId: string): SaveRecord | undefined; write(slotId: string, record: SaveRecord): void; }
 
 export class MemorySavePort implements SavePort {
@@ -10,6 +13,8 @@ export class MemorySavePort implements SavePort {
 }
 
 export function saveGame(port: SavePort, slotId: string, state: GameState, now = new Date()): SaveRecord {
+  if (!slotId) throw new Error("save_slot_required");
+  if (state.schemaVersion !== CURRENT_SAVE_SCHEMA_VERSION) throw new Error("save_schema_version_mismatch");
   const record: SaveRecord = { schemaVersion: state.schemaVersion, contentVersion: state.contentVersion, savedAt: now.toISOString(), state: structuredClone(state) };
   port.write(slotId, record);
   return record;
@@ -18,6 +23,15 @@ export function saveGame(port: SavePort, slotId: string, state: GameState, now =
 export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: number): GameState | undefined {
   const record = port.read(slotId);
   if (!record) return undefined;
-  if (record.schemaVersion !== expectedSchemaVersion) throw new Error("save_schema_version_mismatch");
-  return structuredClone(record.state);
+  if (!KNOWN_SAVE_SCHEMA_VERSIONS.includes(record.schemaVersion as typeof KNOWN_SAVE_SCHEMA_VERSIONS[number])) throw new Error("save_schema_version_mismatch");
+  if (expectedSchemaVersion !== CURRENT_SAVE_SCHEMA_VERSION) throw new Error("unsupported_target_schema_version");
+  const state = structuredClone(record.state);
+  if (record.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION) {
+    state.schemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
+    state.recipeHistory ??= [];
+    state.recipeEditorState ??= { recipe: structuredClone(state.recipe), undoStack: [], redoStack: [] };
+    state.storyProgress ??= { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
+  }
+  if (state.schemaVersion !== CURRENT_SAVE_SCHEMA_VERSION || state.contentVersion !== record.contentVersion) throw new Error("invalid_save_record");
+  return state;
 }
