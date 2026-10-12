@@ -10,6 +10,7 @@ import {
   type TechniqueTarget,
 } from "../../systems/cooking/prototype/index.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
+import type { PrototypeTastingHistoryEntry } from "../../systems/cooking/prototype/session-state.js";
 import {
   confirmPrototypeTasting,
   createPrototypeInventory,
@@ -31,7 +32,7 @@ export class PrototypeCookingSession {
     private readonly unlockedEventIds: ReadonlySet<string>,
   ) {
     validateRecipe(recipe, catalogue, rules);
-    this.state = { recipe: structuredClone(recipe), inventory: createPrototypeInventory(initialInventoryGrams), revision: 0 };
+    this.state = { recipe: structuredClone(recipe), inventory: createPrototypeInventory(initialInventoryGrams), tastingHistory: [], revision: 0 };
   }
 
   static load(
@@ -65,6 +66,12 @@ export class PrototypeCookingSession {
     for (const [transactionId, transaction] of Object.entries(snapshot.inventory.appliedTransactions)) {
       if (!transactionId || transaction.kind !== "prototype-tasting" || typeof transaction.recipeFingerprint !== "string") throw new Error("invalid_tasting_transaction");
     }
+    if (!Array.isArray(snapshot.tastingHistory)) throw new Error("invalid_tasting_history");
+    const historyTransactions = new Set<string>();
+    for (const entry of snapshot.tastingHistory) {
+      if (!entry.transactionId || historyTransactions.has(entry.transactionId) || !entry.rulesVersion || entry.evaluation.rulesVersion !== entry.rulesVersion || !snapshot.inventory.appliedTransactions[entry.transactionId]) throw new Error("invalid_tasting_history");
+      historyTransactions.add(entry.transactionId);
+    }
     this.state = structuredClone(snapshot);
   }
 
@@ -92,13 +99,46 @@ export class PrototypeCookingSession {
     };
   }
 
-  confirmTasting(transactionId: string): EvaluationResult {
+  confirmTasting(transactionId: string, improvementReasonKey?: string): EvaluationResult {
+    if (!transactionId) throw new Error("transaction_id_required");
+    if (improvementReasonKey !== undefined && !improvementReasonKey.trim()) throw new Error("invalid_improvement_reason_key");
     const previous = this.state.inventory.appliedTransactions[transactionId];
     if (previous && previous.recipeFingerprint !== JSON.stringify(this.state.recipe)) throw new Error("transaction_mismatch");
     validateRecipeUnlocks(this.state.recipe, this.catalogue, this.unlockedEventIds);
     const evaluation = evaluateRecipe(this.state.recipe, this.catalogue, this.rules);
     const inventory = confirmPrototypeTasting(this.state.inventory, transactionId, this.state.recipe, this.catalogue);
-    this.state = { ...this.state, inventory, lastEvaluation: evaluation };
+    const isNewTransaction = !previous;
+    let tastingHistory = this.state.tastingHistory;
+    if (isNewTransaction) {
+      const recipe = structuredClone(this.state.recipe);
+      const prior = tastingHistory.at(-1);
+      const changesFromPrevious = prior ? diffRecipe(prior.recipe, recipe) : [];
+      const entry: PrototypeTastingHistoryEntry = {
+        transactionId,
+        recipeId: recipe.id,
+        recipeRevision: this.state.revision,
+        recipeFingerprint: JSON.stringify(recipe),
+        recipe,
+        rulesVersion: evaluation.rulesVersion,
+        evaluation: structuredClone(evaluation),
+        changesFromPrevious,
+        ...(improvementReasonKey ? { improvementReasonKey } : {}),
+      };
+      tastingHistory = [...tastingHistory, entry];
+    }
+    this.state = { ...this.state, inventory, lastEvaluation: evaluation, tastingHistory };
     return evaluation;
   }
+}
+
+function diffRecipe(previous: PrototypeCookingSnapshot["recipe"], current: PrototypeCookingSnapshot["recipe"]): string[] {
+  const changes: string[] = [];
+  for (const [label, before, after] of [
+    ["broth", previous.broth, current.broth],
+    ["noodles", previous.noodles, current.noodles],
+    ["seasonings", previous.seasonings, current.seasonings],
+    ["vesselId", previous.vesselId, current.vesselId],
+  ] as const) if (JSON.stringify(before) !== JSON.stringify(after)) changes.push(label);
+  for (let i = 0; i < 12; i++) if (JSON.stringify(previous.slots[i]) !== JSON.stringify(current.slots[i])) changes.push(`slot:${i}`);
+  return changes;
 }

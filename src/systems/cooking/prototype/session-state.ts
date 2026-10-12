@@ -5,5 +5,19 @@ export interface PrototypeCookingSnapshot {
   recipe: PrototypeRecipe;
   inventory: PrototypeInventoryState;
   lastEvaluation?: EvaluationResult;
+  tastingHistory: PrototypeTastingHistoryEntry[];
   revision: number;
+}
+
+/** Immutable result of a confirmed tasting; scores are never recalculated from a later ruleset. */
+export interface PrototypeTastingHistoryEntry {
+  transactionId: string;
+  recipeId: string;
+  recipeRevision: number;
+  recipeFingerprint: string;
+  recipe: PrototypeRecipe;
+  rulesVersion: string;
+  evaluation: EvaluationResult;
+  changesFromPrevious: string[];
+  improvementReasonKey?: string;
 }

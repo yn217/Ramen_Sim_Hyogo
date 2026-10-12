@@ -18,8 +18,10 @@ it("plays preview then confirms a tasting with exactly one gram-based inventory 
   expect(preview.inventory.sufficient).toBe(true);
   expect(session.snapshot.inventory).toEqual(before.inventory);
   expect(session.confirmTasting("taste-1").totalIngredientCostCoins).toBe(84);
+  expect(session.snapshot.tastingHistory).toHaveLength(1);
   expect(session.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
   session.confirmTasting("taste-1");
+  expect(session.snapshot.tastingHistory).toHaveLength(1);
   expect(session.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
 });
 
@@ -41,8 +43,54 @@ it("restores an edited recipe, consumed grams, last tasting and transaction idem
   expect(loaded.snapshot.recipe.id).toBe(recipes[1]!.id);
   expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
   expect(loaded.snapshot.lastEvaluation?.scores.taste).toBe(77);
+  expect(loaded.snapshot.tastingHistory).toHaveLength(1);
+  expect(loaded.snapshot.tastingHistory[0]?.rulesVersion).toBe(rules.rulesVersion);
   expect(loaded.confirmTasting("persisted-taste").scores.taste).toBe(77);
   expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
+});
+
+it("records same-ingredient improvement from one-press technique and preserves comparable historical evaluations", () => {
+  const edited = structuredClone(recipes[2]!);
+  const onion = edited.slots[0]!;
+  onion.techniqueId = null;
+  onion.variantState = "sliced";
+  onion.visualAssetId = "TOP001";
+  const session = new PrototypeCookingSession(edited, { ...stock, "ingredient.octopus": 60, "ingredient.salt": 2 }, catalogue, rules, new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]));
+  const first = session.confirmTasting("before-roast");
+  const firstFingerprint = session.snapshot.tastingHistory[0]!.recipeFingerprint;
+  session.applyTechnique({ kind: "topping", slotId: 0 }, "tech.roast_onion");
+  const improved = session.confirmTasting("after-roast", "proto.cooking.improvement.add_aroma");
+
+  const history = session.snapshot.tastingHistory;
+  expect(improved.scores.taste).toBeGreaterThan(first.scores.taste);
+  expect(history).toHaveLength(2);
+  expect(history[0]?.recipeFingerprint).toBe(firstFingerprint);
+  expect(history[1]?.changesFromPrevious).toContain("slot:0");
+  expect(history[1]?.improvementReasonKey).toBe("proto.cooking.improvement.add_aroma");
+  expect(history.map(entry => entry.rulesVersion)).toEqual([rules.rulesVersion, rules.rulesVersion]);
+  expect(session.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(100);
+});
+
+it("saves and restores the full tasting comparison without duplicate transaction history", () => {
+  const port = new MemoryPrototypeCookingSavePort();
+  const edited = structuredClone(recipes[2]!);
+  const onion = edited.slots[0]!;
+  onion.techniqueId = null;
+  onion.variantState = "sliced";
+  onion.visualAssetId = "TOP001";
+  const unlocked = new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]);
+  const session = new PrototypeCookingSession(edited, { ...stock, "ingredient.octopus": 60, "ingredient.salt": 2 }, catalogue, rules, unlocked);
+  session.confirmTasting("save-before");
+  session.applyTechnique({ kind: "topping", slotId: 0 }, "tech.roast_onion");
+  session.confirmTasting("save-after");
+  session.save(port, "history-slot");
+
+  const loaded = PrototypeCookingSession.load(port, "history-slot", catalogue, rules, unlocked);
+  expect(loaded.snapshot.tastingHistory.map(entry => entry.evaluation.scores.taste)).toEqual([85, 87]);
+  expect(loaded.snapshot.tastingHistory.map(entry => entry.rulesVersion)).toEqual([rules.rulesVersion, rules.rulesVersion]);
+  loaded.confirmTasting("save-after");
+  expect(loaded.snapshot.tastingHistory).toHaveLength(2);
+  expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(100);
 });
 
 it("rejects saves produced under a different cooking rules version", () => {
