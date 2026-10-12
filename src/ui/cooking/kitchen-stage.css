@@ -265,3 +265,22 @@
 .slot-grid .slot-tile.empty { border-style: dashed !important; }
 .slot-grid .slot-tile .slot-frame-art { display: none; }
 .slot-grid .slot-tile .slot-food-art { left: 14%; width: 72%; }
+
+/* Ingredient palette, closer to the mockup: title only, one chip row, large 3-column cards, small pager. */
+.ks-palette .panel-title-row > span { display: none; }
+.ks-palette .panel-title-row h2 { font-size: calc(var(--u) * 30); color: #5a3416; border-bottom: calc(var(--u) * 3) solid #c99a48; padding-bottom: calc(var(--u) * 4); width: 100%; }
+.ingredient-category-tabs { margin: calc(var(--u) * 10) 0 calc(var(--u) * 12); }
+.ingredient-category-tabs [role="tablist"] { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(var(--u) * 4) !important; }
+.ingredient-category-tabs [role="tab"] { min-width: 0; }
+.ingredient-category-tabs [role="tab"] > span { width: 100% !important; height: calc(var(--u) * 46) !important; padding: 0 calc(var(--u) * 2); font-size: calc(var(--u) * 14) !important; line-height: 1.05; }
+.ingredient-card-grid { gap: calc(var(--u) * 10) calc(var(--u) * 8); }
+.mock-card { width: 100%; max-width: calc(var(--u) * 124); aspect-ratio: 0.86; background: linear-gradient(#fbf1d9, #efdcb4); box-shadow: inset 0 0 0 calc(var(--u) * 2) #e3c98f; }
+.mock-card-image { background: #fffaf0; border: calc(var(--u) * 2) solid #d9bf86; }
+.mock-card-name { margin: 0 calc(var(--u) * -2) calc(var(--u) * -2); padding: calc(var(--u) * 3) calc(var(--u) * 2); border-radius: calc(var(--u) * 6); background: #7a4a22; color: #fff3d6; font-size: calc(var(--u) * 14); }
+.mock-card[data-state="selected"] .mock-card-name { background: #b8741f; }
+.palette-pager { margin-top: calc(var(--u) * 10); }
+.palette-pager button { border-color: #8a5a2d; background: #f6ead0; padding: calc(var(--u) * 4) calc(var(--u) * 16); }
+.palette-quantity { margin-top: calc(var(--u) * 6); font-size: calc(var(--u) * 16); }
+.palette-quantity input { max-width: calc(var(--u) * 110); }
+.ingredient-category-tabs [role="tablist"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ingredient-category-tabs [role="tab"] > span { height: calc(var(--u) * 40) !important; border-radius: calc(var(--u) * 12) !important; font-size: calc(var(--u) * 17) !important; }
