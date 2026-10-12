@@ -9,14 +9,17 @@ import type { BasicStockRestockService } from "../../systems/trade/basic-stock-r
 
 export class GameSession {
   private editor: RecipeEditor;
+  private persistedFingerprint: string;
 
   constructor(private state: GameState, private readonly savePort: SavePort, private readonly exploration?: ExplorationService, private readonly restock?: BasicStockRestockService) {
     this.editor = state.recipeEditorState ? GameSession.restoreEditor(state.recipeEditorState) : new RecipeEditor(state.recipe);
     this.state = { ...state, recipe: this.editor.state.recipe, recipeEditorState: this.editor.state };
+    this.persistedFingerprint = JSON.stringify(this.state);
   }
 
   get snapshot(): GameState { return structuredClone(this.state); }
   get recipeEditor(): RecipeEditor { return this.editor; }
+  get hasUnsavedChanges(): boolean { return JSON.stringify(this.state) !== this.persistedFingerprint; }
 
   completeEvent(event: GameEvent, occurrenceId: string, context: EventContext = {}): EventResult {
     const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
@@ -70,7 +73,11 @@ export class GameSession {
     return dispatched.result;
   }
 
-  save(slotId = "slot-1", now?: Date): SaveRecord { return saveGame(this.savePort, slotId, this.state, now); }
+  save(slotId = "slot-1", now?: Date): SaveRecord {
+    const record = saveGame(this.savePort, slotId, this.state, now);
+    this.persistedFingerprint = JSON.stringify(this.state);
+    return record;
+  }
 
   static load(savePort: SavePort, slotId = "slot-1", exploration?: ExplorationService, restock?: BasicStockRestockService): GameSession {
     const state = loadGame(savePort, slotId, 1);

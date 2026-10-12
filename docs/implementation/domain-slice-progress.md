@@ -153,3 +153,9 @@ validated before write; corrupt JSON is reported without silent reset. Preferenc
 is independent of GameState progress saves. Persistence-across-service-recreation and
 validation tests pass. This is a storage/domain contract, not rendered settings UI or
 device-level restart verification.
+SYS01 in-game flow now keeps the same `GameSession` as the settings return target. A
+saved-state fingerprint lets the engine-neutral router request confirmation only when
+leaving a dirty session for title; cancel restores the exact session, confirm clears the
+session and navigation stack. Focused tests preserve a modified recipe plus Undo/Redo
+state through settings open/close and cover save/return confirmation. Renderer-level
+navigation and input tests remain pending ADR-001.
