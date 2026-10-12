@@ -33,6 +33,14 @@ it("rejects invalid footprint metadata and raster resolutions", () => {
   expect(() => measureArrangementGeometry(slots, { 0: placement(0.5, 0.5) }, { [source.ingredientId]: footprint }, vessel, 513)).toThrow("invalid_arrangement_geometry_options");
 });
 
+it("counts the full transformed footprint beyond the normalized canvas as vessel spill", () => {
+  const source = structuredClone(recipe.slots.find((slot) => slot !== null)!);
+  const slots = Array.from({ length: 12 }, (_, slotId) => slotId === 0 ? { ...source, slotId } : null);
+  const fullPixel: PlatingFootprint = { mask: { width: 1, height: 1, rows: ["1"] }, width: 0.2, height: 0.2 };
+  const result = measureArrangementGeometry(slots, { 0: placement(0.98, 0.5) }, { [source.ingredientId]: fullPixel }, vessel, 10);
+  expect(result.outsideVesselCells).toBe(4);
+});
+
 it("uses only explicit weights and caller-resolved allowed-overlap pairs", () => {
   const geometry = { resolution: 20, outsideVesselCells: 3, overlapCells: 16, pairOverlaps: { "0:1": 16 } };
   expect(scoreArrangementGeometryLoss(geometry, { overlap: 2, outsideVessel: 5 })).toBe(47);

@@ -363,6 +363,8 @@ pointer release rejects transparent raster cells and suggests an occupied cell. 
 alpha-aware hit test inverse-transforms pointer positions through sprite rotation/scale so
 transparent sprite pixels do not count as hits. These functions use center anchors because
 production anchor metadata is absent; no real bowl mask is promoted. Focused mask, drag,
-geometry and auto-arrangement suites pass (26 tests), as does typecheck. `npm run data:check`
-passed (26 JSON files, 4 locale pairs, 54 dependencies and two draft templates); visual
-validation remains pending.
+geometry and auto-arrangement suites pass (27 tests), as does typecheck. Geometry samples
+each rotated sprite's complete transformed bounds, including cells beyond the normalized
+canvas, so off-canvas pixels count as vessel spill; a 16,777,216-sample guard bounds work.
+`npm run data:check` passed (26 JSON files, 4 locale pairs, 54 dependencies and two draft
+templates); visual validation remains pending.

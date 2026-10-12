@@ -1,6 +1,8 @@
 import type { PrototypeRecipe, RecipeSlot } from "../../cooking/prototype/index.js";
 import { validateOccupiedBitmapMask, type OccupiedBitmapMask } from "./alpha-occupancy-mask.js";
-import { containsNormalizedMaskPoint, type NormalizedPlatingMask } from "./normalized-mask.js";
+import { createNormalizedMaskPointTester, type NormalizedPlatingMask } from "./normalized-mask.js";
+
+const MAX_ARRANGEMENT_SAMPLE_CELLS = 16_777_216;
 
 export interface PlatingFootprint {
   mask: OccupiedBitmapMask;
@@ -43,8 +45,10 @@ export function measureArrangementGeometry(
 ): ArrangementGeometry {
   if (slots.length !== 12 || !Number.isSafeInteger(resolution) || resolution < 1 || resolution > 512) throw new Error("invalid_arrangement_geometry_options");
 
-  const occupiedBySlot = new Map<number, Set<number>>();
-  const outside = new Set<number>();
+  const occupiedBySlot = new Map<number, Set<string>>();
+  const outside = new Set<string>();
+  const isInsideVessel = createNormalizedMaskPointTester(vesselMask);
+  let sampledCells = 0;
   for (const slot of slots) {
     if (!slot) continue;
     const placement = placements[slot.slotId];
@@ -55,10 +59,25 @@ export function measureArrangementGeometry(
     const radians = -placement.rotationDeg * Math.PI / 180;
     const cos = Math.cos(radians);
     const sin = Math.sin(radians);
-    const itemCells = new Set<number>();
-    for (let y = 0; y < resolution; y += 1) {
+    const halfWidth = footprint.width * placement.scale / 2;
+    const halfHeight = footprint.height * placement.scale / 2;
+    const boundsX = Math.abs(cos) * halfWidth + Math.abs(sin) * halfHeight;
+    const boundsY = Math.abs(sin) * halfWidth + Math.abs(cos) * halfHeight;
+    const minX = Math.floor((placement.x - boundsX) * resolution);
+    const maxX = Math.ceil((placement.x + boundsX) * resolution) - 1;
+    const minY = Math.floor((placement.y - boundsY) * resolution);
+    const maxY = Math.ceil((placement.y + boundsY) * resolution) - 1;
+    const sampleWidth = maxX - minX + 1;
+    const sampleHeight = maxY - minY + 1;
+    const itemSamples = sampleWidth * sampleHeight;
+    if (![minX, maxX, minY, maxY, itemSamples].every(Number.isSafeInteger) || itemSamples <= 0 || sampledCells + itemSamples > MAX_ARRANGEMENT_SAMPLE_CELLS) {
+      throw new Error("arrangement_sampling_limit_exceeded");
+    }
+    sampledCells += itemSamples;
+    const itemCells = new Set<string>();
+    for (let y = minY; y <= maxY; y += 1) {
       const worldY = (y + 0.5) / resolution;
-      for (let x = 0; x < resolution; x += 1) {
+      for (let x = minX; x <= maxX; x += 1) {
         const worldX = (x + 0.5) / resolution;
         const dx = worldX - placement.x;
         const dy = worldY - placement.y;
@@ -68,9 +87,9 @@ export function measureArrangementGeometry(
         const maskX = Math.floor(localX * mask.width);
         const maskY = Math.floor(localY * mask.height);
         if (mask.rows[maskY]![maskX] !== "1") continue;
-        const cell = y * resolution + x;
+        const cell = `${x},${y}`;
         itemCells.add(cell);
-        if (!containsNormalizedMaskPoint(vesselMask, { x: worldX, y: worldY })) outside.add(cell);
+        if (!isInsideVessel(worldX, worldY)) outside.add(cell);
       }
     }
     occupiedBySlot.set(slot.slotId, itemCells);

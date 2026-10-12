@@ -16,15 +16,30 @@ export interface NormalizedSpriteFootprint {
   height: number;
 }
 
-export function containsNormalizedMaskPoint(mask: NormalizedPlatingMask, point: Point2): boolean {
-  if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y) || point.x < 0 || point.x >= 1 || point.y < 0 || point.y >= 1) return false;
+/** Validates the mask once and returns a low-allocation predicate for raster loops. */
+export function createNormalizedMaskPointTester(mask: NormalizedPlatingMask): (x: number, y: number) => boolean {
   if (isBitmapMask(mask)) {
     const valid = validateOccupiedBitmapMask(mask);
-    const x = Math.floor(point.x * valid.width);
-    const y = Math.floor(point.y * valid.height);
-    return valid.rows[y]![x] === "1";
+    return (x, y) => {
+      if (!isNormalizedCoordinates(x, y)) return false;
+      const cellX = Math.floor(x * valid.width);
+      const cellY = Math.floor(y * valid.height);
+      return valid.rows[cellY]![cellX] === "1";
+    };
   }
-  return containsEllipsePoint(mask, point);
+  containsEllipsePoint(mask, { x: 0, y: 0 }); // validates the ellipse once before sampling
+  return (x, y) => {
+    if (!isNormalizedCoordinates(x, y)) return false;
+    const dx = (x - mask.center.x) / mask.radii.x;
+    const dy = (y - mask.center.y) / mask.radii.y;
+    const normalizedRadiusSquared = dx * dx + dy * dy;
+    const boundaryTolerance = Number.EPSILON * 8 * Math.max(1, normalizedRadiusSquared);
+    return normalizedRadiusSquared <= 1 + boundaryTolerance;
+  };
+}
+
+export function containsNormalizedMaskPoint(mask: NormalizedPlatingMask, point: Point2): boolean {
+  return !!point && createNormalizedMaskPointTester(mask)(point.x, point.y);
 }
 
 /** Projects to an occupied cell center for bitmap masks, or to the ellipse boundary. */
@@ -64,4 +79,8 @@ export function containsMaskedSpritePoint(point: Point2, transform: MaskedSprite
 
 function isBitmapMask(mask: NormalizedPlatingMask): mask is OccupiedBitmapMask {
   return !!mask && typeof mask === "object" && "rows" in mask;
+}
+
+function isNormalizedCoordinates(x: number, y: number): boolean {
+  return Number.isFinite(x) && Number.isFinite(y) && x >= 0 && x < 1 && y >= 0 && y < 1;
 }
