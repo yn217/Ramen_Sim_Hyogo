@@ -3,6 +3,7 @@ import type { EventState } from "../../systems/events/event-engine.js";
 import { LocalStorageGameSavePort } from "../../systems/save/local-storage-game-save.js";
 import type { SavePort } from "../../systems/save/save.js";
 import { createNewGame } from "../../systems/shell/title-menu.js";
+import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import { closeStoryDay } from "./story-day.js";
 import { checkStoredStoryState, STORY_MAP_SAVE_KEY, STORY_PROGRESS_SCHEMA_VERSION, type StoryProgress, type StoryProgressPort } from "./story-map-session.js";
 
@@ -96,6 +97,15 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
     if (this.corruptSource) return { ok: false, reason: "save_corrupt_requires_recovery" };
     if (!this.session) return { ok: false, reason: "story_session_not_loaded" };
     return this.session.commitStoryProgress(progress, this.slotId);
+  }
+
+  /** Story kitchen host (see story-cooking-session.ts): kitchen state, stock and consumption live in this one session/save. */
+  readKitchen(): PrototypeCookingSnapshot | undefined { return this.session?.snapshot.storyCooking; }
+  stock(): Record<string, number> { return { ...(this.session?.snapshot.inventory.quantities ?? {}) }; }
+  commitKitchen(input: { cooking: PrototypeCookingSnapshot; consume: Record<string, number>; transactionId: string | null }): { ok: true; code: "applied" | "already_applied" } | { ok: false; reason: string } {
+    if (this.corruptSource) return { ok: false, reason: "save_corrupt_requires_recovery" };
+    if (!this.session) return { ok: false, reason: "story_session_not_loaded" };
+    return this.session.commitStoryKitchen(input, this.slotId);
   }
 
   /** End the story day through the existing day commands; the live session changes only after the save succeeded. */

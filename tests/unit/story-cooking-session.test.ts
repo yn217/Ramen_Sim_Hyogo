@@ -1,132 +1,183 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import contestFile from "../../data/contests/contests.json" with { type: "json" };
+import eventFile from "../../data/events/story-events.json" with { type: "json" };
+import regionFile from "../../data/regions/story-regions.json" with { type: "json" };
+import { GameSession } from "../../src/core/application/game-session.js";
 import { type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
-import { MemoryPrototypeCookingSavePort, type PrototypeCookingSavePort, type PrototypeCookingSaveRecord } from "../../src/systems/save/prototype-cooking-save.js";
-import type { ContestDefinition } from "../../src/systems/economy/contest-judge.js";
-import regionFile from "../../data/regions/story-regions.json" with { type: "json" };
-import eventFile from "../../data/events/story-events.json" with { type: "json" };
+import { loadContestDefinitions } from "../../src/systems/economy/contest-data.js";
+import { MemorySavePort, type SavePort, type SaveRecord } from "../../src/systems/save/save.js";
+import { createNewGame } from "../../src/systems/shell/title-menu.js";
+import { GameSessionStoryProgressPort, STORY_GAME_SAVE_SLOT } from "../../src/ui/screens/game-session-story-progress-port.js";
+import { StoryCookingSession, isStoryKitchenUnlocked, type StoryCookingDeps } from "../../src/ui/screens/story-cooking-session.js";
 import { StoryMapSession, createLocalStoragePort, type StoryMapSessionEvent } from "../../src/ui/screens/story-map-session.js";
-import { StoryCookingSession, STORY_COOKING_SLOT_ID, type StoryCookingDeps } from "../../src/ui/screens/story-cooking-session.js";
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 const catalogue = loadPrototypeCatalog("data/ingredients/catalog.prototype.json", "data/techniques/catalog.prototype.json");
 const rules = readJson("data/balance/cooking-prototype-rules.json") as PrototypeRules;
-const startingRecipe = readJson("data/recipes/examples.prototype.json").recipes[0] as PrototypeRecipe;
+const startingRecipe = readJson("data/recipes/examples.prototype.json").recipes[0] as PrototypeRecipe; // recipe.prototype.clear_chicken
+const PROLOGUE = ["PRO001", "PRO002"];
 const ALL_UNLOCKED = ["PRO001", "PRO002", "AW001", "AW002", "HA001"];
-const contest: ContestDefinition = { id: "contest.five_land", rulesVersion: "test-rules-1", weights: { taste: 2, visual: 1, novelty: 1, regionalIdentity: 1, costEfficiency: 1 }, tiers: { finalistMinScore: 40, championMinScore: 80 } };
+const contests = loadContestDefinitions(contestFile);
+const emptyCatalog = { offers: {}, ingredients: {}, techniques: {} };
+const noStorage = { getItem: () => null, setItem: () => undefined };
+const STOCK = { "ingredient.chicken_bones": 5, "ingredient.noodles": 5, "ingredient.scallion": 5, "ingredient.onion": 5, "ingredient.octopus": 5, "ingredient.salt": 5 };
 
-const deps = (port: PrototypeCookingSavePort, completed: string[] = ALL_UNLOCKED, extra: Partial<StoryCookingDeps> = {}): StoryCookingDeps => ({ port, catalogue, rules, startingRecipe, completedEventIds: () => completed, ...extra });
+/** A story save slot that already holds some stock (acquiring stock in-game is a separate, unconnected feature). */
+function seededPort(savePort: SavePort, stock: Record<string, number> = STOCK) {
+  const state = createNewGame(emptyCatalog, 100);
+  state.inventory.quantities = { ...stock };
+  new GameSession(state, savePort).save(STORY_GAME_SAVE_SLOT);
+  const port = new GameSessionStoryProgressPort({ savePortFactory: () => savePort, legacyStorageFactory: () => noStorage });
+  expect(port.load().status).toBe("ok");
+  return port;
+}
+const deps = (port: GameSessionStoryProgressPort, completed: string[] = ALL_UNLOCKED): StoryCookingDeps => ({ host: port, catalogue, rules, startingRecipe, completedEventIds: () => completed });
 const open = (d: StoryCookingDeps) => { const r = StoryCookingSession.open(d); if (!r.ok) throw new Error(r.reason); return r.value; };
+const record = (savePort: SavePort) => savePort.read(STORY_GAME_SAVE_SLOT)!.state;
 
-describe("StoryCookingSession", () => {
-  it("starts with no objective facts and previewing creates none", () => {
-    const kitchen = open(deps(new MemoryPrototypeCookingSavePort()));
-    kitchen.preview();
+describe("StoryCookingSession (single story save, finite stock)", () => {
+  it("opens only after PRO002 and then uses recipe.prototype.clear_chicken as it is", () => {
+    const savePort = new MemorySavePort();
+    const port = seededPort(savePort);
+    expect(isStoryKitchenUnlocked(["PRO001"])).toBe(false);
+    expect(StoryCookingSession.open(deps(port, ["PRO001"]))).toEqual({ ok: false, reason: "story_kitchen_locked" });
+    const kitchen = open(deps(port, PROLOGUE));
+    expect(kitchen.snapshot.recipe.id).toBe("recipe.prototype.clear_chicken");
+    expect(kitchen.confirmTasting("story-taste-1").ok).toBe(true);
+  });
+
+  it("commits the dish and its consumed packs in ONE save record, once", () => {
+    const savePort = new MemorySavePort();
+    const port = seededPort(savePort);
+    const kitchen = open(deps(port, PROLOGUE));
+    expect(kitchen.packStatus()).toEqual({ required: { "ingredient.chicken_bones": 1, "ingredient.noodles": 1, "ingredient.scallion": 1 }, missing: {} });
+
+    expect(kitchen.confirmTasting("story-taste-1").ok).toBe(true);
+    const saved = record(savePort);
+    expect(saved.storyCooking?.tastingHistory).toHaveLength(1);
+    expect(saved.inventory.quantities).toMatchObject({ "ingredient.chicken_bones": 4, "ingredient.noodles": 4, "ingredient.scallion": 4 });
+    expect(saved.storyKitchenApplied?.["story-taste-1"]).toEqual({ "ingredient.chicken_bones": 1, "ingredient.noodles": 1, "ingredient.scallion": 1 });
+
+    // repeating the same tasting (double click, replay, second tab) consumes nothing more
+    expect(kitchen.confirmTasting("story-taste-1").ok).toBe(true);
+    expect(port.commitKitchen({ cooking: kitchen.snapshot, consume: { "ingredient.noodles": 1 }, transactionId: "story-taste-1" })).toEqual({ ok: true, code: "already_applied" });
+    expect(record(savePort).inventory.quantities["ingredient.noodles"]).toBe(4);
+    expect(record(savePort).storyCooking?.tastingHistory).toHaveLength(1);
+  });
+
+  it("refuses to taste without enough packs and changes nothing", () => {
+    const savePort = new MemorySavePort();
+    const port = seededPort(savePort, { "ingredient.chicken_bones": 1, "ingredient.noodles": 0, "ingredient.scallion": 1 });
+    const kitchen = open(deps(port, PROLOGUE));
+    expect(kitchen.packStatus().missing).toEqual({ "ingredient.noodles": 1 });
+    const before = JSON.stringify(record(savePort));
+    expect(kitchen.confirmTasting("story-taste-1")).toEqual({ ok: false, reason: "insufficient_inventory:ingredient.noodles" });
+    expect(JSON.stringify(record(savePort))).toBe(before);
     expect(kitchen.objectiveFacts()).toEqual({ completedRecipeExperiments: [], completedContestEntries: [] });
   });
 
-  it("records a technique only once a recipe containing it was actually tasted, and keeps it after reload", () => {
-    const port = new MemoryPrototypeCookingSavePort();
+  it("a failed write leaves the kitchen, the stock and the facts as they were", () => {
+    const inner = new MemorySavePort();
+    let failing = false;
+    const savePort: SavePort = { read: (s) => inner.read(s), write: (s: string, r: SaveRecord) => { if (failing) throw new Error("disk_full"); inner.write(s, r); }, listSlots: () => inner.listSlots() };
+    const port = seededPort(savePort);
+    const kitchen = open(deps(port, PROLOGUE));
+    const before = JSON.stringify(record(inner));
+    failing = true;
+    expect(kitchen.confirmTasting("story-taste-1")).toEqual({ ok: false, reason: "disk_full" });
+    expect(JSON.stringify(record(inner))).toBe(before);
+    expect(port.stock()["ingredient.noodles"]).toBe(5);
+    expect(kitchen.objectiveFacts().completedRecipeExperiments).toEqual([]);
+    failing = false;
+    expect(kitchen.confirmTasting("story-taste-1").ok).toBe(true);
+    expect(port.stock()["ingredient.noodles"]).toBe(4);
+  });
+
+  it("records a technique only once a recipe containing it was tasted, and keeps it after reload", () => {
+    const savePort = new MemorySavePort();
+    const port = seededPort(savePort);
     const kitchen = open(deps(port));
     expect(kitchen.edit((s) => s.addTopping("ingredient.onion", 20)).ok).toBe(true);
     const slotId = kitchen.snapshot.recipe.slots.find((slot) => slot?.ingredientId === "ingredient.onion")!.slotId;
     expect(kitchen.edit((s) => s.applyTechnique({ kind: "topping", slotId }, "tech.roast_onion")).ok).toBe(true);
-    // applied to the draft but not tasted yet -> not a fact
+    kitchen.preview();
     expect(kitchen.objectiveFacts().completedRecipeExperiments).toEqual([]);
+    expect(port.stock()["ingredient.onion"]).toBe(5); // editing consumed nothing
 
     expect(kitchen.confirmTasting("story-taste-1").ok).toBe(true);
-    // the recipe already used tech.clear_stock in its broth, so tasting it counts that too
     expect(kitchen.objectiveFacts().completedRecipeExperiments).toEqual(expect.arrayContaining(["tech.roast_onion"]));
+    expect(port.stock()["ingredient.onion"]).toBe(4);
 
-    const resumed = open(deps(port));
+    const resumedPort = new GameSessionStoryProgressPort({ savePortFactory: () => savePort, legacyStorageFactory: () => noStorage });
+    resumedPort.load();
+    const resumed = open(deps(resumedPort));
     expect(resumed.objectiveFacts().completedRecipeExperiments).toEqual(kitchen.objectiveFacts().completedRecipeExperiments);
+    expect(resumedPort.stock()["ingredient.onion"]).toBe(4);
   });
 
-  it("tasting twice with the same transaction id is applied once", () => {
-    const kitchen = open(deps(new MemoryPrototypeCookingSavePort()));
-    kitchen.confirmTasting("story-taste-1");
-    kitchen.confirmTasting("story-taste-1");
-    expect(kitchen.snapshot.tastingHistory).toHaveLength(1);
-  });
-
-  it("uses its own slot and never touches the free-cooking slot", () => {
-    const port = new MemoryPrototypeCookingSavePort();
-    const free = open(deps(port, ALL_UNLOCKED, { slotId: "free-slot" }));
-    free.confirmTasting("free-taste-1");
-    const freeBefore = JSON.stringify(port.read("free-slot"));
-    const story = open(deps(port));
-    story.edit((s) => s.addTopping("ingredient.onion", 20));
-    story.confirmTasting("story-taste-1");
-    expect(port.read(STORY_COOKING_SLOT_ID)).toBeDefined();
-    expect(JSON.stringify(port.read("free-slot"))).toBe(freeBefore);
-    expect(story.objectiveFacts().completedContestEntries).toEqual([]);
-  });
-
-  it("a failed save changes nothing and creates no fact", () => {
-    const inner = new MemoryPrototypeCookingSavePort();
-    let failing = false;
-    const port: PrototypeCookingSavePort = { read: (s) => inner.read(s), write: (s: string, r: PrototypeCookingSaveRecord) => { if (failing) throw new Error("disk_full"); inner.write(s, r); } };
-    const kitchen = open(deps(port));
-    kitchen.edit((s) => s.addTopping("ingredient.onion", 20));
-    const slotId = kitchen.snapshot.recipe.slots.find((slot) => slot?.ingredientId === "ingredient.onion")!.slotId;
-    kitchen.edit((s) => s.applyTechnique({ kind: "topping", slotId }, "tech.roast_onion"));
-    const before = JSON.stringify(kitchen.snapshot);
-    failing = true;
-    expect(kitchen.confirmTasting("story-taste-1")).toEqual({ ok: false, reason: "disk_full" });
-    expect(JSON.stringify(kitchen.snapshot)).toBe(before);
-    expect(kitchen.objectiveFacts().completedRecipeExperiments).toEqual([]);
-    failing = false;
-    expect(kitchen.confirmTasting("story-taste-1").ok).toBe(true);
-    expect(kitchen.objectiveFacts().completedRecipeExperiments).toEqual(expect.arrayContaining(["tech.roast_onion"]));
+  it("keeps the free-cooking slot and the day record untouched", () => {
+    const savePort = new MemorySavePort();
+    const free = createNewGame(emptyCatalog, 7);
+    new GameSession(free, savePort).save("slot-1");
+    const freeBefore = JSON.stringify(savePort.read("slot-1"));
+    const port = seededPort(savePort);
+    open(deps(port, PROLOGUE)).confirmTasting("story-taste-1");
+    expect(JSON.stringify(savePort.read("slot-1"))).toBe(freeBefore);
   });
 
   it("only offers ingredients unlocked by completed story events", () => {
-    const kitchen = open(deps(new MemoryPrototypeCookingSavePort(), ["PRO001"]));
-    const onion = catalogue.ingredients.find((item) => item.id === "ingredient.onion")!;
-    expect(onion.unlockEventId).not.toBe("PRO001");
-    const result = kitchen.edit((s) => s.addTopping("ingredient.onion", 20));
-    expect(result.ok).toBe(false);
+    const kitchen = open(deps(seededPort(new MemorySavePort()), PROLOGUE));
+    expect(kitchen.edit((s) => s.addTopping("ingredient.onion", 20)).ok).toBe(false);
   });
 
-  it("counts a contest entry only after the dish was actually entered, and scores it from the real tasting", () => {
-    const port = new MemoryPrototypeCookingSavePort();
-    const kitchen = open(deps(port));
+  it("the contest entry (dish served) is separate from its score, and neither can be faked", () => {
+    const savePort = new MemorySavePort();
+    const port = seededPort(savePort);
+    const kitchen = open(deps(port, PROLOGUE));
+    const definition = contests["contest.five_land"]!;
     kitchen.confirmTasting("story-taste-1"); // an ordinary tasting is not a contest entry
     expect(kitchen.objectiveFacts().completedContestEntries).toEqual([]);
-    expect(kitchen.contestResult(contest, "entry-1")).toEqual({ ok: true, value: null });
-
-    expect(kitchen.submitContestEntry("contest.five_land", "entry-1").ok).toBe(true);
-    expect(kitchen.objectiveFacts().completedContestEntries).toEqual(["contest.five_land"]);
-    const result = kitchen.contestResult(contest, "entry-1");
-    expect(result.ok && result.value?.canProceed).toBe(true);
-
-    // same entry again: one history row, identical result; reload keeps both
-    kitchen.submitContestEntry("contest.five_land", "entry-1");
-    expect((kitchen.snapshot.tastingHistory ?? []).filter((entry) => entry.transactionId.startsWith("contest:"))).toHaveLength(1);
-    const resumed = open(deps(port));
-    expect(resumed.objectiveFacts().completedContestEntries).toEqual(["contest.five_land"]);
-    expect(resumed.contestResult(contest, "entry-1")).toEqual(result);
-  });
-
-  it("does not let an ordinary tasting pose as a contest entry", () => {
-    const kitchen = open(deps(new MemoryPrototypeCookingSavePort()));
+    expect(kitchen.contestResult(definition, "entry-1")).toEqual({ ok: true, value: null });
     expect(kitchen.confirmTasting("contest:contest.five_land:fake")).toEqual({ ok: false, reason: "reserved_transaction_prefix" });
-    expect(kitchen.objectiveFacts().completedContestEntries).toEqual([]);
+
+    const stockBefore = port.stock()["ingredient.noodles"]!;
+    expect(kitchen.submitContestEntry("contest.five_land", "entry-1").ok).toBe(true);
+    expect(port.stock()["ingredient.noodles"]).toBe(stockBefore - 1);
+    expect(kitchen.objectiveFacts().completedContestEntries).toEqual(["contest.five_land"]);
+    const result = kitchen.contestResult(definition, "entry-1");
+    expect(result.ok && result.value).toMatchObject({ contestId: "contest.five_land", rulesVersion: "contest-five-land-0.1.0", canProceed: true, retryable: true });
+
+    kitchen.submitContestEntry("contest.five_land", "entry-1"); // repeated: no second consumption, same result
+    expect(port.stock()["ingredient.noodles"]).toBe(stockBefore - 1);
+    expect(kitchen.contestResult(definition, "entry-1")).toEqual(result);
+  });
+});
+
+describe("contest data", () => {
+  it("loads the provisional contest.five_land rules from data", () => {
+    expect(contests["contest.five_land"]).toEqual({
+      id: "contest.five_land",
+      rulesVersion: "contest-five-land-0.1.0",
+      weights: { taste: 40, visual: 20, novelty: 15, regionalIdentity: 20, costEfficiency: 5 },
+      tiers: { finalistMinScore: 70, championMinScore: 85 },
+    });
   });
 });
 
 describe("story event + story kitchen together", () => {
   it("an experiment event completes only after the real tasting, and its reward is granted once", () => {
     const storage = new Map<string, string>();
-    const port = new MemoryPrototypeCookingSavePort();
+    const savePort = new MemorySavePort();
+    const port = seededPort(savePort);
     let kitchen: StoryCookingSession | undefined;
     const story: StoryMapSession = new StoryMapSession((eventFile as { events: StoryMapSessionEvent[] }).events, (regionFile as { regions: { id: string }[] }).regions,
       createLocalStoragePort({ getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => void storage.set(k, v) }),
       { gameDay: 1, objectiveFacts: () => kitchen?.objectiveFacts() ?? { completedRecipeExperiments: [], completedContestEntries: [] } });
     story.playEvent("PRO001");
     story.playEvent("PRO002");
-    kitchen = open(deps(port, ALL_UNLOCKED, { completedEventIds: () => story.state().completedEventIds }));
+    kitchen = open(deps(port, story.state().completedEventIds as string[]));
 
     expect(story.playEvent("COOK005")).toMatchObject({ applied: false, reason: "objective_not_met" });
     kitchen.preview();
@@ -134,8 +185,7 @@ describe("story event + story kitchen together", () => {
 
     expect(kitchen.confirmTasting("story-taste-1").ok).toBe(true);
     expect(story.playEvent("COOK005").applied).toBe(true);
-    const flags = story.state().flags.filter((flag) => flag === "flag.lesson_cook005");
-    expect(flags).toHaveLength(1);
+    expect(story.state().flags.filter((flag) => flag === "flag.lesson_cook005")).toHaveLength(1);
     expect(story.playEvent("COOK005").applied).toBe(false);
     expect(story.state().flags.filter((flag) => flag === "flag.lesson_cook005")).toHaveLength(1);
   });

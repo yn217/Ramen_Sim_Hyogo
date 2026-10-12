@@ -16,35 +16,53 @@ Stacked on PR #25 (`GameSessionStoryProgressPort`). Nothing here edits `Playable
 - Wire-up for Codex: `gameDay={storyPort.gameDay}` on `StoryMapController`, re-read after `advanceDay`, plus an
   "end day" button that calls `advanceDay(storyPort.gameDay)` and shows the returned error through the existing save-error toast.
 
-## 2. Story kitchen (`src/ui/screens/story-cooking-session.ts`)
+## 2. Story kitchen (`story-cooking-session.ts`, `story-pack-inventory.ts`)
 
-`StoryCookingSession.open({ port, catalogue, rules, startingRecipe, completedEventIds })` wraps the shared
-`PrototypeCookingSession` (same maths, plating and scoring as free cooking).
+`StoryCookingSession.open({ host, catalogue, rules, startingRecipe, completedEventIds })`; `host` is the
+`GameSessionStoryProgressPort` itself (`readKitchen()`, `stock()`, `commitKitchen()`). It wraps the shared
+`PrototypeCookingSession` (same maths, plating and scoring as free cooking). `startingRecipe` is the existing
+`recipe.prototype.clear_chicken`; the kitchen opens once PRO002 is complete (`isStoryKitchenUnlocked`), otherwise
+`open` returns `story_kitchen_locked`.
 
-- Own slot `story-cooking-slot-1`; the free-cooking slot is never read or written.
-- Unlocks come from the story's completed events (`completedEventIds()` is read on every operation).
-- `edit(op)` / `confirmTasting(txId)` / `submitContestEntry(contestId, submissionId)` apply to a trial copy, save, then adopt;
-  a failed save changes nothing.
-- `preview()` is read-only.
-- `objectiveFacts()` is **derived from the saved tasting history** (no second store):
-  - `recipe_experiment`: a technique present in a recipe that was tasted (`confirmTasting`). Editing a draft or previewing
-    never counts.
+**Stock (provisional, `STORY_PACK_RULE_ID = story-pack-v0-no-carry-over`):** 1 story inventory piece = 1 pack of
+`referenceQuantityGrams`; the grams of one ingredient are summed over broth/noodles/seasonings/toppings and rounded up to whole
+packs; leftovers are not carried over. A tasting without enough packs is refused (`insufficient_inventory:<id>`) and changes
+nothing. The conversion lives only in `story-pack-inventory.ts`, so real leftover tracking can replace it. Show the rule with
+`STORY_PACK_RULE_TEXT` (ja/en) and `packStatus()` (required / missing).
+
+**One save transaction:** the kitchen has no slot of its own. `GameSession.commitStoryKitchen` writes the cooking snapshot
+(`GameState.storyCooking`), the reduced `inventory.quantities` and the transaction id (`storyKitchenApplied`) in a single
+`SavePort` write, adopting the new state in memory only after that write succeeded. A repeated transaction id is
+`already_applied` and consumes nothing. Edits that are not tastings consume nothing. Free cooking uses its own slot and is never
+touched. Migration: `storyCooking` / `storyKitchenApplied` are optional fields, so existing story saves load unchanged and start
+with an empty kitchen; the earlier standalone kitchen slot was never released, so there is nothing to migrate.
+
+- `preview()` is read-only; `edit(op)` applies a draft change atomically.
+- `objectiveFacts()` is **derived from the committed tasting history** (no second store):
+  - `recipe_experiment`: a technique present in a recipe that was tasted. Editing a draft or previewing never counts.
   - `contest_entry`: a tasting whose transaction id is `contest:<contestId>:<submissionId>` (reserved prefix; ordinary
-    `confirmTasting` refuses it).
-- `contestResult(definition, submissionId)` recomputes the contest result from the saved entry's real evaluation
-  (`scoreContestEntry`; taste ← `scores.taste`, the other axes map one to one). The `ContestDefinition` (weights, tiers) must
-  be supplied by balance data; none exists for `contest.five_land` yet and no dummy was invented.
+    `confirmTasting` refuses it). Entering is separate from scoring.
+- `contestResult(definition, submissionId)` scores an existing entry with the shared `ContestJudge` from its stored evaluation
+  (taste = `scores.taste`, other axes one to one) and returns `null` if the dish was never entered.
+- Contest rules are data: `data/contests/contests.json` (`contest.five_land`, rules `contest-five-land-0.1.0`; weights taste 40,
+  visual 20, novelty 15, regional 20, cost 5; finalist >= 70, champion >= 85, otherwise encouragement; no tier blocks the story;
+  retry allowed), loaded with `loadContestDefinitions`.
 - Pass `() => kitchen.objectiveFacts()` as `objectiveFacts` to `StoryMapSession` / `StoryMapController`. The map already
   refuses to complete COOK/FIN events without the fact, applies rewards once, and does not mark an event done if saving fails.
 
-## 3. Boundaries that need a decision (not guessed)
+## 3. Still open
 
-1. **Grams vs pieces.** `PrototypeCookingSession` counts grams, the story `GameSession` inventory counts pieces and there is no
-   conversion spec. The story kitchen runs with the `"unlimited"` policy (same as free mode) and does not draw down story
-   stock (`STORY_COOKING_INVENTORY_BOUNDARY`). Tasting is idempotent per transaction id.
-2. **When the kitchen can open.** The first example recipe (`recipe.prototype.clear_chicken`) needs only PRO001 and PRO002, so the
-   story kitchen opens and tastes it once the prologue events are complete (verified in `story-cooking-session.test.ts`).
-   Before that, `StoryCookingSession.open` returns `ingredient_locked:*`; the shell should not offer the kitchen yet.
-3. **Contest definition data** (weights, tiers, rules version) for `contest.five_land`.
-4. **Entry screens.** Opening the kitchen from `onRequestObjective` and returning to the map, and the "end day" button, live in
-   `PlayableApp.tsx` (Codex).
+1. **Where story stock comes from.** `inventory.quantities` starts empty in story mode and no purchase / restock is connected to
+   the story session yet, so with finite stock nothing can be tasted until packs are granted (shop, restock or an event reward).
+2. **Entry screens (Codex, `PlayableApp.tsx`):** open the kitchen from `onRequestObjective`, return to the map, the "end day"
+   button, `gameDay={storyPort.gameDay}`, show the pack rule and shortages.
+
+## 4. Operation flow for the shell
+
+1. Story mode -> map (`StoryMapController`, `objectiveFacts={() => kitchen?.objectiveFacts()}`).
+2. A cooking/contest event calls `onRequestObjective(event)` -> if `isStoryKitchenUnlocked(completed)` open the story kitchen
+   (`StoryCookingSession.open`), else show `STORY_KITCHEN_NOTICE.locked`.
+3. Edit with `kitchen.edit(...)`; taste with `kitchen.confirmTasting(newId)` (show `packStatus()` first); contest entries with
+   `kitchen.submitContestEntry(contestId, newSubmissionId)` and the score from `contestResult(contests[contestId], id)`.
+4. Back on the map the event can be played; the map completes it only if the fact exists and the save succeeded.
+5. "End day": `storyPort.advanceDay(storyPort.gameDay)`.

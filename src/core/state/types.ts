@@ -5,6 +5,7 @@ import type { RecipeHistoryEntry } from "../../systems/cooking/history/recipe-hi
 import type { EventState } from "../../systems/events/event-engine.js";
 import type { TutorialProgress } from "../../systems/tutorial/tutorial-service.js";
 import type { DayPhase } from "../../systems/day/game-calendar.js";
+import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import type { ShopOperationsState } from "./shop-operations.js";
 
 export interface GameState {
@@ -25,6 +26,10 @@ export interface GameState {
   /** Persisted editor stacks; view-only state is intentionally excluded. */
   recipeEditorState?: RecipeEditorState;
   storyProgress?: Omit<EventState, "money">;
+  /** Story kitchen (draft recipe + tasting history). Lives in the same save record as the stock it consumes. */
+  storyCooking?: PrototypeCookingSnapshot;
+  /** Story kitchen transaction id -> packs consumed, so a repeated commit never consumes twice. */
+  storyKitchenApplied?: Record<string, Record<string, number>>;
   tutorialProgress?: TutorialProgress;
   /** Fame, reputation and served-day ledger; money and stock stay in inventory. Omitted in legacy saves. */
   shopOperations?: ShopOperationsState;

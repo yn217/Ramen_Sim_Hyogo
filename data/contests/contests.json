@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "status": "provisional_pre_balance",
+  "note": "Provisional contest scoring rules. Values are tuning data, not code. No tier blocks the story and every contest can be retried (ContestResult.canProceed / retryable are always true).",
+  "contests": [
+    {
+      "id": "contest.five_land",
+      "rulesVersion": "contest-five-land-0.1.0",
+      "weights": { "taste": 40, "visual": 20, "novelty": 15, "regionalIdentity": 20, "costEfficiency": 5 },
+      "tiers": { "finalistMinScore": 70, "championMinScore": 85 }
+    }
+  ]
+}
