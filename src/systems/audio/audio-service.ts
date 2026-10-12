@@ -20,6 +20,7 @@ export interface PlaybackRequest {
 export interface PlaybackHandle {
   setGain(gain: number): void;
   stop(): void;
+  setOnEnded?(listener: () => void): void;
 }
 
 /** May throw (for example, a browser autoplay block). The service treats a throw as a silent cue. */
@@ -183,6 +184,7 @@ export class AudioService {
       live: true,
     };
     this.sfxEntries.push(entry);
+    handle.setOnEnded?.(() => this.releaseSfx(entry));
     this.lastStarted.set(cue.id, now);
     if (token !== undefined) this.consumedTokens.add(token);
     return { stop: () => this.releaseSfx(entry) };
@@ -251,6 +253,16 @@ export class AudioService {
       }
     }
     this.applyAllGains(this.clock.now());
+  }
+
+  /** Stops every owned playback when the application/audio adapter is disposed. */
+  dispose(): void {
+    for (const entry of [...this.sfxEntries]) this.releaseSfx(entry);
+    if (this.bgmCurrent !== null) this.killBgm(this.bgmCurrent);
+    for (const track of this.bgmFading) this.killBgm(track);
+    this.bgmCurrent = null;
+    this.bgmFading = [];
+    this.bgmStack.length = 0;
   }
 
   /** Advances clock-driven fades and releases finished outgoing tracks. Safe to call at any cadence. */

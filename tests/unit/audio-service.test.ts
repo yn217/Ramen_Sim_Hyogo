@@ -12,6 +12,7 @@ interface Started {
   readonly request: PlaybackRequest;
   gains: number[];
   stopped: number;
+  ended?: () => void;
 }
 
 class FakePort implements AudioPlaybackPort {
@@ -27,6 +28,7 @@ class FakePort implements AudioPlaybackPort {
     return {
       setGain: (gain: number) => { record.gains.push(gain); },
       stop: () => { record.stopped += 1; },
+      setOnEnded: (listener: () => void) => { record.ended = listener; },
     };
   }
   /** Tracks that were started and never stopped. */
@@ -224,6 +226,17 @@ describe("failure tolerance and background", () => {
     expect(bgm?.gains.at(-1)).toBe(1);
     service.play("sfx.drop");
     expect(service.snapshot().activeSfx).toEqual(["sfx.drop"]);
+  });
+});
+
+describe("one-shot lifecycle", () => {
+  it("releases a sound effect when its playback naturally ends", () => {
+    const { service, port } = makeService();
+    service.play("sfx.drop");
+    expect(service.snapshot().activeSfx).toEqual(["sfx.drop"]);
+    port.started[0]?.ended?.();
+    expect(service.snapshot().activeSfx).toEqual([]);
+    expect(port.started[0]?.stopped).toBe(1);
   });
 });
 

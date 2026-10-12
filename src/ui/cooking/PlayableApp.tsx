@@ -5,6 +5,7 @@ import uiJa from "../../../locales/ja/ui.json" with { type: "json" };
 import uiEn from "../../../locales/en/ui.json" with { type: "json" };
 import storyJa from "../../../locales/ja/story.json" with { type: "json" };
 import storyEn from "../../../locales/en/story.json" with { type: "json" };
+import assetManifest from "../../../data/assets/asset-manifest.json" with { type: "json" };
 import { PrototypeCookingSession } from "../../core/application/prototype-cooking-session.js";
 import { PrototypePlatingDrag } from "../../core/application/prototype-plating-drag.js";
 import type { EvaluationResult, PrototypeRecipe, RecipeSlot, TechniqueTarget } from "../../systems/cooking/prototype/index.js";
@@ -16,6 +17,9 @@ import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { PlacementNudgeDirection } from "../../systems/plating/interaction/keyboard-nudge.js";
+import { AudioService } from "../../systems/audio/audio-service.js";
+import { BrowserAudioPlaybackPort } from "../../systems/audio/browser-audio-port.js";
+import { createManifestAvailability } from "../../systems/audio/audio-catalog.js";
 import { getSlotGridDestination } from "./slot-grid-navigation.js";
 import { AutoPlatingButton, BowlInfoPanel, BowlStage, CharacterSidebar, CookingStepTabs, CookingWorkbenchLayout, FlavorMemoPanel, GamePanelFrame, GameTopNav, IngredientCardGrid, PrimaryActionBar, RecipeInspectorPanel, RecipeSummaryPanel, RegisterForSaleButton, ResetPlatingButton, SaveButton, StatBar, TasteButton, TasteStatList, UsedIngredientGrid } from "./CookingScreenParts.js";
 import { FreeCookingModeCard, GameButton, ModeSelectionArea, SaveProgressBadge, StoryModeCard, TitleFooterMenu, TitleHeroCharacter, TitleLogoBlock, TitleScreenLayout } from "../title/TitleScreenComponents.js";
@@ -47,6 +51,7 @@ const dictionaries = {
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
 const foodImageUrls = import.meta.glob("../../../assets/food/**/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const manifestAudioAssets = (assetManifest.assets as { id: string; group: string; status: string; deliverable: string; releaseAllowed?: boolean; licenseStatus?: string; placeholder?: boolean }[]).filter((asset) => asset.group === "audio");
 const toppingSlotSkin = getRole("slot.topping", "stateSprite");
 
 function visualAssetUrl(assetId: string | undefined): string | undefined {
@@ -77,6 +82,7 @@ export function CookingWorkbenchScreen() {
   const sessionRef = useRef<PrototypeCookingSession | null>(null);
   const titleActionLockRef = useRef(false);
   const settingsServiceRef = useRef<SettingsService | null>(null);
+  const audioServiceRef = useRef<AudioService | null>(null);
   const settingsReturnScreenRef = useRef<Screen>("title");
   const dragBridgeRef = useRef<PrototypePlatingDrag | null>(null);
   const inventory = snapshot?.inventory.quantitiesGrams;
@@ -107,6 +113,35 @@ export function CookingWorkbenchScreen() {
       setNotice(text("proto.play.settings_storage_failed"));
     }
   }, [text]);
+
+  useEffect(() => {
+    const availableById = new Map(manifestAudioAssets.map((asset) => [asset.id, asset] as const));
+    const resolveUrl = (assetId: string): string | undefined => {
+      const asset = availableById.get(assetId);
+      if (!asset || !["approved", "integrated"].includes(asset.status) || asset.releaseAllowed !== true || asset.licenseStatus !== "approved" || asset.placeholder === true) return undefined;
+      return new URL(`${import.meta.env.BASE_URL}${asset.deliverable}`, window.location.href).toString();
+    };
+    const availability = createManifestAvailability(manifestAudioAssets);
+    const audio = new AudioService({
+      port: new BrowserAudioPlaybackPort(resolveUrl),
+      clock: { now: () => performance.now() },
+      isPlayable: (assetId) => availability(assetId) && resolveUrl(assetId) !== undefined,
+      volumes: { bgm: settings.bgmVolume, sfx: settings.seVolume },
+    });
+    audioServiceRef.current = audio;
+    const onVisibilityChange = (): void => audio.pauseForBackground(document.visibilityState === "hidden");
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      audio.dispose();
+      if (audioServiceRef.current === audio) audioServiceRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    audioServiceRef.current?.setVolume("bgm", settings.bgmVolume);
+    audioServiceRef.current?.setVolume("sfx", settings.seVolume);
+  }, [settings.bgmVolume, settings.seVolume]);
 
   const updateSettings = useCallback((patch: Partial<Omit<UserSettings, "schemaVersion">>) => {
     const next = { ...settings, ...patch };
@@ -165,6 +200,7 @@ export function CookingWorkbenchScreen() {
     setSnapshot(session.snapshot);
     setSelectedSlotId(null);
     setScreen("kitchen");
+    audioServiceRef.current?.transitionBgm("bgm.cooking", 350, { ownerScene: "cooking" });
     setSaveState("idle");
     persistAndRefresh(session);
   }, [persistAndRefresh]);
@@ -290,6 +326,7 @@ export function CookingWorkbenchScreen() {
     if (!session) return;
     try {
       session.applyTechnique(target, techniqueId);
+      audioServiceRef.current?.play("sfx.roast", { ownerScene: "cooking" });
       persistAndRefresh(session);
       setNotice(techniqueId === "tech.roast_onion" ? text("proto.cooking.dialogue.onion") : text("proto.play.technique_applied"));
     } catch { setNotice(text("proto.play.error.locked")); }
@@ -306,6 +343,7 @@ export function CookingWorkbenchScreen() {
         y: 0.5 + Math.sin(angle) * 0.15,
       };
       const next = session.addTopping(ingredientId, Number(addQuantity), placement);
+      audioServiceRef.current?.play("sfx.slot_drop", { ownerScene: "cooking" });
       const addedSlot = next.recipe.slots.find((slot) => slot?.ingredientId === ingredientId && slot.placement.x === placement.x && slot.placement.y === placement.y);
       setSelectedSlotId(addedSlot?.slotId ?? null);
       persistAndRefresh(session);
@@ -362,6 +400,7 @@ export function CookingWorkbenchScreen() {
       }
       const requestId = `browser-taste-${session.snapshot.revision}-${crypto.randomUUID()}`;
       session.confirmTasting(requestId);
+      audioServiceRef.current?.play("sfx.taste", { ownerScene: "cooking" });
       const diagnosticKey = session.tastingFeedback().diagnosticTextKey;
       persistAndRefresh(session);
       setNotice(`${text("proto.play.confirmed")}${diagnosticKey ? ` ${text(diagnosticKey)}` : ""}`);
@@ -497,7 +536,7 @@ export function CookingWorkbenchScreen() {
           <span className="brand-seal" aria-hidden="true">湯</span>
           <div><strong>{text("proto.play.title")}</strong><small>{text("proto.play.kitchen")}</small></div>
         </div>
-        <button className="text-button back-button" onClick={() => setScreen("title")}>← {text("proto.play.back_title")}</button>
+        <button className="text-button back-button" onClick={() => { audioServiceRef.current?.disposeScene("cooking"); setScreen("title"); }}>← {text("proto.play.back_title")}</button>
         <div className="screen-heading">
           <span className="eyebrow">{text("proto.play.kitchen")}</span>
           <strong>{text(getRecipeNameKey(activeRecipe.id))}</strong>
