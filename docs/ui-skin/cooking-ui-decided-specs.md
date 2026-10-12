@@ -25,7 +25,7 @@ Branch `claude/cooking-ui-spec2`. Screenshots (real browser, Playwright, 1920x10
 These are drawn from existing provisional skin parts, not from the mockup; code only references them by part id, so re-made art drops in through `data/ui-skin/skin.json` without UI changes.
 
 - Step tabs: now provisional flat SVG plates (`assets/ui-parts/step-tabs-flat/`, from `scripts/generate_flat_step_tabs.py`, not approved); the glyphs are placeholders, final art swaps via `STEP_TAB_IMAGE` in `StepTabs.tsx`.
-- Panels / frames: `window.dialogue` 9-slice (palette, right panel, speech bubble) and `window.namePlate` (HUD plates, sign, category chips' frame) are not the mockup's frames.
+- Panels / frames: remade as provisional generated SVG 9-slice frames in the mockup's style (`assets/ui-parts/frames/`, `scripts/generate_mockup_frames.py`, class `MockFrame`): parchment panel (palette, right panel, speech bubble), parchment plate (date/title/sign), dark pill (money / free-cooking label). Not approved as final. Category-chip frames still use the old skin.
 - Category chips / pager buttons / zoom, bowl-change, reset buttons (`button.preview`): stand-in art.
 - Top nav (`tab.topMenu`) and money plate (`ui005`): not the mockup's.
 - Modal frames (bowl zoom, bowl select) are plain CSS parchment boxes with no art.

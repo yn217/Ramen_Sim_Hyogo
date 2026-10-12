@@ -3,8 +3,13 @@ import { NineSliceFrame } from "../skin/primitives.js";
 import { SkinImage } from "../skin/primitives.js";
 import { TopMenuTabs } from "../skin/hud/TopMenuTabs.js";
 
+/** Mockup-style frame drawn from a generated SVG 9-slice (assets/ui-parts/frames); see scripts/generate_mockup_frames.py. */
+export function MockFrame({ kind, className = "", children }: { kind: "panel" | "plate" | "dark"; className?: string; children?: ReactNode }) {
+  return <div className={`skin-nine mock-frame mock-${kind} ${className}`}><div className="skin-nine-content">{children}</div></div>;
+}
+
 export function GamePanelFrame({ children, className = "", id, ariaLabel }: { children: ReactNode; className?: string; id?: string; ariaLabel?: string }) {
-  return <section id={id} aria-label={ariaLabel} className={`ks-window ${className}`}><NineSliceFrame role="window.dialogue" scale={0.11} width="100%" height="100%" className="game-panel-skin">{children}</NineSliceFrame></section>;
+  return <section id={id} aria-label={ariaLabel} className={`ks-window ${className}`}><MockFrame kind="panel" className="game-panel-skin">{children}</MockFrame></section>;
 }
 
 export function GameTopNav({ label, cooking, map, shop, events, currency, showCoin = true }: { label: string; cooking: string; map: string; shop: string; events: string; currency: string; showCoin?: boolean }) {
@@ -12,12 +17,12 @@ export function GameTopNav({ label, cooking, map, shop, events, currency, showCo
     <TopMenuTabs navLabel={label} selected="cooking" disabledTabs={["map", "shop", "festival"]} labels={{ map, cooking, shop, festival: events }} tabWidth={150} />
     {showCoin
       ? <span className="coin-display" data-role="kitchen.currency"><SkinImage partId="ui005-r1c0" /><span>{currency}</span></span>
-      : <span className="coin-display" data-role="kitchen.currency"><NineSliceFrame role="window.namePlate" scale={0.2} width="100%" height="100%"><span className="coin-label">{currency}</span></NineSliceFrame></span>}
+      : <span className="coin-display" data-role="kitchen.currency"><MockFrame kind="dark"><span className="coin-label">{currency}</span></MockFrame></span>}
   </div>;
 }
 
 export function DialoguePanel({ name, children }: { name: string; children: ReactNode }) {
-  return <div className="dialogue-bubble"><NineSliceFrame role="window.dialogue" scale={0.09} width="100%" className="dialogue-skin"><strong>{name}</strong><p>{children}</p></NineSliceFrame></div>;
+  return <div className="dialogue-bubble"><MockFrame kind="panel" className="dialogue-skin"><strong>{name}</strong><p>{children}</p></MockFrame></div>;
 }
 
 export function CharacterSidebar({ label, name, portrait, children }: { label: string; name: string; portrait: string; children: ReactNode }) {

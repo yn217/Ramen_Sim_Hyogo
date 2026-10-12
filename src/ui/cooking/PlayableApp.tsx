@@ -44,7 +44,7 @@ import { getSlotGridDestination } from "./slot-grid-navigation.js";
 import { IngredientPalette, type PaletteCardView } from "./IngredientPalette.js";
 import { paletteItems, type PaletteCategoryId } from "./palette-view-model.js";
 import { StepTabs } from "./StepTabs.js";
-import { BowlInfoPanel, BowlStage, CharacterSidebar, FlavorMemoPanel, GamePanelFrame, GameTopNav, IngredientCardGrid, RecipeSummaryPanel, UsedIngredientGrid } from "./CookingScreenParts.js";
+import { BowlInfoPanel, BowlStage, CharacterSidebar, FlavorMemoPanel, GamePanelFrame, GameTopNav, MockFrame, IngredientCardGrid, RecipeSummaryPanel, UsedIngredientGrid } from "./CookingScreenParts.js";
 import { NineSliceFrame, SpriteButton } from "../skin/primitives.js";
 import { StatusGauge } from "../skin/hud/StatusGauge.js";
 import "./kitchen-stage.css";
@@ -927,13 +927,13 @@ export function CookingWorkbenchScreen() {
         </div>
         </div>
         <header className="ks-date" data-role="kitchen.date">
-          <NineSliceFrame role="window.namePlate" scale={0.2} width="100%" height="100%"><div className="ks-date-text"><strong data-role="kitchen.hud-title">{hud.title}</strong>{hud.subtitle ? <small data-role="kitchen.hud-subtitle">{hud.subtitle}</small> : null}</div></NineSliceFrame>
+          <MockFrame kind="plate"><div className="ks-date-text"><strong data-role="kitchen.hud-title">{hud.title}</strong>{hud.subtitle ? <small data-role="kitchen.hud-subtitle">{hud.subtitle}</small> : null}</div></MockFrame>
         </header>
         <div className="ks-nav" data-role="kitchen.topnav">
       <GameTopNav label={text("proto.ui.game_navigation")} cooking={text("proto.ui.nav.cooking")} map={text("proto.ui.nav.map")} shop={text("proto.ui.nav.shop")} events={text("proto.ui.nav.events")} currency={hud.right} showCoin={hud.showCoin} />
         </div>
         <div className="ks-sign" data-role="kitchen.sign">
-          <NineSliceFrame role="window.namePlate" scale={0.2} width="100%" height="100%"><div className="ks-sign-text"><strong>{text("proto.ui.sign_title")}</strong><small>{text("proto.ui.sign_subtitle")}</small></div></NineSliceFrame>
+          <MockFrame kind="plate"><div className="ks-sign-text"><strong>{text("proto.ui.sign_title")}</strong><small>{text("proto.ui.sign_subtitle")}</small></div></MockFrame>
         </div>
         <div className="ks-tabs" data-role="kitchen.tabs">
           <StepTabs selected={kitchenStep} onSelect={(id) => jumpTo(id, KITCHEN_STEP_SECTION[id])} label={text("proto.play.kitchen")} labels={stepLabels} />

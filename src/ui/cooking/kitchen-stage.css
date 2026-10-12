@@ -211,3 +211,12 @@
 .step-tab[data-state="selected"] .step-tab-label { font-weight: 800; background: #8a4a14; }
 .step-tab:focus-visible { outline: calc(var(--u) * 3) solid #fff; outline-offset: calc(var(--u) * 2); }
 .step-tab .skin-img { height: calc(var(--u) * 76); object-fit: contain; }
+
+/* Mockup-style frames (generated SVG 9-slice). */
+.mock-frame { box-sizing: border-box; border-style: solid; border-image-repeat: stretch; }
+.mock-panel { width: 100%; border-width: calc(var(--u) * 22); border-image: url("../../../assets/ui-parts/frames/panel-parchment.svg") 24 fill / calc(var(--u) * 22) stretch; color: #3a2410; }
+.mock-plate { width: 100%; height: 100%; border-width: calc(var(--u) * 14); border-image: url("../../../assets/ui-parts/frames/plate-parchment.svg") 14 fill / calc(var(--u) * 14) stretch; color: #5a3416; }
+.mock-dark { width: 100%; height: 100%; border-width: calc(var(--u) * 16); border-image: url("../../../assets/ui-parts/frames/plate-dark.svg") 28 fill / calc(var(--u) * 16) stretch; color: #fff2d8; }
+.mock-frame > .skin-nine-content { min-width: 0; }
+.mock-dark .coin-label { color: #fff2d8 !important; }
+.mock-plate .skin-nine-content, .mock-dark .skin-nine-content { height: 100%; }
