@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "status": "design_only",
+  "selectionRoute": "title",
+  "defaultLanguage": "ja",
+  "modes": [
+    {
+      "id": "story",
+      "nameKey": "title.mode.story.name",
+      "descriptionKey": "title.mode.story.description",
+      "primaryActionKey": "title.mode.story.start",
+      "entryScene": "prologue",
+      "startEventId": "PRO001",
+      "resources": "inventory",
+      "unlock": "story_events",
+      "progressionWrites": true,
+      "saveNamespace": "story",
+      "recipeScoring": "shared",
+      "requiresStoryEvents": true,
+      "requiredMiniGame": false,
+      "usesCurrency": true,
+      "menuActions": [
+        "new_story",
+        "continue_story"
+      ],
+      "currentImplementationStatus": "planned"
+    },
+    {
+      "id": "free_cooking",
+      "nameKey": "title.mode.free.name",
+      "descriptionKey": "title.mode.free.description",
+      "primaryActionKey": "title.mode.free.start",
+      "entryScene": "cooking",
+      "resources": "unlimited",
+      "unlock": "all_implemented",
+      "progressionWrites": false,
+      "saveNamespace": "free",
+      "recipeScoring": "shared",
+      "requiresStoryEvents": false,
+      "requiredMiniGame": false,
+      "usesCurrency": false,
+      "menuActions": [
+        "new_free",
+        "resume_free"
+      ],
+      "sampleRecipeIds": [
+        "recipe.prototype.clear_chicken",
+        "recipe.prototype.roasted_onion",
+        "recipe.prototype.sea_breeze"
+      ],
+      "currentImplementationStatus": "planned"
+    }
+  ],
+  "sharedSettingsNamespace": "settings",
+  "screenFlow": {
+    "onBoot": "title",
+    "storyWithNoSave": "prologue",
+    "storyWithSave": "story_choice",
+    "freeWithNoSave": "cooking",
+    "freeWithSave": "free_choice"
+  },
+  "notes": [
+    "No story save mutation from free mode.",
+    "Unrestricted ingredients means every implemented item; no fabricated content or asset.",
+    "No Infinity/integer overflow as mock inventory values.",
+    "No mini-game modes inside APPLY_TECHNIQUE."
+  ]
+}

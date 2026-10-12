@@ -86,3 +86,7 @@ type DomainEvent =
 通常調理の`APPLY_TECHNIQUE`は`requestId`、`recipeId`、`targetId`、`techniqueId`のみを要求。温度・火加減・時間・反射神経・ミニゲームスコアを入力しない。ワンクリックでレシピ状態と視覚アセットが決定的に更新され、CFX演出は結果を変更できない。
 
 [ミニゲーム仕様](../game-design/minigames.md)の進行・スコアは通常調理と別保存領域で、COOK02の`mode:manual`に統合しない。
+
+## ストーリー／自由料理モードの状態境界
+
+[タイトル・モード契約](../game-design/title-and-game-modes.md)を正とし、アプリ層が`PlayMode`と`resourcePolicy`/`unlockPolicy`/`saveNamespace`を持つ。Storyは在庫/資金/イベントを変更し、Freeは利用可能な素材を無制限使用可能だが在庫/資金/イベント更新はゼロ。両方とも同じCOOK03評価関数を使用。Freeに架空の巨大在庫や`Infinity`を置かない。Story/Free/設定の保存域は分離し、セッションの切替はタイトル経由。React/Pixiに互いに独立したモード判定を実装しない。
