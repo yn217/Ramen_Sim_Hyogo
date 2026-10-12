@@ -207,5 +207,6 @@ describe("ASSET03 pipeline on repository fixtures", () => {
     expect(result.summary.total).toBeGreaterThan(0);
     expect(result.summary.releaseEligible).toBe(0);
     expect(AssetTool.renderPipelineMarkdown(result)).toContain("Packaging: not_implemented");
-  });
+    // The scan now decodes every PNG that exists in the repository, so it needs more than vitest's 5 s default.
+  }, 60_000);
 });
