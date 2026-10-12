@@ -21,6 +21,8 @@ asset-tool report --format json --out build/asset-report.json
 
 Current Node CLI entry points are `npm run assets:check` for the read-only prototype audit, `npm run assets:report` for a stable JSON report with per-file SHA-256 and byte counts, and `npm run assets:release-check` for a hard release gate. The report prints to stdout by default; `--out <relative-path>` writes an explicitly requested report inside the repository and refuses to overwrite the manifest or any delivered source file. The release command fails unless every asset is approved/integrated, physically present, explicitly allowed by `releaseAllowed: true`, not declared as a placeholder, free of audit findings, and has no non-approved declared license status. It does not generate or modify source assets.
 
+`npm run effects:build -- --effect EFX001` builds one EFX (or all EFX entries when `--effect` is omitted) from contiguous `frame_000.png`…`frame_NNN.png` RGBA masters into `build/effects/<EFX-ID>/`. It writes a fixed-order master atlas, a premultiplied-alpha resized runtime atlas, a reduced-motion PNG, and JSON frame/hash metadata. The output location is restricted to `build/`; source frames remain untouched. The static pose currently uses maximum alpha coverage as a deterministic *unreviewed heuristic* and must receive visual review before use. This command does not change asset-manifest status or release eligibility. Missing frames, gaps, invalid PNGs, and dimension mismatch fail the build.
+
 未制作plannedは自動生成したplaceholderの参照にフォールバックできるが、`approved`や`integrated`扱いに昇格させない。レポートは素材ID別に missing / draft / ready / invalid / placeholder を区別。違反（重複ID、ファイル欠落、フレーム数不一致、非透明素材に誤alpha指定）はビルド構成でエラー/警告を使い分ける。
 
 ## Codex向け設計制限

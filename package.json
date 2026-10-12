@@ -18,6 +18,7 @@
     "assets:report": "node tools/assets/report-manifest.mjs --manifest data/assets/asset-manifest.json --root . --format json",
     "assets:release-check": "node tools/assets/audit-manifest.mjs --manifest data/assets/asset-manifest.json --root . --release",
     "assets:mask": "npm run build:domain && node tools/assets/derive-alpha-mask.mjs",
+    "effects:build": "node tools/assets-pipeline/expression-atlas.mjs",
     "effects:check": "node tools/assets/validate-expression-effects.mjs --effects data/assets/expression-effects-manifest.json --assets data/assets/asset-manifest.json --root .",
     "test:e2e": "playwright test"
   },
