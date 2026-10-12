@@ -1,0 +1,10 @@
+{
+  "title.error.generic": "Something didn't work. You can try again.",
+  "title.error.overwrite_confirmation_required": "This slot already has a save. Please confirm before overwriting it.",
+  "title.error.save_slot_required": "Please choose a save slot.",
+  "title.error.save_storage_unavailable": "Save storage can't be checked. New game is paused to protect your existing data. Please check your browser settings and try again.",
+  "title.error.save_storage_write_failed": "Couldn't save. Please check your free storage space and try again.",
+  "title.error.save_unreadable": "This save couldn't be loaded. Pick another slot or start a new game.",
+  "title.error.save_not_found": "No save was found.",
+  "title.error.save_version_mismatch": "This save comes from a different version and can't be loaded."
+}
