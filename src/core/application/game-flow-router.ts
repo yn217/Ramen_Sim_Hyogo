@@ -33,6 +33,13 @@ export class GameFlowRouter {
     return { ok: true, scene: this.scene };
   }
 
+  openCredits(): FlowResult {
+    if (this.scene === "returnConfirm" || this.scene === "credits") return { ok: false, code: "invalid_transition" };
+    this.backStack.push(this.scene);
+    this.scene = "credits";
+    return { ok: true, scene: this.scene };
+  }
+
   openPauseMenu(): FlowResult {
     if (this.scene !== "game" || !this.session) return { ok: false, code: "no_active_session" };
     this.backStack.push(this.scene);

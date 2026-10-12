@@ -164,3 +164,9 @@ confirmation can originate from either game or pause menu, and cancellation rest
 correct origin without corrupting the back stack. Failed SavePort writes leave the
 session dirty. Verification: 4 focused suites/22 tests, typecheck, data check and diff
 check passed.
+`TitleFlowCoordinator` now connects title New Game/Continue results to `GameFlowRouter`
+and exposes only engine-neutral action IDs. Application exit is omitted for web regardless
+of callback presence and is allowed for desktop only when both host capability and an
+exit callback are supplied. Title new/continue/session routing, settings/credits back
+navigation and web/desktop exit policy have focused tests. This does not implement a
+native desktop bridge or rendered controls, and the P0 prologue is still not launched.
