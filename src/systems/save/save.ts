@@ -1,5 +1,6 @@
 import type { GameState } from "../../core/state/types.js";
 import { emptyShopOperations } from "../../core/state/shop-operations.js";
+import { isDayPhase } from "../day/game-calendar.js";
 
 export interface SaveRecord { schemaVersion: number; contentVersion: string; savedAt: string; state: GameState; }
 export const CURRENT_SAVE_SCHEMA_VERSION = 1;
@@ -50,6 +51,8 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
   if (operations.dayRecords !== undefined && (typeof operations.dayRecords !== "object" || operations.dayRecords === null || Array.isArray(operations.dayRecords))) {
     throw new Error("invalid_save_record");
   }
+  // phase is optional (absent in saves before ADVANCE_PHASE); when present it must be a known day phase.
+  if (operations.phase !== undefined && !isDayPhase(operations.phase)) throw new Error("invalid_save_record");
   if (state.schemaVersion !== CURRENT_SAVE_SCHEMA_VERSION || state.contentVersion !== record.contentVersion) throw new Error("invalid_save_record");
   return state;
 }

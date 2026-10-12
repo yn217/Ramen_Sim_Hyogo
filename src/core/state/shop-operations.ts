@@ -9,6 +9,7 @@
  */
 import type { ShopState, ServiceDayResult } from "../../systems/economy/customer-service.js";
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
+import { NEXT_PHASE, type DayPhase } from "../../systems/day/game-calendar.js";
 import type { GameState } from "./types.js";
 
 /**
@@ -50,9 +51,30 @@ export interface ShopOperationsState {
    * Optional: saves created before CLOSE_DAY existed omit it.
    */
   dayRecords?: Record<number, ShopDaySummary>;
+  /**
+   * Current day phase. Omitted (legacy saves, and games that never issue ADVANCE_PHASE) means "explore".
+   * When present, COMMIT_SERVICE_DAY requires "service" and CLOSE_DAY requires "result".
+   * The game day itself stays in GameState.gameDay; this field holds only the phase.
+   */
+  phase?: DayPhase;
 }
 
 export const emptyShopOperations = (): ShopOperationsState => ({ fame: 0, reputation: 0, serviceDays: {} });
+
+/** Phase in effect; an omitted phase is explore. */
+export function dayPhaseOf(state: GameState): DayPhase {
+  return state.shopOperations?.phase ?? "explore";
+}
+
+/**
+ * Allowed ADVANCE_PHASE step. The calendar's explore -> research -> service rule is reused,
+ * and service -> result is added here because the calendar leaves it to runNightService.
+ * result -> explore is only possible through CLOSE_DAY.
+ */
+export function nextDayPhase(from: DayPhase): DayPhase | undefined {
+  if (from === "service") return "result";
+  return NEXT_PHASE[from];
+}
 
 export type CloseDayOutcome =
   | { ok: true; code: "applied"; gameDay: number; shopOperations: ShopOperationsState; summary: ShopDaySummary }
@@ -83,6 +105,8 @@ export function closeServiceDay(
     return { ok: false, code: "wrong_day" };
   }
   if (existing) return { ok: false, code: "day_already_closed" };
+  // Only enforced when a phase has been set explicitly; legacy games close without it.
+  if (operations.phase !== undefined && operations.phase !== "result") return { ok: false, code: "wrong_phase" };
 
   const sales = operations.serviceDays[gameDay];
   if (sales && !service) return { ok: false, code: "service_simulation_unavailable" };
@@ -137,7 +161,12 @@ export function closeServiceDay(
     ok: true,
     code: "applied",
     gameDay: gameDay + 1,
-    shopOperations: { ...operations, dayRecords: { ...operations.dayRecords, [gameDay]: summary } },
+    shopOperations: {
+      ...operations,
+      dayRecords: { ...operations.dayRecords, [gameDay]: summary },
+      // The next day starts in explore. Left absent when no phase was ever set.
+      ...(operations.phase !== undefined ? { phase: "explore" as const } : {}),
+    },
     summary,
   };
 }

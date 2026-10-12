@@ -4,6 +4,7 @@ import type { RecipeEditorState } from "../../systems/cooking/recipes/recipe-edi
 import type { RecipeHistoryEntry } from "../../systems/cooking/history/recipe-history.js";
 import type { EventState } from "../../systems/events/event-engine.js";
 import type { TutorialProgress } from "../../systems/tutorial/tutorial-service.js";
+import type { DayPhase } from "../../systems/day/game-calendar.js";
 import type { ShopOperationsState } from "./shop-operations.js";
 
 export interface GameState {
@@ -38,4 +39,5 @@ export type DomainEvent =
   | { type: "BasicStockRestocked"; transactionId: string; gameDay: number; items: { ingredientId: string; quantity: number }[] }
   | { type: "RecipeTasted"; transactionId: string; recipeId: string; scoreId: string }
   | { type: "ServiceDayCommitted"; transactionId: string; gameDay: number; revenue: number; servedCount: number; unservedCount: number }
-  | { type: "DayClosed"; transactionId: string; gameDay: number; serviceStatus: "committed" | "none" };
+  | { type: "DayClosed"; transactionId: string; gameDay: number; serviceStatus: "committed" | "none" }
+  | { type: "PhaseAdvanced"; transactionId: string; gameDay: number; from: DayPhase; to: DayPhase };

@@ -3,7 +3,9 @@ import { consumeRecipe } from "../../systems/ingredients/inventory.js";
 import { CatalogProcurementService } from "../../systems/trade/procurement-service.js";
 import type { BasicStockRestockService } from "../../systems/trade/basic-stock-restock.js";
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
-import { closeServiceDay, fromShopView, toShopView } from "./shop-operations.js";
+import type { DayPhase } from "../../systems/day/game-calendar.js";
+import { closeServiceDay, dayPhaseOf, emptyShopOperations, fromShopView, nextDayPhase, toShopView } from "./shop-operations.js";
+import { isDayPhase } from "../../systems/day/game-calendar.js";
 import type { GameState, CommandResult, DomainEvent } from "./types.js";
 
 export type GameCommand =
@@ -11,7 +13,9 @@ export type GameCommand =
   | { type: "BASIC_STOCK_RESTOCK"; transactionId: string }
   | { type: "CONFIRM_TASTING"; transactionId: string; recipeId: string; recipeRevision: number; improvementReasonKey?: string }
   | { type: "COMMIT_SERVICE_DAY"; transactionId: string; menuRevision: number; seed: string }
-  | { type: "CLOSE_DAY"; transactionId: string; gameDay: number };
+  | { type: "CLOSE_DAY"; transactionId: string; gameDay: number }
+  /** transactionId is the commandId; a resend returns already_applied. */
+  | { type: "ADVANCE_PHASE"; transactionId: string; from: DayPhase; to: DayPhase };
 
 const clone = (state: GameState): GameState => structuredClone(state);
 const failure = (code: string): CommandResult => ({ ok: false, code, events: [] });
@@ -58,6 +62,8 @@ export function dispatch(state: GameState, command: GameCommand, restock?: Basic
       result = { ok: true, code: alreadyApplied ? "already_applied" : "applied", transactionId: key, events: event ? [event] : [] };
     } else if (command.type === "COMMIT_SERVICE_DAY") {
       if (!service) return { state, result: failure("service_simulation_unavailable") };
+      // Enforced only when a phase was set explicitly; legacy games commit without it.
+      if (state.shopOperations?.phase !== undefined && dayPhaseOf(state) !== "service") return { state, result: failure("wrong_phase") };
       if (!command.seed.trim()) return { state, result: failure("invalid_service_seed") };
       if (!Number.isSafeInteger(command.menuRevision) || command.menuRevision < 0) return { state, result: failure("invalid_menu_revision") };
       // Money and stock are read from and written back to inventory only (see shop-operations.ts).
@@ -87,6 +93,13 @@ export function dispatch(state: GameState, command: GameCommand, restock?: Basic
       next.shopOperations = closed.shopOperations;
       next.gameDay = closed.gameDay;
       const event: DomainEvent = { type: "DayClosed", transactionId: key, gameDay: command.gameDay, serviceStatus: closed.summary.serviceStatus };
+      result = { ok: true, code: "applied", transactionId: key, events: [event] };
+    } else if (command.type === "ADVANCE_PHASE") {
+      if (!isDayPhase(command.from) || !isDayPhase(command.to)) return { state, result: failure("invalid_phase") };
+      if (command.from !== dayPhaseOf(state)) return { state, result: failure("wrong_phase") };
+      if (nextDayPhase(command.from) !== command.to) return { state, result: failure("invalid_phase_transition") };
+      next.shopOperations = { ...(state.shopOperations ?? emptyShopOperations()), phase: command.to };
+      const event: DomainEvent = { type: "PhaseAdvanced", transactionId: key, gameDay: state.gameDay, from: command.from, to: command.to };
       result = { ok: true, code: "applied", transactionId: key, events: [event] };
     } else {
       if (command.recipeRevision !== state.recipeRevision) return { state, result: failure("recipe_revision_mismatch") };

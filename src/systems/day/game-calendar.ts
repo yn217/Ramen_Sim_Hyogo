@@ -21,6 +21,13 @@
 
 export type DayPhase = "explore" | "research" | "service" | "result";
 
+const DAY_PHASE_NAMES: readonly string[] = ["explore", "research", "service", "result"];
+
+/** Runtime guard for a DayPhase value read from untrusted input (commands, saves). */
+export function isDayPhase(value: unknown): value is DayPhase {
+  return typeof value === "string" && DAY_PHASE_NAMES.includes(value);
+}
+
 export interface DayRecord {
   gameDay: number;
   serviceStatus: "committed" | "failed";
@@ -85,7 +92,7 @@ export function releaseWorkLock(state: CalendarState, lockId: string): CalendarS
   return { ...state, workLocks: state.workLocks.filter((id) => id !== lockId) };
 }
 
-const NEXT_PHASE: Partial<Record<DayPhase, DayPhase>> = {
+export const NEXT_PHASE: Partial<Record<DayPhase, DayPhase>> = {
   explore: "research",
   research: "service",
 };
