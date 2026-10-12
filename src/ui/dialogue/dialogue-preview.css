@@ -1,0 +1,308 @@
+/* DEV PREVIEW ONLY styles for dialogue-preview.html. Colors are tokens so the preview can follow the color scheme. */
+:root {
+  --dlg-bg: #ece6d8;
+  --dlg-ink: #2b2a27;
+  --dlg-muted: #6b675e;
+  --dlg-bar: #2f2d29;
+  --dlg-bar-ink: #f4efe2;
+  --dlg-stage: #d9d2c0;
+  --dlg-shape: #8c8a84;
+  --dlg-shape-edge: #55534e;
+  --dlg-fx: #fffdf5;
+  --dlg-fx-ink: #3a2e1f;
+  --dlg-drop: #7fb8e6;
+  --dlg-dev-bg: rgba(20, 19, 17, 0.82);
+  --dlg-dev-ink: #f2efe7;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --dlg-bg: #151412;
+    --dlg-ink: #efeadf;
+    --dlg-muted: #aaa597;
+    --dlg-bar: #0b0a09;
+    --dlg-bar-ink: #efeadf;
+    --dlg-stage: #26241f;
+    --dlg-shape: #6e6c66;
+    --dlg-shape-edge: #aaa597;
+    --dlg-fx: #fffdf5;
+    --dlg-fx-ink: #3a2e1f;
+  }
+}
+
+:root[data-theme="dark"] {
+  --dlg-bg: #151412;
+  --dlg-ink: #efeadf;
+  --dlg-muted: #aaa597;
+  --dlg-bar: #0b0a09;
+  --dlg-bar-ink: #efeadf;
+  --dlg-stage: #26241f;
+  --dlg-shape: #6e6c66;
+  --dlg-shape-edge: #aaa597;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--dlg-bg);
+  color: var(--dlg-ink);
+  font-family: system-ui, "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  overflow: hidden;
+}
+
+.dlg-root {
+  position: fixed;
+  inset: 0;
+}
+
+.dlg-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 48px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  background: var(--dlg-bar);
+  color: var(--dlg-bar-ink);
+  font-size: 14px;
+  z-index: 10;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.dlg-bar__title {
+  font-size: 15px;
+}
+
+.dlg-bar__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dlg-bar__field select {
+  max-width: 260px;
+  font: inherit;
+}
+
+.dlg-bar__check input {
+  margin: 0;
+}
+
+.dlg-bar__button {
+  font: inherit;
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--dlg-shape-edge);
+  background: var(--dlg-stage);
+  color: var(--dlg-ink);
+  cursor: pointer;
+}
+
+.dlg-bar__hint {
+  margin-left: auto;
+  color: var(--dlg-muted);
+  font-size: 12px;
+}
+
+.dlg-stage {
+  position: absolute;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: var(--dlg-stage);
+  border: 1px solid var(--dlg-shape-edge);
+  box-sizing: border-box;
+}
+
+.dlg-stage__backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.06)),
+    repeating-linear-gradient(90deg, transparent 0 119px, rgba(0, 0, 0, 0.04) 119px 120px);
+  pointer-events: none;
+}
+
+/* Layers that must never capture pointer input. Only explicit controls inside them receive clicks. */
+.dlg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dlg-layer button,
+.dlg-layer select,
+.dlg-layer input {
+  pointer-events: auto;
+}
+
+.dlg-portrait {
+  position: absolute;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  opacity: 0.55;
+}
+
+.dlg-portrait.is-speaking {
+  opacity: 1;
+}
+
+.dlg-shape {
+  position: absolute;
+  left: 22%;
+  top: 14%;
+  width: 56%;
+  height: 58%;
+  background: var(--dlg-shape);
+  border: 3px dashed var(--dlg-shape-edge);
+  box-sizing: border-box;
+}
+
+.dlg-shape--round { border-radius: 50%; }
+.dlg-shape--square { border-radius: 10px; }
+.dlg-shape--tall { left: 30%; width: 40%; top: 8%; height: 70%; border-radius: 60px; }
+.dlg-shape--wide { left: 10%; width: 80%; top: 26%; height: 40%; border-radius: 30px; }
+.dlg-shape--diamond { left: 26%; width: 48%; top: 16%; height: 48%; transform: rotate(45deg); border-radius: 6px; }
+.dlg-shape--triangle { clip-path: polygon(50% 0, 100% 100%, 0 100%); border: none; background: var(--dlg-shape); }
+
+.dlg-portrait__name,
+.dlg-portrait__tag {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  color: var(--dlg-ink);
+}
+
+.dlg-portrait__name {
+  bottom: 14%;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.dlg-portrait__tag {
+  bottom: 6%;
+  font-size: 14px;
+  color: var(--dlg-muted);
+}
+
+.dlg-portrait--left { }
+.dlg-portrait--right { }
+
+.dlg-fx-layer { overflow: visible; }
+
+.dlg-fx {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: var(--dlg-fx);
+  color: var(--dlg-fx-ink);
+  border: 2px solid var(--dlg-fx-ink);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.dlg-fx--drop {
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--dlg-drop);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dlg-fx[data-status="playing"] {
+    animation: dlg-fx-bob 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes dlg-fx-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -10px; }
+}
+
+.dlg-stage__note {
+  position: absolute;
+  left: 16px;
+  top: 12px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--dlg-muted);
+}
+
+.dlg-panel {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 3%;
+}
+
+.dlg-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: 22px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.dlg-dev {
+  position: fixed;
+  top: 56px;
+  right: 8px;
+  width: 420px;
+  max-height: 46vh;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--dlg-dev-bg);
+  color: var(--dlg-dev-ink);
+  font-size: 12px;
+  line-height: 1.5;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.dlg-dev h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.dlg-dev p {
+  margin: 2px 0;
+}
+
+.dlg-dev table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+}
+
+.dlg-dev th,
+.dlg-dev td {
+  text-align: left;
+  padding: 2px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  vertical-align: top;
+}
+
+.dlg-dev ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
