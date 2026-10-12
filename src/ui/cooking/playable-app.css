@@ -337,6 +337,9 @@ select, input { min-height: 38px; border: 1px solid var(--line); border-radius: 
 .used-ingredient-grid { min-width: 0; }
 .ingredient-card { min-width: 0; min-height: 96px; padding: 6px 4px; display: grid; justify-items: center; align-content: center; gap: 3px; border: 1px solid #c8a579; border-radius: 9px; color: #553d2a; background: linear-gradient(145deg,#fff8e9,#ead7b7); box-shadow: inset 0 1px rgba(255,255,255,.9),0 2px 4px rgba(67,46,27,.14); }
 .ingredient-card.selected { border: 2px solid #b7553c; background: #f5dfbd; }
+.ingredient-card:disabled { filter: grayscale(.35); }
+.palette-quantity { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; color: #72563a; font-size: 10px; }
+.palette-quantity input { width: 78px; min-height: 32px; padding: 4px 7px; border-color: #c7a77a; background: #fff8e9; font-size: 11px; }
 .ingredient-art { font-size: 31px; line-height: 1; filter: drop-shadow(0 2px 1px rgba(65,42,20,.2)); }
 .ingredient-card strong { max-width: 100%; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .ingredient-card small { color: #8a6540; font-size: 9px; }
@@ -411,4 +414,45 @@ select, input { min-height: 38px; border: 1px solid var(--line); border-radius: 
   .control-column > .notice-area { grid-column: 1; grid-row: 7; }
   .control-column > .history-actions { grid-column: 1; grid-row: 8; }
   .dish-canvas { width: min(100%, 520px); }
+}
+
+/* Cooking workbench: character / palette / dish / inspector are distinct regions. */
+.kitchen-layout { grid-template-columns: minmax(175px,.66fr) minmax(220px,.86fr) minmax(420px,1.72fr) minmax(280px,1fr); gap: 11px; }
+.character-panel { grid-column: 1; grid-row: 1; }
+.ingredient-panel { grid-column: 2; grid-row: 1; align-self: start; }
+.dish-column { grid-column: 3; grid-row: 1; }
+.control-column { grid-column: 4; grid-row: 1; display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; align-content: start; }
+.control-column > * { grid-column: 1 !important; grid-row: auto !important; min-width: 0; }
+.control-column > .evaluation-panel { position: sticky; top: 10px; max-height: calc(100vh - 20px); }
+.ingredient-category-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; margin: 7px 0 9px; padding-bottom: 8px; border-bottom: 1px solid #d8c29f; }
+.ingredient-category-tabs button { min-height: 33px; border: 1px solid #c6a77a; border-radius: 7px; color: #65472e; background: #f5e8d0; font-size: 10px; font-weight: 700; }
+.ingredient-category-tabs button[aria-selected="true"] { color: #fff8eb; border-color: #973c2f; background: linear-gradient(#bd5442,#8e3328); }
+.seasoning-line { grid-template-columns: minmax(50px,1fr) 60px; }
+.seasoning-line button { grid-column: auto; min-height: 31px; padding: 4px 6px; }
+.seasoning-line button:last-child { grid-column: 1 / -1; }
+@media (max-width: 1200px) {
+  .kitchen-layout { grid-template-columns: minmax(190px,.7fr) minmax(420px,1.6fr) minmax(270px,.95fr); }
+  .character-panel { grid-column: 1; grid-row: 1; min-height: 320px; }
+  .character-panel > img { min-height: 320px; }
+  .ingredient-panel { grid-column: 1; grid-row: 2; }
+  .dish-column { grid-column: 2; grid-row: 1 / span 2; }
+  .control-column { grid-column: 3; grid-row: 1 / span 2; }
+  .control-column > .evaluation-panel { position: static; max-height: none; }
+}
+@media (max-width: 900px) {
+  .kitchen-layout { grid-template-columns: minmax(190px,.75fr) minmax(0,1.25fr); }
+  .character-panel { grid-column: 1; grid-row: 1; min-height: 260px; }
+  .character-panel > img { min-height: 260px; }
+  .ingredient-panel { grid-column: 1; grid-row: 2; }
+  .dish-column { grid-column: 2; grid-row: 1 / span 2; }
+  .control-column { grid-column: 1 / -1; grid-row: 3; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); }
+  .control-column > .evaluation-panel { grid-column: 2 !important; grid-row: 1 / span 4 !important; }
+}
+@media (max-width: 700px) {
+  .kitchen-layout { grid-template-columns: minmax(0,1fr); }
+  .character-panel, .ingredient-panel, .dish-column, .control-column { grid-column: 1; grid-row: auto; }
+  .character-panel { min-height: 250px; }
+  .character-panel > img { height: 300px; min-height: 0; }
+  .control-column { grid-template-columns: minmax(0,1fr); }
+  .control-column > .evaluation-panel { grid-column: 1 !important; grid-row: auto !important; }
 }

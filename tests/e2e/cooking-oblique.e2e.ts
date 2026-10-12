@@ -13,6 +13,10 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await expect(page.locator(".top-game-nav")).toBeVisible();
   await expect(page.locator(".ingredient-card")).toHaveCount(3);
   await expect(page.locator(".slot-tile")).toHaveCount(12);
+  const columns = await page.evaluate(() => [".character-panel", ".ingredient-panel", ".dish-column", ".control-column"].map((selector) => document.querySelector(selector)!.getBoundingClientRect().x));
+  expect(columns[0]).toBeLessThan(columns[1]!);
+  expect(columns[1]).toBeLessThan(columns[2]!);
+  expect(columns[2]).toBeLessThan(columns[3]!);
   await page.screenshot({ path: "test-results/cooking-ui-after.png", fullPage: true });
 
   const bounds = await canvas.boundingBox();
@@ -27,8 +31,7 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await page.getByRole("button", { name: "やり直す" }).click();
   await expect(page.getByRole("button", { name: "元に戻す" })).toBeEnabled();
 
-  await page.locator("#ingredient-choice").selectOption("ingredient.onion");
-  await page.getByRole("button", { name: "具材を追加" }).click();
+  await page.locator(".ingredient-panel").getByRole("button", { name: /潮凪の玉ねぎ/ }).click();
   const roast = page.getByRole("button", { name: "ロースト（1回押す）" });
   await expect(roast).toBeEnabled();
   await roast.click();
@@ -53,8 +56,13 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await page.locator(".slot-tile").filter({ hasText: "潮凪の玉ねぎ" }).click();
   await expect(page.locator("#selected-quantity")).toHaveValue("18");
 
-  const addTopping = page.getByRole("button", { name: "具材を追加" });
-  for (let count = 0; count < 10; count += 1) await addTopping.click();
+  const onionCard = page.locator(".ingredient-panel").getByRole("button", { name: /潮凪の玉ねぎ/ });
+  for (let count = 0; count < 10; count += 1) await onionCard.click();
   await expect(page.locator(".dish-heading .slot-counter")).toHaveText("12 / 12");
-  await expect(addTopping).toBeDisabled();
+  await expect(onionCard).toBeDisabled();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".character-panel")).toBeVisible();
+  await expect(page.locator(".ingredient-panel")).toBeVisible();
+  await expect(page.locator(".dish-column")).toBeVisible();
+  await expect(page.locator(".evaluation-panel")).toBeVisible();
 });
