@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "status": "expected_behavior_only_not_executed",
+  "kind": "cooking_interaction_contract",
+  "relatedSpec": "docs/game-design/cooking-interactions.md",
+  "testCases": [
+    {
+      "id": "roast_single_press",
+      "setup": {
+        "ingredientId": "ingredient.onion",
+        "techniqueId": "tech.roast_onion",
+        "unlocked": true
+      },
+      "action": "press_roast_once",
+      "expected": {
+        "appliedTechniqueId": "tech.roast_onion",
+        "resultState": "roasted",
+        "visualAssetId": "TOP002",
+        "commandCount": 1,
+        "manualInputs": []
+      }
+    },
+    {
+      "id": "roast_no_manual_step",
+      "action": "press_roast_once",
+      "expected": {
+        "requiresHeatSetting": false,
+        "requiresTimer": false,
+        "requiresMiniGame": false,
+        "requiresStartStop": false
+      }
+    },
+    {
+      "id": "other_techniques_single_press",
+      "techniqueIds": [
+        "tech.clear_stock",
+        "tech.salt_balance"
+      ],
+      "action": "press_technique_once_after_selecting_valid_ingredient_and_quantity",
+      "expected": {
+        "interactionMode": "single_press",
+        "requiresMiniGame": false
+      }
+    },
+    {
+      "id": "double_click_is_one_action",
+      "action": "rapid_double_press_same_technique_target",
+      "expected": {
+        "duplicateTechniqueCommits": 0
+      }
+    },
+    {
+      "id": "animation_skipped_same_result",
+      "action": "compare_animation_complete_and_skipped",
+      "expected": {
+        "recipeStateEqual": true,
+        "scoresEqual": true
+      }
+    },
+    {
+      "id": "technique_locked_no_action",
+      "setup": {
+        "techniqueId": "tech.roast_onion",
+        "unlocked": false
+      },
+      "action": "press_technique",
+      "expected": {
+        "stateUnchanged": true,
+        "showDisabledReason": true
+      }
+    },
+    {
+      "id": "minigame_not_required_for_story",
+      "action": "complete_cooking_tasting_and_event_without_minigame",
+      "expected": {
+        "noMiniGameRequired": true,
+        "noScorePenalty": true
+      }
+    }
+  ]
+}

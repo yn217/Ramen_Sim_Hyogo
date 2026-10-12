@@ -47,6 +47,23 @@
 
 甘味過多や塩の入れすぎを無条件に有利としない。序章の料理は塩なしなので「味が弱い」診断が主だが、**料理として失敗に固定されるわけではない**。プレイヤーの調整によって結果が変わる。
 
+## 技法を適用する1ボタン契約
+
+- 選択食材の技法ボタン（例：**ロースト**）の`click`/`tap`/`Enter`が、そのまま1回の`APPLY_TECHNIQUE`コマンドになる。ロースト開始・停止・温度設定・時間設定の二段階UIは存在しない。
+- 技法定義には`interactionMode: "single_press"`を設定。ユーザー指定`temperature`、`seconds`、`timingScore`、`manualMode`をAPIに追加しない。
+- 分量は別途レシピ編集で調整し、技法の効果は`flavorDeltaPerReference`から決定。結果が`CFX007`で表示されても、スキップで同じ味・完成画像。
+- ミニゲームは[別仕様](../game-design/minigames.md)に隔離し、料理試作・12スロット・大会への必須ステップにしない。
+
+```ts
+type ApplyTechniqueCommand = {
+  type: "APPLY_TECHNIQUE";
+  requestId: string; recipeId: string; targetId: string; techniqueId: string;
+}; // player timing / heat parameters are forbidden
+type TechniqueApplication = {
+  recipeRevision: number; ingredientState: string; resultingVisualAssetId: string | null;
+};
+```
+
 ## 擬似API
 
 ```ts
@@ -57,7 +74,7 @@ interface PrototypeIngredient {
   unlockEventId:string;
 }
 interface TechniqueRule {
-  id:string;allowedIngredientIds:string[];
+  id:string;interactionMode:"single_press";allowedIngredientIds:string[];
   flavorDeltaPerReference:Record<string,number>;
   resultState:string;visualAssetId:string|null;
 }
@@ -101,3 +118,5 @@ function evaluateRecipe(recipe:PrototypeRecipe, catalogue:unknown, rules:unknown
 - スコアを実際のNPCコメントに割り当てる閾値
 
 未決内容は別Issueに切り分け、初期の動く試作を止めない。
+
+- 技法の試作データの`interactionMode`が全件`single_press`であること、技法ボタンが追加の火加減・時間・ミニゲーム入力を要求しないことを契約テストで検証する。[期待操作ケース](../../data/tests/cooking-button-contracts.json)。

@@ -29,3 +29,8 @@ This repository is a **design-first game project**. Its gameplay engine and UI f
 6. Confirm licenses and the right to distribute character art and other assets before shipping.
 
 Specification completeness is not implementation completeness.
+
+## Confirmed cooking UX boundary
+- Ordinary cooking techniques are **single-press actions**. Selecting onion and pressing the **Roast** button once commits its deterministic roasted state, flavor changes, and prepared asset. No heat/timer/timing mini-game or additional Start/Stop step.
+- Cooking animation is only visual; skipping it must not alter results. Prevent duplicate applies from rapid clicks.
+- Mini-games are a separate, optional future system, not a mode inside `applyTechnique`, not a prerequisite for cooking, tasting, shop, quests, or story. See `docs/game-design/minigames.md`.

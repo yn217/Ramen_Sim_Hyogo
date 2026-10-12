@@ -5,7 +5,7 @@
 ## データファイル（作成予定）
 
 - `data/ingredients/catalog.json`：食材ID、産地、単位、原価、重量、味ベクトル、香りタグ、食感、相性タグ、画像ID、初期解放。
-- `data/techniques/catalog.json`：技法ID、調理可能タグ、温度帯・時間帯、係数/加算変化、対応完成画像、スープ/具材の対象種別。
+- `data/techniques/catalog.json`：技法ID、調理可能タグ、内部プリセットとしての加熱条件（温度帯・時間帯は**プレイヤー入力にしない**）、係数/加算変化、対応完成画像、スープ/具材の対象種別。操作方式は`single_press`。
 - `data/economy/vendors.json`：仕入先、仕入単価/在庫、仕入条件、初期チュートリアルの救済供給。
 - `data/balance/rules.json`：味評価の重み、過剰使用ペナルティ、スコア範囲、試食/営業消費量、チュートリアル初期資源、客層の好み、大会重み。
 - `data/dishes/vessels.json`：器ID、盛付領域と遮蔽画像、料理形態の可否。
@@ -50,3 +50,7 @@ interface BalanceLoader {loadValidated():Promise<BalanceCatalog>;}
 ## 最小6食材・3技法の数値入りデータ
 
 [初期食材](../../../data/ingredients/catalog.prototype.json)、[技法](../../../data/techniques/catalog.prototype.json)、[評価ルール](../../../data/balance/cooking-prototype-rules.json)、[レシピ3例](../../../data/recipes/examples.prototype.json)、[期待値テスト](../../../data/tests/cooking-prototype-cases.json)を設計フィクスチャとして追加。正式な値・全食材への展開は未完成。詳細は[計算契約](../cooking-prototype-contract.md)。
+
+## 通常調理の操作方式（確定）
+
+ローストなどの技法は**技法ボタンを1回押すだけ**で適用し、結果は食材・分量・技法定義から算出。技法カタログの`interactionMode`は`single_press`で統一する。調理の火加減・時間・タイミングの入力をCodexが追加してはいけない。ミニゲームは[通常調理と独立](../../game-design/minigames.md)させる。
