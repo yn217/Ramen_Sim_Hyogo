@@ -34,7 +34,9 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   const toppingsRef = useRef(new Map<number, Graphics>());
   const originRef = useRef(new Map<number, Point2>());
   const callbacksRef = useRef(props);
+  const renderPropsRef = useRef(props);
   callbacksRef.current = props;
+  renderPropsRef.current = props;
   const recipeId = props.recipe.id;
   const recipeRevision = props.recipe.slots;
 
@@ -102,13 +104,57 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       host.appendChild(app.canvas);
       appRef.current = app;
       host.dataset.ready = "true";
-      drawDish(app, callbacksRef.current, toppingsRef, originRef, dragRef);
+      drawDish(app, renderPropsRef.current, toppingsRef, originRef, dragRef);
+
+      // resizeTo updates the renderer's screen, not the dimensions baked into Graphics.
+      // Observe the host (including layout-only changes) and redraw in the new coordinate
+      // space using the newest recipe/selection props.
+      let resizeFrame = 0;
+      let previousSize = { width: host.clientWidth, height: host.clientHeight };
+      const cancelActiveDrag = () => {
+        const drag = dragRef.current;
+        if (!drag) return;
+        dragRef.current = null;
+        callbacksRef.current.onDragCancel();
+        const origin = originRef.current.get(drag.slotId);
+        const graphic = toppingsRef.current.get(drag.slotId);
+        if (origin && graphic) graphic.position.set(origin.x * app.screen.width, origin.y * app.screen.height);
+        try { app.canvas.releasePointerCapture(drag.pointerId); } catch { /* capture may already be released */ }
+      };
+      const scheduleRedraw = () => {
+        if (resizeFrame) cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => {
+          resizeFrame = 0;
+          if (!cancelled && appRef.current === app) {
+            drawDish(app, renderPropsRef.current, toppingsRef, originRef, dragRef);
+          }
+        });
+      };
+      const resizeObserver = new ResizeObserver(() => {
+        const nextSize = { width: host.clientWidth, height: host.clientHeight };
+        if (nextSize.width === previousSize.width && nextSize.height === previousSize.height) return;
+        previousSize = nextSize;
+        cancelActiveDrag();
+        scheduleRedraw();
+      });
+      resizeObserver.observe(host);
+      app.renderer.on("resize", cancelActiveDrag);
+      app.renderer.on("resize", scheduleRedraw);
+
+      cleanupResize = () => {
+        resizeObserver.disconnect();
+        app.renderer.off("resize", cancelActiveDrag);
+        app.renderer.off("resize", scheduleRedraw);
+        if (resizeFrame) cancelAnimationFrame(resizeFrame);
+      };
     }).catch((error: unknown) => {
       if (!cancelled) host.dataset.error = error instanceof Error ? error.message : "renderer_init_failed";
     });
 
+    let cleanupResize = () => {};
     return () => {
       cancelled = true;
+      cleanupResize();
       dragRef.current = null;
       app.stage.off("globalpointermove", onMove);
       app.stage.off("pointerup", finishDrag);
@@ -121,7 +167,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
 
   useEffect(() => {
     const app = appRef.current;
-    if (app?.renderer) drawDish(app, props, toppingsRef, originRef, dragRef);
+    if (app?.renderer) drawDish(app, renderPropsRef.current, toppingsRef, originRef, dragRef);
     // Recipe identity and slot content are the authoritative render inputs.
   }, [recipeId, recipeRevision, props.selectedSlotId]);
 
