@@ -14,6 +14,7 @@ import characterData from "../../../../data/dialogues/story-characters.json" wit
 import seasonData from "../../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
 import unlockIngredients from "../../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
 import cookableCatalog from "../../../../data/ingredients/catalog.prototype.json" with { type: "json" };
+import markerLabelData from "../../../../data/map/region-marker-labels.json" with { type: "json" };
 import scenery from "../../../../data/map/region-scenery.json" with { type: "json" };
 import storyJa from "../../../../locales/ja/story.json" with { type: "json" };
 import storyEn from "../../../../locales/en/story.json" with { type: "json" };
@@ -56,6 +57,10 @@ const SCENE_BY_REGION: Record<string, string> = Object.fromEntries(
     return url ? [[regionId, url]] : [];
   }),
 );
+
+/** Short marker-plate names per language (falls back to the full name when a language has no entry). */
+const markerLabelsFor = (lang: StoryMapLang): Record<string, string> =>
+  Object.fromEntries(Object.entries((markerLabelData as { regions: Record<string, Partial<Record<StoryMapLang, string>>> }).regions).flatMap(([id, names]) => (names[lang] ? [[id, names[lang]!]] : [])));
 
 const toast: CSSProperties = { position: "absolute", left: "50%", top: "calc(var(--u) * 150)", transform: "translateX(-50%)", zIndex: 30, width: "calc(var(--u) * 760)", padding: "calc(var(--u) * 14) calc(var(--u) * 22)", borderRadius: "calc(var(--u) * 12)", border: "calc(var(--u) * 3) solid #a8321f", background: "rgba(255,244,228,.97)", color: "#4a2d17", font: "inherit", fontSize: "calc(var(--u) * 22)", boxShadow: "0 6px 18px rgba(0,0,0,.4)" };
 const modal: CSSProperties = { position: "absolute", inset: 0, zIndex: 40, display: "grid", placeItems: "center", background: "rgba(20,10,4,.6)" };
@@ -128,6 +133,6 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
       onPlayEvent={(id) => { if (status === "ready") setPlaying(id); }}
       {...(onTopMenu ? { onTopMenu } : {})}
       day={gameDay} money={money} hudT={hudT} backgroundSrc={backgroundSrc} portraitSrc={portraitSrc}
-      sceneSrcByRegion={SCENE_BY_REGION} labels={STORY_MAP_LABELS[lang]} overlay={overlay} />
+      sceneSrcByRegion={SCENE_BY_REGION} markerLabels={markerLabelsFor(lang)} labels={STORY_MAP_LABELS[lang]} overlay={overlay} />
   );
 }

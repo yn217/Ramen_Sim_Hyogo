@@ -40,6 +40,8 @@ export interface FiveRegionMapProps {
   selectedId: string | null;
   onSelect: (regionId: string) => void;
   labels: { mapAria: string; visited: string; events: string };
+  /** Optional short names for the marker plates (region id -> text); the full name is used when absent. */
+  markerLabels?: Readonly<Record<string, string>>;
 }
 
 /** Per-area tint so the five provinces read apart at a glance; visited areas get a warmer, brighter tint. */
@@ -53,7 +55,7 @@ const SELECTED_FILL = "#f3cf6a";
  * Clickable five-province map. Polygons are real <button>-like SVG groups (keyboard + pointer); the sea around them is not
  * clickable. UI013 markers sit on top with `pointer-events: none` so they never steal clicks from the polygon below.
  */
-export function FiveRegionMap({ vm, size, selectedId, onSelect, labels }: FiveRegionMapProps) {
+export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLabels }: FiveRegionMapProps) {
   const shapes = useMemo(() => parseMap002(), []);
   const nodeByArea = new Map(vm.nodes.map((node) => [node.mapArea, node]));
   const px = (n: number): string => `calc(var(--u) * ${n})`;
@@ -81,10 +83,11 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels }: FiveRe
         const url = markerUrl(index);
         const [mw, mh] = markerSize(index);
         const width = size * 0.115;
+        const plateText = markerLabels?.[node.id] ?? node.name;
         return (
           <div key={shape.area} data-marker={node.id} style={{ position: "absolute", left: `${(shape.cx / 2048) * 100}%`, top: `${(shape.cy / 2048) * 100}%`, width: px(width), transform: "translate(-50%, -88%)", pointerEvents: "none" }}>
             {url ? <img src={url} alt="" draggable={false} style={{ width: "100%", display: "block" }} /> : <div data-missing-part={`ui013-marker-${index}`} style={{ width: "100%", aspectRatio: `${mw}/${mh}`, background: "#8a5a1e" }} />}
-            <span style={{ position: "absolute", left: `${(LABEL.x / mw) * 100}%`, top: `${(LABEL.y / mh) * 100}%`, width: `${(LABEL.w / mw) * 100}%`, height: `${(LABEL.h / mh) * 100}%`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "#4a2d17", fontSize: px(width * labelScale(node.name)), whiteSpace: "nowrap" }} title={node.name}><span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{node.name}</span></span>
+            <span style={{ position: "absolute", left: `${(LABEL.x / mw) * 100}%`, top: `${(LABEL.y / mh) * 100}%`, width: `${(LABEL.w / mw) * 100}%`, height: `${(LABEL.h / mh) * 100}%`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "#4a2d17", fontSize: px(width * labelScale(plateText)), whiteSpace: "nowrap" }} title={node.name}><span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{plateText}</span></span>
             {node.availableEvents > 0 ? <span aria-label={`${labels.events} ${node.availableEvents}`} style={{ position: "absolute", right: "-4%", top: "2%", minWidth: px(width * 0.2), height: px(width * 0.2), borderRadius: "50%", background: "#d8422f", color: "#fff", fontWeight: 700, fontSize: px(width * 0.12), display: "grid", placeItems: "center", border: `${px(2)} solid #fff7e8` }}>{node.availableEvents}</span> : null}
             {node.visited ? <span aria-hidden="true" style={{ position: "absolute", left: "-2%", top: "4%", fontSize: px(width * 0.2), filter: "drop-shadow(0 1px 2px rgba(0,0,0,.5))" }}>✔</span> : null}
           </div>

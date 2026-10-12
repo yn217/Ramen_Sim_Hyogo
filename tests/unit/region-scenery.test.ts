@@ -26,3 +26,14 @@ describe("region scenery mapping", () => {
     for (const assetId of Object.values(mapping)) expect(assets.find((a) => a.id === assetId)!.status).not.toBe("approved");
   });
 });
+
+import markerLabels from "../../data/map/region-marker-labels.json" with { type: "json" };
+describe("region marker labels", () => {
+  it("only names known regions and keeps short names short", () => {
+    const entries = (markerLabels as { regions: Record<string, { en?: string; ja?: string }> }).regions;
+    for (const [id, names] of Object.entries(entries)) {
+      expect(regionIds, id).toContain(id);
+      for (const text of Object.values(names)) expect((text as string).length).toBeLessThanOrEqual(14);
+    }
+  });
+});

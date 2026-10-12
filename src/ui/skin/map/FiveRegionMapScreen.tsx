@@ -21,6 +21,7 @@ export interface FiveRegionMapScreenProps {
   backgroundSrc?: string | undefined;
   portraitSrc?: string | undefined;
   sceneSrcByRegion?: Readonly<Record<string, string>>;
+  markerLabels?: Readonly<Record<string, string>>;
   labels: {
     topMenu: Record<TopMenuId, string>;
     mapAria: string; visited: string; events: string; noSelection: string; koharuHint: string; koharuSelected: string;
@@ -81,7 +82,7 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
 
       {/* centre: map */}
       <div style={at(430, 150, 860, 3)}>
-        <FiveRegionMap vm={p.vm} size={860} selectedId={p.selectedId} onSelect={p.onSelect} labels={{ mapAria: L.mapAria, visited: L.visited, events: L.events }} />
+        <FiveRegionMap vm={p.vm} size={860} selectedId={p.selectedId} onSelect={p.onSelect} labels={{ mapAria: L.mapAria, visited: L.visited, events: L.events }} {...(p.markerLabels ? { markerLabels: p.markerLabels } : {})} />
       </div>
       <div style={{ ...at(440, 1000, 840, 4), textAlign: "center", color: "#fff7e8", fontWeight: 700, fontSize: px(24), textShadow: "0 1px 3px rgba(30,16,8,.9)" }}>{L.progress.replace("{n}", String(p.vm.visitedCount))}</div>
 
