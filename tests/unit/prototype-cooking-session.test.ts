@@ -11,6 +11,36 @@ const rules = json("data/balance/cooking-prototype-rules.json") as PrototypeRule
 const recipes = json("data/recipes/examples.prototype.json").recipes as PrototypeRecipe[];
 const stock = { "ingredient.chicken_bones": 300, "ingredient.noodles": 360, "ingredient.scallion": 20, "ingredient.onion": 60, "ingredient.octopus": 30, "ingredient.salt": 2 };
 
+it("edits broth source, broth volume, and noodles independently with history and save restoration", () => {
+  const unlocked = new Set(["PRO001", "PRO002"]);
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked);
+  const edited = structuredClone(session.snapshot.recipe);
+  edited.broth.sourceItems[0]!.quantityGrams = 150;
+  edited.broth.volumeMl = 420;
+  edited.noodles.quantityGrams = 150;
+  session.setRecipe(edited);
+
+  expect(session.snapshot.recipe.broth.sourceItems[0]!.quantityGrams).toBe(150);
+  expect(session.snapshot.recipe.broth.volumeMl).toBe(420);
+  expect(session.snapshot.recipe.noodles.quantityGrams).toBe(150);
+  expect(session.preview().inventory.requirements).toMatchObject({
+    "ingredient.chicken_bones": 150,
+    "ingredient.noodles": 150,
+  });
+
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "components");
+  const loaded = PrototypeCookingSession.load(port, "components", catalogue, rules, unlocked);
+  expect(loaded.snapshot.recipe.broth).toEqual(edited.broth);
+  expect(loaded.snapshot.recipe.noodles).toEqual(edited.noodles);
+  loaded.undo();
+  expect(loaded.snapshot.recipe.broth).toEqual(recipes[0]!.broth);
+  expect(loaded.snapshot.recipe.noodles).toEqual(recipes[0]!.noodles);
+  loaded.redo();
+  expect(loaded.snapshot.recipe.broth).toEqual(edited.broth);
+  expect(loaded.snapshot.recipe.noodles).toEqual(edited.noodles);
+});
+
 it("plays preview then confirms a tasting with exactly one gram-based inventory deduction", () => {
   const session = new PrototypeCookingSession(recipes[2]!, stock, catalogue, rules, new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]));
   const before = session.snapshot;
