@@ -6,7 +6,7 @@ import type { PlatingDragRelease } from "../../core/application/prototype-platin
 import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
-import { bowlOpeningSize, bowlOpeningViewport, fitObliqueDish, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { prototypeArrangementFootprints, prototypeFootprintCatalog } from "./prototype-data.js";
 
 export interface PlatingCanvasProps {
@@ -255,9 +255,15 @@ function drawDish(
   if (brothTexture) {
     const broth = new Sprite(brothTexture);
     broth.anchor.set(0.5);
-    broth.width = size * 0.99;
-    broth.height = size * 0.68;
-    broth.position.set(cx, foodY + size * 0.015);
+    const fit = fitAlphaContentToRect({
+      centerX: cx,
+      centerY: foodY + size * 0.015,
+      width: openingSize.width,
+      height: openingSize.height,
+    }, OBLIQUE_BROTH_ALPHA_BOUNDS);
+    broth.width = fit.width;
+    broth.height = fit.height;
+    broth.position.set(fit.centerX, fit.centerY);
     app.stage.addChild(broth);
   }
   if (noodleTexture) {

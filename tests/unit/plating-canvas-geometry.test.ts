@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { bowlOpeningSize, bowlOpeningViewport, fitObliqueDish, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
+import { bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
 it.each([
@@ -51,4 +53,33 @@ it.each([
 
   expect(opening.width * footprint.width).toBeCloseTo(layout.scale * 0.91 * 0.24, 12);
   expect(opening.height * footprint.height).toBeCloseTo(layout.scale * 0.52 * 0.34, 12);
+});
+
+it("fits the measured broth alpha bounds exactly to the editable bowl opening", () => {
+  const opening = { centerX: 400, centerY: 250, width: 364, height: 208 };
+  const fit = fitAlphaContentToRect(opening, OBLIQUE_BROTH_ALPHA_BOUNDS);
+  expect((fit.width * (OBLIQUE_BROTH_ALPHA_BOUNDS.right - OBLIQUE_BROTH_ALPHA_BOUNDS.left))).toBeCloseTo(opening.width, 10);
+  expect((fit.height * (OBLIQUE_BROTH_ALPHA_BOUNDS.bottom - OBLIQUE_BROTH_ALPHA_BOUNDS.top))).toBeCloseTo(opening.height, 10);
+  expect(fit.centerX + (OBLIQUE_BROTH_ALPHA_BOUNDS.left + OBLIQUE_BROTH_ALPHA_BOUNDS.right - 1) * fit.width / 2).toBeCloseTo(opening.centerX, 10);
+  expect(fit.centerY + (OBLIQUE_BROTH_ALPHA_BOUNDS.top + OBLIQUE_BROTH_ALPHA_BOUNDS.bottom - 1) * fit.height / 2).toBeCloseTo(opening.centerY, 10);
+});
+
+it("keeps the cached broth alpha bounds synchronized with the registered PNG", () => {
+  const { width, height, alpha } = decodeRgbaPngAlpha(readFileSync("assets/food/broths/bro001-oblique-v5.png"));
+  let left = width;
+  let top = height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+    if (alpha[y * width + x]! <= 8) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  expect(OBLIQUE_BROTH_ALPHA_BOUNDS).toEqual({ left: left / width, top: top / height, right: (right + 1) / width, bottom: (bottom + 1) / height });
+});
+
+it("rejects malformed alpha bounds rather than emitting invalid renderer geometry", () => {
+  expect(() => fitAlphaContentToRect({ centerX: 0, centerY: 0, width: 1, height: 1 }, { left: 0.7, top: 0, right: 0.6, bottom: 1 })).toThrow("invalid_alpha_content_fit");
 });

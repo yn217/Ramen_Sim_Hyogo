@@ -15,6 +15,35 @@ export interface BowlOpeningSize {
   height: number;
 }
 
+export interface NormalizedAlphaBounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface ContentFitTarget {
+  centerX: number;
+  centerY: number;
+  width: number;
+  height: number;
+}
+
+export interface ContentFit {
+  width: number;
+  height: number;
+  centerX: number;
+  centerY: number;
+}
+
+/** Measured from bro001-oblique-v5.png at alpha > 8; exclusive right/bottom pixel edges. */
+export const OBLIQUE_BROTH_ALPHA_BOUNDS: NormalizedAlphaBounds = {
+  left: 9 / 1254,
+  top: 236 / 1254,
+  right: 1247 / 1254,
+  bottom: 1068 / 1254,
+};
+
 /** Keeps the oblique bowl art at its authored 1.1:0.74 ratio inside any Pixi viewport. */
 export function fitObliqueDish(width: number, height: number): ObliqueDishLayout {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) throw new Error("invalid_dish_viewport");
@@ -52,6 +81,25 @@ export function projectBowlPoint(point: Point2, width: number, height: number): 
 export function bowlOpeningSize(width: number, height: number): BowlOpeningSize {
   const opening = openingInCanvas(width, height);
   return { width: opening.width, height: opening.height };
+}
+
+/** Maps a texture's visible alpha bounds to its intended surface while accounting for transparent margins. */
+export function fitAlphaContentToRect(target: ContentFitTarget, alpha: NormalizedAlphaBounds): ContentFit {
+  if (!target || !alpha || ![target.centerX, target.centerY, target.width, target.height, alpha.left, alpha.top, alpha.right, alpha.bottom].every(Number.isFinite) ||
+      target.width <= 0 || target.height <= 0 || alpha.left < 0 || alpha.top < 0 || alpha.right > 1 || alpha.bottom > 1 ||
+      alpha.right <= alpha.left || alpha.bottom <= alpha.top) throw new Error("invalid_alpha_content_fit");
+  const alphaWidth = alpha.right - alpha.left;
+  const alphaHeight = alpha.bottom - alpha.top;
+  const width = target.width / alphaWidth;
+  const height = target.height / alphaHeight;
+  const alphaCenterX = (alpha.left + alpha.right) / 2;
+  const alphaCenterY = (alpha.top + alpha.bottom) / 2;
+  return {
+    width,
+    height,
+    centerX: target.centerX - (alphaCenterX - 0.5) * width,
+    centerY: target.centerY - (alphaCenterY - 0.5) * height,
+  };
 }
 
 /** The pointer domain follows the rendered soup ellipse instead of the host element's aspect ratio. */
