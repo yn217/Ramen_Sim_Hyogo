@@ -16,6 +16,13 @@ export interface ArrangementGeometry {
   pairOverlaps: Readonly<Record<string, number>>;
 }
 
+export interface ArrangementGeometryWeights {
+  overlap: number;
+  outsideVessel: number;
+  /** Explicit slot-pair exemptions resolved by the caller from asset overlap policy. */
+  permittedOverlapPairs?: readonly string[];
+}
+
 /**
  * Samples transformed occupied pixels on a caller-selected vessel-space grid.
  * This reports geometry only; it does not decide acceptable overlaps or score weights.
@@ -76,4 +83,24 @@ export function measureArrangementGeometry(
   }
   const overlapCells = Object.values(pairOverlaps).reduce((sum, count) => sum + count, 0);
   return { resolution, outsideVesselCells: outside.size, overlapCells, pairOverlaps };
+}
+
+/** Converts measured geometry to a candidate loss using project-supplied weights and exemptions. */
+export function scoreArrangementGeometryLoss(geometry: ArrangementGeometry, weights: ArrangementGeometryWeights): number {
+  if (!Number.isFinite(weights.overlap) || weights.overlap < 0 || !Number.isFinite(weights.outsideVessel) || weights.outsideVessel < 0 ||
+      !Array.isArray(weights.permittedOverlapPairs ?? [])) throw new Error("invalid_arrangement_geometry_weights");
+  const permitted = new Set(weights.permittedOverlapPairs ?? []);
+  if (permitted.size !== (weights.permittedOverlapPairs ?? []).length || [...permitted].some((pair) => {
+    if (!/^\d{1,2}:\d{1,2}$/.test(pair)) return true;
+    const [left, right] = pair.split(":").map(Number);
+    return left! < 0 || right! >= 12 || left! >= right! || `${left}:${right}` !== pair;
+  })) {
+    throw new Error("invalid_arrangement_overlap_exemptions");
+  }
+  const overlapLoss = Object.entries(geometry.pairOverlaps).reduce((sum, [pair, cells]) => {
+    if (!Number.isSafeInteger(cells) || cells < 0) throw new Error("invalid_arrangement_geometry_result");
+    return sum + (permitted.has(pair) ? 0 : cells);
+  }, 0);
+  if (!Number.isSafeInteger(geometry.outsideVesselCells) || geometry.outsideVesselCells < 0) throw new Error("invalid_arrangement_geometry_result");
+  return overlapLoss * weights.overlap + geometry.outsideVesselCells * weights.outsideVessel;
 }

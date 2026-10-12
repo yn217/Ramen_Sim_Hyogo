@@ -333,8 +333,9 @@ passed.
 The follow-up geometry evaluator consumes those occupied masks plus caller-declared
 normalized sprite dimensions and candidate placements, then reports per-slot-pair overlap
 cells and occupied cells outside the vessel ellipse at an explicit sampling resolution.
-It deliberately supplies neither overlap permissions nor loss weights; layer/tag policy,
+Its loss adapter requires caller-supplied nonnegative overlap/outside weights and explicit
+slot-pair exemptions; it does not invent tag policy or tuning values. Layer/tag policy,
 visibility/distribution/style scoring, real bowl masks and production footprint metadata
-remain open. The geometry, alpha-mask and arrangement suites pass (14 tests); typecheck,
+remain open. The geometry, alpha-mask and arrangement suites pass (15 tests); typecheck,
 data validation (26 JSON files, 4 locale pairs, 54 module dependencies, two draft templates)
 and `git diff --check` pass. Performance benchmarking and visual validation were not run.

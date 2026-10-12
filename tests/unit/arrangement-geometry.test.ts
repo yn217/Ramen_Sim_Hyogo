@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import type { PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
-import { measureArrangementGeometry, type PlatingFootprint } from "../../src/systems/plating/geometry/arrangement-geometry.js";
+import { measureArrangementGeometry, scoreArrangementGeometryLoss, type PlatingFootprint } from "../../src/systems/plating/geometry/arrangement-geometry.js";
 import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
 
 const recipe = JSON.parse(readFileSync("data/recipes/examples.prototype.json", "utf8")).recipes[0] as PrototypeRecipe;
@@ -30,4 +30,12 @@ it("rejects invalid footprint metadata and raster resolutions", () => {
   const slots = Array.from({ length: 12 }, (_, slotId) => slotId === 0 ? { ...source, slotId } : null);
   expect(() => measureArrangementGeometry(slots, { 0: placement(0.5, 0.5) }, {}, vessel, 16)).toThrow("invalid_arrangement_footprint");
   expect(() => measureArrangementGeometry(slots, { 0: placement(0.5, 0.5) }, { [source.ingredientId]: footprint }, vessel, 513)).toThrow("invalid_arrangement_geometry_options");
+});
+
+it("uses only explicit weights and caller-resolved allowed-overlap pairs", () => {
+  const geometry = { resolution: 20, outsideVesselCells: 3, overlapCells: 16, pairOverlaps: { "0:1": 16 } };
+  expect(scoreArrangementGeometryLoss(geometry, { overlap: 2, outsideVessel: 5 })).toBe(47);
+  expect(scoreArrangementGeometryLoss(geometry, { overlap: 2, outsideVessel: 5, permittedOverlapPairs: ["0:1"] })).toBe(15);
+  expect(() => scoreArrangementGeometryLoss(geometry, { overlap: -1, outsideVessel: 1 })).toThrow("invalid_arrangement_geometry_weights");
+  expect(() => scoreArrangementGeometryLoss(geometry, { overlap: 1, outsideVessel: 1, permittedOverlapPairs: ["1:0"] })).toThrow("invalid_arrangement_overlap_exemptions");
 });
