@@ -39,27 +39,31 @@ function requirementsOf(recipe: PrototypeRecipe, catalogue?: PrototypeCatalogue)
   return required;
 }
 
-export function previewPrototypeTasting(state: PrototypeInventoryState, recipe: PrototypeRecipe, catalogue?: PrototypeCatalogue): PrototypeTastingPreview {
+export function previewPrototypeTasting(state: PrototypeInventoryState, recipe: PrototypeRecipe, catalogue?: PrototypeCatalogue, unlimited = false): PrototypeTastingPreview {
   const requirements = requirementsOf(recipe, catalogue);
   const missing: MassInventory = {};
-  for (const [id, grams] of Object.entries(requirements)) {
-    const deficit = grams - (state.quantitiesGrams[id] ?? 0);
-    if (deficit > 0) missing[id] = deficit;
+  if (!unlimited) {
+    for (const [id, grams] of Object.entries(requirements)) {
+      const deficit = grams - (state.quantitiesGrams[id] ?? 0);
+      if (deficit > 0) missing[id] = deficit;
+    }
   }
   return { recipeFingerprint: fingerprint(recipe), requirements, sufficient: Object.keys(missing).length === 0, missing };
 }
 
-export function confirmPrototypeTasting(state: PrototypeInventoryState, transactionId: string, recipe: PrototypeRecipe, catalogue?: PrototypeCatalogue): PrototypeInventoryState {
+export function confirmPrototypeTasting(state: PrototypeInventoryState, transactionId: string, recipe: PrototypeRecipe, catalogue?: PrototypeCatalogue, unlimited = false): PrototypeInventoryState {
   const recipeFingerprint = fingerprint(recipe);
   const previous = state.appliedTransactions[transactionId];
   if (previous) {
     if (previous.kind !== "prototype-tasting" || previous.recipeFingerprint !== recipeFingerprint) throw new Error("transaction_mismatch");
     return state;
   }
-  const preview = previewPrototypeTasting(state, recipe, catalogue);
+  const preview = previewPrototypeTasting(state, recipe, catalogue, unlimited);
   if (!preview.sufficient) throw new Error(`insufficient_inventory:${Object.keys(preview.missing)[0]}`);
   const next: PrototypeInventoryState = { quantitiesGrams: { ...state.quantitiesGrams }, appliedTransactions: { ...state.appliedTransactions } };
-  for (const [id, grams] of Object.entries(preview.requirements)) next.quantitiesGrams[id] = (next.quantitiesGrams[id] ?? 0) - grams;
+  if (!unlimited) {
+    for (const [id, grams] of Object.entries(preview.requirements)) next.quantitiesGrams[id] = (next.quantitiesGrams[id] ?? 0) - grams;
+  }
   next.appliedTransactions[transactionId] = { kind: "prototype-tasting", recipeFingerprint, requirements: { ...preview.requirements } };
   return next;
 }

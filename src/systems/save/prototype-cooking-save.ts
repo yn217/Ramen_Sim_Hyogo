@@ -6,7 +6,7 @@ export interface PrototypeCookingSaveRecord {
   schemaVersion: 1 | 2 | 3;
   rulesVersion: string;
   savedAt: string;
-  state: PrototypeCookingSnapshot | (Omit<PrototypeCookingSnapshot, "tastingHistory" | "undoRecipes" | "redoRecipes"> & { tastingHistory?: PrototypeCookingSnapshot["tastingHistory"]; undoRecipes?: PrototypeCookingSnapshot["undoRecipes"]; redoRecipes?: PrototypeCookingSnapshot["redoRecipes"] });
+  state: PrototypeCookingSnapshot | (Omit<PrototypeCookingSnapshot, "inventoryPolicy" | "tastingHistory" | "undoRecipes" | "redoRecipes"> & { inventoryPolicy?: PrototypeCookingSnapshot["inventoryPolicy"]; tastingHistory?: PrototypeCookingSnapshot["tastingHistory"]; undoRecipes?: PrototypeCookingSnapshot["undoRecipes"]; redoRecipes?: PrototypeCookingSnapshot["redoRecipes"] });
 }
 
 export interface PrototypeCookingSavePort {

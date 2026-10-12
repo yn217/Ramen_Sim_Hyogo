@@ -2,6 +2,7 @@ import type { PrototypeInventoryState } from "../../ingredients/prototype-invent
 import type { EvaluationResult, PrototypeRecipe } from "./index.js";
 
 export interface PrototypeCookingSnapshot {
+  inventoryPolicy: "finite" | "unlimited";
   recipe: PrototypeRecipe;
   inventory: PrototypeInventoryState;
   lastEvaluation?: EvaluationResult;

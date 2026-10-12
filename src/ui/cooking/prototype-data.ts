@@ -26,6 +26,11 @@ export const prototypeUnlockedEvents = new Set([
   "PRO001", "PRO002", "AW001", "AW002", "HA001",
 ]);
 
+export const prototypeFreeUnlockedEvents = new Set([
+  ...prototypeCatalog.ingredients.map((item) => item.unlockEventId),
+  ...prototypeCatalog.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
+]);
+
 export const prototypeStartingInventory = {
   "ingredient.chicken_bones": 300,
   "ingredient.noodles": 360,
