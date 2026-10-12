@@ -311,3 +311,13 @@ visual acceptance are not yet authored, so this solver is integration-ready infr
 and PLATE03 remains incomplete. Verification: the auto-arrange, cooking user-operation
 and cooking-session suites (3 suites, 22 tests), `npm run typecheck`, and `git diff --check`
 passed.
+
+The candidate data now has a versioned prototype loader and a checked-in
+`auto-layouts.prototype.json` catalog with two explicit 12-slot templates for the single
+placeholder ellipse bowl. Catalog validation resolves vessel IDs and verifies every
+position is inside that vessel's declared placement mask; `npm run data:check` now runs
+this validator and reports the draft template/vessel count. These ring layouts are draft
+data only: no ingredient footprint/overlap metadata or collision loss has been introduced,
+and the numbers are not approved visual placements. Seven focused auto-arrangement tests,
+typecheck, data validation (26 JSON files, 54 module dependencies, two draft templates),
+and `git diff --check` passed.

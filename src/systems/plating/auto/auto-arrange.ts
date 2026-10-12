@@ -38,10 +38,11 @@ export function autoArrangeRecipe(recipe: PrototypeRecipe, options: AutoArrangeO
   const ids = new Set<string>();
   let best: { id: string; score: number; rank: number; placements: Record<number, RecipeSlot["placement"]> } | undefined;
   for (const template of options.templates) {
-    if (!template || typeof template.id !== "string" || !template.id.trim() || ids.has(template.id) || !template.placements || typeof template.placements !== "object") throw new Error("invalid_auto_arrange_template");
+    if (!template || typeof template.id !== "string" || !template.id.trim() || ids.has(template.id) || !template.placements || typeof template.placements !== "object" || Array.isArray(template.placements)) throw new Error("invalid_auto_arrange_template");
     ids.add(template.id);
-    const templateSlotIds = Object.keys(template.placements).map(Number);
-    if (templateSlotIds.some((slotId) => !Number.isInteger(slotId) || !unlockedSlotIds.includes(slotId)) ||
+    const templateSlotKeys = Object.keys(template.placements);
+    const templateSlotIds = templateSlotKeys.map((key) => String(Number(key)) === key ? Number(key) : Number.NaN);
+    if (templateSlotIds.some((slotId) => !Number.isInteger(slotId) || slotId < 0 || slotId >= 12) ||
       unlockedSlotIds.some((slotId) => !Object.hasOwn(template.placements, slotId))) throw new Error(`incomplete_auto_arrange_template:${template.id}`);
 
     const placements: Record<number, RecipeSlot["placement"]> = {};

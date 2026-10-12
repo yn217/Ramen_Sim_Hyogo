@@ -4,6 +4,7 @@ import { PrototypeCookingSession } from "../../src/core/application/prototype-co
 import type { PrototypeRecipe, PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
 import { autoArrangeRecipe, type ArrangementTemplate } from "../../src/systems/plating/auto/auto-arrange.js";
+import { loadArrangementTemplateCatalog } from "../../src/systems/plating/auto/template-catalog.js";
 import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -12,6 +13,9 @@ const rules = readJson("data/balance/cooking-prototype-rules.json") as Prototype
 const recipe = readJson("data/recipes/examples.prototype.json").recipes[0] as PrototypeRecipe;
 const mask: EllipseMask = { center: { x: 0.5, y: 0.5 }, radii: { x: 0.4, y: 0.34 } };
 const unlocked = new Set(["PRO001", "PRO002", "AW001"]);
+const vesselData = readJson("data/dishes/vessels.prototype.json");
+const layoutData = readJson("data/dishes/auto-layouts.prototype.json");
+const vesselMasks = Object.fromEntries(vesselData.vessels.map((vessel: { id: string; placementMask: EllipseMask }) => [vessel.id, vessel.placementMask]));
 
 const templates = (): ArrangementTemplate[] => [
   { id: "candidate-a", placements: { 1: { x: 0.65, y: 0.5, rotationDeg: 0, scale: 1 } } },
@@ -84,6 +88,8 @@ it("rejects incomplete templates and fails atomically when no candidate fits the
   source.slots[0]!.placement.locked = false;
   expect(() => autoArrangeRecipe(source, options([{ id: "missing-slot", placements: {} }]))).toThrow("incomplete_auto_arrange_template");
   expect(() => autoArrangeRecipe(source, options([{ id: "outside", placements: { 0: { x: 1, y: 1, rotationDeg: 0, scale: 1 } } }]))).toThrow("no_valid_auto_arrangement");
+  const nonCanonicalSlotKey = { id: "aliased-slot", placements: { "00": { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1 }, 0: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1 } } } as unknown as ArrangementTemplate;
+  expect(() => autoArrangeRecipe(source, options([nonCanonicalSlotKey]))).toThrow("incomplete_auto_arrange_template");
   expect(source).toEqual(recipe);
 });
 
@@ -93,4 +99,32 @@ it("does not create an edit when every occupied topping is locked", () => {
   const session = new PrototypeCookingSession(source, {}, catalogue, rules, unlocked);
   const before = session.snapshot;
   expect(session.autoArrange({ ...options(), templates: [] })).toMatchObject({ snapshot: before, templateId: null, score: 0 });
+});
+
+it("loads the checked-in vessel templates and feeds them to the arrangement session", () => {
+  const catalog = loadArrangementTemplateCatalog(layoutData, vesselMasks);
+  const session = new PrototypeCookingSession(recipe, {}, catalogue, rules, unlocked);
+  const result = session.autoArrange({
+    layoutVersion: catalog.layoutVersion,
+    mask: vesselMasks["vessel.indigo_bowl"]!,
+    templates: catalog.vessels["vessel.indigo_bowl"]!,
+    score: (_recipe, placements) => placements[0]!.scale,
+  });
+  expect(catalog.status).toBe("prototype_layout_draft");
+  expect(result.templateId).toBe("ring12-b");
+  expect(result.snapshot.recipe.slots[0]?.placement).toMatchObject({ x: 0.7511, y: 0.5544, scale: 0.95 });
+});
+
+it("rejects layout catalogs with unknown vessels, incomplete templates, or placements outside the vessel mask", () => {
+  const unknownVessel = structuredClone(layoutData);
+  unknownVessel.vessels[0].vesselId = "vessel.missing";
+  expect(() => loadArrangementTemplateCatalog(unknownVessel, vesselMasks)).toThrow("invalid_arrangement_vessel");
+
+  const incomplete = structuredClone(layoutData);
+  incomplete.vessels[0].templates[0].placements.pop();
+  expect(() => loadArrangementTemplateCatalog(incomplete, vesselMasks)).toThrow("invalid_arrangement_template");
+
+  const outside = structuredClone(layoutData);
+  outside.vessels[0].templates[0].placements[0].x = 0.99;
+  expect(() => loadArrangementTemplateCatalog(outside, vesselMasks)).toThrow("arrangement_placement_outside_mask");
 });
