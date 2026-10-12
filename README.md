@@ -28,3 +28,7 @@
 ### キャラクター感情エフェクト
 
 `？` `！` 汗・涙・きらめき等の24種について、[完全版プロンプト](docs/assets/prompts/expression-effects.md) と [制作仕様](docs/assets/expression-effects-spec.md) を追加。制作チェックリストに統合済み（[専用JSON](data/assets/expression-effects-manifest.json)）。
+
+## 実装に必要なコードと開発計画
+
+[実装仕様の目次](docs/implementation/README.md)に、必要な42コードモジュール、採用技術の候補、会話・立ち絵・感情エフェクト、料理12スロット・盛り付け、マップ・イベント・経営・セーブのコード構造、API、受入テストを登録しました。[機械可読モジュール台帳](data/implementation/module-registry.json)で進捗を管理できます。**現時点では設計のみ、ゲーム本体の実装は未着手です。**

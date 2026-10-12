@@ -1,0 +1,585 @@
+{
+  "schemaVersion": 1,
+  "project": "Ramen Sim Hyogo",
+  "status": "design_only",
+  "technologyDecision": "pending",
+  "codeImplemented": false,
+  "statusDefinitions": [
+    "planned",
+    "in_progress",
+    "review",
+    "complete"
+  ],
+  "modules": [
+    {
+      "id": "BOOT01",
+      "name_ja": "起動・依存初期化",
+      "path": "src/core/bootstrap",
+      "public_api": "AppBootstrap",
+      "responsibility": "起動時に設定、翻訳、セーブ、データ、描画サービスを初期化。画面遷移以前に検証。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "DATA01",
+        "LOC01"
+      ],
+      "work_package": "APP-01"
+    },
+    {
+      "id": "CORE01",
+      "name_ja": "状態管理とゲームコマンド",
+      "path": "src/core/state",
+      "public_api": "GameStore, dispatch(Command)",
+      "responsibility": "UIからコマンドを受けてドメイン状態を更新。UIコンポーネントへ更新可能オブジェクトを直接渡さない。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "BOOT01"
+      ],
+      "work_package": "APP-02"
+    },
+    {
+      "id": "CORE02",
+      "name_ja": "画面遷移とモーダル",
+      "path": "src/core/navigation",
+      "public_api": "SceneRouter, ModeStack",
+      "responsibility": "マップ、厨房、会話、店舗への遷移。会話開始・終了で編集セッションを維持。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "CORE01"
+      ],
+      "work_package": "APP-03"
+    },
+    {
+      "id": "CORE03",
+      "name_ja": "共通時間・更新ループ",
+      "path": "src/core/timing",
+      "public_api": "Clock, AnimationScheduler",
+      "responsibility": "秒ベースのデルタ時間、フォーカス復帰時のクランプ、停止・リジューム、日付進行と描画フレームを分離。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "BOOT01"
+      ],
+      "work_package": "APP-04"
+    },
+    {
+      "id": "DATA01",
+      "name_ja": "データ読み込み",
+      "path": "src/core/data",
+      "public_api": "DataLoader",
+      "responsibility": "食材、技法、器、会話、イベント、アセット、翻訳辞書を検証して読む。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [],
+      "work_package": "DATA-01"
+    },
+    {
+      "id": "DATA02",
+      "name_ja": "スキーマと参照整合",
+      "path": "src/core/data/schema",
+      "public_api": "validateGameData",
+      "responsibility": "不正なID、孤立参照、12スロット超過、欠落訳文、イベント循環参照を検出。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "DATA01"
+      ],
+      "work_package": "DATA-02"
+    },
+    {
+      "id": "ASSET01",
+      "name_ja": "素材登録・キャッシュ",
+      "path": "src/core/assets",
+      "public_api": "AssetRegistry",
+      "responsibility": "表示中の背景、立ち絵、アニメフレーム、食材画像をIDで取得・キャッシュ。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "DATA01"
+      ],
+      "work_package": "MEDIA-01"
+    },
+    {
+      "id": "ASSET02",
+      "name_ja": "素材先読み・代替",
+      "path": "src/core/assets/preload",
+      "public_api": "AssetPreloader",
+      "responsibility": "会話開始前に表情とEFXを非同期先読み。失敗時は静止代替とプレースホルダにフォールバック。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "ASSET01"
+      ],
+      "work_package": "MEDIA-02"
+    },
+    {
+      "id": "RENDER01",
+      "name_ja": "描画アダプタ",
+      "path": "src/core/render",
+      "public_api": "RendererAdapter",
+      "responsibility": "2Dレイヤー、スプライト、座標変換、アルファ、カメラを抽象化。エンジン依存はこの境界で閉じる。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "CORE03",
+        "ASSET01"
+      ],
+      "work_package": "MEDIA-03"
+    },
+    {
+      "id": "RENDER02",
+      "name_ja": "レスポンシブ・安全領域",
+      "path": "src/ui/layout",
+      "public_api": "GameViewport",
+      "responsibility": "1920x1080基準の縮尺、16:9保持、1280x720動作、文字領域/ドラッグ座標補正。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "RENDER01"
+      ],
+      "work_package": "UI-01"
+    },
+    {
+      "id": "UI01",
+      "name_ja": "HUD・タブ・パネル",
+      "path": "src/ui/shared",
+      "public_api": "Hud, Tabs, DialogPanel",
+      "responsibility": "木と羊皮紙の9-slice UIを再利用。日英テキストを画像内に描き込まない。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "RENDER02",
+        "LOC01"
+      ],
+      "work_package": "UI-02"
+    },
+    {
+      "id": "UI02",
+      "name_ja": "アクセシビリティ・入力",
+      "path": "src/ui/input",
+      "public_api": "InputManager",
+      "responsibility": "ポインタ、キーボード、ゲームパッド将来対応。ドラッグと会話送り競合回避、フォーカス表示。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "RENDER02"
+      ],
+      "work_package": "UI-03"
+    },
+    {
+      "id": "DIA01",
+      "name_ja": "会話シナリオ実行",
+      "path": "src/systems/dialogue",
+      "public_api": "DialogueRunner",
+      "responsibility": "行・選択肢・分岐・スキップ・オート・バックログを状態機械で制御。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "CORE01",
+        "LOC01"
+      ],
+      "work_package": "DIA-01"
+    },
+    {
+      "id": "DIA02",
+      "name_ja": "立ち絵・表情レンダラ",
+      "path": "src/ui/dialogue/portraits",
+      "public_api": "PortraitController",
+      "responsibility": "左右立ち絵、顔差分、会話話者のハイライト、リサイズ後の同一アンカー。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "DIA01",
+        "RENDER01"
+      ],
+      "work_package": "DIA-02"
+    },
+    {
+      "id": "DIA03",
+      "name_ja": "表情エフェクト制御",
+      "path": "src/systems/dialogue/effects",
+      "public_api": "EmotionEffectController",
+      "responsibility": "EFX001〜EFX024 の再生・中断・頭上/目元/器アンカー追従。会話内容と同期。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "DIA01",
+        "DIA02",
+        "FX01"
+      ],
+      "work_package": "DIA-03"
+    },
+    {
+      "id": "FX01",
+      "name_ja": "フレームアニメ再生",
+      "path": "src/systems/animation",
+      "public_api": "SpriteSequencePlayer",
+      "responsibility": "play_once/loop、可変fps、フレームアトラス、遅延フレーム、静止代替。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "CORE03",
+        "ASSET02"
+      ],
+      "work_package": "FX-01"
+    },
+    {
+      "id": "FX02",
+      "name_ja": "エフェクトアンカー計算",
+      "path": "src/systems/animation/anchors",
+      "public_api": "AnchorResolver",
+      "responsibility": "head_top,temple,eye_corners,shoulder,dish_top。反転・ズーム・移動に追従。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "RENDER01"
+      ],
+      "work_package": "FX-02"
+    },
+    {
+      "id": "FX03",
+      "name_ja": "同時演出・軽減設定",
+      "path": "src/systems/animation/policy",
+      "public_api": "EffectPolicy",
+      "responsibility": "同一話者主要エフェクト1件、上書き優先度、reducedMotion、描画イベント非干渉。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "FX01",
+        "FX02"
+      ],
+      "work_package": "FX-03"
+    },
+    {
+      "id": "LOC01",
+      "name_ja": "日英翻訳エンジン",
+      "path": "src/localization",
+      "public_api": "I18nService",
+      "responsibility": "ja/enの辞書取得、動的置換、言語切替、テキストあふれ検出。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "DATA01"
+      ],
+      "work_package": "LOC-01"
+    },
+    {
+      "id": "ING01",
+      "name_ja": "食材と在庫",
+      "path": "src/systems/ingredients",
+      "public_api": "IngredientCatalog, Inventory",
+      "responsibility": "食材ID、産地、カテゴリ、価格、調理適性、数と在庫を管理。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "DATA01",
+        "CORE01"
+      ],
+      "work_package": "FOOD-01"
+    },
+    {
+      "id": "COOK01",
+      "name_ja": "レシピ編集・12スロット",
+      "path": "src/systems/cooking/recipes",
+      "public_api": "RecipeEditor",
+      "responsibility": "だし・タレ・麺・油・器・具材0〜12枠を編集、複製、空欄、保存。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "ING01"
+      ],
+      "work_package": "FOOD-02"
+    },
+    {
+      "id": "COOK02",
+      "name_ja": "調理技法適用",
+      "path": "src/systems/cooking/techniques",
+      "public_api": "applyTechnique",
+      "responsibility": "ロースト・コンフィ・ピューレなどを食材属性に決定的に変換。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "COOK01"
+      ],
+      "work_package": "FOOD-03"
+    },
+    {
+      "id": "COOK03",
+      "name_ja": "味と食感の評価",
+      "path": "src/systems/cooking/evaluation",
+      "public_api": "evaluateRecipe",
+      "responsibility": "味ベクトル・調理効果・相互作用・食材量・料理形式から再現可能な評価を出力。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "COOK02"
+      ],
+      "work_package": "FOOD-04"
+    },
+    {
+      "id": "COOK04",
+      "name_ja": "試食者別感想",
+      "path": "src/systems/cooking/tasting",
+      "public_api": "TasteFeedback",
+      "responsibility": "客の好みによる点差・上位の失敗要因・改善ヒントをテキストキーで返す。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "COOK03",
+        "LOC01"
+      ],
+      "work_package": "FOOD-05"
+    },
+    {
+      "id": "COOK05",
+      "name_ja": "料理研究履歴",
+      "path": "src/systems/cooking/history",
+      "public_api": "RecipeHistory",
+      "responsibility": "試食前後の差分、レシピの版・名称・改良履歴を記録。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "COOK01",
+        "COOK03"
+      ],
+      "work_package": "FOOD-06"
+    },
+    {
+      "id": "PLATE01",
+      "name_ja": "料理レイヤー合成",
+      "path": "src/systems/plating/compositor",
+      "public_api": "DishCompositor",
+      "responsibility": "器底→スープ→麺→具材→ソース→手前縁→エフェクト順で表示。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "RENDER01",
+        "COOK01"
+      ],
+      "work_package": "PLT-01"
+    },
+    {
+      "id": "PLATE02",
+      "name_ja": "器と配置マスク",
+      "path": "src/systems/plating/geometry",
+      "public_api": "BowlGeometry",
+      "responsibility": "円形鉢・浅皿・ワンプレート・つけ麺の領域判定/遮蔽を扱う。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "PLATE01"
+      ],
+      "work_package": "PLT-02"
+    },
+    {
+      "id": "PLATE03",
+      "name_ja": "自動配置ソルバー",
+      "path": "src/systems/plating/auto",
+      "public_api": "autoArrange",
+      "responsibility": "12個を固定シードで候補配置し、重なりと逸脱を減らす。手動ロックを尊重。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "PLATE02"
+      ],
+      "work_package": "PLT-03"
+    },
+    {
+      "id": "PLATE04",
+      "name_ja": "ドラッグ・回転・Undo",
+      "path": "src/ui/cooking/plating",
+      "public_api": "PlatingEditor",
+      "responsibility": "ポインタ座標を料理ローカル座標へ変換して操作、移動/回転/拡大、Undo/Redo。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "PLATE03",
+        "UI02"
+      ],
+      "work_package": "PLT-04"
+    },
+    {
+      "id": "PLATE05",
+      "name_ja": "盛り付け保存・再現",
+      "path": "src/systems/plating/persistence",
+      "public_api": "PlacementSerializer",
+      "responsibility": "正規化座標、角度、スケール、ロック状態を保存・復元、異解像度でも一致。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "PLATE04"
+      ],
+      "work_package": "PLT-05"
+    },
+    {
+      "id": "MAP01",
+      "name_ja": "兵庫型地形とヒット判定",
+      "path": "src/systems/map",
+      "public_api": "RegionGeometry",
+      "responsibility": "本州・淡路島を別ポリゴン、五国のクリック領域、地図座標変換。",
+      "priority": "P1",
+      "status": "planned",
+      "depends_on": [
+        "DATA01",
+        "RENDER01"
+      ],
+      "work_package": "MAP-01"
+    },
+    {
+      "id": "MAP02",
+      "name_ja": "探索・移動・アンロック",
+      "path": "src/systems/map/exploration",
+      "public_api": "ExplorationService",
+      "responsibility": "地点の訪問条件、季節食材の調達、新地点開放、マップUI情報へ反映。",
+      "priority": "P1",
+      "status": "planned",
+      "depends_on": [
+        "MAP01",
+        "ING01"
+      ],
+      "work_package": "MAP-02"
+    },
+    {
+      "id": "EVT01",
+      "name_ja": "条件式と報酬処理",
+      "path": "src/systems/events",
+      "public_api": "EventEngine",
+      "responsibility": "ゲーム状態から宣言的なイベント条件を評価、選択後の報酬を一度だけ適用。",
+      "priority": "P1",
+      "status": "planned",
+      "depends_on": [
+        "MAP02",
+        "CORE01"
+      ],
+      "work_package": "EVT-01"
+    },
+    {
+      "id": "EVT02",
+      "name_ja": "イベント会話連携",
+      "path": "src/systems/events/dialogue",
+      "public_api": "EventDialogueBridge",
+      "responsibility": "会話選択肢をイベント選択・報酬・地域開放に接続。",
+      "priority": "P1",
+      "status": "planned",
+      "depends_on": [
+        "EVT01",
+        "DIA01"
+      ],
+      "work_package": "EVT-02"
+    },
+    {
+      "id": "ECO01",
+      "name_ja": "売上・客層・評判",
+      "path": "src/systems/economy",
+      "public_api": "ShopSimulation",
+      "responsibility": "メニュー・原価・価格・人気・客層・知名度・評判を分離、日次需要と収益計算。",
+      "priority": "P1",
+      "status": "planned",
+      "depends_on": [
+        "COOK03",
+        "ING01"
+      ],
+      "work_package": "SHOP-01"
+    },
+    {
+      "id": "ECO02",
+      "name_ja": "大会評価・ランキング",
+      "path": "src/systems/economy/contest",
+      "public_api": "ContestJudge",
+      "responsibility": "大会別の味/見た目/地域性/独創性/原価の重み付けを定義。",
+      "priority": "P1",
+      "status": "planned",
+      "depends_on": [
+        "ECO01",
+        "EVT01"
+      ],
+      "work_package": "SHOP-02"
+    },
+    {
+      "id": "DAY01",
+      "name_ja": "ゲーム日付・季節",
+      "path": "src/core/calendar",
+      "public_api": "GameCalendar",
+      "responsibility": "探索→研究→営業→結果の日次進行を管理、作業中は進行しない。",
+      "priority": "P1",
+      "status": "planned",
+      "depends_on": [
+        "CORE01"
+      ],
+      "work_package": "FLOW-01"
+    },
+    {
+      "id": "SAVE01",
+      "name_ja": "セーブ/ロードと移行",
+      "path": "src/systems/save",
+      "public_api": "SaveService",
+      "responsibility": "game-state version、IDベース永続化、原子的保存と旧版データ移行。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "CORE01",
+        "COOK05",
+        "PLATE05"
+      ],
+      "work_package": "SAVE-01"
+    },
+    {
+      "id": "QA01",
+      "name_ja": "schema/lint検証",
+      "path": "tools/validate-data",
+      "public_api": "validateAllData",
+      "responsibility": "欠落ID/資産参照/英語キー/イベント整合/12枠/EFXとCH対応のCI。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "DATA02",
+        "LOC01"
+      ],
+      "work_package": "QA-01"
+    },
+    {
+      "id": "QA02",
+      "name_ja": "描画のスナップショット",
+      "path": "tests/visual",
+      "public_api": "VisualRegression",
+      "responsibility": "重要3画面と低解像度・英語のレイアウト差分、キャラとEFX位置を検証。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "DIA03",
+        "PLATE01"
+      ],
+      "work_package": "QA-02"
+    },
+    {
+      "id": "QA03",
+      "name_ja": "アニメ連動E2E",
+      "path": "tests/e2e",
+      "public_api": "DialogueEffectScenarios",
+      "responsibility": "！、？、涙、スキップ、ループ、言語変更、再入場、reduced-motionのシナリオ。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "DIA03",
+        "FX03"
+      ],
+      "work_package": "QA-03"
+    },
+    {
+      "id": "QA04",
+      "name_ja": "料理不変条件・プロパティテスト",
+      "path": "tests/property",
+      "public_api": "RecipeAndPlatingProperties",
+      "responsibility": "12枠超過不可、評価決定性、器逸脱なし、ロック位置不変、保存再現。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "PLATE05",
+        "COOK03"
+      ],
+      "work_package": "QA-04"
+    }
+  ]
+}

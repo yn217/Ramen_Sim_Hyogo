@@ -85,3 +85,7 @@
 3. 会話シーン（左右）・料理画面（半身）・スクロール/リサイズ・JP/EN・スキップと再入場で動作検証。
 4. 小春を含む立ち絵/PSD利用権利と素材の再配布条件を確認する。
 5. `planned → draft → review → approved → integrated` で管理し、主台帳と専用台帳を同期更新する。
+
+## 実装側との連携
+
+24件のエフェクト素材は [会話EFXランタイム仕様](../implementation/dialogue-effects.md) のEmotionEffectControllerとAnchorResolverで再生・追従させる。素材制作だけでゲーム内アニメーションが完成したとはみなさない。
