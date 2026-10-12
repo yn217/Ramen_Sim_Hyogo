@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyTechniqueToTarget, evaluateRecipe, validateRecipeUnlocks, type PrototypeCatalogue, type PrototypeRules, type PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
+import { applyTechniqueToTarget, evaluateRecipe, validateRecipe, validateRecipeUnlocks, type PrototypeCatalogue, type PrototypeRules, type PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
 const load = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as any;
 describe("prototype cooking evaluator", () => {
   it("matches all three JSON fixtures", () => {
@@ -38,6 +38,14 @@ describe("prototype cooking evaluator", () => {
     expect(() => validateRecipeUnlocks(recipe, catalogue, new Set())).toThrow("ingredient_locked:ingredient.chicken_bones");
     expect(() => validateRecipeUnlocks(recipe, catalogue, new Set(["PRO001", "PRO002", "AW001", "AW002"]))).toThrow("ingredient_locked:ingredient.salt");
     expect(() => validateRecipeUnlocks(recipe, catalogue, new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]))).not.toThrow();
+  });
+
+  it("rejects non-boolean saved placement locks", () => {
+    const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
+    const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;
+    const recipe = structuredClone(load("../../data/recipes/examples.prototype.json").recipes[0]) as PrototypeRecipe;
+    (recipe.slots[0]!.placement as unknown as { locked: unknown }).locked = "true";
+    expect(() => validateRecipe(recipe, catalogue, rules)).toThrow("invalid_topping_placement");
   });
 
   it("derives flavor changes from the applied technique and actual quantity", () => {

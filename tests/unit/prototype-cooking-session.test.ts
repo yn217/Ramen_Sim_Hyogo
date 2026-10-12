@@ -239,10 +239,14 @@ it("keeps tasting commits outside recipe undo and rejects non-topping or locked 
   expect(session.snapshot).toEqual(before);
   session.addTopping("ingredient.scallion", 4);
   session.confirmTasting("one-taste");
+  const committedTasting = structuredClone(session.snapshot.tastingHistory);
+  const committedConsumption = structuredClone(session.snapshot.inventory);
   session.undo();
   expect(session.snapshot.recipe.slots[1]).toBeNull();
   expect(session.snapshot.inventory.appliedTransactions["one-taste"]).toBeDefined();
   expect(session.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
+  expect(session.snapshot.inventory).toEqual(committedConsumption);
+  expect(session.snapshot.tastingHistory).toEqual(committedTasting);
 });
 
 it("applies a cooking technique on one press and makes a repeated press a no-op", () => {

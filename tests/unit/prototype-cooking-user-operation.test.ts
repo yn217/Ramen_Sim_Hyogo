@@ -61,3 +61,23 @@ it("lets a cook replace toppings, adjust quantity and placement, undo/redo, whil
   expect(view.recipe.broth).toEqual(brothBefore);
   expect(view.recipe.noodles).toEqual(noodlesBefore);
 });
+
+it("supports an undoable topping lock and avoids revisions for repeated no-op edits", () => {
+  const session = new PrototypeCookingSession(startingRecipe, stock, catalogue, rules, unlocked);
+  const initialPlacement = structuredClone(session.snapshot.recipe.slots[0]!.placement);
+  session.setToppingLocked(0, true);
+  const lockedRevision = session.snapshot.revision;
+  expect(session.snapshot.recipe.slots[0]?.placement.locked).toBe(true);
+  expect(session.setToppingLocked(0, true).revision).toBe(lockedRevision);
+  expect(session.setToppingPlacement(0, session.snapshot.recipe.slots[0]!.placement).revision).toBe(lockedRevision);
+
+  session.setToppingQuantity(0, 9);
+  const quantityRevision = session.snapshot.revision;
+  expect(session.setToppingQuantity(0, 9).revision).toBe(quantityRevision);
+  expect(() => session.setToppingQuantity(1.5, 8)).toThrow("topping_slot_out_of_range");
+
+  expect(session.undo().recipe.slots[0]?.quantityGrams).toBe(8);
+  expect(session.undo().recipe.slots[0]?.placement).toEqual(initialPlacement);
+  expect(session.redo().recipe.slots[0]?.placement.locked).toBe(true);
+  expect(session.redo().recipe.slots[0]?.quantityGrams).toBe(9);
+});

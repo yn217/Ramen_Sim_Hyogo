@@ -4,6 +4,7 @@ import { PrototypeCookingSession } from "../../src/core/application/prototype-co
 import { PrototypePlatingDrag } from "../../src/core/application/prototype-plating-drag.js";
 import type { PrototypeRecipe, PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
+import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype-cooking-save.js";
 import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -18,18 +19,25 @@ const makeSession = () => new PrototypeCookingSession(recipe, {
   "ingredient.scallion": 20,
 }, catalogue, rules, new Set(["PRO001", "PRO002"]));
 
-it("previews a real screen drag, commits once on release, and integrates with recipe undo", () => {
+it.each([{ width: 1280, height: 720 }, { width: 1920, height: 1080 }])("previews, commits, saves and undoes a screen drag at $width×$height", ({ width, height }) => {
   const session = makeSession();
   const drag = new PrototypePlatingDrag(session);
+  const testViewport = { left: 100, top: 50, width, height };
   const before = session.snapshot;
-  const start = { x: viewport.left + before.recipe.slots[0]!.placement.x * viewport.width, y: viewport.top + before.recipe.slots[0]!.placement.y * viewport.height };
-  expect(drag.begin(0, start, viewport)).toEqual({ accepted: true, slotId: 0 });
+  const start = { x: testViewport.left + before.recipe.slots[0]!.placement.x * width, y: testViewport.top + before.recipe.slots[0]!.placement.y * height };
+  expect(drag.begin(0, start, testViewport)).toEqual({ accepted: true, slotId: 0 });
 
-  const preview = drag.move({ x: start.x + 96, y: start.y + 54 }, mask);
+  const preview = drag.move({ x: start.x + width * 0.05, y: start.y + height * 0.05 }, mask);
   expect(session.snapshot).toEqual(before);
   const result = drag.release(mask);
   expect(result).toMatchObject({ accepted: true, changed: true, placement: preview, revision: before.revision + 1 });
   expect(session.snapshot.recipe.slots[0]?.placement).toEqual(preview);
+
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "drag-save");
+  const restored = PrototypeCookingSession.load(port, "drag-save", catalogue, rules, new Set(["PRO001", "PRO002"]));
+  expect(restored.snapshot.recipe.slots[0]?.placement).toEqual(preview);
+  expect(restored.undo().recipe.slots[0]?.placement).toEqual(before.recipe.slots[0]?.placement);
   expect(session.undo().recipe.slots[0]?.placement).toEqual(before.recipe.slots[0]?.placement);
 });
 

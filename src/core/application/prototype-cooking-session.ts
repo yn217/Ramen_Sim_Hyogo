@@ -153,9 +153,9 @@ export class PrototypeCookingSession {
   }
 
   setToppingQuantity(slotId: number, quantityGrams: number): PrototypeCookingSnapshot {
-    const current = this.state.recipe.slots[slotId];
-    if (!current) throw new Error("topping_slot_empty");
+    const current = requireToppingSlot(this.state.recipe, slotId);
     if (!Number.isFinite(quantityGrams) || quantityGrams <= 0) throw new Error("invalid_quantity");
+    if (quantityGrams === current.quantityGrams) return this.snapshot;
     const item = this.catalogue.ingredients.find((candidate) => candidate.id === current.ingredientId)!;
     const recipe = structuredClone(this.state.recipe);
     recipe.slots[slotId] = { ...current, quantityGrams, portion: quantityGrams / item.referenceQuantityGrams };
@@ -163,12 +163,20 @@ export class PrototypeCookingSession {
   }
 
   setToppingPlacement(slotId: number, placement: RecipeSlot["placement"]): PrototypeCookingSnapshot {
-    const current = this.state.recipe.slots[slotId];
-    if (!current) throw new Error("topping_slot_empty");
+    const current = requireToppingSlot(this.state.recipe, slotId);
     if (![placement.x, placement.y, placement.rotationDeg, placement.scale].every(Number.isFinite) || placement.x < 0 || placement.x > 1 || placement.y < 0 || placement.y > 1 || placement.scale <= 0) throw new Error("invalid_topping_placement");
+    if (typeof placement.locked !== "boolean") throw new Error("invalid_topping_placement");
+    if (JSON.stringify(placement) === JSON.stringify(current.placement)) return this.snapshot;
     const recipe = structuredClone(this.state.recipe);
     recipe.slots[slotId] = { ...current, placement: structuredClone(placement) };
     return this.setRecipe(recipe);
+  }
+
+  setToppingLocked(slotId: number, locked: boolean): PrototypeCookingSnapshot {
+    const current = requireToppingSlot(this.state.recipe, slotId);
+    if (typeof locked !== "boolean") throw new Error("invalid_topping_placement");
+    if (locked === current.placement.locked) return this.snapshot;
+    return this.setToppingPlacement(slotId, { ...current.placement, locked });
   }
 
   undo(): PrototypeCookingSnapshot {
@@ -258,4 +266,11 @@ function recipeRequirements(recipe: PrototypeRecipe): MassInventory {
 function sameNumericRecord(left: MassInventory, right: MassInventory): boolean {
   const keys = Object.keys(left).sort();
   return JSON.stringify(keys) === JSON.stringify(Object.keys(right).sort()) && keys.every((key) => left[key] === right[key]);
+}
+
+function requireToppingSlot(recipe: PrototypeRecipe, slotId: number): RecipeSlot {
+  if (!Number.isInteger(slotId) || slotId < 0 || slotId >= 12) throw new Error("topping_slot_out_of_range");
+  const slot = recipe.slots[slotId];
+  if (!slot) throw new Error("topping_slot_empty");
+  return slot;
 }

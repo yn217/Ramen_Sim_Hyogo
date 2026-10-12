@@ -288,3 +288,12 @@ production values and operating schedules remain unspecified; the complete purch
 official data, and persistent cross-process concurrency remain open. Verification:
 `npm exec vitest run tests/unit/vendor-catalog.test.ts tests/unit/procurement-service.test.ts tests/unit/basic-stock-restock.test.ts`
 (3 files, 34 tests), `npm run typecheck`, and `git diff --check` passed.
+
+Follow-up PLATE04/COOK01 contract hardening adds an explicit undoable `setToppingLocked`
+operation, rejects non-boolean saved lock values, rejects fractional/out-of-range slot
+indices for quantity/placement edits, and avoids revision/undo entries when quantity,
+placement, or lock values are unchanged. Pointer operation coverage now exercises both
+1280×720 and 1920×1080, then saves, restores, and undoes the committed drag. A tasting
+regression also verifies that recipe Undo leaves the committed inventory and immutable
+tasting history untouched. Verification: four focused suites, 26 tests, `npm run typecheck`,
+and `git diff --check` passed.
