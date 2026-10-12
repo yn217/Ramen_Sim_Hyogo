@@ -3,7 +3,7 @@ import { NineSliceFrame, SkinImage } from "../primitives.js";
 import { Hud } from "../hud/Hud.js";
 import { TopMenuTabs, type TopMenuId } from "../hud/TopMenuTabs.js";
 import type { HudTranslate } from "../hud/strings.js";
-import type { FiveRegionMapViewModel } from "../../screens/five-region-map-view-model.js";
+import type { FiveRegionMapViewModel, RegionEventRow } from "../../screens/five-region-map-view-model.js";
 import { FiveRegionMap } from "./FiveRegionMap.js";
 import { RegionInfoPanel } from "./FixedPanels.js";
 
@@ -14,6 +14,8 @@ export interface FiveRegionMapScreenProps {
   /** Visit is a command owned by the caller (ExplorationService, idempotent by visit id); the screen only requests it. */
   onVisit: (regionId: string) => void;
   onPlayEvent: (eventId: string) => void;
+  /** The event needs a cooking / contest result first: the shell routes the player there (the dialogue alone cannot complete it). */
+  onRequestObjective?: (event: RegionEventRow) => void;
   onTopMenu?: (id: TopMenuId) => void;
   day: number;
   money: number;
@@ -25,7 +27,7 @@ export interface FiveRegionMapScreenProps {
   labels: {
     topMenu: Record<TopMenuId, string>;
     mapAria: string; visited: string; events: string; noSelection: string; koharuHint: string; koharuSelected: string;
-    visit: string; visitedDone: string; play: string; ingredients: string; progress: string; back: string; eventsTitle: string;
+    visit: string; visitedDone: string; play: string; playObjective: Record<"recipe_experiment" | "contest_entry" | "other", string>; objectiveTag: Record<"recipe_experiment" | "contest_entry" | "other", string>; ingredients: string; progress: string; back: string; eventsTitle: string;
     /** Provisional MAP02 season display. */
     season: { names: Record<"spring" | "summer" | "autumn" | "winter", string>; allYear: string; inSeason: string; now: string; displayOnly: string };
   };
@@ -49,6 +51,7 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
   const selected = p.vm.selected;
   const L = p.labels;
   const nextEvent = selected?.events.find((e) => e.status === "available") ?? selected?.events.find((e) => e.status === "complete");
+  const needsObjective = nextEvent?.status === "available" && nextEvent.objective !== "dialogue" && !nextEvent.objectiveMet;
   const seasonText = (ing: NonNullable<typeof selected>["ingredients"][number]): string => (ing.seasons === undefined ? "" : ing.seasons === "all" ? L.season.allYear : ing.seasons.map((s) => L.season.names[s]).join("・"));
   const cards: [ReactNode, ReactNode, ReactNode] = [0, 1, 2].map((i) => {
     const ing = selected?.ingredients[i];
@@ -94,7 +97,11 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
           buttons={[
             { label: L.back, onPress: () => undefined },
             { label: selected?.node.visited ? L.visitedDone : L.visit, onPress: () => { if (selected && !selected.node.visited) p.onVisit(selected.node.id); } },
-            { label: L.play, onPress: () => { if (nextEvent?.status === "available") p.onPlayEvent(nextEvent.id); } },
+            { label: needsObjective && nextEvent && nextEvent.objective !== "dialogue" ? L.playObjective[nextEvent.objective] : L.play, onPress: () => {
+              if (nextEvent?.status !== "available") return;
+              if (needsObjective) p.onRequestObjective?.(nextEvent);
+              else p.onPlayEvent(nextEvent.id);
+            } },
           ]} />
       </div>
       <div style={at(1300, 720, 600, 4)} data-role="map.events">
@@ -103,7 +110,7 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: px(4), maxHeight: px(190), overflow: "auto" }}>
             {(selected?.events ?? []).map((e) => (
               <li key={e.id} data-status={e.status} style={{ fontSize: px(19), fontWeight: 700, opacity: e.status === "locked" ? 0.5 : 1 }}>
-                <span aria-hidden="true">{e.status === "complete" ? "✓" : e.status === "available" ? "●" : "🔒"}</span> {e.title}
+                <span aria-hidden="true">{e.status === "complete" ? "✓" : e.status === "available" ? "●" : "🔒"}</span> {e.title}{e.status !== "locked" && e.objective !== "dialogue" ? <span data-role="map.objective-tag" style={{ marginLeft: px(8), fontSize: px(14), padding: `0 ${px(6)}`, borderRadius: px(6), background: "rgba(200,137,42,.35)" }}>{L.objectiveTag[e.objective]}</span> : null}
               </li>
             ))}
           </ul>

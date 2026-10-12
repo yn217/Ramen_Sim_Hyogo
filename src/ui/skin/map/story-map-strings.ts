@@ -13,6 +13,8 @@ export interface StoryMapNotices {
   keepAsIs: string;
   close: string;
   prologueLater: string;
+  /** {what} = technique / contest name */
+  objectiveHint: Record<"recipe_experiment" | "contest_entry" | "other", string>;
 }
 
 export const STORY_MAP_LABELS: Record<StoryMapLang, FiveRegionMapScreenProps["labels"]> = {
@@ -20,14 +22,14 @@ export const STORY_MAP_LABELS: Record<StoryMapLang, FiveRegionMapScreenProps["la
     topMenu: { map: "マップ", cooking: "料理", shop: "お店", festival: "イベント" },
     mapAria: "五国マップ", visited: "訪問済み", events: "イベント", noSelection: "地域を選んでね",
     koharuHint: "どの国から行く？ 好きな順番で回れるよ！", koharuSelected: "いいね！ ここでどんな食材に会えるかな？",
-    visit: "訪れる", visitedDone: "訪問済み", play: "イベント", ingredients: "食材", progress: "訪問 {n}/5", back: "戻る", eventsTitle: "イベント",
+    visit: "訪れる", visitedDone: "訪問済み", play: "イベント", playObjective: { recipe_experiment: "料理で挑戦", contest_entry: "大会へ", other: "挑戦" }, objectiveTag: { recipe_experiment: "料理", contest_entry: "大会", other: "課題" }, ingredients: "食材", progress: "訪問 {n}/5", back: "戻る", eventsTitle: "イベント",
     season: { names: { spring: "春", summer: "夏", autumn: "秋", winter: "冬" }, allYear: "通年", inSeason: "旬", now: "今の季節", displayOnly: "季節は表示のみ" },
   },
   en: {
     topMenu: { map: "Map", cooking: "Cook", shop: "Shop", festival: "Events" },
     mapAria: "Five-province map", visited: "Visited", events: "Events", noSelection: "Pick a region",
     koharuHint: "Where to first? Go in any order you like!", koharuSelected: "Nice! What ingredients will we find here?",
-    visit: "Visit", visitedDone: "Visited", play: "Event", ingredients: "Ingredients", progress: "Visited {n}/5", back: "Back", eventsTitle: "Events",
+    visit: "Visit", visitedDone: "Visited", play: "Event", playObjective: { recipe_experiment: "Cook it", contest_entry: "To the contest", other: "Try it" }, objectiveTag: { recipe_experiment: "Cooking", contest_entry: "Contest", other: "Task" }, ingredients: "Ingredients", progress: "Visited {n}/5", back: "Back", eventsTitle: "Events",
     season: { names: { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter" }, allYear: "All year", inSeason: "peak", now: "Season", displayOnly: "Seasons are display only" },
   },
 };
@@ -40,6 +42,11 @@ export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
     corruptTitle: "ストーリーのセーブデータを読み込めません",
     corruptBody: "データが壊れている可能性があります。そのままにすると、この画面では進行できません。「新しく始める」を選ぶと、壊れたデータは別の場所に控えを残してから、最初から始めます。",
     startFresh: "新しく始める", keepAsIs: "そのままにする", close: "閉じる", prologueLater: "あとで読む",
+    objectiveHint: {
+      recipe_experiment: "この出来事は料理で進みます。料理画面で「{what}」を試してみよう！",
+      contest_entry: "この出来事は大会への出場で進みます。大会（{what}）に挑戦しよう！",
+      other: "この出来事を進めるには、まだ条件が足りません。",
+    },
   },
   en: {
     saveFailedTitle: "Saving failed",
@@ -48,5 +55,10 @@ export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
     corruptTitle: "The story save could not be read",
     corruptBody: "The data may be damaged. If you leave it, progress is disabled on this screen. Choosing Start fresh keeps a copy of the damaged data elsewhere, then begins from the start.",
     startFresh: "Start fresh", keepAsIs: "Leave it", close: "Close", prologueLater: "Read later",
+    objectiveHint: {
+      recipe_experiment: "This event moves forward through cooking. Try \"{what}\" in the kitchen!",
+      contest_entry: "This event moves forward by entering the contest ({what}). Give it a go!",
+      other: "This event still needs something before it can move on.",
+    },
   },
 };

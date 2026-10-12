@@ -89,3 +89,23 @@ describe("five-region map view model", () => {
     });
   });
 });
+
+describe("events with a cooking / contest objective", () => {
+  const afterPrologue: MapProgress = { completedEventIds: ["PRO001", "PRO002", "PRO003"], visitedRegions: {} };
+  const row = (id: string, facts?: { completedRecipeExperiments: string[]; completedContestEntries: string[] }) =>
+    buildFiveRegionMapViewModel(regions, events, afterPrologue, (k) => k, "region.aoko", facts ? { objectiveFacts: facts } : {}).selected!.events.find((e) => e.id === id)!;
+
+  it("marks them as available but not playable until the fact exists", () => {
+    const before = row("COOK005");
+    expect(before).toMatchObject({ status: "available", objective: "recipe_experiment", objectiveMet: false, techniqueId: "tech.clear_stock" });
+    expect(row("COOK005", { completedRecipeExperiments: ["tech.clear_stock"], completedContestEntries: [] }).objectiveMet).toBe(true);
+    expect(row("PRO001").objective).toBe("dialogue");
+    expect(row("PRO001").objectiveMet).toBe(true);
+  });
+
+  it("a locked objective event still hides its text", () => {
+    const locked = row("FIN002");
+    expect(locked.status).toBe("locked");
+    expect(locked.title).toBe("???");
+  });
+});

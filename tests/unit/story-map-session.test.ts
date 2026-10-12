@@ -138,3 +138,34 @@ describe("story map session: external ownership", () => {
     expect(Object.keys(blob.state).sort()).toEqual(["completedEventIds", "flags", "ingredientUnlockGameDays", "money", "occurrenceHistory", "techniqueUnlockGameDays", "unlockedIngredientIds", "unlockedTechniqueIds", "visitedRegions"]);
   });
 });
+
+describe("story map session: events with a cooking / contest objective", () => {
+  const withFacts = (facts: { completedRecipeExperiments: string[]; completedContestEntries: string[] }) =>
+    new StoryMapSession(events, regions, createLocalStoragePort(memory()), { gameDay: 1, objectiveFacts: () => facts });
+  const ready = (s: StoryMapSession) => { for (const id of ["PRO001", "PRO002"]) s.playEvent(id); };
+
+  it("the dialogue alone cannot complete a recipe_experiment event; the cooking fact can", () => {
+    const none = withFacts({ completedRecipeExperiments: [], completedContestEntries: [] });
+    ready(none);
+    expect(none.playEvent("COOK005")).toMatchObject({ applied: false, reason: "objective_not_met" });
+    expect(none.state().completedEventIds).not.toContain("COOK005");
+    const cooked = withFacts({ completedRecipeExperiments: ["tech.clear_stock"], completedContestEntries: [] });
+    ready(cooked);
+    expect(cooked.playEvent("COOK005").applied).toBe(true);
+  });
+
+  it("contest_entry events need the contest fact", () => {
+    // Complete everything that can be completed (cooking facts supplied) except FIN002, then try FIN002.
+    const recipeFacts = events.filter((e) => (e as { objective?: { type: string } }).objective?.type === "recipe_experiment").map((e) => (e as { objective: { techniqueId: string } }).objective.techniqueId);
+    const play = (contest: string[]) => {
+      const s = withFacts({ completedRecipeExperiments: recipeFacts, completedContestEntries: contest });
+      for (let pass = 0; pass < 40; pass += 1) for (const e of events) if (e.id !== "FIN002") s.playEvent(e.id);
+      return s;
+    };
+    const without = play([]);
+    expect(without.state().completedEventIds).toContain("FIN001");
+    expect(without.playEvent("FIN002")).toMatchObject({ applied: false, reason: "objective_not_met" });
+    const entered = play(["contest.five_land"]);
+    expect(entered.playEvent("FIN002").applied).toBe(true);
+  });
+});

@@ -132,3 +132,35 @@ test("a failing save is reported on screen and the action is undone", async ({ p
   await page.locator('[data-role="map.detail"] button', { hasText: "訪れる" }).click();
   await expect(page.getByText("訪問 1/5")).toBeVisible();
 });
+
+test("an event that needs cooking routes to the kitchen instead of silently doing nothing; with the result it plays and completes", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const save = `e2e-objective-${Date.now()}`;
+  // Seed a real save where every event except the cooking/contest ones is already completed.
+  await page.goto(url(save));
+  await page.getByRole("button", { name: "あとで読む" }).click();
+  const events = await page.evaluate(async () => (await (await fetch("/data/events/story-events.json")).json()).events as { id: string; objective: { type: string } }[]);
+  const done = events.filter((e) => e.objective.type === "dialogue_complete").map((e) => e.id);
+  await page.evaluate(([key, ids]) => {
+    window.localStorage.setItem(key as string, JSON.stringify({ schemaVersion: 1, state: { completedEventIds: ids, unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 0, visitedRegions: {} } }));
+  }, [save, done] as const);
+
+  await page.goto(url(save));
+  await page.locator('[data-region-id="region.aoko"]').click();
+  const objectiveButton = page.locator('[data-role="map.detail"] button', { hasText: "大会へ" }); // first open event is the contest (FIN002)
+  await expect(objectiveButton).toBeVisible();
+  await objectiveButton.click();
+  await expect(page.locator('[data-role="story.objective-hint"]')).toBeVisible();
+  await expect(dialogue(page)).toHaveCount(0); // no dialogue that would end with nothing recorded
+  await expect(page.locator('[data-role="map.objective-tag"]').first()).toBeVisible();
+
+  // with the cooking result supplied by the game, the same event plays and completes
+  const before = await page.locator('[data-role="map.events"]').innerText();
+  await page.goto(url(save, "&recipeDone=tech.roast_onion,tech.sea_stock,tech.salt_balance,tech.clear_stock&contestDone=contest.five_land"));
+  await page.locator('[data-region-id="region.aoko"]').click();
+  await page.locator('[data-role="map.detail"] button', { hasText: /^イベント$/ }).click();
+  await expect(dialogue(page)).toBeVisible();
+  await readToEnd(page);
+  const after = await page.locator('[data-role="map.events"]').innerText();
+  expect(after).not.toBe(before);
+});

@@ -4,6 +4,8 @@ import { isInSeason, seasonForGameDay, type RegionalSeasonData, type Season } fr
 export interface RegionLike { id: string; nameKey: string; mapArea: string; nameJa?: string; nameEn?: string }
 export interface MapEventLike extends StoryEventLike {
   chapter?: string;
+  dialogueId?: string;
+  objective?: { type: string; techniqueId?: string; contestId?: string; retryable?: boolean };
   rewards?: readonly { kind: string; id?: string }[];
 }
 /** The slice of EventState the map reads. The caller owns the real state; nothing here is persisted. */
@@ -22,12 +24,22 @@ export interface MapViewOptions {
   seasons?: RegionalSeasonData;
   /** Ingredient ids that have a numeric catalog entry; only these may be used in cooking. */
   cookableIngredientIds?: readonly string[];
+  /** Recipe/contest results the game holds; an event with such an objective is playable only once its fact is present. */
+  objectiveFacts?: { completedRecipeExperiments: readonly string[]; completedContestEntries: readonly string[] };
   /** Current game day, used only to mark which seasonal ingredients are in season right now. */
   gameDay?: number;
 }
 
 export type EventStatus = "complete" | "available" | "locked";
-export interface RegionEventRow { id: string; title: string; summary: string; status: EventStatus }
+export type EventObjectiveKind = "dialogue" | "recipe_experiment" | "contest_entry" | "other";
+export interface RegionEventRow {
+  id: string; title: string; summary: string; status: EventStatus;
+  objective: EventObjectiveKind;
+  /** False while the cooking/contest result this event needs is missing (the dialogue alone cannot complete it). */
+  objectiveMet: boolean;
+  techniqueId: string | undefined;
+  contestId: string | undefined;
+}
 export interface RegionNodeViewModel {
   id: string;
   mapArea: string;
@@ -65,6 +77,9 @@ export interface FiveRegionMapViewModel {
 
 const eventStatus = (event: MapEventLike, done: ReadonlySet<string>): EventStatus =>
   done.has(event.id) ? "complete" : event.requiresCompleted.every((id) => done.has(id)) ? "available" : "locked";
+
+const objectiveKind = (event: MapEventLike): EventObjectiveKind =>
+  !event.objective || event.objective.type === "dialogue_complete" ? "dialogue" : event.objective.type === "recipe_experiment" ? "recipe_experiment" : event.objective.type === "contest_entry" ? "contest_entry" : "other";
 
 const rewardIngredientIds = (events: readonly MapEventLike[]): string[] =>
   events.flatMap((event) => (event.rewards ?? []).filter((reward) => reward.kind === "unlockIngredient" && reward.id).map((reward) => reward.id!));
@@ -117,7 +132,14 @@ export function buildFiveRegionMapViewModel(
       currentSeason: season,
       events: own.map((event): RegionEventRow => {
         const status = eventStatus(event, done);
-        return { id: event.id, status, title: status === "locked" ? lockedLabel : t(event.titleKey), summary: status === "locked" ? "" : t(event.summaryKey) };
+        const kind = objectiveKind(event);
+        const facts = options.objectiveFacts;
+        const objectiveMet = kind === "recipe_experiment" ? Boolean(facts?.completedRecipeExperiments.includes(event.objective?.techniqueId ?? event.id))
+          : kind === "contest_entry" ? Boolean(facts?.completedContestEntries.includes(event.objective?.contestId ?? event.id)) : true;
+        return {
+          id: event.id, status, title: status === "locked" ? lockedLabel : t(event.titleKey), summary: status === "locked" ? "" : t(event.summaryKey),
+          objective: kind, objectiveMet, techniqueId: event.objective?.techniqueId, contestId: event.objective?.contestId,
+        };
       }),
       ingredients: rows.map((row): RegionIngredientViewModel => {
         const unlocked = unlockedIds.has(row.id);

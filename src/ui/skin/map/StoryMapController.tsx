@@ -1,10 +1,10 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { FiveRegionMapScreen } from "./FiveRegionMapScreen.js";
 import { StoryDialogueOverlay } from "./StoryDialogueOverlay.js";
 import { STORY_MAP_LABELS, STORY_MAP_NOTICES, type StoryMapLang } from "./story-map-strings.js";
 import { createHudTranslate } from "../hud/strings.js";
-import { buildFiveRegionMapViewModel, type MapEventLike, type RegionLike } from "../../screens/five-region-map-view-model.js";
-import { StoryMapSession, type StoryMapSessionEvent, type StoryProgress, type StoryProgressPort } from "../../screens/story-map-session.js";
+import { buildFiveRegionMapViewModel, type MapEventLike, type RegionEventRow, type RegionLike } from "../../screens/five-region-map-view-model.js";
+import { StoryMapSession, type StoryMapSessionEvent, type StoryObjectiveFacts, type StoryProgress, type StoryProgressPort } from "../../screens/story-map-session.js";
 import type { DialogueDefinition } from "../../../systems/dialogue/DialogueRunner.js";
 import { validateRegionalSeasons, type RegionalSeasonData } from "../../../systems/map/regional-seasons.js";
 import storyEvents from "../../../../data/events/story-events.json" with { type: "json" };
@@ -36,6 +36,10 @@ export interface StoryMapControllerProps {
   onChange?: (state: StoryProgress) => void;
   onSaveError?: (reason: string) => void;
   onTopMenu?: Parameters<NonNullable<React.ComponentProps<typeof FiveRegionMapScreen>["onTopMenu"]>>[0] extends infer T ? (id: T & string) => void : never;
+  /** Cooking / contest results the game holds. Events with those objectives complete only when their fact is present. */
+  objectiveFacts?: StoryObjectiveFacts;
+  /** The player pressed an event that needs cooking / a contest: route to that screen. The map also shows a hint. */
+  onRequestObjective?: (event: RegionEventRow) => void;
   /** Initial selection (deep link / tests). */
   initialRegionId?: string | null;
 }
@@ -62,14 +66,19 @@ const SCENE_BY_REGION: Record<string, string> = Object.fromEntries(
 const markerLabelsFor = (lang: StoryMapLang): Record<string, string> =>
   Object.fromEntries(Object.entries((markerLabelData as { regions: Record<string, Partial<Record<StoryMapLang, string>>> }).regions).flatMap(([id, names]) => (names[lang] ? [[id, names[lang]!]] : [])));
 
+const NO_FACTS: StoryObjectiveFacts = { completedRecipeExperiments: [], completedContestEntries: [] };
+
 const toast: CSSProperties = { position: "absolute", left: "50%", top: "calc(var(--u) * 150)", transform: "translateX(-50%)", zIndex: 30, width: "calc(var(--u) * 760)", padding: "calc(var(--u) * 14) calc(var(--u) * 22)", borderRadius: "calc(var(--u) * 12)", border: "calc(var(--u) * 3) solid #a8321f", background: "rgba(255,244,228,.97)", color: "#4a2d17", font: "inherit", fontSize: "calc(var(--u) * 22)", boxShadow: "0 6px 18px rgba(0,0,0,.4)" };
 const modal: CSSProperties = { position: "absolute", inset: 0, zIndex: 40, display: "grid", placeItems: "center", background: "rgba(20,10,4,.6)" };
 const btn: CSSProperties = { font: "inherit", fontWeight: 700, fontSize: "calc(var(--u) * 24)", padding: "calc(var(--u) * 8) calc(var(--u) * 22)", borderRadius: "calc(var(--u) * 10)", border: "calc(var(--u) * 2) solid #c8892a", background: "rgba(255,248,230,.95)", color: "#4a2d17", cursor: "pointer" };
 
-export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, portraitSrc, onChange, onSaveError, onTopMenu, initialRegionId = null }: StoryMapControllerProps) {
+export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, portraitSrc, onChange, onSaveError, onTopMenu, objectiveFacts, onRequestObjective, initialRegionId = null }: StoryMapControllerProps) {
+  const factsRef = useRef<StoryObjectiveFacts | undefined>(objectiveFacts);
+  factsRef.current = objectiveFacts;
+  const [hint, setHint] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const session = useMemo(
-    () => new StoryMapSession(EVENTS, REGIONS, port, { gameDay, ...(onChange ? { onChange } : {}), onSaveError: (reason) => { setSaveError(reason); onSaveError?.(reason); } }),
+    () => new StoryMapSession(EVENTS, REGIONS, port, { gameDay, objectiveFacts: () => factsRef.current ?? NO_FACTS, ...(onChange ? { onChange } : {}), onSaveError: (reason) => { setSaveError(reason); onSaveError?.(reason); } }),
     // The session is created once per port; gameDay changes are pushed below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [port],
@@ -96,14 +105,25 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
 
   const sync = (): void => { setProgress(session.state()); setStatus(session.status); };
   const vm = buildFiveRegionMapViewModel(REGIONS, EVENTS, { completedEventIds: progress.completedEventIds, unlockedIngredientIds: progress.unlockedIngredientIds, visitedRegions: progress.visitedRegions ?? {} }, (k) => dict[k] ?? k, selected,
-    { lockedLabel: "???", ingredientVisuals: VISUALS, seasons: SEASONS, cookableIngredientIds: COOKABLE, gameDay });
+    { lockedLabel: "???", ingredientVisuals: VISUALS, seasons: SEASONS, cookableIngredientIds: COOKABLE, gameDay, objectiveFacts: objectiveFacts ?? NO_FACTS });
 
   const overlay = (
     <>
       {activeId && activeDialogue ? (
         <StoryDialogueOverlay key={activeId} dialogue={activeDialogue} text={(k) => dict[k] ?? k} speakerName={(id) => names.get(id)} hudT={hudT} labels={{ close: isPrologueRun ? notices.prologueLater : notices.close }}
           onCancel={() => { if (isPrologueRun) setPrologueDeclined(true); setPlaying(null); }}
-          onComplete={() => { session.playEvent(activeId); sync(); setPlaying(null); }} />
+          onComplete={() => {
+            const result = session.playEvent(activeId);
+            if (!result.applied && result.reason === "objective_not_met") setHint(notices.objectiveHint.other.replace("{what}", activeId));
+            sync();
+            setPlaying(null);
+          }} />
+      ) : null}
+      {hint ? (
+        <div role="status" data-role="story.objective-hint" style={{ ...toast, border: "calc(var(--u) * 3) solid #c8892a" }}>
+          <div style={{ marginBottom: "calc(var(--u) * 10)" }}>{hint}</div>
+          <button type="button" style={btn} onClick={() => setHint(undefined)}>{notices.dismiss}</button>
+        </div>
       ) : null}
       {saveError ? (
         <div role="alert" data-role="story.save-error" style={toast}>
@@ -131,6 +151,12 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
     <FiveRegionMapScreen vm={vm} selectedId={selected} onSelect={setSelected}
       onVisit={(id) => { session.visit(id); sync(); }}
       onPlayEvent={(id) => { if (status === "ready") setPlaying(id); }}
+      onRequestObjective={(event) => {
+        // No display name exists for contests, so the event title stands in (an internal id is never shown).
+        const what = event.techniqueId ? (dict[`story.technique.${event.techniqueId}`] ?? event.title) : event.title;
+        setHint(notices.objectiveHint[event.objective === "dialogue" ? "other" : event.objective].replace("{what}", what));
+        onRequestObjective?.(event);
+      }}
       {...(onTopMenu ? { onTopMenu } : {})}
       day={gameDay} money={money} hudT={hudT} backgroundSrc={backgroundSrc} portraitSrc={portraitSrc}
       sceneSrcByRegion={SCENE_BY_REGION} markerLabels={markerLabelsFor(lang)} labels={STORY_MAP_LABELS[lang]} overlay={overlay} />

@@ -108,7 +108,8 @@ const mapPortrait = Object.entries(mapImgs).find(([k]) => k.includes("ch001"))?.
 /** Preview mount: the real controller over a localStorage port (the game replaces the port with its own save). */
 function FiveMapPreview({ lang }: { lang: PreviewLang }) {
   const port = useMemo(() => createLocalStoragePort(window.localStorage, params.get("save") ?? STORY_MAP_SAVE_KEY), []);
-  return <StoryMapController port={port} lang={lang} gameDay={Number(params.get("day") ?? 12)} money={12340} backgroundSrc={mapBg} portraitSrc={mapPortrait} initialRegionId={params.get("region")} />;
+  return <StoryMapController port={port} lang={lang} gameDay={Number(params.get("day") ?? 12)} money={12340} backgroundSrc={mapBg} portraitSrc={mapPortrait} initialRegionId={params.get("region")}
+    objectiveFacts={{ completedRecipeExperiments: (params.get("recipeDone") ?? "").split(",").filter(Boolean), completedContestEntries: (params.get("contestDone") ?? "").split(",").filter(Boolean) }} />;
 }
 
 function MapPreview({ lang }: { lang: PreviewLang }) {

@@ -27,7 +27,16 @@ export interface StoryProgressPort {
 export type StoryMapCommandReason = EventResult["reason"] | RegionVisitResult["reason"] | "save_failed" | "save_corrupt" | "unknown_event";
 export interface StoryMapCommandResult { applied: boolean; reason: StoryMapCommandReason; state: StoryProgress }
 
+/** Facts the game (cooking / contest systems) holds; the map never invents them. */
+export interface StoryObjectiveFacts {
+  /** technique ids (or event ids) for which a recipe experiment was committed */
+  completedRecipeExperiments: readonly string[];
+  completedContestEntries: readonly string[];
+}
+
 export interface StoryMapSessionOptions {
+  /** Supplies the current objective facts when an event needs more than its dialogue (recipe_experiment / contest_entry). */
+  objectiveFacts?: () => StoryObjectiveFacts;
   gameDay?: number;
   /** Fired after every applied-and-saved change with the new state (so the owner can mirror it). */
   onChange?: (state: StoryProgress) => void;
@@ -184,7 +193,12 @@ export class StoryMapSession {
     if (!event) return { applied: false, reason: "unknown_event", state: before };
     // Dry-run on a copy so nothing changes unless the save succeeds.
     const trial = new EventEngine(before);
-    const result = trial.complete(event, "once", { gameDay: this.gameDay, completedDialogues: event.dialogueId ? [event.dialogueId] : [] });
+    const facts = this.options.objectiveFacts?.();
+    const result = trial.complete(event, "once", {
+      gameDay: this.gameDay,
+      completedDialogues: event.dialogueId ? [event.dialogueId] : [],
+      ...(facts ? { completedRecipeExperiments: facts.completedRecipeExperiments, completedContestEntries: facts.completedContestEntries } : {}),
+    });
     if (!result.applied) return { applied: false, reason: result.reason, state: before };
     return this.commit(before, trial.getState(), "applied");
   }
