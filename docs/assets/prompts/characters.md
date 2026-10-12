@@ -288,122 +288,142 @@ Quality constraints / negative prompt: Avoid changing the named character's hair
 
 <a id="ch015"></a>
 
-## CH015 — 師匠・基本立ち絵
+## CH015 — 東北ずん子・基準立ち絵
 
-- **優先度:** P0 / **状態:** 未制作
+- **優先度:** P0 / **状態:** 未制作・利用条件未確認
 - **保存先:** `assets/characters/portraits/ch015/`
-- **形式:** PNG RGBA 2048x3072 (expression overlays aligned to master canvas; reference PSD layers preferred)
+- **形式:** PNG RGBA 2048x3072; expression overlays pixel-registered to base
+- **先に確認:** [キャラクター/音声利用権の確認](../voice-cast-licensing.md)
+- **実制作:** 許諾内容確認後に、配布可能な参照素材でのみ制作。
 
 ```text
-Asset CH015 — 師匠・基本立ち絵. Specific creative direction: Original fantasy ramen chef mentor, adult with warm thoughtful personality, practical apron, rolled sleeves, restrained brass and maroon details; full-body standing, not derived from existing franchises.
-
-For Koharu (CH001-CH014), use the user's existing supplied Koharu PSD/model sheet as the identity source and use the agreed soft gradient-eye painterly style only as a rendering reference. Do not create a different pink-haired girl. For facial expressions, keep alignment with the neutral base sprite so swapping causes no jumps. Confirm source rights before distributing or modifying third-party imagery.
-
-Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
-
-Target deliverable: PNG RGBA 2048x3072 (expression overlays aligned to master canvas; reference PSD layers preferred).
-
-Quality constraints / negative prompt: Avoid changing the named character's hairstyle, eyes, wardrobe or accessories; no alternate costume unless specified; no background, no text, no extra characters, no pose drift for face overlays, no watermark.
+Asset CH015 — 東北ずん子・基準立ち絵. Character ID: zunko. In-game role: 波灯亭の師匠/翠森の産物案内. This is a DESIGN-ONLY rights-gated production brief for an existing third-party voice synthesis character; NOT an original generic NPC. Before drawing, editing, distributing, or generating any portrait, verify the copyright owner's current character-use rules, the specific voice-software EULA, distribution/commercial terms, and AI-generated character image restrictions, then record approval. No official art, voice synthesis output, unapproved derivatives, franchise logos, or copyrighted references may be committed until permission is confirmed. If permission is not verified, use an explicitly labeled generic placeholder silhouette rather than a lookalike. When authorized, work from permitted official model/reference sheets to keep identity, colors, costume, and facial proportions consistent. Match Ramen Sim Hyogo's soft pastel 2D game background and Koharu's portrait scale. Base portrait design must be distinct at dialogue-scene scale, keep transparent 2048x3072 RGBA canvas and pose landmarks, with separate facial features for future expression overlays. No background, words, watermark, or source asset redistribution.
 ```
 
 <a id="ch016"></a>
 
-## CH016 — 師匠・表情セット
+## CH016 — 東北ずん子・表情セット
 
-- **優先度:** P1 / **状態:** 未制作
+- **優先度:** P1 / **状態:** 未制作・利用条件未確認
 - **保存先:** `assets/characters/expressions/ch016/`
-- **形式:** PNG RGBA 2048x3072 (expression overlays aligned to master canvas; reference PSD layers preferred)
+- **形式:** PNG RGBA 2048x3072; expression overlays pixel-registered to base
+- **先に確認:** [キャラクター/音声利用権の確認](../voice-cast-licensing.md)
+- **実制作:** 許諾内容確認後に、配布可能な参照素材でのみ制作。
 
 ```text
-Asset CH016 — 師匠・表情セット. Specific creative direction: Matched mentor CH015 expression pack with neutral, approving smile, concern, surprise, and proud joy; same shape and proportions, export interchangeable aligned face layers.
-
-For Koharu (CH001-CH014), use the user's existing supplied Koharu PSD/model sheet as the identity source and use the agreed soft gradient-eye painterly style only as a rendering reference. Do not create a different pink-haired girl. For facial expressions, keep alignment with the neutral base sprite so swapping causes no jumps. Confirm source rights before distributing or modifying third-party imagery.
-
-Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
-
-Target deliverable: PNG RGBA 2048x3072 (expression overlays aligned to master canvas; reference PSD layers preferred).
-
-Quality constraints / negative prompt: Avoid changing the named character's hairstyle, eyes, wardrobe or accessories; no alternate costume unless specified; no background, no text, no extra characters, no pose drift for face overlays, no watermark.
+Asset CH016 — 東北ずん子・表情セット. Character ID: zunko. In-game role: 笑顔・気遣い・驚き・ひらめき. This is a DESIGN-ONLY rights-gated production brief for an existing third-party voice synthesis character; NOT an original generic NPC. Before drawing, editing, distributing, or generating any portrait, verify the copyright owner's current character-use rules, the specific voice-software EULA, distribution/commercial terms, and AI-generated character image restrictions, then record approval. No official art, voice synthesis output, unapproved derivatives, franchise logos, or copyrighted references may be committed until permission is confirmed. If permission is not verified, use an explicitly labeled generic placeholder silhouette rather than a lookalike. When authorized, work from permitted official model/reference sheets to keep identity, colors, costume, and facial proportions consistent. Match Ramen Sim Hyogo's soft pastel 2D game background and Koharu's portrait scale. Expression pack must register exactly over base portrait CH015, with approved face changes only, shared anchors and switchable expressions 笑顔・気遣い・驚き・ひらめき. No background, words, watermark, or source asset redistribution.
 ```
 
 <a id="ch017"></a>
 
-## CH017 — 漁師・基本立ち絵
+## CH017 — ONE・基準立ち絵
 
-- **優先度:** P1 / **状態:** 未制作
+- **優先度:** P1 / **状態:** 未制作・利用条件未確認
 - **保存先:** `assets/characters/portraits/ch017/`
-- **形式:** PNG RGBA 2048x3072 (expression overlays aligned to master canvas; reference PSD layers preferred)
+- **形式:** PNG RGBA 2048x3072; expression overlays pixel-registered to base
+- **先に確認:** [キャラクター/音声利用権の確認](../voice-cast-licensing.md)
+- **実制作:** 許諾内容確認後に、配布可能な参照素材でのみ制作。
 
 ```text
-Asset CH017 — 漁師・基本立ち絵. Specific creative direction: Original friendly adult harbor fishmonger with rope and work jacket, blue/teal marine palette, natural human anatomy; full-body standing character.
-
-For Koharu (CH001-CH014), use the user's existing supplied Koharu PSD/model sheet as the identity source and use the agreed soft gradient-eye painterly style only as a rendering reference. Do not create a different pink-haired girl. For facial expressions, keep alignment with the neutral base sprite so swapping causes no jumps. Confirm source rights before distributing or modifying third-party imagery.
-
-Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
-
-Target deliverable: PNG RGBA 2048x3072 (expression overlays aligned to master canvas; reference PSD layers preferred).
-
-Quality constraints / negative prompt: Avoid changing the named character's hairstyle, eyes, wardrobe or accessories; no alternate costume unless specified; no background, no text, no extra characters, no pose drift for face overlays, no watermark.
+Asset CH017 — ONE・基準立ち絵. Character ID: one. In-game role: 魚介・港の案内/洋食コンフィの研究家. This is a DESIGN-ONLY rights-gated production brief for an existing third-party voice synthesis character; NOT an original generic NPC. Before drawing, editing, distributing, or generating any portrait, verify the copyright owner's current character-use rules, the specific voice-software EULA, distribution/commercial terms, and AI-generated character image restrictions, then record approval. No official art, voice synthesis output, unapproved derivatives, franchise logos, or copyrighted references may be committed until permission is confirmed. If permission is not verified, use an explicitly labeled generic placeholder silhouette rather than a lookalike. When authorized, work from permitted official model/reference sheets to keep identity, colors, costume, and facial proportions consistent. Match Ramen Sim Hyogo's soft pastel 2D game background and Koharu's portrait scale. Base portrait design must be distinct at dialogue-scene scale, keep transparent 2048x3072 RGBA canvas and pose landmarks, with separate facial features for future expression overlays. No background, words, watermark, or source asset redistribution.
 ```
 
 <a id="ch018"></a>
 
-## CH018 — 農家・基本立ち絵
+## CH018 — 紲星あかり・基準立ち絵
 
-- **優先度:** P1 / **状態:** 未制作
+- **優先度:** P1 / **状態:** 未制作・利用条件未確認
 - **保存先:** `assets/characters/portraits/ch018/`
-- **形式:** PNG RGBA 2048x3072 (expression overlays aligned to master canvas; reference PSD layers preferred)
+- **形式:** PNG RGBA 2048x3072; expression overlays pixel-registered to base
+- **先に確認:** [キャラクター/音声利用権の確認](../voice-cast-licensing.md)
+- **実制作:** 許諾内容確認後に、配布可能な参照素材でのみ制作。
 
 ```text
-Asset CH018 — 農家・基本立ち絵. Specific creative direction: Original adult onion farmer from the warm island, straw accessories, practical field clothes and basket, kind demeanor, no text labels.
-
-For Koharu (CH001-CH014), use the user's existing supplied Koharu PSD/model sheet as the identity source and use the agreed soft gradient-eye painterly style only as a rendering reference. Do not create a different pink-haired girl. For facial expressions, keep alignment with the neutral base sprite so swapping causes no jumps. Confirm source rights before distributing or modifying third-party imagery.
-
-Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
-
-Target deliverable: PNG RGBA 2048x3072 (expression overlays aligned to master canvas; reference PSD layers preferred).
-
-Quality constraints / negative prompt: Avoid changing the named character's hairstyle, eyes, wardrobe or accessories; no alternate costume unless specified; no background, no text, no extra characters, no pose drift for face overlays, no watermark.
+Asset CH018 — 紲星あかり・基準立ち絵. Character ID: akari. In-game role: 玉ねぎ農家/食べ歩き. This is a DESIGN-ONLY rights-gated production brief for an existing third-party voice synthesis character; NOT an original generic NPC. Before drawing, editing, distributing, or generating any portrait, verify the copyright owner's current character-use rules, the specific voice-software EULA, distribution/commercial terms, and AI-generated character image restrictions, then record approval. No official art, voice synthesis output, unapproved derivatives, franchise logos, or copyrighted references may be committed until permission is confirmed. If permission is not verified, use an explicitly labeled generic placeholder silhouette rather than a lookalike. When authorized, work from permitted official model/reference sheets to keep identity, colors, costume, and facial proportions consistent. Match Ramen Sim Hyogo's soft pastel 2D game background and Koharu's portrait scale. Base portrait design must be distinct at dialogue-scene scale, keep transparent 2048x3072 RGBA canvas and pose landmarks, with separate facial features for future expression overlays. No background, words, watermark, or source asset redistribution.
 ```
 
 <a id="ch019"></a>
 
-## CH019 — ライバル料理人・基本立ち絵
+## CH019 — 東北きりたん・基準立ち絵
 
-- **優先度:** P1 / **状態:** 未制作
+- **優先度:** P1 / **状態:** 未制作・利用条件未確認
 - **保存先:** `assets/characters/portraits/ch019/`
-- **形式:** PNG RGBA 2048x3072 (expression overlays aligned to master canvas; reference PSD layers preferred)
+- **形式:** PNG RGBA 2048x3072; expression overlays pixel-registered to base
+- **先に確認:** [キャラクター/音声利用権の確認](../voice-cast-licensing.md)
+- **実制作:** 許諾内容確認後に、配布可能な参照素材でのみ制作。
 
 ```text
-Asset CH019 — ライバル料理人・基本立ち絵. Specific creative direction: Original competitive young adult ramen chef with confident pose, simple sharp red-brown cook coat, distinct silhouette from mentor and heroine.
-
-For Koharu (CH001-CH014), use the user's existing supplied Koharu PSD/model sheet as the identity source and use the agreed soft gradient-eye painterly style only as a rendering reference. Do not create a different pink-haired girl. For facial expressions, keep alignment with the neutral base sprite so swapping causes no jumps. Confirm source rights before distributing or modifying third-party imagery.
-
-Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
-
-Target deliverable: PNG RGBA 2048x3072 (expression overlays aligned to master canvas; reference PSD layers preferred).
-
-Quality constraints / negative prompt: Avoid changing the named character's hairstyle, eyes, wardrobe or accessories; no alternate costume unless specified; no background, no text, no extra characters, no pose drift for face overlays, no watermark.
+Asset CH019 — 東北きりたん・基準立ち絵. Character ID: kiritan. In-game role: 料理ライバル/雪嶺の案内. This is a DESIGN-ONLY rights-gated production brief for an existing third-party voice synthesis character; NOT an original generic NPC. Before drawing, editing, distributing, or generating any portrait, verify the copyright owner's current character-use rules, the specific voice-software EULA, distribution/commercial terms, and AI-generated character image restrictions, then record approval. No official art, voice synthesis output, unapproved derivatives, franchise logos, or copyrighted references may be committed until permission is confirmed. If permission is not verified, use an explicitly labeled generic placeholder silhouette rather than a lookalike. When authorized, work from permitted official model/reference sheets to keep identity, colors, costume, and facial proportions consistent. Match Ramen Sim Hyogo's soft pastel 2D game background and Koharu's portrait scale. Base portrait design must be distinct at dialogue-scene scale, keep transparent 2048x3072 RGBA canvas and pose landmarks, with separate facial features for future expression overlays. No background, words, watermark, or source asset redistribution.
 ```
 
 <a id="ch020"></a>
 
-## CH020 — 大会審査員・基本立ち絵
+## CH020 — 結月ゆかり・基準立ち絵
 
-- **優先度:** P2 / **状態:** 未制作
+- **優先度:** P2 / **状態:** 未制作・利用条件未確認
 - **保存先:** `assets/characters/portraits/ch020/`
-- **形式:** PNG RGBA 2048x3072 (expression overlays aligned to master canvas; reference PSD layers preferred)
+- **形式:** PNG RGBA 2048x3072; expression overlays pixel-registered to base
+- **先に確認:** [キャラクター/音声利用権の確認](../voice-cast-licensing.md)
+- **実制作:** 許諾内容確認後に、配布可能な参照素材でのみ制作。
 
 ```text
-Asset CH020 — 大会審査員・基本立ち絵. Specific creative direction: Original composed middle-aged culinary judge wearing elegant dark formal outfit and insignia, judging pose, distinctive silhouette.
+Asset CH020 — 結月ゆかり・基準立ち絵. Character ID: yukari. In-game role: 塩の先生/大会の審査員. This is a DESIGN-ONLY rights-gated production brief for an existing third-party voice synthesis character; NOT an original generic NPC. Before drawing, editing, distributing, or generating any portrait, verify the copyright owner's current character-use rules, the specific voice-software EULA, distribution/commercial terms, and AI-generated character image restrictions, then record approval. No official art, voice synthesis output, unapproved derivatives, franchise logos, or copyrighted references may be committed until permission is confirmed. If permission is not verified, use an explicitly labeled generic placeholder silhouette rather than a lookalike. When authorized, work from permitted official model/reference sheets to keep identity, colors, costume, and facial proportions consistent. Match Ramen Sim Hyogo's soft pastel 2D game background and Koharu's portrait scale. Base portrait design must be distinct at dialogue-scene scale, keep transparent 2048x3072 RGBA canvas and pose landmarks, with separate facial features for future expression overlays. No background, words, watermark, or source asset redistribution.
+```
 
-For Koharu (CH001-CH014), use the user's existing supplied Koharu PSD/model sheet as the identity source and use the agreed soft gradient-eye painterly style only as a rendering reference. Do not create a different pink-haired girl. For facial expressions, keep alignment with the neutral base sprite so swapping causes no jumps. Confirm source rights before distributing or modifying third-party imagery.
+<a id="ch045"></a>
 
-Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
+## CH045 — ONE・表情セット
 
-Target deliverable: PNG RGBA 2048x3072 (expression overlays aligned to master canvas; reference PSD layers preferred).
+- **優先度:** P1 / **状態:** 未制作・利用条件未確認
+- **保存先:** `assets/characters/expressions/ch045/`
+- **形式:** PNG RGBA 2048x3072; expression overlays pixel-registered to base
+- **先に確認:** [キャラクター/音声利用権の確認](../voice-cast-licensing.md)
+- **実制作:** 許諾内容確認後に、配布可能な参照素材でのみ制作。
 
-Quality constraints / negative prompt: Avoid changing the named character's hairstyle, eyes, wardrobe or accessories; no alternate costume unless specified; no background, no text, no extra characters, no pose drift for face overlays, no watermark.
+```text
+Asset CH045 — ONE・表情セット. Character ID: one. In-game role: 笑顔・考える・驚き・得意げ. This is a DESIGN-ONLY rights-gated production brief for an existing third-party voice synthesis character; NOT an original generic NPC. Before drawing, editing, distributing, or generating any portrait, verify the copyright owner's current character-use rules, the specific voice-software EULA, distribution/commercial terms, and AI-generated character image restrictions, then record approval. No official art, voice synthesis output, unapproved derivatives, franchise logos, or copyrighted references may be committed until permission is confirmed. If permission is not verified, use an explicitly labeled generic placeholder silhouette rather than a lookalike. When authorized, work from permitted official model/reference sheets to keep identity, colors, costume, and facial proportions consistent. Match Ramen Sim Hyogo's soft pastel 2D game background and Koharu's portrait scale. Expression pack must register exactly over base portrait CH017, with approved face changes only, shared anchors and switchable expressions 笑顔・考える・驚き・得意げ. No background, words, watermark, or source asset redistribution.
+```
+
+<a id="ch046"></a>
+
+## CH046 — 紲星あかり・表情セット
+
+- **優先度:** P1 / **状態:** 未制作・利用条件未確認
+- **保存先:** `assets/characters/expressions/ch046/`
+- **形式:** PNG RGBA 2048x3072; expression overlays pixel-registered to base
+- **先に確認:** [キャラクター/音声利用権の確認](../voice-cast-licensing.md)
+- **実制作:** 許諾内容確認後に、配布可能な参照素材でのみ制作。
+
+```text
+Asset CH046 — 紲星あかり・表情セット. Character ID: akari. In-game role: 満面の笑み・驚き・感激・はりきる. This is a DESIGN-ONLY rights-gated production brief for an existing third-party voice synthesis character; NOT an original generic NPC. Before drawing, editing, distributing, or generating any portrait, verify the copyright owner's current character-use rules, the specific voice-software EULA, distribution/commercial terms, and AI-generated character image restrictions, then record approval. No official art, voice synthesis output, unapproved derivatives, franchise logos, or copyrighted references may be committed until permission is confirmed. If permission is not verified, use an explicitly labeled generic placeholder silhouette rather than a lookalike. When authorized, work from permitted official model/reference sheets to keep identity, colors, costume, and facial proportions consistent. Match Ramen Sim Hyogo's soft pastel 2D game background and Koharu's portrait scale. Expression pack must register exactly over base portrait CH018, with approved face changes only, shared anchors and switchable expressions 満面の笑み・驚き・感激・はりきる. No background, words, watermark, or source asset redistribution.
+```
+
+<a id="ch047"></a>
+
+## CH047 — 東北きりたん・表情セット
+
+- **優先度:** P1 / **状態:** 未制作・利用条件未確認
+- **保存先:** `assets/characters/expressions/ch047/`
+- **形式:** PNG RGBA 2048x3072; expression overlays pixel-registered to base
+- **先に確認:** [キャラクター/音声利用権の確認](../voice-cast-licensing.md)
+- **実制作:** 許諾内容確認後に、配布可能な参照素材でのみ制作。
+
+```text
+Asset CH047 — 東北きりたん・表情セット. Character ID: kiritan. In-game role: 平静・真剣・照れ・安心. This is a DESIGN-ONLY rights-gated production brief for an existing third-party voice synthesis character; NOT an original generic NPC. Before drawing, editing, distributing, or generating any portrait, verify the copyright owner's current character-use rules, the specific voice-software EULA, distribution/commercial terms, and AI-generated character image restrictions, then record approval. No official art, voice synthesis output, unapproved derivatives, franchise logos, or copyrighted references may be committed until permission is confirmed. If permission is not verified, use an explicitly labeled generic placeholder silhouette rather than a lookalike. When authorized, work from permitted official model/reference sheets to keep identity, colors, costume, and facial proportions consistent. Match Ramen Sim Hyogo's soft pastel 2D game background and Koharu's portrait scale. Expression pack must register exactly over base portrait CH019, with approved face changes only, shared anchors and switchable expressions 平静・真剣・照れ・安心. No background, words, watermark, or source asset redistribution.
+```
+
+<a id="ch048"></a>
+
+## CH048 — 結月ゆかり・表情セット
+
+- **優先度:** P1 / **状態:** 未制作・利用条件未確認
+- **保存先:** `assets/characters/expressions/ch048/`
+- **形式:** PNG RGBA 2048x3072; expression overlays pixel-registered to base
+- **先に確認:** [キャラクター/音声利用権の確認](../voice-cast-licensing.md)
+- **実制作:** 許諾内容確認後に、配布可能な参照素材でのみ制作。
+
+```text
+Asset CH048 — 結月ゆかり・表情セット. Character ID: yukari. In-game role: 落ち着き・うなずき・優しい笑顔・審査. This is a DESIGN-ONLY rights-gated production brief for an existing third-party voice synthesis character; NOT an original generic NPC. Before drawing, editing, distributing, or generating any portrait, verify the copyright owner's current character-use rules, the specific voice-software EULA, distribution/commercial terms, and AI-generated character image restrictions, then record approval. No official art, voice synthesis output, unapproved derivatives, franchise logos, or copyrighted references may be committed until permission is confirmed. If permission is not verified, use an explicitly labeled generic placeholder silhouette rather than a lookalike. When authorized, work from permitted official model/reference sheets to keep identity, colors, costume, and facial proportions consistent. Match Ramen Sim Hyogo's soft pastel 2D game background and Koharu's portrait scale. Expression pack must register exactly over base portrait CH020, with approved face changes only, shared anchors and switchable expressions 落ち着き・うなずき・優しい笑顔・審査. No background, words, watermark, or source asset redistribution.
 ```
 
 ### 追加の小春バリエーション

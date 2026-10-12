@@ -26,7 +26,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.PRO001.l3",
           "next": "l4"
         },
@@ -65,7 +65,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.PRO002.l3",
           "next": "l4"
         },
@@ -88,7 +88,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.PRO003.l1",
           "next": "l2"
         },
@@ -104,7 +104,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.PRO003.l3",
           "next": "choice"
         },
@@ -161,7 +161,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "hinata",
+          "speakerId": "akari",
           "textKey": "story.AW001.l1",
           "next": "l2"
         },
@@ -177,7 +177,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "hinata",
+          "speakerId": "akari",
           "textKey": "story.AW001.l3",
           "next": "l4"
         },
@@ -200,7 +200,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "ao",
+          "speakerId": "one",
           "textKey": "story.AW002.l1",
           "next": "l2"
         },
@@ -216,7 +216,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "ao",
+          "speakerId": "one",
           "textKey": "story.AW002.l3",
           "next": "l4"
         },
@@ -239,7 +239,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "shio",
+          "speakerId": "yukari",
           "textKey": "story.HA001.l1",
           "next": "l2"
         },
@@ -255,7 +255,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "shio",
+          "speakerId": "yukari",
           "textKey": "story.HA001.l3",
           "next": "l4"
         },
@@ -287,7 +287,7 @@
         {
           "id": "l2",
           "type": "line",
-          "speakerId": "shio",
+          "speakerId": "yukari",
           "textKey": "story.HA002.l2",
           "next": "l3"
         },
@@ -303,7 +303,7 @@
         {
           "id": "l4",
           "type": "line",
-          "speakerId": "shio",
+          "speakerId": "yukari",
           "textKey": "story.HA002.l4",
           "next": "end"
         }
@@ -317,7 +317,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "camille",
+          "speakerId": "one",
           "textKey": "story.SE001.l1",
           "next": "l2"
         },
@@ -333,7 +333,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "camille",
+          "speakerId": "one",
           "textKey": "story.SE001.l3",
           "next": "l4"
         },
@@ -356,7 +356,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "ren",
+          "speakerId": "kiritan",
           "textKey": "story.SE002.l1",
           "next": "l2"
         },
@@ -372,7 +372,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "ren",
+          "speakerId": "kiritan",
           "textKey": "story.SE002.l3",
           "next": "l4"
         },
@@ -388,7 +388,7 @@
         {
           "id": "l5",
           "type": "line",
-          "speakerId": "ren",
+          "speakerId": "kiritan",
           "textKey": "story.SE002.l5",
           "next": "end"
         }
@@ -418,7 +418,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "yuki",
+          "speakerId": "kiritan",
           "textKey": "story.TA001.l3",
           "next": "l4"
         },
@@ -450,7 +450,7 @@
         {
           "id": "l2",
           "type": "line",
-          "speakerId": "yuki",
+          "speakerId": "kiritan",
           "textKey": "story.TA002.l2",
           "next": "l3"
         },
@@ -466,7 +466,7 @@
         {
           "id": "l4",
           "type": "line",
-          "speakerId": "yuki",
+          "speakerId": "kiritan",
           "textKey": "story.TA002.l4",
           "next": "end"
         }
@@ -480,7 +480,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "midori",
+          "speakerId": "zunko",
           "textKey": "story.TB001.l1",
           "next": "l2"
         },
@@ -496,7 +496,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "midori",
+          "speakerId": "zunko",
           "textKey": "story.TB001.l3",
           "next": "l4"
         },
@@ -528,7 +528,7 @@
         {
           "id": "l2",
           "type": "line",
-          "speakerId": "midori",
+          "speakerId": "zunko",
           "textKey": "story.TB002.l2",
           "next": "l3"
         },
@@ -544,7 +544,7 @@
         {
           "id": "l4",
           "type": "line",
-          "speakerId": "midori",
+          "speakerId": "zunko",
           "textKey": "story.TB002.l4",
           "next": "end"
         }
@@ -558,7 +558,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.FIN001.l1",
           "next": "l2"
         },
@@ -574,7 +574,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "ren",
+          "speakerId": "kiritan",
           "textKey": "story.FIN001.l3",
           "next": "choice"
         },
@@ -631,7 +631,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "sumi",
+          "speakerId": "yukari",
           "textKey": "story.FIN002.l1",
           "next": "l2"
         },
@@ -647,7 +647,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "ren",
+          "speakerId": "kiritan",
           "textKey": "story.FIN002.l3",
           "next": "l4"
         },
@@ -670,7 +670,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.FIN003.l1",
           "next": "l2"
         },
@@ -686,7 +686,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "ren",
+          "speakerId": "kiritan",
           "textKey": "story.FIN003.l3",
           "next": "l4"
         },
@@ -716,7 +716,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "hinata",
+          "speakerId": "akari",
           "textKey": "story.SIDE001.l1",
           "next": "l2"
         },
@@ -732,7 +732,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "hinata",
+          "speakerId": "akari",
           "textKey": "story.SIDE001.l3",
           "next": "l4"
         },
@@ -755,7 +755,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "shio",
+          "speakerId": "yukari",
           "textKey": "story.SIDE002.l1",
           "next": "l2"
         },
@@ -771,7 +771,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "shio",
+          "speakerId": "yukari",
           "textKey": "story.SIDE002.l3",
           "next": "l4"
         },
@@ -794,7 +794,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "camille",
+          "speakerId": "one",
           "textKey": "story.SIDE003.l1",
           "next": "l2"
         },
@@ -810,7 +810,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "camille",
+          "speakerId": "one",
           "textKey": "story.SIDE003.l3",
           "next": "l4"
         },
@@ -833,7 +833,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "yuki",
+          "speakerId": "kiritan",
           "textKey": "story.SIDE004.l1",
           "next": "l2"
         },
@@ -849,7 +849,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "yuki",
+          "speakerId": "kiritan",
           "textKey": "story.SIDE004.l3",
           "next": "l4"
         },
@@ -872,7 +872,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "midori",
+          "speakerId": "zunko",
           "textKey": "story.SIDE005.l1",
           "next": "l2"
         },
@@ -888,7 +888,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "midori",
+          "speakerId": "zunko",
           "textKey": "story.SIDE005.l3",
           "next": "l4"
         },
@@ -920,7 +920,7 @@
         {
           "id": "l2",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.COOK001.l2",
           "next": "l3"
         },
@@ -959,7 +959,7 @@
         {
           "id": "l2",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.COOK002.l2",
           "next": "l3"
         },
@@ -998,7 +998,7 @@
         {
           "id": "l2",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.COOK003.l2",
           "next": "l3"
         },
@@ -1037,7 +1037,7 @@
         {
           "id": "l2",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.COOK004.l2",
           "next": "l3"
         },
@@ -1076,7 +1076,7 @@
         {
           "id": "l2",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.COOK005.l2",
           "next": "l3"
         },
@@ -1106,7 +1106,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.REL001.l1",
           "next": "l2"
         },
@@ -1122,7 +1122,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "gen",
+          "speakerId": "zunko",
           "textKey": "story.REL001.l3",
           "next": "l4"
         },
@@ -1144,7 +1144,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "hinata",
+          "speakerId": "akari",
           "textKey": "story.REL002.l1",
           "next": "l2"
         },
@@ -1160,7 +1160,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "hinata",
+          "speakerId": "akari",
           "textKey": "story.REL002.l3",
           "next": "l4"
         },
@@ -1182,7 +1182,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "ao",
+          "speakerId": "one",
           "textKey": "story.REL003.l1",
           "next": "l2"
         },
@@ -1198,7 +1198,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "ao",
+          "speakerId": "one",
           "textKey": "story.REL003.l3",
           "next": "l4"
         },
@@ -1220,7 +1220,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "ren",
+          "speakerId": "kiritan",
           "textKey": "story.REL004.l1",
           "next": "l2"
         },
@@ -1236,7 +1236,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "ren",
+          "speakerId": "kiritan",
           "textKey": "story.REL004.l3",
           "next": "l4"
         },
@@ -1258,7 +1258,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "sumi",
+          "speakerId": "yukari",
           "textKey": "story.REL005.l1",
           "next": "l2"
         },
@@ -1274,7 +1274,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "sumi",
+          "speakerId": "yukari",
           "textKey": "story.REL005.l3",
           "next": "l4"
         },
@@ -1296,7 +1296,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "hinata",
+          "speakerId": "akari",
           "textKey": "story.SEA001.l1",
           "next": "l2"
         },
@@ -1335,7 +1335,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "ao",
+          "speakerId": "one",
           "textKey": "story.SEA002.l1",
           "next": "l2"
         },
@@ -1374,7 +1374,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "midori",
+          "speakerId": "zunko",
           "textKey": "story.SEA003.l1",
           "next": "l2"
         },
@@ -1413,7 +1413,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "yuki",
+          "speakerId": "kiritan",
           "textKey": "story.SEA004.l1",
           "next": "l2"
         },
@@ -1452,7 +1452,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "ren",
+          "speakerId": "kiritan",
           "textKey": "story.SEA005.l1",
           "next": "l2"
         },

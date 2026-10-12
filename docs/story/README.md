@@ -19,3 +19,7 @@
 - English: [Main text](../../locales/en/story.json) / [Contest](../../locales/en/contest.json)
 
 **現在はシナリオ設計のみで、ゲームで動くコードや追加イラストは未完成です。** 採点閾値、季節の日付、未定NPC立ち絵は後続課題。
+
+## 新キャラクターの配役（小春＋5人）
+
+東北ずん子・東北きりたん・ONE・結月ゆかり・紲星あかりへ再編。旧NPCの役割移行：[配役表](cast-migration.md)、[新キャラクターデータ](../../data/dialogues/story-characters.json)、[利用条件の確認](../assets/voice-cast-licensing.md)。地の文はキャラ人数に含まない。

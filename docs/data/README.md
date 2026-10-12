@@ -28,3 +28,7 @@
 - [日本語UI](../../locales/ja/cooking-prototype.json) / [英語UI](../../locales/en/cooking-prototype.json)
 
 **試作用の設計データ**。画像やコードの実装を意味しない。
+
+## 声優配役・キャラクター設定
+
+[キャラクター台帳](../../data/dialogues/story-characters.json)は小春＋5人の話者と地の文（非キャラ）のみ。[音声配役](../../data/voices/casting.json)の素材は未制作、ライセンス未確認。[旧speakerIdの互換表](../story/cast-migration.md)を参照。

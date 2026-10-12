@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "characters": [
     {
       "id": "koharu",
@@ -7,98 +7,92 @@
       "nameJa": "小春",
       "nameEn": "Koharu",
       "portraitAssetId": "CH001",
-      "characterNotes": "明るく前向きで、食べることが大好き。時々ドジだが、失敗を笑って学びすぐ再挑戦する。",
+      "characterNotes": "明るく前向きな主人公。小さな失敗も笑って何度でも挑戦する。",
       "assetPending": false
     },
     {
-      "id": "gen",
-      "nameKey": "story.character.gen",
-      "nameJa": "灯守 玄",
-      "nameEn": "Gen Tomori",
+      "id": "zunko",
+      "nameKey": "story.character.zunko",
+      "nameJa": "東北ずん子",
+      "nameEn": "Tohoku Zunko",
       "portraitAssetId": "CH015",
-      "characterNotes": "波灯亭の師匠。優しく茶目っ気がある。",
-      "assetPending": false
+      "expressionAssetId": "CH016",
+      "voiceProfileId": "voice.zunko",
+      "characterNotes": "波灯亭の先輩料理人兼やさしい師匠。五国の食材を学んで翠森では栗・黒豆の生産者も案内。旧「玄」「翠」の役割を担当。穏やかで前向き。",
+      "assetPending": true,
+      "rightsStatus": "unverified"
     },
     {
-      "id": "hinata",
-      "nameKey": "story.character.hinata",
-      "nameJa": "朝凪 ひなた",
-      "nameEn": "Hinata Asanagi",
-      "portraitAssetId": "CH018",
-      "characterNotes": "玉ねぎ農家。元気で気さく。",
-      "assetPending": false
-    },
-    {
-      "id": "ao",
-      "nameKey": "story.character.ao",
-      "nameJa": "潮路 蒼",
-      "nameEn": "Ao Shioji",
+      "id": "one",
+      "nameKey": "story.character.one",
+      "nameJa": "ONE",
+      "nameEn": "ONE",
       "portraitAssetId": "CH017",
-      "characterNotes": "漁師。海の旬に詳しい。",
-      "assetPending": false
+      "expressionAssetId": "CH045",
+      "voiceProfileId": "voice.one",
+      "characterNotes": "潮凪の港と蒼港の洋食街を行き来する旅好きの料理研究家。漁港の魚介・コンフィを教える。旧「蒼」「カミーユ」の役割を担当。",
+      "assetPending": true,
+      "rightsStatus": "unverified"
     },
     {
-      "id": "ren",
-      "nameKey": "story.character.ren",
-      "nameJa": "榊 蓮",
-      "nameEn": "Ren Sakaki",
+      "id": "akari",
+      "nameKey": "story.character.akari",
+      "nameJa": "紲星あかり",
+      "nameEn": "Akari Kizuna",
+      "portraitAssetId": "CH018",
+      "expressionAssetId": "CH046",
+      "voiceProfileId": "voice.akari",
+      "characterNotes": "潮凪の玉ねぎ農家の仲間。食べることが好きで小春と畑仕事を楽しむ。旧「ひなた」の役割を担当。",
+      "assetPending": true,
+      "rightsStatus": "unverified"
+    },
+    {
+      "id": "kiritan",
+      "nameKey": "story.character.kiritan",
+      "nameJa": "東北きりたん",
+      "nameEn": "Tohoku Kiritan",
       "portraitAssetId": "CH019",
-      "characterNotes": "真面目で再現性重視のライバル。",
-      "assetPending": false
+      "expressionAssetId": "CH047",
+      "voiceProfileId": "voice.kiritan",
+      "characterNotes": "正確な計量を大切にする実力派のライバル。雪嶺では雪山の温かいだしを教える。旧「蓮」「雪乃」の役割を担当。冷静でやさしいツッコミ。",
+      "assetPending": true,
+      "rightsStatus": "unverified"
     },
     {
-      "id": "sumi",
-      "nameKey": "story.character.sumi",
-      "nameJa": "月白 澄",
-      "nameEn": "Sumi Tsukishiro",
+      "id": "yukari",
+      "nameKey": "story.character.yukari",
+      "nameJa": "結月ゆかり",
+      "nameEn": "Yukari Yuzuki",
       "portraitAssetId": "CH020",
-      "characterNotes": "公正で温かい審査員。",
-      "assetPending": false
-    },
-    {
-      "id": "shio",
-      "nameKey": "story.character.shio",
-      "nameJa": "汐音",
-      "nameEn": "Shione",
-      "portraitAssetId": null,
-      "characterNotes": "塩職人。食材のよさを引き出す。",
-      "assetPending": true
-    },
-    {
-      "id": "camille",
-      "nameKey": "story.character.camille",
-      "nameJa": "カミーユ",
-      "nameEn": "Camille",
-      "portraitAssetId": null,
-      "characterNotes": "洋食料理人。創意工夫を応援。",
-      "assetPending": true
-    },
-    {
-      "id": "yuki",
-      "nameKey": "story.character.yuki",
-      "nameJa": "雪乃",
-      "nameEn": "Yukino",
-      "portraitAssetId": null,
-      "characterNotes": "雪山の宿の主人。",
-      "assetPending": true
-    },
-    {
-      "id": "midori",
-      "nameKey": "story.character.midori",
-      "nameJa": "翠",
-      "nameEn": "Midori",
-      "portraitAssetId": null,
-      "characterNotes": "森林の生産者。",
-      "assetPending": true
+      "expressionAssetId": "CH048",
+      "voiceProfileId": "voice.yukari",
+      "characterNotes": "白塩で塩の扱いを教え、大会では公平に審査する料理の専門家。旧「汐音」「澄」の役割を担当。落ち着きがあり丁寧。",
+      "assetPending": true,
+      "rightsStatus": "unverified"
     },
     {
       "id": "narrator",
+      "type": "narration_only",
       "nameKey": "story.character.narrator",
       "nameJa": "地の文",
       "nameEn": "Narrator",
       "portraitAssetId": null,
-      "characterNotes": "情景描写の声。",
-      "assetPending": true
+      "voiceProfileId": null,
+      "characterNotes": "情景説明専用。登場人物の人数に含めず、音声収録を必須にしない。",
+      "assetPending": false
     }
-  ]
+  ],
+  "status": "design_content_only_license_pending",
+  "legacySpeakerIdMigration": {
+    "gen": "zunko",
+    "hinata": "akari",
+    "ao": "one",
+    "ren": "kiritan",
+    "sumi": "yukari",
+    "shio": "yukari",
+    "camille": "one",
+    "yuki": "kiritan",
+    "midori": "zunko"
+  },
+  "countPlayableCharacters": 6
 }

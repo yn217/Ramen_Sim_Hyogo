@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "status": "casting_design_only",
+  "charactersCount": 5,
+  "note": "No generated audio or licensed character imagery is present. Product version, commercial use and character image rules must be verified individually before recording/distribution.",
+  "voices": [
+    {
+      "id": "voice.zunko",
+      "characterId": "zunko",
+      "voiceCharacterNameJa": "東北ずん子",
+      "voiceCharacterNameEn": "Tohoku Zunko",
+      "softwareProductName": null,
+      "softwareVersion": null,
+      "assetState": "not_generated",
+      "rightsStatus": "unverified",
+      "sceneRoles": [
+        "mentor",
+        "suishin_producer"
+      ],
+      "deliveryFormatPlanned": "WAV 48kHz mono master plus OGG runtime"
+    },
+    {
+      "id": "voice.kiritan",
+      "characterId": "kiritan",
+      "voiceCharacterNameJa": "東北きりたん",
+      "voiceCharacterNameEn": "Tohoku Kiritan",
+      "softwareProductName": null,
+      "softwareVersion": null,
+      "assetState": "not_generated",
+      "rightsStatus": "unverified",
+      "sceneRoles": [
+        "rival",
+        "setsurei_guide"
+      ],
+      "deliveryFormatPlanned": "WAV 48kHz mono master plus OGG runtime"
+    },
+    {
+      "id": "voice.one",
+      "characterId": "one",
+      "voiceCharacterNameJa": "ONE",
+      "voiceCharacterNameEn": "ONE",
+      "softwareProductName": null,
+      "softwareVersion": null,
+      "assetState": "not_generated",
+      "rightsStatus": "unverified",
+      "sceneRoles": [
+        "seafood_guide",
+        "western_chef"
+      ],
+      "deliveryFormatPlanned": "WAV 48kHz mono master plus OGG runtime"
+    },
+    {
+      "id": "voice.yukari",
+      "characterId": "yukari",
+      "voiceCharacterNameJa": "結月ゆかり",
+      "voiceCharacterNameEn": "Yukari Yuzuki",
+      "softwareProductName": null,
+      "softwareVersion": null,
+      "assetState": "not_generated",
+      "rightsStatus": "unverified",
+      "sceneRoles": [
+        "salt_expert",
+        "contest_judge"
+      ],
+      "deliveryFormatPlanned": "WAV 48kHz mono master plus OGG runtime"
+    },
+    {
+      "id": "voice.akari",
+      "characterId": "akari",
+      "voiceCharacterNameJa": "紲星あかり",
+      "voiceCharacterNameEn": "Akari Kizuna",
+      "softwareProductName": null,
+      "softwareVersion": null,
+      "assetState": "not_generated",
+      "rightsStatus": "unverified",
+      "sceneRoles": [
+        "onion_farmer"
+      ],
+      "deliveryFormatPlanned": "WAV 48kHz mono master plus OGG runtime"
+    }
+  ],
+  "dialogueBinding": {
+    "source": "data/dialogues/story-dialogues.json",
+    "speakerField": "speakerId",
+    "voiceLookupField": "characterId",
+    "textSource": "locales/ja/story.json",
+    "fallback": "silent text dialogue"
+  },
+  "legacySpeakerIds": {
+    "gen": "zunko",
+    "hinata": "akari",
+    "ao": "one",
+    "ren": "kiritan",
+    "sumi": "yukari",
+    "shio": "yukari",
+    "camille": "one",
+    "yuki": "kiritan",
+    "midori": "zunko"
+  }
+}
