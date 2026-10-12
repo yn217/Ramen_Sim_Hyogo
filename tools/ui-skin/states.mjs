@@ -1,0 +1,12 @@
+import { chromium } from "@playwright/test";
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+await p.goto("http://localhost:5197/ui-preview.html"); await p.waitForTimeout(1200);
+const btn = p.locator('button[data-variant="taste"]');
+const st = async () => btn.getAttribute("data-state");
+const out = { normal: await st() };
+await btn.hover(); out.hover = await st();
+await p.mouse.down(); out.pressed = await st(); await p.mouse.up();
+await p.mouse.move(5, 5); out.after = await st();
+const slots = await p.locator('[data-role="slot.topping"]').count().catch(() => -1);
+console.log(JSON.stringify(out), "12 slots grid count:", await p.locator('text=/\/12/').count(), slots);
+await b.close();

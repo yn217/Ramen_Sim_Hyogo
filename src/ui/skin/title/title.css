@@ -1,0 +1,28 @@
+/* Layout only. All art is image parts; sizes use --u (1 design px at 1920x1080). */
+.title-screen { position: relative; width: 100vw; height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 36); background: #2a1a0e; font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; }
+.title-header { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 40); }
+.title-plate .skin-nine-content { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; }
+.title-main { margin: 0; font-size: calc(var(--u) * 54); line-height: 1.1; color: var(--skin-text); }
+.title-sub { margin: calc(var(--u) * 4) 0 0; font-size: calc(var(--u) * 22); }
+.title-tools { display: flex; flex-direction: column; gap: calc(var(--u) * 6); }
+.title-cards { display: flex; gap: calc(var(--u) * 48); justify-content: center; }
+.title-mode-card { flex: 0 0 auto; }
+.title-mode-inner { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 10); height: 100%; text-align: center; }
+.title-mode-heading { margin: 0; font-size: calc(var(--u) * 40); }
+.title-mode-art { width: 100%; flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.title-mode-art .skin-img { width: auto; max-width: 100%; max-height: 100%; }
+.title-mode-art-missing { width: 100%; height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--skin-gold); font-size: calc(var(--u) * 20); opacity: .7; }
+.title-mode-desc { margin: 0; font-size: calc(var(--u) * 24); line-height: 1.35; }
+.title-mode-buttons { display: flex; gap: calc(var(--u) * 16); justify-content: center; }
+.title-mode-note { margin: 0; font-size: calc(var(--u) * 20); font-weight: 700; }
+.title-modal-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(20, 10, 4, .6); }
+.title-dialog { position: relative; }
+.title-dialog-art { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.title-dialog-title { margin: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--u) * 36); color: var(--skin-text-light); text-shadow: 0 1px 2px rgba(60,10,0,.8); }
+.title-dialog-body { display: flex; align-items: center; justify-content: center; text-align: center; font-size: calc(var(--u) * 26); color: var(--skin-text); }
+.title-dialog-body p { margin: 0; }
+.title-dialog-btn { padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; font-weight: 700; font-size: calc(var(--u) * 26); color: var(--skin-text-light); text-shadow: 0 1px 2px rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; }
+.title-dialog-btn:focus-visible { outline: calc(var(--u) * 3) solid var(--skin-gold); outline-offset: calc(var(--u) * 2); }
+.title-settings-body { display: flex; flex-direction: column; gap: calc(var(--u) * 8); font-size: calc(var(--u) * 24); }
+.title-settings-field { border: 0; margin: 0; padding: 0; display: flex; gap: calc(var(--u) * 16); align-items: center; justify-content: center; }
+.title-settings-field legend { float: left; margin-right: calc(var(--u) * 12); }

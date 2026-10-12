@@ -1,0 +1,38 @@
+/*
+ * Skin primitives. All visuals are image parts (data/ui-skin/skin.json); CSS only positions, scales and stacks them.
+ * --u = one design pixel at the 1920x1080 reference, so components stay proportional at 1280x720 and 1920x1080.
+ */
+:root {
+  --u: min(calc(100vw / 1920), calc(100vh / 1080));
+  --skin-text: #3b2412;
+  --skin-text-light: #fff3d6;
+  --skin-gold: #e8b64a;
+}
+.skin-img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.skin-img-missing {
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  border: 2px dashed var(--skin-gold); color: var(--skin-text-light); background: rgba(60, 36, 18, 0.7);
+  font: 12px/1.2 system-ui, sans-serif; text-align: center; padding: 4px; width: 100%; min-height: 24px;
+}
+.skin-sprite-button {
+  position: relative; display: inline-block; padding: 0; margin: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: var(--skin-text-light); -webkit-tap-highlight-color: transparent;
+}
+.skin-sprite-button:disabled { cursor: not-allowed; }
+.skin-sprite-button:focus-visible { outline: none; }
+.skin-sprite-button .skin-focus-ring { position: absolute; inset: calc(var(--u) * -6); border: calc(var(--u) * 3) solid var(--skin-gold); border-radius: calc(var(--u) * 14); pointer-events: none; }
+.skin-sprite-label {
+  white-space: nowrap;
+  position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden;
+  font-weight: 700; line-height: 1.05; color: var(--skin-text-light); text-shadow: 0 1px 2px rgba(60, 10, 0, 0.8); pointer-events: none;
+}
+.skin-nine { position: relative; box-sizing: border-box; border-style: solid; border-color: transparent; }
+.skin-nine > .skin-nine-content { position: relative; z-index: 1; color: var(--skin-text); }
+@media (prefers-reduced-motion: reduce) { .skin-sprite-button, .skin-sprite-button * { transition: none !important; animation: none !important; } }
+
+/* HUD (src/ui/skin/hud): text overlays only; every frame is an image part. */
+.skin-gauge-label, .skin-gauge-value, .skin-hud-text { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; pointer-events: none; font-weight: 700; line-height: 1.05; }
+.skin-gauge-label { color: var(--skin-text); }
+.skin-gauge-value { color: var(--skin-text-light); text-shadow: 0 1px 2px rgba(40, 8, 0, 0.9); }
+.skin-hud-text { color: var(--skin-text); white-space: nowrap; }
+.skin-gauge-window { pointer-events: none; }

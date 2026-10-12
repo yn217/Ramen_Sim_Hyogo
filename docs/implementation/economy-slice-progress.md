@@ -10,7 +10,7 @@ Nothing here is wired into `GameState` (`src/core` was left to the parallel Code
 | ECO02 | `economy/contest-judge.ts` | `contest-judge.test.ts` (thresholds/weights are caller-supplied drafts) |
 | BALSIM01 | `balance/simulator.ts`, `data/balance/simulation-config.json`, `tools/balance-sim/run.mjs` | `balance/simulator.test.ts` — see open finding |
 | AUDIO01 | `src/systems/audio/*` | `audio-*.test.ts`; silent by default, no asset approved |
-| QA01/03/04 (headless) | `src/systems/qa/*` | `qa-*.test.ts`; QA02 not implemented |
+| QA01/03/04 (headless) | `src/systems/qa/*` | `qa-*.test.ts`; QA02: shop slice + UI skin screens (see below) |
 | Minigames | `src/systems/minigames/domain.ts` | `minigame-*.test.ts`; independent of cooking |
 | SAVE01 (economy/day) | `src/systems/save/economy-save.ts` | `economy-save.test.ts` |
 
@@ -29,6 +29,7 @@ Run: `npx tsc --noEmit && npx vitest run --exclude "dist/**"` (`dist/` holds sta
 | SCREEN01 (shop / day result) | `src/ui/screens/*`, `src/ui/shop/*`, `shop-preview.html` | VM/SSR tests + a real-browser run of one full day (2026-10-12) |
 | GameState wiring | `COMMIT_SERVICE_DAY`, `ADVANCE_PHASE`, `CLOSE_DAY` in `src/core/state` | `service-day-command`, `day-phase-command`, `day-close-command` tests |
 | QA02 (shop slice) / E2E | `tests/e2e/*.e2e.ts`, `playwright.config.ts` | `npm run test:e2e`: 2 flow tests + 12 pixel baselines (1280x720, 1920x1080, 1024x576 x ja/en x shop/result) + 375px overflow check; baselines are **win32-only** (regenerate per OS with `--update-snapshots`); not in CI yet |
+| QA02 (UI skin) | `tests/e2e/visual-skin.e2e.ts` | `PW_PORT=5197 npx playwright test visual-skin`: cooking/title/map/story x ja/en, 8 pixel baselines at 1280x720 (win32-only) + no-missing-art check at 1920x1080 + mouse-state test; not in CI yet |
 | Saves | `economy-save.ts` (schema 2, no money copy), `local-storage-game-save.ts` | `economy-save`, `local-storage-game-save` tests |
 
 No registry `status` was changed: none of these has independent review, an integrated UI, or a browser E2E yet.
@@ -57,4 +58,4 @@ No registry `status` was changed: none of these has independent review, an integ
    test's diagnostics contradict 97). Expectation corrected to 61.
 3. QA01 warnings: EFX005 `depends_on` CH005 is used on CH004 expressions in 12 lines; several events depend on other regions' events.
 4. Audio cue→asset mapping (e.g. `alert`→SFX012) is a guess to confirm. Shop/result copy in `locales/*/shop.json` is draft.
-5. Not done: QA02 visual regression, browser E2E, RENDER01/FX/DIA rendering hookups, remaining plating render (parallel Codex work).
+5. Not done: RENDER01/FX/DIA rendering hookups, remaining plating render (parallel Codex work).

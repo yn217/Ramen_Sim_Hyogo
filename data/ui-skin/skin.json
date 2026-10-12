@@ -1,0 +1,1680 @@
+{
+ "schemaVersion": 1,
+ "generatedBy": "tools/ui-skin/build_skin.py",
+ "referenceSize": {
+  "width": 1920,
+  "height": 1080
+ },
+ "note": "Every source asset (UI001-UI022) is still 'draft' in data/assets/asset-manifest.json; this file does not approve any asset.",
+ "roles": {
+  "window.dialogue": {
+   "kind": "nineSlice",
+   "part": "ui001-r0c0",
+   "size": [
+    2139,
+    614
+   ],
+   "slice": {
+    "top": 164,
+    "right": 218,
+    "bottom": 126,
+    "left": 208
+   },
+   "content": {
+    "x": 208,
+    "y": 164,
+    "w": 1713,
+    "h": 324
+   }
+  },
+  "window.namePlate": {
+   "kind": "nineSlice",
+   "part": "ui002-r0c0",
+   "size": [
+    2139,
+    540
+   ],
+   "slice": {
+    "top": 145,
+    "right": 326,
+    "bottom": 128,
+    "left": 318
+   },
+   "content": {
+    "x": 318,
+    "y": 145,
+    "w": 1495,
+    "h": 267
+   }
+  },
+  "button.action": {
+   "kind": "stateSprite",
+   "states": {
+    "normal": [
+     "ui010-r0c0",
+     "ui010-r0c1",
+     "ui010-r0c2",
+     "ui010-r0c3"
+    ],
+    "hover": [
+     "ui010-r1c0",
+     "ui010-r1c1",
+     "ui010-r1c2",
+     "ui010-r1c3"
+    ],
+    "pressed": [
+     "ui010-r2c0",
+     "ui010-r2c1",
+     "ui010-r2c2",
+     "ui010-r2c3"
+    ],
+    "disabled": [
+     "ui010-r3c0",
+     "ui010-r3c1",
+     "ui010-r3c2",
+     "ui010-r3c3"
+    ]
+   },
+   "variants": [
+    "taste",
+    "save",
+    "confirm",
+    "explore"
+   ],
+   "size": [
+    377,
+    215
+   ],
+   "labelRect": {
+    "x": 190,
+    "y": 64,
+    "w": 128,
+    "h": 78
+   },
+   "note": "icon is part of the artwork; label text is rendered by React inside labelRect"
+  },
+  "button.dialogueTool": {
+   "kind": "stateSprite",
+   "states": {
+    "normal": [
+     "ui003-r0c0",
+     "ui003-r0c1",
+     "ui003-r0c2"
+    ],
+    "hover": [
+     "ui003-r1c0",
+     "ui003-r1c1",
+     "ui003-r1c2"
+    ],
+    "pressed": [
+     "ui003-r2c0",
+     "ui003-r2c1",
+     "ui003-r2c2"
+    ],
+    "disabled": [
+     "ui003-r3c0",
+     "ui003-r3c1",
+     "ui003-r3c2"
+    ]
+   },
+   "variants": [
+    "skip",
+    "auto",
+    "log"
+   ],
+   "size": [
+    427,
+    197
+   ]
+  },
+  "button.nav": {
+   "kind": "stateSprite",
+   "states": {
+    "normal": [
+     "ui011-r0c0",
+     "ui011-r0c1",
+     "ui011-r0c2",
+     "ui011-r0c3",
+     "ui011-r0c4"
+    ],
+    "hover": [
+     "ui011-r1c0",
+     "ui011-r1c1",
+     "ui011-r1c2",
+     "ui011-r1c3",
+     "ui011-r1c4"
+    ],
+    "pressed": [
+     "ui011-r2c0",
+     "ui011-r2c1",
+     "ui011-r2c2",
+     "ui011-r2c3",
+     "ui011-r2c4"
+    ],
+    "disabled": [
+     "ui011-r3c0",
+     "ui011-r3c1",
+     "ui011-r3c2",
+     "ui011-r3c3",
+     "ui011-r3c4"
+    ]
+   },
+   "variants": [
+    "prev",
+    "next",
+    "rewind",
+    "forward",
+    "toggle"
+   ],
+   "size": [
+    245,
+    242
+   ]
+  },
+  "button.preview": {
+   "kind": "stateSprite",
+   "states": {
+    "normal": [
+     "ui015-r0c0",
+     "ui015-r0c1",
+     "ui015-r0c2",
+     "ui015-r0c3"
+    ],
+    "hover": [
+     "ui015-r1c0",
+     "ui015-r1c1",
+     "ui015-r1c2",
+     "ui015-r1c3"
+    ]
+   },
+   "variants": [
+    "sparkle",
+    "refresh",
+    "inspect",
+    "swapVessel"
+   ],
+   "size": [
+    411,
+    416
+   ]
+  },
+  "tab.topMenu": {
+   "kind": "stateSprite",
+   "states": {
+    "normal": [
+     "ui004-r0c0",
+     "ui004-r0c1",
+     "ui004-r0c2",
+     "ui004-r0c3"
+    ],
+    "hover": [
+     "ui004-r1c0",
+     "ui004-r1c1",
+     "ui004-r1c2",
+     "ui004-r1c3"
+    ],
+    "selected": [
+     "ui004-r2c0",
+     "ui004-r2c1",
+     "ui004-r2c2",
+     "ui004-r2c3"
+    ]
+   },
+   "variants": [
+    "map",
+    "cooking",
+    "shop",
+    "festival"
+   ],
+   "size": [
+    436,
+    194
+   ]
+  },
+  "tab.cooking": {
+   "kind": "stateSprite",
+   "states": {
+    "normal": [
+     "ui006-r0c0",
+     "ui006-r0c1",
+     "ui006-r0c2",
+     "ui006-r0c3"
+    ],
+    "selected": [
+     "ui006-r1c0",
+     "ui006-r1c1",
+     "ui006-r1c2",
+     "ui006-r1c3"
+    ]
+   },
+   "variants": [
+    "recipe",
+    "broth",
+    "vessel",
+    "toppings"
+   ],
+   "size": [
+    419,
+    277
+   ]
+  },
+  "card.ingredient": {
+   "kind": "stateSprite",
+   "states": {
+    "normal": [
+     "ui007-r0c0"
+    ],
+    "hover": [
+     "ui007-r0c1"
+    ],
+    "selected": [
+     "ui007-r1c0"
+    ],
+    "locked": [
+     "ui007-r1c1"
+    ]
+   },
+   "variants": [
+    "card"
+   ],
+   "size": [
+    459,
+    568
+   ]
+  },
+  "slot.topping": {
+   "kind": "stateSprite",
+   "states": {
+    "empty": [
+     "ui008-r0c0"
+    ],
+    "selected": [
+     "ui008-r0c2"
+    ],
+    "disabled": [
+     "ui008-r0c3"
+    ]
+   },
+   "variants": [
+    "slot"
+   ],
+   "size": [
+    282,
+    282
+   ],
+   "content": {
+    "x": 67,
+    "y": 72,
+    "w": 160,
+    "h": 153
+   },
+   "excluded": {
+    "ui008-r0c1": "has a baked sample topping image inside the slot"
+   }
+  },
+  "gauge.status": {
+   "kind": "gauge",
+   "variants": {
+    "red": {
+     "part": "ui009-r0c0",
+     "size": [
+      1201,
+      176
+     ],
+     "fillLeft": 480,
+     "fillRightInSample": 1189,
+     "barTop": 52,
+     "barBottom": 123
+    },
+    "blue": {
+     "part": "ui009-r1c0",
+     "size": [
+      1201,
+      179
+     ],
+     "fillLeft": 480,
+     "fillRightInSample": 1188,
+     "barTop": 53,
+     "barBottom": 125
+    },
+    "green": {
+     "part": "ui009-r2c0",
+     "size": [
+      1201,
+      176
+     ],
+     "fillLeft": 480,
+     "fillRightInSample": 1190,
+     "barTop": 52,
+     "barBottom": 123
+    },
+    "amber": {
+     "part": "ui009-r3c0",
+     "size": [
+      1201,
+      175
+     ],
+     "fillLeft": 480,
+     "fillRightInSample": 1189,
+     "barTop": 52,
+     "barBottom": 122
+    },
+    "purple": {
+     "part": "ui009-r4c0",
+     "size": [
+      1201,
+      177
+     ],
+     "fillLeft": 480,
+     "fillRightInSample": 1189,
+     "barTop": 53,
+     "barBottom": 123
+    }
+   },
+   "note": "sample art shows a partly filled bar; components stretch the fill slice and cover the rest with the dark track slice"
+  },
+  "panel.result": {
+   "kind": "fixedLayout",
+   "part": "ui021-r0c0",
+   "size": [
+    1501,
+    996
+   ],
+   "regions": {
+    "vessel": {
+     "x": 122,
+     "y": 172,
+     "w": 380,
+     "h": 380
+    },
+    "gaugeRows": [
+     {
+      "x": 542,
+      "y": 177,
+      "w": 400,
+      "h": 72
+     },
+     {
+      "x": 542,
+      "y": 275,
+      "w": 400,
+      "h": 72
+     },
+     {
+      "x": 542,
+      "y": 373,
+      "w": 400,
+      "h": 72
+     },
+     {
+      "x": 542,
+      "y": 471,
+      "w": 400,
+      "h": 72
+     }
+    ],
+    "medals": [
+     {
+      "x": 967,
+      "y": 245,
+      "w": 150,
+      "h": 210
+     },
+     {
+      "x": 1112,
+      "y": 230,
+      "w": 150,
+      "h": 225
+     },
+     {
+      "x": 1257,
+      "y": 225,
+      "w": 150,
+      "h": 235
+     }
+    ],
+    "grade": {
+     "x": 967,
+     "y": 476,
+     "w": 430,
+     "h": 72
+    },
+    "hint": {
+     "x": 107,
+     "y": 588,
+     "w": 1295,
+     "h": 232
+    }
+   },
+   "defects": [
+    "UI021 has a fake transparency checkerboard baked into the vessel window; the preview covers it with the real bowl art"
+   ]
+  },
+  "window.confirmDialog": {
+   "kind": "fixedLayout",
+   "part": "ui019-r0c0",
+   "size": [
+    1338,
+    975
+   ],
+   "crop": {
+    "x": 0,
+    "y": 0,
+    "w": 1338,
+    "h": 620
+   },
+   "regions": {
+    "title": {
+     "x": 364,
+     "y": 34,
+     "w": 604,
+     "h": 120
+    },
+    "body": {
+     "x": 270,
+     "y": 190,
+     "w": 800,
+     "h": 245
+    },
+    "buttonLeft": {
+     "x": 286,
+     "y": 468,
+     "w": 355,
+     "h": 72
+    },
+    "buttonRight": {
+     "x": 690,
+     "y": 468,
+     "w": 355,
+     "h": 72
+    }
+   },
+   "note": "left (red) = cancel/destructive, right (teal) = confirm; button texts rendered by React"
+  }
+ },
+ "parts": {
+  "ui001-r0c0": {
+   "file": "assets/ui-parts/ui001/ui001-r0c0.png",
+   "size": [
+    2139,
+    614
+   ]
+  },
+  "ui002-r0c0": {
+   "file": "assets/ui-parts/ui002/ui002-r0c0.png",
+   "size": [
+    2139,
+    540
+   ]
+  },
+  "ui003-r0c0": {
+   "file": "assets/ui-parts/ui003/ui003-r0c0.png",
+   "size": [
+    427,
+    197
+   ]
+  },
+  "ui003-r0c1": {
+   "file": "assets/ui-parts/ui003/ui003-r0c1.png",
+   "size": [
+    426,
+    197
+   ]
+  },
+  "ui003-r0c2": {
+   "file": "assets/ui-parts/ui003/ui003-r0c2.png",
+   "size": [
+    428,
+    198
+   ]
+  },
+  "ui003-r1c0": {
+   "file": "assets/ui-parts/ui003/ui003-r1c0.png",
+   "size": [
+    427,
+    201
+   ]
+  },
+  "ui003-r1c1": {
+   "file": "assets/ui-parts/ui003/ui003-r1c1.png",
+   "size": [
+    425,
+    201
+   ]
+  },
+  "ui003-r1c2": {
+   "file": "assets/ui-parts/ui003/ui003-r1c2.png",
+   "size": [
+    428,
+    201
+   ]
+  },
+  "ui003-r2c0": {
+   "file": "assets/ui-parts/ui003/ui003-r2c0.png",
+   "size": [
+    428,
+    204
+   ]
+  },
+  "ui003-r2c1": {
+   "file": "assets/ui-parts/ui003/ui003-r2c1.png",
+   "size": [
+    427,
+    202
+   ]
+  },
+  "ui003-r2c2": {
+   "file": "assets/ui-parts/ui003/ui003-r2c2.png",
+   "size": [
+    428,
+    204
+   ]
+  },
+  "ui003-r3c0": {
+   "file": "assets/ui-parts/ui003/ui003-r3c0.png",
+   "size": [
+    427,
+    201
+   ]
+  },
+  "ui003-r3c1": {
+   "file": "assets/ui-parts/ui003/ui003-r3c1.png",
+   "size": [
+    426,
+    201
+   ]
+  },
+  "ui003-r3c2": {
+   "file": "assets/ui-parts/ui003/ui003-r3c2.png",
+   "size": [
+    427,
+    201
+   ]
+  },
+  "ui004-r0c0": {
+   "file": "assets/ui-parts/ui004/ui004-r0c0.png",
+   "size": [
+    436,
+    194
+   ]
+  },
+  "ui004-r0c1": {
+   "file": "assets/ui-parts/ui004/ui004-r0c1.png",
+   "size": [
+    438,
+    194
+   ]
+  },
+  "ui004-r0c2": {
+   "file": "assets/ui-parts/ui004/ui004-r0c2.png",
+   "size": [
+    437,
+    194
+   ]
+  },
+  "ui004-r0c3": {
+   "file": "assets/ui-parts/ui004/ui004-r0c3.png",
+   "size": [
+    436,
+    194
+   ]
+  },
+  "ui004-r1c0": {
+   "file": "assets/ui-parts/ui004/ui004-r1c0.png",
+   "size": [
+    436,
+    194
+   ]
+  },
+  "ui004-r1c1": {
+   "file": "assets/ui-parts/ui004/ui004-r1c1.png",
+   "size": [
+    439,
+    195
+   ]
+  },
+  "ui004-r1c2": {
+   "file": "assets/ui-parts/ui004/ui004-r1c2.png",
+   "size": [
+    437,
+    196
+   ]
+  },
+  "ui004-r1c3": {
+   "file": "assets/ui-parts/ui004/ui004-r1c3.png",
+   "size": [
+    437,
+    196
+   ]
+  },
+  "ui004-r2c0": {
+   "file": "assets/ui-parts/ui004/ui004-r2c0.png",
+   "size": [
+    436,
+    206
+   ]
+  },
+  "ui004-r2c1": {
+   "file": "assets/ui-parts/ui004/ui004-r2c1.png",
+   "size": [
+    438,
+    208
+   ]
+  },
+  "ui004-r2c2": {
+   "file": "assets/ui-parts/ui004/ui004-r2c2.png",
+   "size": [
+    437,
+    207
+   ]
+  },
+  "ui004-r2c3": {
+   "file": "assets/ui-parts/ui004/ui004-r2c3.png",
+   "size": [
+    438,
+    207
+   ]
+  },
+  "ui005-r0c0": {
+   "file": "assets/ui-parts/ui005/ui005-r0c0.png",
+   "size": [
+    1840,
+    342
+   ]
+  },
+  "ui005-r1c0": {
+   "file": "assets/ui-parts/ui005/ui005-r1c0.png",
+   "size": [
+    1803,
+    344
+   ]
+  },
+  "ui005-r1c1": {
+   "file": "assets/ui-parts/ui005/ui005-r1c1.png",
+   "size": [
+    314,
+    317
+   ]
+  },
+  "ui006-r0c0": {
+   "file": "assets/ui-parts/ui006/ui006-r0c0.png",
+   "size": [
+    419,
+    277
+   ]
+  },
+  "ui006-r0c1": {
+   "file": "assets/ui-parts/ui006/ui006-r0c1.png",
+   "size": [
+    418,
+    277
+   ]
+  },
+  "ui006-r0c2": {
+   "file": "assets/ui-parts/ui006/ui006-r0c2.png",
+   "size": [
+    419,
+    279
+   ]
+  },
+  "ui006-r0c3": {
+   "file": "assets/ui-parts/ui006/ui006-r0c3.png",
+   "size": [
+    418,
+    277
+   ]
+  },
+  "ui006-r1c0": {
+   "file": "assets/ui-parts/ui006/ui006-r1c0.png",
+   "size": [
+    418,
+    293
+   ]
+  },
+  "ui006-r1c1": {
+   "file": "assets/ui-parts/ui006/ui006-r1c1.png",
+   "size": [
+    420,
+    292
+   ]
+  },
+  "ui006-r1c2": {
+   "file": "assets/ui-parts/ui006/ui006-r1c2.png",
+   "size": [
+    419,
+    294
+   ]
+  },
+  "ui006-r1c3": {
+   "file": "assets/ui-parts/ui006/ui006-r1c3.png",
+   "size": [
+    418,
+    292
+   ]
+  },
+  "ui007-r0c0": {
+   "file": "assets/ui-parts/ui007/ui007-r0c0.png",
+   "size": [
+    459,
+    568
+   ]
+  },
+  "ui007-r0c1": {
+   "file": "assets/ui-parts/ui007/ui007-r0c1.png",
+   "size": [
+    516,
+    608
+   ]
+  },
+  "ui007-r1c0": {
+   "file": "assets/ui-parts/ui007/ui007-r1c0.png",
+   "size": [
+    529,
+    604
+   ]
+  },
+  "ui007-r1c1": {
+   "file": "assets/ui-parts/ui007/ui007-r1c1.png",
+   "size": [
+    463,
+    570
+   ]
+  },
+  "ui008-r0c0": {
+   "file": "assets/ui-parts/ui008/ui008-r0c0.png",
+   "size": [
+    282,
+    282
+   ]
+  },
+  "ui008-r0c1": {
+   "file": "assets/ui-parts/ui008/ui008-r0c1.png",
+   "size": [
+    282,
+    282
+   ]
+  },
+  "ui008-r0c2": {
+   "file": "assets/ui-parts/ui008/ui008-r0c2.png",
+   "size": [
+    287,
+    285
+   ]
+  },
+  "ui008-r0c3": {
+   "file": "assets/ui-parts/ui008/ui008-r0c3.png",
+   "size": [
+    282,
+    282
+   ]
+  },
+  "ui008-r0c4": {
+   "file": "assets/ui-parts/ui008/ui008-r0c4.png",
+   "size": [
+    284,
+    282
+   ]
+  },
+  "ui008-r0c5": {
+   "file": "assets/ui-parts/ui008/ui008-r0c5.png",
+   "size": [
+    282,
+    282
+   ]
+  },
+  "ui008-r1c0": {
+   "file": "assets/ui-parts/ui008/ui008-r1c0.png",
+   "size": [
+    282,
+    282
+   ]
+  },
+  "ui008-r1c1": {
+   "file": "assets/ui-parts/ui008/ui008-r1c1.png",
+   "size": [
+    282,
+    282
+   ]
+  },
+  "ui008-r1c2": {
+   "file": "assets/ui-parts/ui008/ui008-r1c2.png",
+   "size": [
+    282,
+    282
+   ]
+  },
+  "ui008-r1c3": {
+   "file": "assets/ui-parts/ui008/ui008-r1c3.png",
+   "size": [
+    281,
+    282
+   ]
+  },
+  "ui008-r1c4": {
+   "file": "assets/ui-parts/ui008/ui008-r1c4.png",
+   "size": [
+    282,
+    282
+   ]
+  },
+  "ui008-r1c5": {
+   "file": "assets/ui-parts/ui008/ui008-r1c5.png",
+   "size": [
+    282,
+    282
+   ]
+  },
+  "ui009-r0c0": {
+   "file": "assets/ui-parts/ui009/ui009-r0c0.png",
+   "size": [
+    1201,
+    176
+   ]
+  },
+  "ui009-r1c0": {
+   "file": "assets/ui-parts/ui009/ui009-r1c0.png",
+   "size": [
+    1201,
+    179
+   ]
+  },
+  "ui009-r2c0": {
+   "file": "assets/ui-parts/ui009/ui009-r2c0.png",
+   "size": [
+    1201,
+    176
+   ]
+  },
+  "ui009-r3c0": {
+   "file": "assets/ui-parts/ui009/ui009-r3c0.png",
+   "size": [
+    1201,
+    175
+   ]
+  },
+  "ui009-r4c0": {
+   "file": "assets/ui-parts/ui009/ui009-r4c0.png",
+   "size": [
+    1201,
+    177
+   ]
+  },
+  "ui010-r0c0": {
+   "file": "assets/ui-parts/ui010/ui010-r0c0.png",
+   "size": [
+    377,
+    215
+   ]
+  },
+  "ui010-r0c1": {
+   "file": "assets/ui-parts/ui010/ui010-r0c1.png",
+   "size": [
+    378,
+    233
+   ]
+  },
+  "ui010-r0c2": {
+   "file": "assets/ui-parts/ui010/ui010-r0c2.png",
+   "size": [
+    377,
+    233
+   ]
+  },
+  "ui010-r0c3": {
+   "file": "assets/ui-parts/ui010/ui010-r0c3.png",
+   "size": [
+    376,
+    233
+   ]
+  },
+  "ui010-r1c0": {
+   "file": "assets/ui-parts/ui010/ui010-r1c0.png",
+   "size": [
+    397,
+    227
+   ]
+  },
+  "ui010-r1c1": {
+   "file": "assets/ui-parts/ui010/ui010-r1c1.png",
+   "size": [
+    391,
+    228
+   ]
+  },
+  "ui010-r1c2": {
+   "file": "assets/ui-parts/ui010/ui010-r1c2.png",
+   "size": [
+    390,
+    228
+   ]
+  },
+  "ui010-r1c3": {
+   "file": "assets/ui-parts/ui010/ui010-r1c3.png",
+   "size": [
+    392,
+    229
+   ]
+  },
+  "ui010-r2c0": {
+   "file": "assets/ui-parts/ui010/ui010-r2c0.png",
+   "size": [
+    378,
+    219
+   ]
+  },
+  "ui010-r2c1": {
+   "file": "assets/ui-parts/ui010/ui010-r2c1.png",
+   "size": [
+    379,
+    219
+   ]
+  },
+  "ui010-r2c2": {
+   "file": "assets/ui-parts/ui010/ui010-r2c2.png",
+   "size": [
+    378,
+    219
+   ]
+  },
+  "ui010-r2c3": {
+   "file": "assets/ui-parts/ui010/ui010-r2c3.png",
+   "size": [
+    378,
+    220
+   ]
+  },
+  "ui010-r3c0": {
+   "file": "assets/ui-parts/ui010/ui010-r3c0.png",
+   "size": [
+    377,
+    219
+   ]
+  },
+  "ui010-r3c1": {
+   "file": "assets/ui-parts/ui010/ui010-r3c1.png",
+   "size": [
+    377,
+    218
+   ]
+  },
+  "ui010-r3c2": {
+   "file": "assets/ui-parts/ui010/ui010-r3c2.png",
+   "size": [
+    376,
+    218
+   ]
+  },
+  "ui010-r3c3": {
+   "file": "assets/ui-parts/ui010/ui010-r3c3.png",
+   "size": [
+    377,
+    218
+   ]
+  },
+  "ui011-r0c0": {
+   "file": "assets/ui-parts/ui011/ui011-r0c0.png",
+   "size": [
+    245,
+    242
+   ]
+  },
+  "ui011-r0c1": {
+   "file": "assets/ui-parts/ui011/ui011-r0c1.png",
+   "size": [
+    243,
+    242
+   ]
+  },
+  "ui011-r0c2": {
+   "file": "assets/ui-parts/ui011/ui011-r0c2.png",
+   "size": [
+    244,
+    242
+   ]
+  },
+  "ui011-r0c3": {
+   "file": "assets/ui-parts/ui011/ui011-r0c3.png",
+   "size": [
+    245,
+    242
+   ]
+  },
+  "ui011-r0c4": {
+   "file": "assets/ui-parts/ui011/ui011-r0c4.png",
+   "size": [
+    332,
+    173
+   ]
+  },
+  "ui011-r1c0": {
+   "file": "assets/ui-parts/ui011/ui011-r1c0.png",
+   "size": [
+    245,
+    240
+   ]
+  },
+  "ui011-r1c1": {
+   "file": "assets/ui-parts/ui011/ui011-r1c1.png",
+   "size": [
+    243,
+    240
+   ]
+  },
+  "ui011-r1c2": {
+   "file": "assets/ui-parts/ui011/ui011-r1c2.png",
+   "size": [
+    244,
+    240
+   ]
+  },
+  "ui011-r1c3": {
+   "file": "assets/ui-parts/ui011/ui011-r1c3.png",
+   "size": [
+    244,
+    239
+   ]
+  },
+  "ui011-r1c4": {
+   "file": "assets/ui-parts/ui011/ui011-r1c4.png",
+   "size": [
+    332,
+    171
+   ]
+  },
+  "ui011-r2c0": {
+   "file": "assets/ui-parts/ui011/ui011-r2c0.png",
+   "size": [
+    245,
+    241
+   ]
+  },
+  "ui011-r2c1": {
+   "file": "assets/ui-parts/ui011/ui011-r2c1.png",
+   "size": [
+    243,
+    241
+   ]
+  },
+  "ui011-r2c2": {
+   "file": "assets/ui-parts/ui011/ui011-r2c2.png",
+   "size": [
+    244,
+    241
+   ]
+  },
+  "ui011-r2c3": {
+   "file": "assets/ui-parts/ui011/ui011-r2c3.png",
+   "size": [
+    245,
+    241
+   ]
+  },
+  "ui011-r2c4": {
+   "file": "assets/ui-parts/ui011/ui011-r2c4.png",
+   "size": [
+    332,
+    169
+   ]
+  },
+  "ui011-r3c0": {
+   "file": "assets/ui-parts/ui011/ui011-r3c0.png",
+   "size": [
+    245,
+    241
+   ]
+  },
+  "ui011-r3c1": {
+   "file": "assets/ui-parts/ui011/ui011-r3c1.png",
+   "size": [
+    243,
+    241
+   ]
+  },
+  "ui011-r3c2": {
+   "file": "assets/ui-parts/ui011/ui011-r3c2.png",
+   "size": [
+    244,
+    241
+   ]
+  },
+  "ui011-r3c3": {
+   "file": "assets/ui-parts/ui011/ui011-r3c3.png",
+   "size": [
+    245,
+    241
+   ]
+  },
+  "ui011-r3c4": {
+   "file": "assets/ui-parts/ui011/ui011-r3c4.png",
+   "size": [
+    332,
+    169
+   ]
+  },
+  "ui012-r0c0": {
+   "file": "assets/ui-parts/ui012/ui012-r0c0.png",
+   "size": [
+    1312,
+    1142
+   ]
+  },
+  "ui013-r0c0": {
+   "file": "assets/ui-parts/ui013/ui013-r0c0.png",
+   "size": [
+    380,
+    607
+   ]
+  },
+  "ui013-r0c1": {
+   "file": "assets/ui-parts/ui013/ui013-r0c1.png",
+   "size": [
+    383,
+    607
+   ]
+  },
+  "ui013-r0c2": {
+   "file": "assets/ui-parts/ui013/ui013-r0c2.png",
+   "size": [
+    380,
+    607
+   ]
+  },
+  "ui013-r0c3": {
+   "file": "assets/ui-parts/ui013/ui013-r0c3.png",
+   "size": [
+    386,
+    607
+   ]
+  },
+  "ui013-r0c4": {
+   "file": "assets/ui-parts/ui013/ui013-r0c4.png",
+   "size": [
+    382,
+    607
+   ]
+  },
+  "ui014-r0c0": {
+   "file": "assets/ui-parts/ui014/ui014-r0c0.png",
+   "size": [
+    931,
+    645
+   ]
+  },
+  "ui014-r0c1": {
+   "file": "assets/ui-parts/ui014/ui014-r0c1.png",
+   "size": [
+    276,
+    286
+   ]
+  },
+  "ui014-r0c2": {
+   "file": "assets/ui-parts/ui014/ui014-r0c2.png",
+   "size": [
+    271,
+    280
+   ]
+  },
+  "ui014-r1c0": {
+   "file": "assets/ui-parts/ui014/ui014-r1c0.png",
+   "size": [
+    272,
+    280
+   ]
+  },
+  "ui014-r1c1": {
+   "file": "assets/ui-parts/ui014/ui014-r1c1.png",
+   "size": [
+    269,
+    283
+   ]
+  },
+  "ui014-r2c0": {
+   "file": "assets/ui-parts/ui014/ui014-r2c0.png",
+   "size": [
+    196,
+    210
+   ]
+  },
+  "ui014-r2c1": {
+   "file": "assets/ui-parts/ui014/ui014-r2c1.png",
+   "size": [
+    150,
+    152
+   ]
+  },
+  "ui014-r2c2": {
+   "file": "assets/ui-parts/ui014/ui014-r2c2.png",
+   "size": [
+    110,
+    113
+   ]
+  },
+  "ui014-r2c3": {
+   "file": "assets/ui-parts/ui014/ui014-r2c3.png",
+   "size": [
+    83,
+    79
+   ]
+  },
+  "ui014-r2c4": {
+   "file": "assets/ui-parts/ui014/ui014-r2c4.png",
+   "size": [
+    156,
+    157
+   ]
+  },
+  "ui014-r2c5": {
+   "file": "assets/ui-parts/ui014/ui014-r2c5.png",
+   "size": [
+    264,
+    162
+   ]
+  },
+  "ui014-r2c6": {
+   "file": "assets/ui-parts/ui014/ui014-r2c6.png",
+   "size": [
+    233,
+    155
+   ]
+  },
+  "ui014-r2c7": {
+   "file": "assets/ui-parts/ui014/ui014-r2c7.png",
+   "size": [
+    98,
+    115
+   ]
+  },
+  "ui014-r2c8": {
+   "file": "assets/ui-parts/ui014/ui014-r2c8.png",
+   "size": [
+    64,
+    78
+   ]
+  },
+  "ui015-r0c0": {
+   "file": "assets/ui-parts/ui015/ui015-r0c0.png",
+   "size": [
+    411,
+    416
+   ]
+  },
+  "ui015-r0c1": {
+   "file": "assets/ui-parts/ui015/ui015-r0c1.png",
+   "size": [
+    411,
+    416
+   ]
+  },
+  "ui015-r0c2": {
+   "file": "assets/ui-parts/ui015/ui015-r0c2.png",
+   "size": [
+    412,
+    417
+   ]
+  },
+  "ui015-r0c3": {
+   "file": "assets/ui-parts/ui015/ui015-r0c3.png",
+   "size": [
+    412,
+    417
+   ]
+  },
+  "ui015-r1c0": {
+   "file": "assets/ui-parts/ui015/ui015-r1c0.png",
+   "size": [
+    434,
+    432
+   ]
+  },
+  "ui015-r1c1": {
+   "file": "assets/ui-parts/ui015/ui015-r1c1.png",
+   "size": [
+    442,
+    433
+   ]
+  },
+  "ui015-r1c2": {
+   "file": "assets/ui-parts/ui015/ui015-r1c2.png",
+   "size": [
+    442,
+    433
+   ]
+  },
+  "ui015-r1c3": {
+   "file": "assets/ui-parts/ui015/ui015-r1c3.png",
+   "size": [
+    439,
+    431
+   ]
+  },
+  "ui016-r0c0": {
+   "file": "assets/ui-parts/ui016/ui016-r0c0.png",
+   "size": [
+    890,
+    397
+   ]
+  },
+  "ui016-r0c1": {
+   "file": "assets/ui-parts/ui016/ui016-r0c1.png",
+   "size": [
+    884,
+    387
+   ]
+  },
+  "ui016-r1c0": {
+   "file": "assets/ui-parts/ui016/ui016-r1c0.png",
+   "size": [
+    941,
+    341
+   ]
+  },
+  "ui016-r1c1": {
+   "file": "assets/ui-parts/ui016/ui016-r1c1.png",
+   "size": [
+    895,
+    341
+   ]
+  },
+  "ui017-r0c0": {
+   "file": "assets/ui-parts/ui017/ui017-r0c0.png",
+   "size": [
+    382,
+    598
+   ]
+  },
+  "ui017-r0c1": {
+   "file": "assets/ui-parts/ui017/ui017-r0c1.png",
+   "size": [
+    1068,
+    611
+   ]
+  },
+  "ui017-r1c0": {
+   "file": "assets/ui-parts/ui017/ui017-r1c0.png",
+   "size": [
+    918,
+    58
+   ]
+  },
+  "ui017-r2c0": {
+   "file": "assets/ui-parts/ui017/ui017-r2c0.png",
+   "size": [
+    242,
+    141
+   ]
+  },
+  "ui018-r0c0": {
+   "file": "assets/ui-parts/ui018/ui018-r0c0.png",
+   "size": [
+    2008,
+    643
+   ]
+  },
+  "ui019-r0c0": {
+   "file": "assets/ui-parts/ui019/ui019-r0c0.png",
+   "size": [
+    1338,
+    975
+   ]
+  },
+  "ui020-r0c0": {
+   "file": "assets/ui-parts/ui020/ui020-r0c0.png",
+   "size": [
+    165,
+    181
+   ]
+  },
+  "ui020-r0c1": {
+   "file": "assets/ui-parts/ui020/ui020-r0c1.png",
+   "size": [
+    168,
+    181
+   ]
+  },
+  "ui020-r0c2": {
+   "file": "assets/ui-parts/ui020/ui020-r0c2.png",
+   "size": [
+    172,
+    180
+   ]
+  },
+  "ui020-r0c3": {
+   "file": "assets/ui-parts/ui020/ui020-r0c3.png",
+   "size": [
+    175,
+    173
+   ]
+  },
+  "ui020-r0c4": {
+   "file": "assets/ui-parts/ui020/ui020-r0c4.png",
+   "size": [
+    179,
+    171
+   ]
+  },
+  "ui020-r0c5": {
+   "file": "assets/ui-parts/ui020/ui020-r0c5.png",
+   "size": [
+    174,
+    180
+   ]
+  },
+  "ui020-r0c6": {
+   "file": "assets/ui-parts/ui020/ui020-r0c6.png",
+   "size": [
+    166,
+    178
+   ]
+  },
+  "ui020-r0c7": {
+   "file": "assets/ui-parts/ui020/ui020-r0c7.png",
+   "size": [
+    180,
+    168
+   ]
+  },
+  "ui020-r1c0": {
+   "file": "assets/ui-parts/ui020/ui020-r1c0.png",
+   "size": [
+    324,
+    279
+   ]
+  },
+  "ui020-r1c1": {
+   "file": "assets/ui-parts/ui020/ui020-r1c1.png",
+   "size": [
+    355,
+    290
+   ]
+  },
+  "ui020-r1c2": {
+   "file": "assets/ui-parts/ui020/ui020-r1c2.png",
+   "size": [
+    359,
+    291
+   ]
+  },
+  "ui020-r2c0": {
+   "file": "assets/ui-parts/ui020/ui020-r2c0.png",
+   "size": [
+    350,
+    315
+   ]
+  },
+  "ui020-r2c1": {
+   "file": "assets/ui-parts/ui020/ui020-r2c1.png",
+   "size": [
+    367,
+    314
+   ]
+  },
+  "ui020-r2c2": {
+   "file": "assets/ui-parts/ui020/ui020-r2c2.png",
+   "size": [
+    364,
+    319
+   ]
+  },
+  "ui021-r0c0": {
+   "file": "assets/ui-parts/ui021/ui021-r0c0.png",
+   "size": [
+    1501,
+    996
+   ]
+  },
+  "ui022-r0c0": {
+   "file": "assets/ui-parts/ui022/ui022-r0c0.png",
+   "size": [
+    582,
+    280
+   ]
+  },
+  "ui022-r0c1": {
+   "file": "assets/ui-parts/ui022/ui022-r0c1.png",
+   "size": [
+    608,
+    340
+   ]
+  },
+  "ui022-r0c2": {
+   "file": "assets/ui-parts/ui022/ui022-r0c2.png",
+   "size": [
+    205,
+    244
+   ]
+  },
+  "ui022-r1c0": {
+   "file": "assets/ui-parts/ui022/ui022-r1c0.png",
+   "size": [
+    573,
+    201
+   ]
+  },
+  "ui022-r1c1": {
+   "file": "assets/ui-parts/ui022/ui022-r1c1.png",
+   "size": [
+    588,
+    244
+   ]
+  },
+  "ui022-r1c2": {
+   "file": "assets/ui-parts/ui022/ui022-r1c2.png",
+   "size": [
+    253,
+    288
+   ]
+  },
+  "ui022-r2c0": {
+   "file": "assets/ui-parts/ui022/ui022-r2c0.png",
+   "size": [
+    97,
+    112
+   ]
+  },
+  "ui022-r2c1": {
+   "file": "assets/ui-parts/ui022/ui022-r2c1.png",
+   "size": [
+    115,
+    125
+   ]
+  },
+  "ui022-r3c0": {
+   "file": "assets/ui-parts/ui022/ui022-r3c0.png",
+   "size": [
+    67,
+    72
+   ]
+  },
+  "ui022-r3c1": {
+   "file": "assets/ui-parts/ui022/ui022-r3c1.png",
+   "size": [
+    89,
+    77
+   ]
+  },
+  "ui022-r3c2": {
+   "file": "assets/ui-parts/ui022/ui022-r3c2.png",
+   "size": [
+    115,
+    106
+   ]
+  },
+  "ui022-r3c3": {
+   "file": "assets/ui-parts/ui022/ui022-r3c3.png",
+   "size": [
+    119,
+    105
+   ]
+  },
+  "ui022-r4c0": {
+   "file": "assets/ui-parts/ui022/ui022-r4c0.png",
+   "size": [
+    236,
+    220
+   ]
+  },
+  "ui022-r4c1": {
+   "file": "assets/ui-parts/ui022/ui022-r4c1.png",
+   "size": [
+    261,
+    254
+   ]
+  },
+  "ui022-r4c2": {
+   "file": "assets/ui-parts/ui022/ui022-r4c2.png",
+   "size": [
+    239,
+    222
+   ]
+  },
+  "ui022-r4c3": {
+   "file": "assets/ui-parts/ui022/ui022-r4c3.png",
+   "size": [
+    272,
+    260
+   ]
+  },
+  "ui022-r5c0": {
+   "file": "assets/ui-parts/ui022/ui022-r5c0.png",
+   "size": [
+    97,
+    153
+   ]
+  },
+  "ui022-r5c1": {
+   "file": "assets/ui-parts/ui022/ui022-r5c1.png",
+   "size": [
+    113,
+    246
+   ]
+  },
+  "ui022-r5c2": {
+   "file": "assets/ui-parts/ui022/ui022-r5c2.png",
+   "size": [
+    119,
+    295
+   ]
+  },
+  "ui022-r5c3": {
+   "file": "assets/ui-parts/ui022/ui022-r5c3.png",
+   "size": [
+    130,
+    283
+   ]
+  },
+  "ui022-r6c0": {
+   "file": "assets/ui-parts/ui022/ui022-r6c0.png",
+   "size": [
+    536,
+    87
+   ]
+  },
+  "ui022-r6c1": {
+   "file": "assets/ui-parts/ui022/ui022-r6c1.png",
+   "size": [
+    633,
+    129
+   ]
+  }
+ }
+}
