@@ -219,5 +219,9 @@
   "proto.hud.season.spring": "春",
   "proto.hud.season.summer": "夏",
   "proto.hud.season.autumn": "秋",
-  "proto.hud.season.winter": "冬"
+  "proto.hud.season.winter": "冬",
+  "proto.zoom.open": "拡大表示",
+  "proto.zoom.title": "どんぶりの拡大表示(見るだけ)",
+  "proto.zoom.close": "閉じる",
+  "proto.zoom.levels": "拡大率"
 }

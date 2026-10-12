@@ -219,5 +219,9 @@
   "proto.hud.season.spring": "Spring",
   "proto.hud.season.summer": "Summer",
   "proto.hud.season.autumn": "Autumn",
-  "proto.hud.season.winter": "Winter"
+  "proto.hud.season.winter": "Winter",
+  "proto.zoom.open": "Enlarge",
+  "proto.zoom.title": "Bowl close-up (view only)",
+  "proto.zoom.close": "Close",
+  "proto.zoom.levels": "Zoom"
 }

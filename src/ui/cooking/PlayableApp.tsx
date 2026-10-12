@@ -27,6 +27,7 @@ import { AudioService } from "../../systems/audio/audio-service.js";
 import { BrowserAudioPlaybackPort } from "../../systems/audio/browser-audio-port.js";
 import { createManifestAvailability } from "../../systems/audio/audio-catalog.js";
 import { StoryKitchenPanel } from "../skin/map/StoryKitchenPanel.js";
+import { BowlZoomModal, type ZoomLevel } from "./BowlZoomModal.js";
 import { describeKitchenHud, type KitchenHudSource } from "./kitchen-hud-view-model.js";
 import { describeAutoTasteComment } from "./taste-memo-view-model.js";
 import { RECIPE_MEMO_MAX_LENGTH } from "../../systems/cooking/prototype/session-state.js";
@@ -696,6 +697,9 @@ export function CookingWorkbenchScreen() {
 
   const activeRecipe = snapshot?.recipe;
   const currentRecipeAlreadyTasted = Boolean(activeRecipe && snapshot?.tastingHistory.some((entry) => entry.recipeFingerprint === JSON.stringify(activeRecipe)));
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState<ZoomLevel>(100);
+  const closeZoom = useCallback(() => setZoomOpen(false), []);
   const [memoDraft, setMemoDraft] = useState<{ recipeId: string; text: string } | null>(null);
   const storedMemo = snapshot?.recipeMemos?.[snapshot.recipe.id] ?? "";
   const memoText = memoDraft && memoDraft.recipeId === snapshot?.recipe.id ? memoDraft.text : storedMemo;
@@ -945,12 +949,18 @@ export function CookingWorkbenchScreen() {
           <SpriteButton role="button.preview" variant="swapVessel" width={72} disabled ariaLabel={text("proto.ui.vessel_change_unavailable")} />
           <SpriteButton role="button.preview" variant="sparkle" width={72} disabled={!activeRecipe.slots.some((slot) => slot && !slot.placement.locked)} onPress={autoArrangeNow} ariaLabel={text("proto.cooking.action.auto_arrange")} />
           <SpriteButton role="button.preview" variant="refresh" width={72} disabled ariaLabel={text("proto.ui.undo_plating")} />
-          <SpriteButton role="button.preview" variant="inspect" width={72} disabled ariaLabel={text("proto.ui.inspect_unavailable")} />
+          <SpriteButton role="button.preview" variant="inspect" width={72} onPress={() => setZoomOpen(true)} ariaLabel={text("proto.zoom.open")} />
           <div className="history-actions">
             <button className="secondary-button" onClick={() => applyHistory("undo")} disabled={snapshot.undoRecipes.length === 0}>{text("proto.play.undo")}</button>
             <button className="secondary-button" onClick={() => applyHistory("redo")} disabled={snapshot.redoRecipes.length === 0}>{text("proto.play.redo")}</button>
           </div>
         </div>
+        {zoomOpen && activeRecipe ? <BowlZoomModal title={text("proto.zoom.title")} closeLabel={text("proto.zoom.close")} zoomLabel={text("proto.zoom.levels")} zoom={zoomLevel} onZoom={setZoomLevel} onClose={closeZoom}>
+          <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
+            <PlatingCanvasBoundary key={zoomLevel} recipe={activeRecipe} selectedSlotId={null} vesselMask={prototypeVesselMask} vesselLabel={text("proto.zoom.title")}
+              onDragStart={() => false} onDragMove={() => { throw new Error("zoom_view_only"); }} onDragEnd={() => { throw new Error("zoom_view_only"); }} onDragCancel={() => undefined} onSelectSlot={() => undefined} />
+          </Suspense>
+        </BowlZoomModal> : null}
         <aside className="control-column ks-right" aria-label={text("proto.play.score")}>
           <GamePanelFrame className="evaluation-panel" id="evaluation-panel">
             <div className="ks-scroll" ref={rightScrollRef}>
