@@ -209,3 +209,15 @@ test("seasonal events appear only while running and can be joined again the next
   await readToEnd(page);
   await expect(eventsPanel.locator("li", { hasText: spring })).toHaveAttribute("data-status", "complete");
 });
+
+test("regions can be chosen from the keyboard alone", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto(url(`e2e-kbd-${Date.now()}`));
+  await expect(dialogue(page)).toBeVisible();
+  await readToEnd(page);
+  const region = page.locator('[data-role="map.five"] [role="button"][aria-label]').first();
+  await region.focus();
+  await page.keyboard.press("Enter");
+  await expect(region).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-role="map.detail"]')).toBeVisible();
+});
