@@ -18,7 +18,7 @@ test("title enters story map and story progress survives free-cooking mode", asy
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/");
 
-  await page.getByRole("button", { name: /ストーリーを始める/ }).click();
+  await page.getByRole("button", { name: /ストーリーを始める|ストーリーを選ぶ/ }).click();
   await expect(dialogue(page)).toBeVisible();
   await readToEnd(page);
   await expect(page.locator('[data-role="map.five"]')).toBeVisible();
@@ -39,11 +39,43 @@ test("title enters story map and story progress survives free-cooking mode", asy
   expect(JSON.parse(storyRecord ?? "null")).toMatchObject({ state: { inventory: { money: 100 } } });
   expect(freeRecord).not.toBeNull();
 
-  await page.getByRole("button", { name: /続きから/ }).click();
+  await page.getByRole("button", { name: /続きから|ストーリーを選ぶ/ }).click();
+  await expect(page.getByRole("button", { name: "続きから" })).toBeVisible();
+  await page.getByRole("button", { name: "続きから" }).click();
   await expect(page.locator('[data-role="map.five"]')).toBeVisible();
   await page.locator('[data-region-id="region.shionagi"]').click();
   await expect(page.getByText("訪問 1/5")).toBeVisible();
   await page.screenshot({ path: "docs/screenshots/story-mode-shell-ja.png", fullPage: true });
+});
+
+test("new story confirmation resets only story progress and preserves free cooking", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /ストーリーを始める|ストーリーを選ぶ/ }).click();
+  await expect(dialogue(page)).toBeVisible();
+  await page.getByRole("button", { name: /あとで読む/ }).click();
+  await expect(page.locator('[data-role="map.five"]')).toBeVisible();
+  await page.locator('[data-region-id="region.shionagi"]').click();
+  await page.locator('[data-role="map.detail"] button', { hasText: "訪れる" }).click();
+  await page.locator('[data-role="map.detail"] button', { hasText: /^戻る$/ }).click();
+  await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
+  await page.getByRole("button", { name: /タイトルへ/ }).click();
+  const freeBefore = await page.evaluate(() => localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype"));
+
+  await page.getByRole("button", { name: /続きから|ストーリーを選ぶ/ }).click();
+  await page.getByRole("button", { name: "はじめから" }).click();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("button", { name: "はじめから" }).click();
+  await expect(page.getByRole("button", { name: "続きから" })).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "はじめから" }).click();
+  await expect(dialogue(page)).toBeVisible();
+
+  const [storyAfter, freeAfter] = await page.evaluate(() => [
+    localStorage.getItem("ramen-sim-hyogo:game:story-slot-1"),
+    localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype"),
+  ]);
+  expect(JSON.parse(storyAfter ?? "null")).toMatchObject({ state: { storyProgress: { completedEventIds: [], visitedRegions: {} }, inventory: { money: 100 } } });
+  expect(freeAfter).toBe(freeBefore);
 });
 
 test("story entry uses the selected English locale at 1280x720", async ({ page }) => {
@@ -73,7 +105,8 @@ test("migrates an existing standalone story save into the GameSession slot witho
   ], oldKey);
   expect(legacy).not.toBeNull();
   expect(JSON.parse(migrated ?? "null")).toMatchObject({ state: { inventory: { money: 42 }, storyProgress: { completedEventIds: ["PRO001"] } } });
-  await page.getByRole("button", { name: /続きから/ }).first().click();
+  await page.getByRole("button", { name: /ストーリーを選ぶ/ }).click();
+  await page.getByRole("button", { name: "続きから" }).click();
   await expect(page.getByRole("button", { name: /マップ/ })).toBeVisible();
 });
 

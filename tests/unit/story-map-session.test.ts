@@ -22,6 +22,27 @@ describe("story map session: commands", () => {
     expect(b.state().visitedRegions!["region.aoko"]!.firstVisitedGameDay).toBe(3);
   });
 
+  it("starts a new campaign from a valid save and persists the reset", () => {
+    const storage = memory();
+    const existing = session(createLocalStoragePort(storage), 3, { initialMoney: 250 });
+    existing.playEvent("PRO001");
+    existing.visit("region.aoko");
+
+    expect(existing.startNewGame()).toEqual({ ok: true });
+    expect(existing.state()).toMatchObject({ completedEventIds: [], unlockedIngredientIds: [], visitedRegions: {}, money: 250 });
+    expect(session(createLocalStoragePort(storage)).state()).toMatchObject({ completedEventIds: [], visitedRegions: {}, money: 250 });
+  });
+
+  it("keeps the current campaign when the new-game reset fails", () => {
+    const base = createLocalStoragePort(memory());
+    const port: StoryProgressPort = { ...base, reset: () => ({ ok: false, reason: "quota_exceeded" }) };
+    const s = session(port);
+    s.playEvent("PRO001");
+    expect(s.startNewGame()).toEqual({ ok: false, reason: "quota_exceeded" });
+    expect(s.state().completedEventIds).toEqual(["PRO001"]);
+    expect(s.status).toBe("ready");
+  });
+
   it("completes events through the engine: prerequisites enforced, rewards granted once", () => {
     const s = session(createLocalStoragePort(memory()), 2);
     expect(s.playEvent("PRO002").reason).toBe("requirements_not_met");

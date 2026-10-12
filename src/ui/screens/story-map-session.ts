@@ -21,6 +21,8 @@ export type StorySaveResult = { ok: true } | { ok: false; reason: string };
 export interface StoryProgressPort {
   load(): StoryLoadResult;
   save(state: StoryProgress): StorySaveResult;
+  /** Atomically replace the complete owning Story save with a fresh campaign. */
+  reset?(state: StoryProgress): StorySaveResult;
   /** Keep a copy of unreadable data before it can be replaced. Called only after the player agreed to start fresh. */
   quarantine?(): void;
 }
@@ -80,6 +82,15 @@ export function checkStoredStoryState(raw: unknown): { state: StoryProgress } | 
  * reported as `corrupt` (never treated as empty) and is only replaced after `quarantine()` kept a copy.
  */
 export function createLocalStoragePort(storage: Pick<Storage, "getItem" | "setItem">, key: string = STORY_MAP_SAVE_KEY): StoryProgressPort {
+  const write = (state: StoryProgress): StorySaveResult => {
+    try {
+      const payload = JSON.stringify({ schemaVersion: STORY_PROGRESS_SCHEMA_VERSION, state });
+      storage.setItem(key, payload);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, reason: error instanceof Error ? error.message : "storage_write_failed" };
+    }
+  };
   return {
     load: () => {
       let raw: string | null;
@@ -98,15 +109,8 @@ export function createLocalStoragePort(storage: Pick<Storage, "getItem" | "setIt
       const checked = checkStoredStoryState(parsed);
       return "state" in checked ? { status: "ok", state: checked.state } : { status: "corrupt", reason: checked.reason };
     },
-    save: (state) => {
-      try {
-        const payload = JSON.stringify({ schemaVersion: STORY_PROGRESS_SCHEMA_VERSION, state });
-        storage.setItem(key, payload);
-        return { ok: true };
-      } catch (error) {
-        return { ok: false, reason: error instanceof Error ? error.message : "storage_write_failed" };
-      }
-    },
+    save: write,
+    reset: write,
     quarantine: () => {
       try {
         const raw = storage.getItem(key);
@@ -173,12 +177,18 @@ export class StoryMapSession {
   startFresh(): StorySaveResult {
     if (this.loadStatus !== "corrupt") return { ok: true };
     try { this.port.quarantine?.(); } catch (error) { return this.fail(error instanceof Error ? error.message : "save_quarantine_failed"); }
+    return this.startNewGame();
+  }
+
+  /** Explicitly starts over a valid campaign. The port replaces the whole Story-owned save atomically. */
+  startNewGame(): StorySaveResult {
     const fresh = emptyState(this.options.initialMoney);
-    const saved = this.port.save(fresh);
+    const saved = this.port.reset?.(fresh) ?? this.port.save(fresh);
     if (!saved.ok) return this.fail(saved.reason);
     this.engine = new EventEngine(fresh);
     this.loadStatus = "ready";
     this.corruptReason = undefined;
+    this.saveError = undefined;
     this.options.onChange?.(this.engine.getState());
     return saved;
   }

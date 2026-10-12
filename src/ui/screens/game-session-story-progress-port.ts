@@ -97,6 +97,17 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
     return this.session.commitStoryProgress(progress, this.slotId);
   }
 
+  reset(progress: StoryProgress): { ok: true } | { ok: false; reason: string } {
+    if (this.corruptSource) return { ok: false, reason: "save_corrupt_requires_recovery" };
+    const fresh = new GameSession(createNewGame(EMPTY_CATALOG, progress.money), this.getSavePort());
+    const committed = fresh.commitStoryProgress(progress, this.slotId);
+    if (committed.ok) {
+      this.session = fresh;
+      this.legacyRaw = undefined;
+    }
+    return committed;
+  }
+
   quarantine(): void {
     if (this.corruptSource === "game") {
       const port = this.getSavePort();

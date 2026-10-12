@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { FiveRegionMapScreen } from "./FiveRegionMapScreen.js";
 import { StoryDialogueOverlay } from "./StoryDialogueOverlay.js";
 import { STORY_MAP_LABELS, STORY_MAP_NOTICES, type StoryMapLang } from "./story-map-strings.js";
@@ -44,6 +44,8 @@ export interface StoryMapControllerProps {
   onBack?: () => void;
   /** Initial selection (deep link / tests). */
   initialRegionId?: string | null;
+  /** The player explicitly selected New Story after an existing valid save. */
+  startNewStory?: boolean;
 }
 
 type EventRecord = MapEventLike & StoryMapSessionEvent & { chapter?: string };
@@ -74,7 +76,7 @@ const toast: CSSProperties = { position: "absolute", left: "50%", top: "calc(var
 const modal: CSSProperties = { position: "absolute", inset: 0, zIndex: 40, display: "grid", placeItems: "center", background: "rgba(20,10,4,.6)" };
 const btn: CSSProperties = { font: "inherit", fontWeight: 700, fontSize: "calc(var(--u) * 24)", padding: "calc(var(--u) * 8) calc(var(--u) * 22)", borderRadius: "calc(var(--u) * 10)", border: "calc(var(--u) * 2) solid #c8892a", background: "rgba(255,248,230,.95)", color: "#4a2d17", cursor: "pointer" };
 
-export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, portraitSrc, onChange, onSaveError, onTopMenu, objectiveFacts, onRequestObjective, onBack, initialRegionId = null }: StoryMapControllerProps) {
+export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, portraitSrc, onChange, onSaveError, onTopMenu, objectiveFacts, onRequestObjective, onBack, initialRegionId = null, startNewStory = false }: StoryMapControllerProps) {
   const factsRef = useRef<StoryObjectiveFacts | undefined>(objectiveFacts);
   factsRef.current = objectiveFacts;
   const [reward, setReward] = useState<StoryRewardSummary | undefined>(undefined);
@@ -92,6 +94,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const [selected, setSelected] = useState<string | null>(initialRegionId);
   const [playing, setPlaying] = useState<string | null>(null);
   const [prologueDeclined, setPrologueDeclined] = useState(false);
+  const startedNewStory = useRef(false);
 
   const ja = lang === "ja";
   const dict = useMemo(() => ({ ...(storyJa as Record<string, string>), ...(ja ? {} : (storyEn as Record<string, string>)) }), [ja]);
@@ -107,6 +110,12 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const isPrologueRun = activeId !== null && activeId === nextPrologue?.id && playing === null;
 
   const sync = (): void => { setProgress(session.state()); setStatus(session.status); };
+  useEffect(() => {
+    if (!startNewStory || startedNewStory.current) return;
+    startedNewStory.current = true;
+    const result = session.startNewGame();
+    if (result.ok) sync();
+  }, [session, startNewStory]);
   const vm = buildFiveRegionMapViewModel(REGIONS, EVENTS, { completedEventIds: progress.completedEventIds, unlockedIngredientIds: progress.unlockedIngredientIds, occurrenceHistory: progress.occurrenceHistory ?? [], visitedRegions: progress.visitedRegions ?? {} }, (k) => dict[k] ?? k, selected,
     { lockedLabel: "???", ingredientVisuals: VISUALS, seasons: SEASONS, cookableIngredientIds: COOKABLE, gameDay, objectiveFacts: objectiveFacts ?? NO_FACTS });
 

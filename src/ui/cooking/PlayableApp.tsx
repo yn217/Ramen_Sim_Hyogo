@@ -9,7 +9,7 @@ import { PrototypeCookingSession } from "../../core/application/prototype-cookin
 import { PrototypePlatingDrag } from "../../core/application/prototype-plating-drag.js";
 import type { EvaluationResult, PrototypeRecipe, RecipeSlot, TechniqueTarget } from "../../systems/cooking/prototype/index.js";
 import { LocalStoragePrototypeCookingSavePort } from "../../systems/save/local-storage-prototype-save.js";
-import { createGameSessionStoryProgressPort } from "../screens/game-session-story-progress-port.js";
+import { createGameSessionStoryProgressPort, STORY_INITIAL_MONEY } from "../screens/game-session-story-progress-port.js";
 import { MemoryPrototypeCookingSavePort, type PrototypeCookingSavePort } from "../../systems/save/prototype-cooking-save.js";
 import { DEFAULT_SETTINGS, SettingsService, WebStorageSettingsPort, type UserSettings } from "../../systems/shell/settings-service.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
@@ -39,7 +39,7 @@ import {
 } from "./prototype-data.js";
 
 type Locale = "ja" | "en";
-type Screen = "title" | "kitchen" | "settings" | "story-map";
+type Screen = "title" | "kitchen" | "settings" | "story-entry" | "story-map";
 type SaveAvailability = { exists: boolean; valid: boolean; error?: string; storageUnavailable?: boolean };
 
 const SAVE_SLOT = "browser-prototype";
@@ -69,6 +69,7 @@ export function CookingWorkbenchScreen() {
   const storyPort = useMemo(() => createGameSessionStoryProgressPort(), []);
   const [storySave, setStorySave] = useState<{ exists: boolean; valid: boolean }>({ exists: false, valid: false });
   const [storyProgress, setStoryProgress] = useState<StoryProgress | null>(null);
+  const [startNewStory, setStartNewStory] = useState(false);
   const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
   const [persistentStorage, setPersistentStorage] = useState(false);
   const [saveAvailability, setSaveAvailability] = useState<SaveAvailability>({ exists: false, valid: false });
@@ -159,7 +160,21 @@ export function CookingWorkbenchScreen() {
     setStoryProgress(loaded.status === "ok" ? loaded.state : null);
   }, [storyPort]);
 
-  const openStoryMode = useCallback(() => setScreen("story-map"), []);
+  const openStoryMode = useCallback(() => {
+    setStartNewStory(false);
+    setScreen(storySave.valid ? "story-entry" : "story-map");
+  }, [storySave.valid]);
+
+  const continueStory = useCallback(() => {
+    setStartNewStory(false);
+    setScreen("story-map");
+  }, []);
+
+  const beginNewStory = useCallback(() => {
+    if (!window.confirm(text("proto.play.overwrite_confirm"))) return;
+    setStartNewStory(true);
+    setScreen("story-map");
+  }, [text]);
 
   const persistAndRefresh = useCallback((session = sessionRef.current) => {
     if (!session) return;
@@ -471,19 +486,37 @@ export function CookingWorkbenchScreen() {
     );
   }
 
+  if (screen === "story-entry") {
+    return (
+      <main className="story-entry-screen" data-reduced-motion={settings.reducedMotion}>
+        <section className="story-entry-panel" aria-labelledby="story-entry-title">
+          <p className="eyebrow">{text("proto.play.story_mode")}</p>
+          <h1 id="story-entry-title">{text("proto.play.story_entry_title")}</h1>
+          <p>{text("proto.play.story_entry_help")}</p>
+          <div className="story-entry-actions">
+            <button className="primary-button" type="button" onClick={continueStory}>{text("proto.play.story_resume")}</button>
+            <button className="secondary-button" type="button" onClick={beginNewStory}>{text("proto.play.story_new_game")}</button>
+            <button className="text-button" type="button" onClick={() => setScreen("title")}>{text("proto.play.back_title")}</button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   if (screen === "story-map") {
     return <StoryMapController
       port={storyPort}
       lang={locale}
       gameDay={1}
-      money={storyProgress?.money ?? storyPort.money}
+      money={startNewStory ? STORY_INITIAL_MONEY : storyProgress?.money ?? storyPort.money}
+      startNewStory={startNewStory}
       {...(storyMapBackground ? { backgroundSrc: storyMapBackground } : {})}
       {...(storyMapPortrait ? { portraitSrc: storyMapPortrait } : {})}
       onChange={(progress) => {
         setStoryProgress(progress);
         setStorySave({ exists: true, valid: true });
       }}
-      onBack={() => setScreen("title")}
+      onBack={() => { setStartNewStory(false); setScreen("title"); }}
     />;
   }
 
@@ -498,7 +531,7 @@ export function CookingWorkbenchScreen() {
               <TitleLogoBlock text={text} />
               <ModeSelectionArea>
                 <StoryModeCard action={{
-                  label: text(storySave.valid ? "proto.play.story_continue" : storySave.exists ? "proto.play.story_check_save" : "proto.play.story_start"),
+                  label: text(storySave.valid ? "proto.play.story_choose" : storySave.exists ? "proto.play.story_check_save" : "proto.play.story_start"),
                   onClick: openStoryMode,
                 }} progress={<SaveProgressBadge
                   label={text(storySave.valid ? "proto.play.story_saved" : storySave.exists ? "proto.play.story_save_needs_check" : "proto.play.story_no_save")}

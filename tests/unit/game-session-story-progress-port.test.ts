@@ -39,6 +39,20 @@ it("stores story progress and money together in the GameSession SavePort and rel
   expect(resumed.money).toBe(125);
 });
 
+it("replaces only the story slot on new game and preserves the free-cooking save", () => {
+  const savePort = new MemorySavePort();
+  const free = createNewGame(emptyCatalog, 777);
+  free.gameDay = 9;
+  savePort.write("free-slot", { schemaVersion: 1, contentVersion: "phase-1", savedAt: new Date(0).toISOString(), state: free });
+  const story = adapter(savePort);
+  story.load();
+  story.save(progress());
+
+  expect(story.reset({ completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 100 })).toEqual({ ok: true });
+  expect(savePort.read(STORY_GAME_SAVE_SLOT)?.state).toMatchObject({ inventory: { money: 100 }, storyProgress: { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [] } });
+  expect(savePort.read("free-slot")?.state).toMatchObject({ inventory: { money: 777 }, gameDay: 9 });
+});
+
 it("copies a valid legacy story save into the canonical game slot without deleting the source", () => {
   const savePort = new MemorySavePort();
   const oldKey = "ramen-sim.story-map.v1:slot1";
