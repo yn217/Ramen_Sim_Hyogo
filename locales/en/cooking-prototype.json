@@ -211,5 +211,13 @@
   "proto.memo.player_title": "My memo",
   "proto.memo.placeholder": "Write what you noticed or want to try next (up to 300 characters)",
   "proto.memo.saved": "Saved",
-  "proto.memo.unsaved": "Unsaved (press Save)"
+  "proto.memo.unsaved": "Unsaved (press Save)",
+  "proto.hud.free_title": "Free Cooking",
+  "proto.hud.free_unlimited": "Unlimited ingredients",
+  "proto.hud.story_day": "Day {day}",
+  "proto.hud.story_money": "{amount} G",
+  "proto.hud.season.spring": "Spring",
+  "proto.hud.season.summer": "Summer",
+  "proto.hud.season.autumn": "Autumn",
+  "proto.hud.season.winter": "Winter"
 }

@@ -7,10 +7,12 @@ export function GamePanelFrame({ children, className = "", id, ariaLabel }: { ch
   return <section id={id} aria-label={ariaLabel} className={`ks-window ${className}`}><NineSliceFrame role="window.dialogue" scale={0.11} width="100%" height="100%" className="game-panel-skin">{children}</NineSliceFrame></section>;
 }
 
-export function GameTopNav({ label, cooking, map, shop, events, currency }: { label: string; cooking: string; map: string; shop: string; events: string; currency: string }) {
+export function GameTopNav({ label, cooking, map, shop, events, currency, showCoin = true }: { label: string; cooking: string; map: string; shop: string; events: string; currency: string; showCoin?: boolean }) {
   return <div className="top-game-nav">
     <TopMenuTabs navLabel={label} selected="cooking" disabledTabs={["map", "shop", "festival"]} labels={{ map, cooking, shop, festival: events }} tabWidth={150} />
-    <span className="coin-display"><SkinImage partId="ui005-r1c0" /><span>{currency}</span></span>
+    {showCoin
+      ? <span className="coin-display" data-role="kitchen.currency"><SkinImage partId="ui005-r1c0" /><span>{currency}</span></span>
+      : <span className="coin-display" data-role="kitchen.currency"><NineSliceFrame role="window.namePlate" scale={0.2} width="100%" height="100%"><span className="coin-label">{currency}</span></NineSliceFrame></span>}
   </div>;
 }
 

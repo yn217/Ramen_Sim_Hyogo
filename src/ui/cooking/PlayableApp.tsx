@@ -27,6 +27,7 @@ import { AudioService } from "../../systems/audio/audio-service.js";
 import { BrowserAudioPlaybackPort } from "../../systems/audio/browser-audio-port.js";
 import { createManifestAvailability } from "../../systems/audio/audio-catalog.js";
 import { StoryKitchenPanel } from "../skin/map/StoryKitchenPanel.js";
+import { describeKitchenHud, type KitchenHudSource } from "./kitchen-hud-view-model.js";
 import { describeAutoTasteComment } from "./taste-memo-view-model.js";
 import { RECIPE_MEMO_MAX_LENGTH } from "../../systems/cooking/prototype/session-state.js";
 import { readStoryObjectiveFacts } from "../screens/story-cooking-session.js";
@@ -712,6 +713,9 @@ export function CookingWorkbenchScreen() {
     try { previewEvaluation = sessionRef.current.preview().evaluation; } catch { previewEvaluation = snapshot.lastEvaluation; }
   }
 
+  // The cooking screen is entered from free cooking today; the story branch reads the real story GameSession values.
+  const hudSource: KitchenHudSource = { kind: "free" };
+  const hud = describeKitchenHud(hudSource, text);
   const autoComment = describeAutoTasteComment(previewEvaluation, snapshot?.tastingHistory ?? []);
 
   if (screen === "settings") {
@@ -889,10 +893,10 @@ export function CookingWorkbenchScreen() {
         </div>
         </div>
         <header className="ks-date" data-role="kitchen.date">
-          <NineSliceFrame role="window.namePlate" scale={0.2} width="100%" height="100%"><div className="ks-date-text"><strong>{text("proto.play.kitchen")}</strong><small>{text("proto.play.title")}</small></div></NineSliceFrame>
+          <NineSliceFrame role="window.namePlate" scale={0.2} width="100%" height="100%"><div className="ks-date-text"><strong data-role="kitchen.hud-title">{hud.title}</strong>{hud.subtitle ? <small data-role="kitchen.hud-subtitle">{hud.subtitle}</small> : null}</div></NineSliceFrame>
         </header>
         <div className="ks-nav" data-role="kitchen.topnav">
-      <GameTopNav label={text("proto.ui.game_navigation")} cooking={text("proto.ui.nav.cooking")} map={text("proto.ui.nav.map")} shop={text("proto.ui.nav.shop")} events={text("proto.ui.nav.events")} currency={text("proto.ui.currency_unavailable")} />
+      <GameTopNav label={text("proto.ui.game_navigation")} cooking={text("proto.ui.nav.cooking")} map={text("proto.ui.nav.map")} shop={text("proto.ui.nav.shop")} events={text("proto.ui.nav.events")} currency={hud.right} showCoin={hud.showCoin} />
         </div>
         <div className="ks-sign" data-role="kitchen.sign">
           <NineSliceFrame role="window.namePlate" scale={0.2} width="100%" height="100%"><div className="ks-sign-text"><strong>{text("proto.ui.sign_title")}</strong><small>{text("proto.ui.sign_subtitle")}</small></div></NineSliceFrame>

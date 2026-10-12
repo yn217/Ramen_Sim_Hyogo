@@ -211,5 +211,13 @@
   "proto.memo.player_title": "自分のメモ",
   "proto.memo.placeholder": "気づいたこと・次に試したいことを書けます(300字まで)",
   "proto.memo.saved": "保存済み",
-  "proto.memo.unsaved": "未保存(保存ボタンで保存)"
+  "proto.memo.unsaved": "未保存(保存ボタンで保存)",
+  "proto.hud.free_title": "自由制作",
+  "proto.hud.free_unlimited": "食材無制限",
+  "proto.hud.story_day": "{day}日目",
+  "proto.hud.story_money": "{amount} G",
+  "proto.hud.season.spring": "春",
+  "proto.hud.season.summer": "夏",
+  "proto.hud.season.autumn": "秋",
+  "proto.hud.season.winter": "冬"
 }
