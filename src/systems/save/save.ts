@@ -46,6 +46,10 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
   if (!Number.isFinite(operations.fame) || operations.fame < 0 || !Number.isFinite(operations.reputation) || operations.reputation < 0 || typeof operations.serviceDays !== "object" || operations.serviceDays === null) {
     throw new Error("invalid_save_record");
   }
+  // dayRecords is optional (absent in saves before CLOSE_DAY); only its shape is checked here.
+  if (operations.dayRecords !== undefined && (typeof operations.dayRecords !== "object" || operations.dayRecords === null || Array.isArray(operations.dayRecords))) {
+    throw new Error("invalid_save_record");
+  }
   if (state.schemaVersion !== CURRENT_SAVE_SCHEMA_VERSION || state.contentVersion !== record.contentVersion) throw new Error("invalid_save_record");
   return state;
 }

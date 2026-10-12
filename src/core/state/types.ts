@@ -37,4 +37,5 @@ export type DomainEvent =
   | { type: "IngredientPurchased"; transactionId: string; ingredientId: string; quantity: number }
   | { type: "BasicStockRestocked"; transactionId: string; gameDay: number; items: { ingredientId: string; quantity: number }[] }
   | { type: "RecipeTasted"; transactionId: string; recipeId: string; scoreId: string }
-  | { type: "ServiceDayCommitted"; transactionId: string; gameDay: number; revenue: number; servedCount: number; unservedCount: number };
+  | { type: "ServiceDayCommitted"; transactionId: string; gameDay: number; revenue: number; servedCount: number; unservedCount: number }
+  | { type: "DayClosed"; transactionId: string; gameDay: number; serviceStatus: "committed" | "none" };

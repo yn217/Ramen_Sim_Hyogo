@@ -3,14 +3,15 @@ import { consumeRecipe } from "../../systems/ingredients/inventory.js";
 import { CatalogProcurementService } from "../../systems/trade/procurement-service.js";
 import type { BasicStockRestockService } from "../../systems/trade/basic-stock-restock.js";
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
-import { fromShopView, toShopView } from "./shop-operations.js";
+import { closeServiceDay, fromShopView, toShopView } from "./shop-operations.js";
 import type { GameState, CommandResult, DomainEvent } from "./types.js";
 
 export type GameCommand =
   | { type: "BUY_INGREDIENTS"; transactionId: string; offerId: string; quantity: number }
   | { type: "BASIC_STOCK_RESTOCK"; transactionId: string }
   | { type: "CONFIRM_TASTING"; transactionId: string; recipeId: string; recipeRevision: number; improvementReasonKey?: string }
-  | { type: "COMMIT_SERVICE_DAY"; transactionId: string; menuRevision: number; seed: string };
+  | { type: "COMMIT_SERVICE_DAY"; transactionId: string; menuRevision: number; seed: string }
+  | { type: "CLOSE_DAY"; transactionId: string; gameDay: number };
 
 const clone = (state: GameState): GameState => structuredClone(state);
 const failure = (code: string): CommandResult => ({ ok: false, code, events: [] });
@@ -78,6 +79,15 @@ export function dispatch(state: GameState, command: GameCommand, restock?: Basic
         };
         result = { ok: true, code: "applied", transactionId: key, events: [event] };
       }
+    } else if (command.type === "CLOSE_DAY") {
+      // Money and stock are not touched. Only the day summary and the day counter change.
+      const closed = closeServiceDay(state, command.gameDay, key, service);
+      if (!closed.ok) return { state, result: failure(closed.code) };
+      if (closed.code === "already_applied") return { state, result: { ok: true, code: "already_applied", transactionId: key, events: [] } };
+      next.shopOperations = closed.shopOperations;
+      next.gameDay = closed.gameDay;
+      const event: DomainEvent = { type: "DayClosed", transactionId: key, gameDay: command.gameDay, serviceStatus: closed.summary.serviceStatus };
+      result = { ok: true, code: "applied", transactionId: key, events: [event] };
     } else {
       if (command.recipeRevision !== state.recipeRevision) return { state, result: failure("recipe_revision_mismatch") };
       next.inventory = consumeRecipe(state.inventory, key, state.recipe);

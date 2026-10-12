@@ -131,6 +131,13 @@ export class ShopSimulation {
     this.customers = new CustomerService(config.archetypes, config.menu, config.customerRules);
   }
 
+  /** Cost of ingredients consumed on a day (minor units). Pure; used when closing a day. */
+  costOfIngredients(consumed: Readonly<Record<string, number>>): number {
+    let total = 0;
+    for (const [ingredientId, used] of Object.entries(consumed)) total += used * (this.unitCosts[ingredientId] ?? 0);
+    return total;
+  }
+
   /** Menu lines with cost/margin, for the pre-service screen. Pure. */
   menuLines(): MenuLine[] {
     return [...this.menuById.values()].map((item) => {
