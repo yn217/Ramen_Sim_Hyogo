@@ -2,7 +2,7 @@
 
 ## 収録状況
 
-- 登録アセット: **235 件**（P0: 118、P1: 99、P2: 18）
+- 登録アセット: **239 件**（P0: 118、P1: 103、P2: 18）
 - 実ファイル納品済み: **0 件**。すべて `planned`（未制作）。
 - **マニフェスト:** [data/assets/asset-manifest.json](../../data/assets/asset-manifest.json)
 - **制作仕様と権利確認:** [production-spec.md](production-spec.md)
@@ -16,7 +16,7 @@ P0 = 最初の試遊版のための素材。P1 = 地域探索・イベント拡�
 
 ## 種別別プロンプト
 
-- [キャラクター・表情・ポーズ](prompts/characters.md) — 20 件
+- [キャラクター・表情・ポーズ](prompts/characters.md) — 24 件
 - [小春の愛嬌ある表情・仕草](prompts/koharu-playful.md) — 24 件（[仕様](koharu-playful-spec.md)、[専用JSON](../../data/assets/koharu-playful-manifest.json)）
 - [背景・ロケーション](prompts/backgrounds.md) — 15 件
 - [世界地図・地域・ロケーションマーカー](prompts/world-map.md) — 16 件
@@ -43,3 +43,7 @@ P0 = 最初の試遊版のための素材。P1 = 地域探索・イベント拡�
 ## アセットを利用するコード
 
 [実装モジュール一覧](../implementation/modules.md) と [会話EFX再生仕様](../implementation/dialogue-effects.md) を参照。素材の制作進行とコードの実装進行は別台帳で管理する。
+
+## 5人の合成音声キャラクター（制作待ち）
+
+小春以外は東北ずん子、東北きりたん、ONE、結月ゆかり、紲星あかりへ変更。基準立ち絵CH015/17/18/19/20、表情差分CH016/45/46/47/48を計画。ユーザーは合成音声ソフトを所持しているが、[キャラクター・音源・配布権の確認](voice-cast-licensing.md)が終わるまで制作承認・ゲーム組込・商用配布はできない。これらはすべて`planned`かつ`releaseAllowed:false`。画像・音声は未生成。

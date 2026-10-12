@@ -34,3 +34,9 @@ Specification completeness is not implementation completeness.
 - Ordinary cooking techniques are **single-press actions**. Selecting onion and pressing the **Roast** button once commits its deterministic roasted state, flavor changes, and prepared asset. No heat/timer/timing mini-game or additional Start/Stop step.
 - Cooking animation is only visual; skipping it must not alter results. Prevent duplicate applies from rapid clicks.
 - Mini-games are a separate, optional future system, not a mode inside `applyTechnique`, not a prerequisite for cooking, tasting, shop, quests, or story. See `docs/game-design/minigames.md`.
+
+## NPC casting and third-party voice/character rights
+- NPC cast is **Tohoku Zunko, Tohoku Kiritan, ONE, Yuzuki Yukari, Kizuna Akari**. Koharu remains the protagonist; narration is not a character. Source: `data/dialogues/story-characters.json`, `data/voices/casting.json`.
+- Old nine story NPC IDs have been migrated; do not recreate old roles as extra speaker characters. See `docs/story/cast-migration.md`.
+- All third-party character portraits, voices, logos, or AI-derived likenesses are RIGHTS-PENDING, NOT APPROVED for distribution. Owning synthesis software is not permission to redistribute its characters. See `docs/assets/voice-cast-licensing.md`.
+- Preserve 36 event IDs, branching, rewards, gameplay scoring, and 5-province free order. Never bake synthesized speech into the English locale without actual approved recordings.

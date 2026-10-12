@@ -10,7 +10,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "sumi",
+          "speakerId": "yukari",
           "textKey": "story.contest.champion.l1",
           "next": "l2"
         },
@@ -26,7 +26,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "ren",
+          "speakerId": "kiritan",
           "textKey": "story.contest.champion.l3",
           "next": "l4"
         },
@@ -49,7 +49,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "sumi",
+          "speakerId": "yukari",
           "textKey": "story.contest.finalist.l1",
           "next": "l2"
         },
@@ -65,7 +65,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "ren",
+          "speakerId": "kiritan",
           "textKey": "story.contest.finalist.l3",
           "next": "end"
         }
@@ -79,7 +79,7 @@
         {
           "id": "l1",
           "type": "line",
-          "speakerId": "sumi",
+          "speakerId": "yukari",
           "textKey": "story.contest.encouraged.l1",
           "next": "l2"
         },
@@ -95,7 +95,7 @@
         {
           "id": "l3",
           "type": "line",
-          "speakerId": "ren",
+          "speakerId": "kiritan",
           "textKey": "story.contest.encouraged.l3",
           "next": "l4"
         },

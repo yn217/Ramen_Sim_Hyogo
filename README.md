@@ -58,3 +58,7 @@
 ## 通常調理とミニゲームの区別（確定）
 
 [調理操作](docs/game-design/cooking-interactions.md)では、ロースト等は**技法ボタンを1回押すだけ**。温度・時間の操作は不要で、調理エフェクトは視覚的な結果表示に限る。[ミニゲーム](docs/game-design/minigames.md)は別機能として扱い、通常の調理/物語進行の必須条件にしない。
+
+## 合成音声キャラクター5人の配役（仕様のみ）
+
+小春以外の登場人物は東北ずん子・東北きりたん・ONE・結月ゆかり・紲星あかりの5人に再編。[新キャスト](data/dialogues/story-characters.json)、[36イベントと旧NPC移行](docs/story/cast-migration.md)、[音声プロフィール](data/voices/casting.json)、[立ち絵・音声の権利確認](docs/assets/voice-cast-licensing.md)を参照。立ち絵/生成音声は**未制作、ライセンス未確認**。

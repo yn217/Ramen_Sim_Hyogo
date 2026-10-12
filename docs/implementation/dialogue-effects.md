@@ -116,3 +116,7 @@ interface EmotionEffectController {
 ## 小春の新しい表情・仕草（CH021〜CH044）
 
 [演技仕様](../assets/koharu-playful-spec.md)を参照。表情12件をCH001の顔レイヤー、仕草12件をposeIdで管理する。ポーズが変わると頭・目・肩のアンカーも変わるので、poseId別アンカー座標を持ち、EFXが追従すること。首の傾きなどが異なる場合は顔差分の位置合わせが必要。短い動作はレイヤー補間で再生し、スキップ/reducedMotionで停止・静止表示する。
+
+## 登場人物5人と音声の紐付け（設計段階）
+
+キャスト一覧：[新キャラクター台帳](../../data/dialogues/story-characters.json) / [音声ID対応表](../../data/voices/casting.json)。小春以外は東北ずん子、東北きりたん、ONE、結月ゆかり、紲星あかりの**5人**。地の文はキャストに含まない。NPC立ち絵CH015〜020、表情セットCH016/CH045〜CH048を権利未確認のplannedとして追加。各会話`speakerId`から立ち絵IDと`voiceProfileId`を解決する。旧人物IDは[移行表](../story/cast-migration.md)によって旧セーブだけを読み替える。音声未制作の間はセリフをテキストで再生し、ボイスの有無がゲーム進行を止めない。[権利確認](../assets/voice-cast-licensing.md)前に音声生成や画像素材を製品ビルドに含めない。
