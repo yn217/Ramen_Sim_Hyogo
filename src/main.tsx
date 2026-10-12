@@ -1,8 +1,8 @@
 import { createRoot } from "react-dom/client";
-import { PlayableApp } from "./ui/cooking/PlayableApp.js";
+import { CookingWorkbenchScreen } from "./ui/cooking/PlayableApp.js";
 import "./ui/cooking/playable-app.css";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("app_root_missing");
 
-createRoot(rootElement).render(<PlayableApp />);
+createRoot(rootElement).render(<CookingWorkbenchScreen />);

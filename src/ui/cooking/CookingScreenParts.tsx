@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
-export function DecorativePanelFrame({ children, className = "", id, ariaLabel }: { children: ReactNode; className?: string; id?: string; ariaLabel?: string }) {
+export function GamePanelFrame({ children, className = "", id, ariaLabel }: { children: ReactNode; className?: string; id?: string; ariaLabel?: string }) {
   return <section id={id} aria-label={ariaLabel} className={`panel decorative-panel ${className}`}>{children}</section>;
 }
 
-export function TopGameNav({ label, cooking, map, shop, events, currency }: { label: string; cooking: string; map: string; shop: string; events: string; currency: string }) {
+export function GameTopNav({ label, cooking, map, shop, events, currency }: { label: string; cooking: string; map: string; shop: string; events: string; currency: string }) {
   return <nav className="top-game-nav" aria-label={label}>
     <a href="#recipe-panel" aria-current="page">{cooking}</a>
     <button type="button" disabled>{map}</button><button type="button" disabled>{shop}</button><button type="button" disabled>{events}</button>
@@ -16,15 +16,15 @@ export function CookingStepTabs({ label, steps }: { label: string; steps: Array<
   return <nav className="cooking-stages" aria-label={label}>{steps.map((step) => <GameTab key={step.href} href={step.href} active={step.active ?? false}><i aria-hidden="true">{step.icon}</i>{step.label}</GameTab>)}</nav>;
 }
 
-export function DialogueBubble({ name, children }: { name: string; children: ReactNode }) {
+export function DialoguePanel({ name, children }: { name: string; children: ReactNode }) {
   return <div className="dialogue-bubble"><strong>{name}</strong><p>{children}</p></div>;
 }
 
-export function CharacterPanel({ label, name, portrait, children }: { label: string; name: string; portrait: string; children: ReactNode }) {
-  return <aside className="character-panel" aria-label={label}><img src={portrait} alt={name} /><DialogueBubble name={name}>{children}</DialogueBubble></aside>;
+export function CharacterSidebar({ label, name, portrait, children }: { label: string; name: string; portrait: string; children: ReactNode }) {
+  return <aside className="character-panel" aria-label={label}><img src={portrait} alt={name} /><DialoguePanel name={name}>{children}</DialoguePanel></aside>;
 }
 
-export function CookingScreenLayout({ children }: { children: ReactNode }) {
+export function CookingWorkbenchLayout({ children }: { children: ReactNode }) {
   return <div className="kitchen-layout">{children}</div>;
 }
 
@@ -36,8 +36,8 @@ export function PrimaryActionBar({ children }: { children: ReactNode }) {
   return <div className="primary-action-bar">{children}</div>;
 }
 
-export function IngredientCard({ name, amount, selected, onClick, icon }: { name: string; amount: string; selected: boolean; onClick: () => void; icon: string }) {
-  return <button type="button" className={`ingredient-card ${selected ? "selected" : ""}`} onClick={onClick} aria-pressed={selected}>
+export function IngredientCard({ name, amount, selected, onClick, icon, disabled = false }: { name: string; amount: string; selected: boolean; onClick: () => void; icon: string; disabled?: boolean }) {
+  return <button type="button" className={`ingredient-card ${selected ? "selected" : ""}`} onClick={onClick} aria-pressed={selected} disabled={disabled}>
     <span className="ingredient-art" aria-hidden="true">{icon}</span><strong>{name}</strong><small>{amount}</small>
   </button>;
 }
@@ -51,7 +51,7 @@ export function UsedIngredientGrid({ children, label }: { children: ReactNode; l
   return <div className="used-ingredient-grid" role="group" aria-label={label}>{children}</div>;
 }
 
-export function RamenPreviewStage({ children }: { children: ReactNode }) {
+export function BowlStage({ children }: { children: ReactNode }) {
   return <div className="ramen-preview-stage">{children}</div>;
 }
 
@@ -71,8 +71,12 @@ export function FlavorMemoPanel({ children }: { children: ReactNode }) {
   return <div className="flavor-memo-panel">{children}</div>;
 }
 
-export function IngredientPalettePanel({ children }: { children: ReactNode }) {
+export function IngredientCardGrid({ children }: { children: ReactNode }) {
   return <div className="ingredient-palette-panel">{children}</div>;
+}
+
+export function RecipeInspectorPanel({ children, label }: { children: ReactNode; label: string }) {
+  return <aside className="control-column" aria-label={label}>{children}</aside>;
 }
 
 export function AutoPlatingButton({ label }: { label: string }) {
