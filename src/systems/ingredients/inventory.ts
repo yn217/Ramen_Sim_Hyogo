@@ -10,7 +10,7 @@ export type TransactionRecord =
   | { kind: "purchase"; offerId: string; quantity: number; cost: number; ingredientId?: IngredientId }
   | { kind: "tasting"; recipeFingerprint: string; ingredientIds: IngredientId[] };
 
-export interface IngredientOffer { id: string; ingredientId: IngredientId; unitPrice: number; vendorId?: string; stock?: number | null; available?: boolean; reasonKey?: string; }
+export interface IngredientOffer { id: string; ingredientId: IngredientId; unitPrice: number; vendorId?: string; stock?: number | null; available?: boolean; requiresUnlock?: boolean; reasonKey?: string; }
 
 export const createInventory = (money = 0): InventoryState => ({ money, quantities: {}, appliedTransactions: {} });
 

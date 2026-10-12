@@ -32,9 +32,17 @@ export class CatalogProcurementService implements ProcurementService {
       ingredientId: offer.ingredientId,
       unitPrice: offer.unitPrice,
       stock: state.shopStocks && Object.hasOwn(state.shopStocks, offer.id) ? state.shopStocks[offer.id]! : (offer.stock ?? null),
-      available: offer.available !== false,
-      ...(offer.reasonKey ? { reasonKey: offer.reasonKey } : {}),
+      available: this.isAvailable(offer, state),
+      ...((offer.reasonKey ?? (offer.requiresUnlock && !this.isUnlocked(offer, state) ? "trade.offer.locked" : undefined)) ? { reasonKey: offer.reasonKey ?? "trade.offer.locked" } : {}),
     }));
+  }
+
+  private isUnlocked(offer: IngredientOffer, state: GameState): boolean {
+    return (state.storyProgress?.unlockedIngredientIds ?? []).includes(offer.ingredientId);
+  }
+
+  private isAvailable(offer: IngredientOffer, state: GameState): boolean {
+    return offer.available !== false && (!offer.requiresUnlock || this.isUnlocked(offer, state));
   }
 
   purchase(state: GameState, request: PurchaseRequest): { state: GameState; result: PurchaseResult } {
@@ -51,7 +59,7 @@ export class CatalogProcurementService implements ProcurementService {
     if (!Number.isSafeInteger(quantity) || quantity <= 0 || !transactionId) return fail(state, "invalid_quantity");
     const cost = offer.unitPrice * quantity;
     if (!Number.isSafeInteger(offer.unitPrice) || offer.unitPrice < 0 || !Number.isSafeInteger(cost)) return fail(state, "conflict");
-    if (offer.available === false) return fail(state, "locked");
+    if (!this.isAvailable(offer, state)) return fail(state, "locked");
 
     const stock = state.shopStocks && Object.hasOwn(state.shopStocks, offerId) ? state.shopStocks[offerId]! : (offer.stock ?? null);
     if (stock !== null && (!Number.isSafeInteger(stock) || stock < quantity)) return fail(state, "out_of_stock");

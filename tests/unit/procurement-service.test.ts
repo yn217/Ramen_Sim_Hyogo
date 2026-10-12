@@ -77,3 +77,13 @@ it("allows only one competing purchase when two requests start from the same fin
   expect(afterCommit.result).toEqual({ ok: false, reason: "out_of_stock" });
   expect(afterCommit.state).toBe(first.state);
 });
+
+it("hides purchase availability until the ingredient unlock reward is present in story progress", () => {
+  const initial = game({ requiresUnlock: true, reasonKey: undefined });
+  const service = new CatalogProcurementService();
+  expect(service.offers("harbor", initial)).toMatchObject([{ available: false, reasonKey: "trade.offer.locked" }]);
+  expect(service.purchase(initial, { transactionId: "locked-buy", offerId: "onion", quantity: 1 }).result).toEqual({ ok: false, reason: "locked" });
+  const unlocked = { ...initial, storyProgress: { completedEventIds: ["unlock-onion"], unlockedIngredientIds: ["ingredient.onion"], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] } };
+  expect(service.offers("harbor", unlocked)).toMatchObject([{ available: true }]);
+  expect(service.purchase(unlocked, { transactionId: "unlocked-buy", offerId: "onion", quantity: 1 }).result.ok).toBe(true);
+});
