@@ -27,5 +27,10 @@
   "proto.cooking.dialogue.baseline": "It's a little gentle... Let's try adding some aroma!",
   "proto.cooking.dialogue.onion": "Roasting changes both the sweetness and the aroma!",
   "proto.cooking.dialogue.sea_breeze": "Sweet onion and octopus umami—this is coming together!",
-  "proto.cooking.notice.provisional": "These are prototype balancing values and may change."
+  "proto.cooking.notice.provisional": "These are prototype balancing values and may change.",
+  "proto.tutorial.prologue": "Advance the dialogue to begin Koharu's story. Choose whichever option feels right when one appears.",
+  "proto.tutorial.select_soup": "Choose a broth first. Broth and noodles are managed separately from the 12 topping slots.",
+  "proto.tutorial.add_topping": "Place one topping. You can arrange up to 12 toppings.",
+  "proto.tutorial.taste": "When you're ready, taste the ramen. Confirming a tasting consumes the recipe's ingredients.",
+  "proto.tutorial.explore": "Visit the five regions in any order. Pick a region that interests you and set out."
 }

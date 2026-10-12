@@ -40,7 +40,11 @@ export class GameSession {
     if (!this.exploration) throw new Error("exploration_service_unavailable");
     const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
     const result = this.exploration.visit(progress, regionId, visitId, this.state.gameDay);
-    if (result.applied) this.state = { ...this.state, storyProgress: structuredClone(result.state) };
+    if (result.applied) {
+      this.state = { ...this.state, storyProgress: structuredClone(result.state) };
+      this.tutorial?.onEventCompleted("MAP_REGION_VISITED");
+      this.persistTutorialProgress();
+    }
     return result;
   }
 

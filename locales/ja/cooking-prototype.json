@@ -27,5 +27,10 @@
   "proto.cooking.dialogue.baseline": "ちょっとやさしい味？ 次は香りを工夫してみよう！",
   "proto.cooking.dialogue.onion": "ローストしたら、甘さと香りが変わった！",
   "proto.cooking.dialogue.sea_breeze": "玉ねぎの甘さとタコのうま味！ いい感じ！",
-  "proto.cooking.notice.provisional": "試作用の数値です。完成版では変更されることがあります。"
+  "proto.cooking.notice.provisional": "試作用の数値です。完成版では変更されることがあります。",
+  "proto.tutorial.prologue": "会話を進めて、小春の物語を始めましょう。選択肢が出たら好きなものを選べます。",
+  "proto.tutorial.select_soup": "まずスープを選びましょう。スープや麺は、12個ある具材スロットとは別に管理します。",
+  "proto.tutorial.add_topping": "具材をひとつ置いてみましょう。具材は最大12個まで配置できます。",
+  "proto.tutorial.taste": "できたら試食してみましょう。確定した試食ではレシピの材料を消費します。",
+  "proto.tutorial.explore": "五つの地域は好きな順番で訪ねられます。気になる地域を選んで出発しましょう。"
 }

@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "build:domain": "tsc",
     "demo:cooking": "npm run build:domain && node dist/src/headless/cooking-demo.js",
-    "data:check": "node tools/validate-data/index.mjs"
+    "data:check": "node tools/validate-data/index.mjs",
+    "assets:check": "node tools/assets/audit-manifest.mjs --manifest data/assets/asset-manifest.json --root ."
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

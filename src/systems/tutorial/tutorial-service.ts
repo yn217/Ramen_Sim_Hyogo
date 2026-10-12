@@ -23,7 +23,7 @@ export interface TutorialProgress {
 type ObservedCommand = GameCommand | RecipeCommand;
 
 export type TutorialCommittedFact =
-  | { type: "command_observed"; key: GameCommand["type"] }
+  | { type: "command_observed"; key: string }
   | { type: "event_completed"; key: string }
   | { type: "ui_confirm"; key: string };
 
@@ -48,7 +48,7 @@ function validateCatalog(steps: readonly TutorialStep[]): void {
     if (!step.completion || !["command_observed", "event_completed", "ui_confirm"].includes(step.completion.type) || !identifier(step.completion.key)) {
       throw new Error("invalid_tutorial_completion");
     }
-    if (step.completion.type === "command_observed" && !( ["BUY_INGREDIENTS", "BASIC_STOCK_RESTOCK", "CONFIRM_TASTING", "ADD_TOPPING", "REMOVE_TOPPING", "SET_COMPONENT", "UNDO", "REDO"] as string[]).includes(step.completion.key)) {
+    if (step.completion.type === "command_observed" && !( ["BUY_INGREDIENTS", "BASIC_STOCK_RESTOCK", "CONFIRM_TASTING", "ADD_TOPPING", "REMOVE_TOPPING", "SET_COMPONENT", "SET_COMPONENT:soup", "UNDO", "REDO"] as string[]).includes(step.completion.key)) {
       throw new Error("unknown_tutorial_command");
     }
     if (step.highlightTarget !== undefined && !identifier(step.highlightTarget)) throw new Error("invalid_tutorial_highlight_target");
@@ -96,7 +96,7 @@ export class TutorialService {
     this.progress = validateProgress(initialProgress);
     for (const fact of this.progress.observedFacts ?? []) this.observedFacts.add(fact);
     this.selectContextScene = options.selectContextScene ?? (() => "");
-    this.commandKey = options.commandKey ?? ((command) => command.type);
+    this.commandKey = options.commandKey ?? ((command) => command.type === "SET_COMPONENT" ? `${command.type}:${command.component}` : command.type);
     const knownIds = new Set(steps.map((step) => step.id));
     if ([...this.progress.completedStepIds, ...this.progress.skippedStepIds].some((id) => !knownIds.has(id))) throw new Error("unknown_tutorial_progress_step");
   }
