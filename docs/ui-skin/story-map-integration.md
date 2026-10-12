@@ -17,6 +17,8 @@ import { StoryMapController } from "src/ui/skin/map/StoryMapController";
   onChange={(story) => ...} // optional: every SAVED change, to mirror into the game state
   onSaveError={(reason) => ...}
   onTopMenu={(id) => ...}   // map | cooking | shop | festival
+  objectiveFacts={{ completedRecipeExperiments, completedContestEntries }} // results the game holds (see below)
+  onRequestObjective={(event) => ...}  // route to the kitchen / contest screen
 />
 ```
 
@@ -46,6 +48,9 @@ Rules the session enforces:
 - Event: `EventEngine.complete(event, "once", { completedDialogues: [event.dialogueId] })`, recorded **only when the conversation reaches its end**. Closing the dialogue early leaves the event unplayed; replaying is allowed.
 - Prologue (`chapter === "prologue"`): the next available prologue event plays automatically; "read later" skips it for this visit without completing it.
 - Free order: all five regions are selectable at any time; only text/ingredient names are masked until earned.
+
+## Events that need cooking or a contest
+6 of the 36 events (COOK001-005: `recipe_experiment`, FIN002: `contest_entry`) cannot be completed by their dialogue alone. The map marks them (tag + button "料理で挑戦" / "大会へ"), and pressing the button calls `onRequestObjective(event)` (plus an on-screen hint) instead of playing a dialogue that would record nothing. Once the game reports the fact in `objectiveFacts` (technique id for a recipe experiment, `contest.five_land` for the contest), the same button plays the event's dialogue and `EventEngine` commits it. The map never invents these facts; the cooking / contest systems own them.
 
 ## MAP02 provisional seasonal ingredients (`data/map/region-seasonal-ingredients.json`)
 Display information only: a season never unlocks an ingredient, never removes owned stock, and carries no flavor/price numbers. Cooking use stays limited to ingredients with a numeric catalog entry (`data/ingredients/catalog.prototype.json`); the map flags the others as not cookable. The calendar (30 days per season, spring first) is provisional and lives in the same file; `GameCalendar` does not model seasons yet.
