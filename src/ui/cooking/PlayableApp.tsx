@@ -24,7 +24,7 @@ import {
   prototypeRecipes,
   prototypeRules,
   prototypeStartingInventory,
-  prototypeUnlockedEvents,
+  prototypeFreeUnlockedEvents,
   prototypeVesselMask,
 } from "./prototype-data.js";
 
@@ -117,7 +117,7 @@ export function PlayableApp() {
         setSaveAvailability({ exists: false, valid: false });
         return;
       }
-      PrototypeCookingSession.load(savePort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeUnlockedEvents);
+      PrototypeCookingSession.load(savePort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeFreeUnlockedEvents, "unlimited");
       setSaveAvailability({ exists: true, valid: true });
     } catch (error) {
       const code = error instanceof Error ? error.message : "save_load_failed";
@@ -159,7 +159,7 @@ export function PlayableApp() {
     try {
       if (saveAvailability.exists && !window.confirm(text("proto.play.overwrite_confirm"))) return;
       const recipe = prototypeRecipes.find((item) => item.id === selectedRecipeId) ?? prototypeRecipes[0]!;
-      installSession(new PrototypeCookingSession(recipe, prototypeStartingInventory, prototypeCatalog, prototypeRules, prototypeUnlockedEvents));
+      installSession(new PrototypeCookingSession(recipe, prototypeStartingInventory, prototypeCatalog, prototypeRules, prototypeFreeUnlockedEvents, "unlimited"));
       setNotice(persistentStorage ? text("proto.play.notice") : `${text("proto.play.notice")} ${text("proto.play.save_failed")}`);
     } catch {
       setNotice(text("proto.play.error.generic"));
@@ -178,7 +178,7 @@ export function PlayableApp() {
     titleActionLockRef.current = true;
     setTitleActionPending(true);
     try {
-      installSession(PrototypeCookingSession.load(savePort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeUnlockedEvents));
+      installSession(PrototypeCookingSession.load(savePort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeFreeUnlockedEvents, "unlimited"));
       setNotice("");
     } catch {
       setSaveAvailability({ exists: true, valid: false, error: "save_invalid" });
@@ -426,11 +426,13 @@ export function PlayableApp() {
             <select id="recipe-choice" value={selectedRecipeId} onChange={(event) => setSelectedRecipeId(event.target.value)}>
               {prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}
             </select>
-            <div className="title-actions">
-              <button className="primary-button" onClick={startNewGame} disabled={!savePort || titleActionPending || saveAvailability.storageUnavailable}>{text(titleActionPending ? "proto.play.loading" : "proto.play.new_game")}</button>
+            <div className="title-actions mode-actions">
+              <button className="secondary-button story-mode-button" disabled aria-describedby="story-mode-status">{text("proto.play.story_mode")}</button>
+              <button className="primary-button" onClick={startNewGame} disabled={!savePort || titleActionPending || saveAvailability.storageUnavailable}>{text(titleActionPending ? "proto.play.loading" : "proto.play.free_mode")}</button>
               <button className="secondary-button" onClick={continueGame} disabled={!saveAvailability.valid || titleActionPending}>{text(titleActionPending ? "proto.play.loading" : "proto.play.continue")}</button>
               <button className="secondary-button" onClick={() => openSettings("title")}>{text("proto.play.settings_open")}</button>
             </div>
+            <p id="story-mode-status" className="mode-status">{text("proto.play.story_mode_status")}</p>
             {saveAvailability.storageUnavailable && <p className="inline-warning">{text("proto.play.save_storage_unavailable")}</p>}
             {saveAvailability.exists && !saveAvailability.valid && !saveAvailability.storageUnavailable && <p className="inline-warning">{text("proto.play.save_corrupt")}</p>}
             {notice && <p className="inline-notice">{notice}</p>}
@@ -573,7 +575,7 @@ export function PlayableApp() {
             <div className="inventory-list">
               {prototypeCatalog.ingredients.map((item) => <div className="inventory-item" key={item.id}>
                 <span>{ingredientName(item.id, text)}</span>
-                <strong>{formatQuantity(inventory[item.id] ?? 0)}g</strong>
+                <strong>{snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`}</strong>
               </div>)}
             </div>
           </section>

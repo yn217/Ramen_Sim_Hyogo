@@ -33,9 +33,10 @@ export class PrototypeCookingSession {
     private readonly catalogue: PrototypeCatalogue,
     private readonly rules: PrototypeRules,
     private readonly unlockedEventIds: ReadonlySet<string>,
+    inventoryPolicy: PrototypeCookingSnapshot["inventoryPolicy"] = "finite",
   ) {
     validateRecipe(recipe, catalogue, rules);
-    this.state = { recipe: structuredClone(recipe), inventory: createPrototypeInventory(initialInventoryGrams), tastingHistory: [], undoRecipes: [], redoRecipes: [], revision: 0 };
+    this.state = { inventoryPolicy, recipe: structuredClone(recipe), inventory: createPrototypeInventory(initialInventoryGrams), tastingHistory: [], undoRecipes: [], redoRecipes: [], revision: 0 };
   }
 
   static load(
@@ -44,10 +45,13 @@ export class PrototypeCookingSession {
     catalogue: PrototypeCatalogue,
     rules: PrototypeRules,
     unlockedEventIds: ReadonlySet<string>,
+    inventoryPolicy?: PrototypeCookingSnapshot["inventoryPolicy"],
   ): PrototypeCookingSession {
     const record = loadPrototypeCooking(port, slotId, rules.rulesVersion);
-    const session = new PrototypeCookingSession(record.state.recipe, record.state.inventory.quantitiesGrams, catalogue, rules, unlockedEventIds);
-    session.restore({ ...record.state, tastingHistory: record.state.tastingHistory ?? [], undoRecipes: record.state.undoRecipes ?? [], redoRecipes: record.state.redoRecipes ?? [] });
+    const storedPolicy = record.state.inventoryPolicy ?? "finite";
+    const restoredPolicy = inventoryPolicy ?? storedPolicy;
+    const session = new PrototypeCookingSession(record.state.recipe, record.state.inventory.quantitiesGrams, catalogue, rules, unlockedEventIds, restoredPolicy);
+    session.restore({ ...record.state, inventoryPolicy: restoredPolicy, tastingHistory: record.state.tastingHistory ?? [], undoRecipes: record.state.undoRecipes ?? [], redoRecipes: record.state.redoRecipes ?? [] });
     return session;
   }
 
@@ -59,6 +63,7 @@ export class PrototypeCookingSession {
   }
 
   private restore(snapshot: PrototypeCookingSnapshot): void {
+    if (snapshot.inventoryPolicy !== "finite" && snapshot.inventoryPolicy !== "unlimited") throw new Error("invalid_inventory_policy");
     validateRecipe(snapshot.recipe, this.catalogue, this.rules);
     validateRecipeUnlocks(snapshot.recipe, this.catalogue, this.unlockedEventIds);
     if (!Number.isSafeInteger(snapshot.revision) || snapshot.revision < 0) throw new Error("invalid_cooking_revision");
@@ -228,7 +233,7 @@ export class PrototypeCookingSession {
     validateRecipe(this.state.recipe, this.catalogue, this.rules);
     validateRecipeUnlocks(this.state.recipe, this.catalogue, this.unlockedEventIds);
     return {
-      inventory: previewPrototypeTasting(this.state.inventory, this.state.recipe, this.catalogue),
+      inventory: previewPrototypeTasting(this.state.inventory, this.state.recipe, this.catalogue, this.state.inventoryPolicy === "unlimited"),
       evaluation: evaluateRecipe(this.state.recipe, this.catalogue, this.rules),
     };
   }
@@ -240,7 +245,7 @@ export class PrototypeCookingSession {
     if (previous && previous.recipeFingerprint !== JSON.stringify(this.state.recipe)) throw new Error("transaction_mismatch");
     validateRecipeUnlocks(this.state.recipe, this.catalogue, this.unlockedEventIds);
     const evaluation = evaluateRecipe(this.state.recipe, this.catalogue, this.rules);
-    const inventory = confirmPrototypeTasting(this.state.inventory, transactionId, this.state.recipe, this.catalogue);
+    const inventory = confirmPrototypeTasting(this.state.inventory, transactionId, this.state.recipe, this.catalogue, this.state.inventoryPolicy === "unlimited");
     const isNewTransaction = !previous;
     let tastingHistory = this.state.tastingHistory ?? [];
     if (isNewTransaction) {

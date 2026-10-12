@@ -318,3 +318,23 @@ it("implements the checked-in direct technique button behavior without manual in
   expect(roast.expected.manualInputs).toEqual([]);
   expect(noManualStep.expected.requiresMiniGame).toBe(false);
 });
+
+it("keeps free-mode tasting unlimited, idempotent, and distinct in its saved policy", () => {
+  const emptyInventory = Object.fromEntries(Object.keys(stock).map((ingredientId) => [ingredientId, 0]));
+  const unlocked = new Set(catalogue.ingredients.map((item) => item.unlockEventId));
+  const session = new PrototypeCookingSession(recipes[0]!, emptyInventory, catalogue, rules, unlocked, "unlimited");
+  const before = session.snapshot.inventory;
+
+  expect(session.preview().inventory.sufficient).toBe(true);
+  const first = session.confirmTasting("free-taste");
+  expect(session.snapshot.inventory.quantitiesGrams).toEqual(before.quantitiesGrams);
+  expect(session.confirmTasting("free-taste")).toEqual(first);
+  expect(session.snapshot.inventory.appliedTransactions["free-taste"]?.requirements).toEqual(expect.objectContaining({ "ingredient.chicken_bones": expect.any(Number) }));
+
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "free-mode");
+  const loaded = PrototypeCookingSession.load(port, "free-mode", catalogue, rules, unlocked, "unlimited");
+  expect(loaded.snapshot.inventoryPolicy).toBe("unlimited");
+  expect(loaded.preview().inventory.sufficient).toBe(true);
+  expect(loaded.snapshot.inventory.quantitiesGrams).toEqual(before.quantitiesGrams);
+});

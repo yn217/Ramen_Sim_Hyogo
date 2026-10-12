@@ -45,6 +45,9 @@ select, input { min-height: 38px; border: 1px solid var(--line); border-radius: 
 .field-label { display: block; margin: 15px 0 6px; color: #62665e; font-size: 11px; font-weight: 700; }
 .title-copy select { width: 100%; }
 .title-actions { display: flex; gap: 10px; margin-top: 18px; }
+.mode-actions { flex-wrap: wrap; }
+.story-mode-button { cursor: not-allowed; opacity: .58; }
+.mode-status { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .primary-button, .secondary-button, .danger-button { min-height: 40px; padding: 9px 14px; border: 1px solid transparent; border-radius: 10px; font-size: 12px; font-weight: 700; transition: transform .12s ease, background-color .12s ease; }
 .primary-button { color: #fffdf8; background: var(--green); }
 .primary-button:hover:not(:disabled) { background: var(--green-dark); transform: translateY(-1px); }
