@@ -90,6 +90,12 @@ function PreviewApp() {
       to: nextPhase,
     });
     setNotice(result.ok ? null : result.code);
+    // The controller only accepts actions for a scene it has entered; entry is phase-gated, so
+    // re-enter after every successful phase change (service -> shop, result -> result).
+    if (result.ok && (nextPhase === "service" || nextPhase === "result")) {
+      const target = nextPhase === "service" ? "shop" : "result";
+      if (preview.controller.enter(target).ok) setScene(target);
+    }
     rerender();
   };
 
