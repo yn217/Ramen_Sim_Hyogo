@@ -329,3 +329,12 @@ assign masks to ingredient records, or implement overlap/collision scoring; sour
 and per-asset threshold/resolution decisions remain explicit integration work. Focused
 mask and auto-arrangement tests (11 tests), typecheck, data validation, and `git diff --check`
 passed.
+
+The follow-up geometry evaluator consumes those occupied masks plus caller-declared
+normalized sprite dimensions and candidate placements, then reports per-slot-pair overlap
+cells and occupied cells outside the vessel ellipse at an explicit sampling resolution.
+It deliberately supplies neither overlap permissions nor loss weights; layer/tag policy,
+visibility/distribution/style scoring, real bowl masks and production footprint metadata
+remain open. The geometry, alpha-mask and arrangement suites pass (14 tests); typecheck,
+data validation (26 JSON files, 4 locale pairs, 54 module dependencies, two draft templates)
+and `git diff --check` pass. Performance benchmarking and visual validation were not run.

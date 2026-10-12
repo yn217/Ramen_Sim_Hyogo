@@ -1,0 +1,33 @@
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import type { PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
+import { measureArrangementGeometry, type PlatingFootprint } from "../../src/systems/plating/geometry/arrangement-geometry.js";
+import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
+
+const recipe = JSON.parse(readFileSync("data/recipes/examples.prototype.json", "utf8")).recipes[0] as PrototypeRecipe;
+const vessel: EllipseMask = { center: { x: 0.5, y: 0.5 }, radii: { x: 0.4, y: 0.34 } };
+const footprint: PlatingFootprint = { mask: { width: 2, height: 2, rows: ["11", "11"] }, width: 0.2, height: 0.2 };
+const placement = (x: number, y: number, rotationDeg = 0) => ({ x, y, rotationDeg, scale: 1, locked: false });
+
+it("counts occupied overlap cells by slot pair without inventing weights", () => {
+  const slots = Array.from({ length: 12 }, (_, slotId) => slotId < 2 ? { ...structuredClone(recipe.slots[0]!), slotId } : null);
+  const result = measureArrangementGeometry(slots, { 0: placement(0.5, 0.5), 1: placement(0.5, 0.5) }, { [slots[0]!.ingredientId]: footprint }, vessel, 20);
+  expect(result).toMatchObject({ resolution: 20, outsideVesselCells: 0, overlapCells: 16, pairOverlaps: { "0:1": 16 } });
+});
+
+it("measures vessel spill from transformed occupied pixels and ignores transparent pixels", () => {
+  const source = structuredClone(recipe.slots[0]!);
+  const sparse: PlatingFootprint = { mask: { width: 2, height: 2, rows: ["10", "00"] }, width: 0.4, height: 0.4 };
+  const slots = Array.from({ length: 12 }, (_, slotId) => slotId === 0 ? { ...source, slotId } : null);
+  const result = measureArrangementGeometry(slots, { 0: placement(0.95, 0.5, 45) }, { [source.ingredientId]: sparse }, vessel, 40);
+  expect(result.outsideVesselCells).toBeGreaterThan(0);
+  expect(result.overlapCells).toBe(0);
+  expect(result.pairOverlaps).toEqual({});
+});
+
+it("rejects invalid footprint metadata and raster resolutions", () => {
+  const source = structuredClone(recipe.slots[0]!);
+  const slots = Array.from({ length: 12 }, (_, slotId) => slotId === 0 ? { ...source, slotId } : null);
+  expect(() => measureArrangementGeometry(slots, { 0: placement(0.5, 0.5) }, {}, vessel, 16)).toThrow("invalid_arrangement_footprint");
+  expect(() => measureArrangementGeometry(slots, { 0: placement(0.5, 0.5) }, { [source.ingredientId]: footprint }, vessel, 513)).toThrow("invalid_arrangement_geometry_options");
+});
