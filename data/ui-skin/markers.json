@@ -1,0 +1,37 @@
+{
+ "ui013-marker-0": {
+  "file": "assets/ui-parts/ui013/ui013-marker-0.png",
+  "size": [
+   372,
+   599
+  ]
+ },
+ "ui013-marker-1": {
+  "file": "assets/ui-parts/ui013/ui013-marker-1.png",
+  "size": [
+   372,
+   599
+  ]
+ },
+ "ui013-marker-2": {
+  "file": "assets/ui-parts/ui013/ui013-marker-2.png",
+  "size": [
+   371,
+   599
+  ]
+ },
+ "ui013-marker-3": {
+  "file": "assets/ui-parts/ui013/ui013-marker-3.png",
+  "size": [
+   374,
+   599
+  ]
+ },
+ "ui013-marker-4": {
+  "file": "assets/ui-parts/ui013/ui013-marker-4.png",
+  "size": [
+   372,
+   599
+  ]
+ }
+}

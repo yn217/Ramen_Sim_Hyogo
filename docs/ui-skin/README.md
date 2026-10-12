@@ -57,3 +57,10 @@ Reference composition: `src/ui/skin/preview/CookingScreenPreview.tsx`. Swapping 
 - `cooking/CategoryChips` (`data-standin="category-chip"`): UI002 name-plate 9-slice + React text; replace with the real chip art.
 - `DialogueBox` choices (`data-standin="choice-frame"`): UI002 name-plate 9-slice + React text; replace with the real choice-button frame.
 - Title logo / "ラーメン開発" sign: name-plate + React text. Mode-card art: "art coming soon" placeholder. All swap in via `logoPartId` / `*CardArtPartId` when originals exist.
+
+## Five-province story map (`?screen=fivemap`)
+Files: `src/ui/screens/five-region-map-view-model.ts` (pure projection, tested), `src/ui/skin/map/FiveRegionMap.tsx` (MAP002 polygons as clickable SVG + UI013 markers, `pointer-events:none` overlays),
+`src/ui/skin/map/FiveRegionMapScreen.tsx` (harbour background, Koharu comment left, map centre, UI012 region panel + event list right, shared nav top). Parts: `assets/ui-parts/ui013/` (sliced markers), `data/ui-skin/markers.json`.
+Rules kept: all five regions selectable in any order (no soft-lock); visit goes through `ExplorationService.visit` (idempotent by visit id); locked event/ingredient text is masked; the sea is not clickable.
+Not yet wired: the real save/EventEngine (the preview records "play" as completion); region scenery art for UI012's left window; per-region seasonal ingredients (MAP02 data). Browser test: `tests/e2e/visual-skin.e2e.ts` ("five-region map").
+Launch: `npx vite --port 5197` then `http://localhost:5197/ui-preview.html?screen=fivemap` (`&lang=en`).

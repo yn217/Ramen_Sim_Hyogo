@@ -43,3 +43,27 @@ test("journal kind tabs filter the entries and quest rows can be tracked", async
   await second.click();
   await expect(page.locator('[data-role="quest.tracked"]')).toBeVisible();
 });
+
+test("five-region map: any region can be selected in any order, visit is idempotent, sea is not clickable", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/ui-preview.html?screen=fivemap&lang=ja");
+  const region = (id: string) => page.locator(`[data-region-id="region.${id}"]`);
+  // free order: pick the last region first
+  await region("suishin").click();
+  await expect(region("suishin")).toHaveAttribute("data-selected", "true");
+  await expect(page.locator('[data-role="map.detail"]')).toContainText("翠森地方");
+  await region("shionagi").click();
+  await expect(region("shionagi")).toHaveAttribute("data-selected", "true");
+  await expect(region("suishin")).toHaveAttribute("data-selected", "false");
+  // visiting twice must not double count
+  const visit = page.locator('[data-role="map.detail"] button', { hasText: "訪れる" });
+  await visit.click();
+  await expect(page.getByText("訪問 1/5")).toBeVisible();
+  await expect(page.locator('[data-role="map.detail"] button', { hasText: "訪問済み" })).toBeVisible();
+  await region("aoko").click();
+  await page.locator('[data-role="map.detail"] button', { hasText: "訪れる" }).click();
+  await expect(page.getByText("訪問 2/5")).toBeVisible();
+  // clicking the open sea (top-left of the map box) selects nothing new
+  await page.mouse.click(440, 160);
+  await expect(region("aoko")).toHaveAttribute("data-selected", "true");
+});

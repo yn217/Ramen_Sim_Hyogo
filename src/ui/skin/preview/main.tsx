@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { CookingScreenPreview } from "./CookingScreenPreview.js";
 import { TitleScreen } from "../title/TitleScreen.js";
@@ -17,6 +17,9 @@ import techniqueCatalog from "../../../../data/techniques/catalog.prototype.json
 import regionData from "../../../../data/regions/story-regions.json" with { type: "json" };
 import uiJa from "../../../../locales/ja/ui.json" with { type: "json" };
 import uiEn from "../../../../locales/en/ui.json" with { type: "json" };
+import { FiveRegionMapScreen } from "../map/FiveRegionMapScreen.js";
+import { buildFiveRegionMapViewModel, type MapEventLike, type RegionLike } from "../../screens/five-region-map-view-model.js";
+import { ExplorationService } from "../../../systems/map/exploration-service.js";
 import { EventBanner, RegionInfoPanel } from "../map/FixedPanels.js";
 import { DialogueBox } from "../hud/DialogueBox.js";
 import { Hud } from "../hud/Hud.js";
@@ -99,6 +102,30 @@ function JournalPreview({ lang }: { lang: PreviewLang }) {
   );
 }
 
+const mapImgs = import.meta.glob(["../../../../assets/backgrounds/harbor-kitchen-20261012.png", "../../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const mapBg = Object.entries(mapImgs).find(([k]) => k.endsWith("harbor-kitchen-20261012.png"))?.[1];
+const mapPortrait = Object.entries(mapImgs).find(([k]) => k.includes("ch001"))?.[1];
+
+/** Demo container: visits go through ExplorationService (idempotent by visit id); "play" just records completion (EventEngine owns this in the game). */
+function FiveMapPreview({ lang }: { lang: PreviewLang }) {
+  const ja = lang === "ja";
+  const dict = { ...(storyJa as Record<string, string>) , ...(lang === "en" ? (storyEn as Record<string, string>) : {}) };
+  const regions = (regionData as { regions: RegionLike[] }).regions;
+  const events = (storyEvents as { events: MapEventLike[] }).events;
+  const service = useMemo(() => new ExplorationService(regions), [regions]);
+  const [progress, setProgress] = useState<{ completedEventIds: string[]; visitedRegions: Record<string, { firstVisitedGameDay: number; visitIds: string[] }> }>({ completedEventIds: ["PRO001"], visitedRegions: {} });
+  const [selected, setSelected] = useState<string | null>(params.get("region"));
+  const vm = buildFiveRegionMapViewModel(regions, events, progress, (k) => dict[k] ?? k, selected, ja ? "???" : "???");
+  return (
+    <FiveRegionMapScreen vm={vm} selectedId={selected} onSelect={setSelected}
+      onVisit={(id) => setProgress((cur) => { const r = service.visit({ ...cur, flags: [], unlockedIngredientIds: [], unlockedTechniqueIds: [] } as never, id, `visit:${id}`, 12); return { ...cur, visitedRegions: (r.state.visitedRegions ?? {}) as never }; })}
+      onPlayEvent={(id) => setProgress((cur) => (cur.completedEventIds.includes(id) ? cur : { ...cur, completedEventIds: [...cur.completedEventIds, id] }))}
+      day={12} money={12340} hudT={createHudTranslate(lang)} backgroundSrc={mapBg} portraitSrc={mapPortrait}
+      labels={ja ? { topMenu: { map: "マップ", cooking: "料理", shop: "お店", festival: "イベント" }, mapAria: "五国マップ", visited: "訪問済み", events: "イベント", noSelection: "地域を選んでね", koharuHint: "どの国から行く？ 好きな順番で回れるよ！", koharuSelected: "いいね！ ここでどんな食材に会えるかな？", visit: "訪れる", visitedDone: "訪問済み", play: "イベント", ingredients: "食材", progress: "訪問 {n}/5", back: "戻る", eventsTitle: "イベント" }
+        : { topMenu: { map: "Map", cooking: "Cook", shop: "Shop", festival: "Events" }, mapAria: "Five-province map", visited: "Visited", events: "Events", noSelection: "Pick a region", koharuHint: "Where to first? Go in any order you like!", koharuSelected: "Nice! What ingredients will we find here?", visit: "Visit", visitedDone: "Visited", play: "Event", ingredients: "Ingredients", progress: "Visited {n}/5", back: "Back", eventsTitle: "Events" }} />
+  );
+}
+
 function MapPreview({ lang }: { lang: PreviewLang }) {
   const ja = lang === "ja";
   return (
@@ -115,7 +142,7 @@ function App() {
   const screen = params.get("screen") ?? "cooking";
   return (
     <>
-      {screen === "journal" ? <JournalPreview lang={lang} /> : screen === "quests" ? <QuestPreview lang={lang} /> : screen === "story" ? <StoryPreview lang={lang} /> : screen === "map" ? <MapPreview lang={lang} /> : screen === "title" ? <TitlePreview lang={lang} setLang={setLang} /> : <CookingScreenPreview lang={lang} />}
+      {screen === "fivemap" ? <FiveMapPreview lang={lang} /> : screen === "journal" ? <JournalPreview lang={lang} /> : screen === "quests" ? <QuestPreview lang={lang} /> : screen === "story" ? <StoryPreview lang={lang} /> : screen === "map" ? <MapPreview lang={lang} /> : screen === "title" ? <TitlePreview lang={lang} setLang={setLang} /> : <CookingScreenPreview lang={lang} />}
       <div className="cp-toolbar"><button type="button" onClick={() => setLang(lang === "ja" ? "en" : "ja")}>{lang === "ja" ? "EN" : "JA"}</button></div>
     </>
   );

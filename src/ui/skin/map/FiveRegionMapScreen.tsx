@@ -1,0 +1,95 @@
+import type { CSSProperties, ReactNode } from "react";
+import { NineSliceFrame, SkinImage } from "../primitives.js";
+import { Hud } from "../hud/Hud.js";
+import { TopMenuTabs, type TopMenuId } from "../hud/TopMenuTabs.js";
+import type { HudTranslate } from "../hud/strings.js";
+import type { FiveRegionMapViewModel } from "../../screens/five-region-map-view-model.js";
+import { FiveRegionMap } from "./FiveRegionMap.js";
+import { RegionInfoPanel } from "./FixedPanels.js";
+
+export interface FiveRegionMapScreenProps {
+  vm: FiveRegionMapViewModel;
+  selectedId: string | null;
+  onSelect: (regionId: string) => void;
+  /** Visit is a command owned by the caller (ExplorationService, idempotent by visit id); the screen only requests it. */
+  onVisit: (regionId: string) => void;
+  onPlayEvent: (eventId: string) => void;
+  onTopMenu?: (id: TopMenuId) => void;
+  day: number;
+  money: number;
+  hudT: HudTranslate;
+  backgroundSrc?: string | undefined;
+  portraitSrc?: string | undefined;
+  sceneSrcByRegion?: Readonly<Record<string, string>>;
+  labels: {
+    topMenu: Record<TopMenuId, string>;
+    mapAria: string; visited: string; events: string; noSelection: string; koharuHint: string; koharuSelected: string;
+    visit: string; visitedDone: string; play: string; ingredients: string; progress: string; back: string; eventsTitle: string;
+  };
+  className?: string;
+}
+
+const px = (n: number): string => `calc(var(--u) * ${n})`;
+const at = (x: number, y: number, w?: number, z = 2): CSSProperties => ({ position: "absolute", left: px(x), top: px(y), ...(w === undefined ? {} : { width: px(w) }), zIndex: z });
+
+/**
+ * Story-mode five-province map at the 1920x1080 design size: harbour backdrop, Koharu's comment (left), clickable map (centre),
+ * region detail with events and ingredients (right), shared navigation (top). Presentational: state and commands come from the parent.
+ */
+export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
+  const selected = p.vm.selected;
+  const L = p.labels;
+  const nextEvent = selected?.events.find((e) => e.status === "available") ?? selected?.events.find((e) => e.status === "complete");
+  const cards: [ReactNode, ReactNode, ReactNode] = [0, 1, 2].map((i) => {
+    const ing = selected?.ingredients[i];
+    return ing ? <span key={i} style={{ fontSize: px(17), opacity: ing.unlocked ? 1 : 0.55 }}>{ing.name}</span> : null;
+  }) as [ReactNode, ReactNode, ReactNode];
+  return (
+    <div className={`five-map-screen ${p.className ?? ""}`} style={{ position: "relative", width: px(1920), height: px(1080), overflow: "hidden", background: "#2a1c12" }}>
+      {p.backgroundSrc ? <img src={p.backgroundSrc} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(40,24,12,.18), rgba(40,24,12,.42))" }} />
+
+      <div style={at(40, 24, undefined, 5)}><Hud day={p.day} phase="morning" money={p.money} t={p.hudT} plateWidth={330} /></div>
+      <div style={at(1010, 14, undefined, 5)}><TopMenuTabs selected="map" labels={p.labels.topMenu} {...(p.onTopMenu ? { onSelect: p.onTopMenu } : {})} /></div>
+
+      {/* left: Koharu */}
+      {p.portraitSrc ? <img src={p.portraitSrc} alt="" style={{ ...at(-60, 150, 520, 2) }} /> : null}
+      <div style={at(20, 800, 430, 4)} data-role="map.koharu">
+        <div style={{ position: "relative" }}>
+          <SkinImage partId="ui017-r0c0" />
+          <div style={{ position: "absolute", left: "18%", top: "28%", width: "70%", fontSize: px(21), fontWeight: 700, lineHeight: 1.35, color: "#5a3517" }}>{selected ? L.koharuSelected : L.koharuHint}</div>
+        </div>
+      </div>
+
+      {/* centre: map */}
+      <div style={at(430, 150, 860, 3)}>
+        <FiveRegionMap vm={p.vm} size={860} selectedId={p.selectedId} onSelect={p.onSelect} labels={{ mapAria: L.mapAria, visited: L.visited, events: L.events }} />
+      </div>
+      <div style={{ ...at(440, 1000, 840, 4), textAlign: "center", color: "#fff7e8", fontWeight: 700, fontSize: px(24), textShadow: "0 1px 3px rgba(30,16,8,.9)" }}>{L.progress.replace("{n}", String(p.vm.visitedCount))}</div>
+
+      {/* right: region detail */}
+      <div style={at(1300, 120, 600, 4)} data-role="map.detail">
+        <RegionInfoPanel width={600} title={selected?.node.name ?? L.noSelection} description={nextEvent ? `${nextEvent.title}：${nextEvent.summary}` : selected ? "" : L.noSelection}
+          {...(selected && p.sceneSrcByRegion?.[selected.node.id] ? { sceneSrc: p.sceneSrcByRegion[selected.node.id]! } : {})}
+          cards={cards}
+          buttons={[
+            { label: L.back, onPress: () => undefined },
+            { label: selected?.node.visited ? L.visitedDone : L.visit, onPress: () => { if (selected && !selected.node.visited) p.onVisit(selected.node.id); } },
+            { label: L.play, onPress: () => { if (nextEvent?.status === "available") p.onPlayEvent(nextEvent.id); } },
+          ]} />
+      </div>
+      <div style={at(1300, 720, 600, 4)} data-role="map.events">
+        <NineSliceFrame role="window.dialogue" scale={0.12} width={600} height={290}>
+          <h3 style={{ margin: "0 0 calc(var(--u) * 6)", fontSize: px(24) }}>{L.eventsTitle}{selected ? ` ${selected.node.completedEvents}/${selected.node.totalEvents}` : ""}</h3>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: px(4), maxHeight: px(190), overflow: "auto" }}>
+            {(selected?.events ?? []).map((e) => (
+              <li key={e.id} data-status={e.status} style={{ fontSize: px(19), fontWeight: 700, opacity: e.status === "locked" ? 0.5 : 1 }}>
+                <span aria-hidden="true">{e.status === "complete" ? "✓" : e.status === "available" ? "●" : "🔒"}</span> {e.title}
+              </li>
+            ))}
+          </ul>
+        </NineSliceFrame>
+      </div>
+    </div>
+  );
+}

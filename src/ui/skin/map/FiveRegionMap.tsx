@@ -1,0 +1,89 @@
+/// <reference types="vite/client" />
+import { useMemo } from "react";
+import map002 from "../../../../assets/maps/map002.svg?raw";
+import markers from "../../../../data/ui-skin/markers.json" with { type: "json" };
+import type { FiveRegionMapViewModel } from "../../screens/five-region-map-view-model.js";
+
+const markerUrls = import.meta.glob("../../../../assets/ui-parts/ui013/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const markerUrl = (i: number): string | undefined => markerUrls[`../../../../assets/ui-parts/ui013/ui013-marker-${i}.png`];
+const markerSize = (i: number): [number, number] => (markers as unknown as Record<string, { size: [number, number] }>)[`ui013-marker-${i}`]!.size;
+
+/** UI013 marker order (anchor, forest, mountain, castle, island) bound to the region by its map area. */
+const MARKER_BY_AREA: Record<string, number> = { settsu: 0, tamba: 1, tajima: 2, harima: 3, awaji: 4 };
+/** Label plate of a sliced marker (source px of the 372x599 part). */
+const LABEL = { x: 48, y: 352, w: 276, h: 104 };
+
+interface AreaShape { area: string; d: string; cx: number; cy: number }
+
+/** Parse the clickable polygons of MAP002 (one <g> per area) once; the same geometry draws and hit-tests. */
+export function parseMap002(svg: string = map002): AreaShape[] {
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+  return Array.from(doc.querySelectorAll("g[data-region]")).map((g) => {
+    const d = Array.from(g.querySelectorAll("path")).map((p) => p.getAttribute("d") ?? "").join(" ");
+    const nums = (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    const xs = nums.filter((_, i) => i % 2 === 0);
+    const ys = nums.filter((_, i) => i % 2 === 1);
+    return { area: g.getAttribute("data-region")!, d, cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2 };
+  });
+}
+
+export interface FiveRegionMapProps {
+  vm: FiveRegionMapViewModel;
+  /** Design-pixel size of the (square) map at 1920x1080. */
+  size: number;
+  selectedId: string | null;
+  onSelect: (regionId: string) => void;
+  labels: { mapAria: string; visited: string; events: string };
+}
+
+/** Per-area tint so the five provinces read apart at a glance; visited areas get a warmer, brighter tint. */
+const TINT: Record<string, { base: string; visited: string }> = {
+  tajima: { base: "#9db7cf", visited: "#c4dbef" }, tamba: { base: "#82b08a", visited: "#b2d99a" }, harima: { base: "#d2b27a", visited: "#efd49a" },
+  settsu: { base: "#8ab2c0", visited: "#b4dbe3" }, awaji: { base: "#7fc0b0", visited: "#a9e3cf" },
+};
+const SELECTED_FILL = "#f3cf6a";
+
+/**
+ * Clickable five-province map. Polygons are real <button>-like SVG groups (keyboard + pointer); the sea around them is not
+ * clickable. UI013 markers sit on top with `pointer-events: none` so they never steal clicks from the polygon below.
+ */
+export function FiveRegionMap({ vm, size, selectedId, onSelect, labels }: FiveRegionMapProps) {
+  const shapes = useMemo(() => parseMap002(), []);
+  const nodeByArea = new Map(vm.nodes.map((node) => [node.mapArea, node]));
+  const px = (n: number): string => `calc(var(--u) * ${n})`;
+  return (
+    <div data-role="map.five" style={{ position: "relative", width: px(size), height: px(size) }}>
+      <svg viewBox="0 0 2048 2048" role="group" aria-label={labels.mapAria} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", filter: "drop-shadow(0 12px 18px rgba(30,16,8,.45))" }}>
+        {shapes.map((shape) => {
+          const node = nodeByArea.get(shape.area);
+          if (!node) return null;
+          const selected = node.id === selectedId;
+          return (
+            <path key={shape.area} d={shape.d} role="button" tabIndex={0} aria-label={node.name} aria-pressed={selected}
+              data-region-id={node.id} data-visited={node.visited} data-selected={selected}
+              onClick={() => onSelect(node.id)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(node.id); } }}
+              fill={selected ? SELECTED_FILL : (TINT[shape.area] ?? TINT["tamba"]!)[node.visited ? "visited" : "base"]} fillOpacity={selected ? 0.95 : 0.82}
+              stroke={selected ? "#8a5a1e" : "#6a4a35"} strokeWidth={selected ? 9 : 5} strokeLinejoin="round" style={{ cursor: "pointer", transition: "fill .12s" }} />
+          );
+        })}
+      </svg>
+      {shapes.map((shape) => {
+        const node = nodeByArea.get(shape.area);
+        const index = MARKER_BY_AREA[shape.area];
+        if (!node || index === undefined) return null;
+        const url = markerUrl(index);
+        const [mw, mh] = markerSize(index);
+        const width = size * 0.115;
+        return (
+          <div key={shape.area} data-marker={node.id} style={{ position: "absolute", left: `${(shape.cx / 2048) * 100}%`, top: `${(shape.cy / 2048) * 100}%`, width: px(width), transform: "translate(-50%, -88%)", pointerEvents: "none" }}>
+            {url ? <img src={url} alt="" draggable={false} style={{ width: "100%", display: "block" }} /> : <div data-missing-part={`ui013-marker-${index}`} style={{ width: "100%", aspectRatio: `${mw}/${mh}`, background: "#8a5a1e" }} />}
+            <span style={{ position: "absolute", left: `${(LABEL.x / mw) * 100}%`, top: `${(LABEL.y / mh) * 100}%`, width: `${(LABEL.w / mw) * 100}%`, height: `${(LABEL.h / mh) * 100}%`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "#4a2d17", fontSize: px(width * 0.12), whiteSpace: "nowrap" }}>{node.name}</span>
+            {node.availableEvents > 0 ? <span aria-label={`${labels.events} ${node.availableEvents}`} style={{ position: "absolute", right: "-4%", top: "2%", minWidth: px(width * 0.2), height: px(width * 0.2), borderRadius: "50%", background: "#d8422f", color: "#fff", fontWeight: 700, fontSize: px(width * 0.12), display: "grid", placeItems: "center", border: `${px(2)} solid #fff7e8` }}>{node.availableEvents}</span> : null}
+            {node.visited ? <span aria-hidden="true" style={{ position: "absolute", left: "-2%", top: "4%", fontSize: px(width * 0.2), filter: "drop-shadow(0 1px 2px rgba(0,0,0,.5))" }}>✔</span> : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
