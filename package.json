@@ -20,6 +20,7 @@
     "assets:mask": "npm run build:domain && node tools/assets/derive-alpha-mask.mjs",
     "effects:build": "node tools/assets-pipeline/expression-atlas.mjs",
     "effects:check": "node tools/assets/validate-expression-effects.mjs --effects data/assets/expression-effects-manifest.json --assets data/assets/asset-manifest.json --root .",
+    "assets:links-check": "node tools/assets-pipeline/cooking-asset-links.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
