@@ -301,3 +301,17 @@
 .used-ingredients-heading { margin-top: calc(var(--u) * 8); font-weight: 800; color: #5a3416; }
 .ks-right .slot-grid { padding-bottom: calc(var(--u) * 6); }
 .flat-gauge-label { justify-self: stretch; text-align: center; }
+
+/* Right panel must show title, gauges, cost and the 12 used-ingredient slots together. */
+.ks-right .ks-scroll { gap: calc(var(--u) * 4); font-size: calc(var(--u) * 17); }
+.ks-right .dish-heading select { font-size: calc(var(--u) * 26); }
+.ks-right .panel-title-row h2 { font-size: calc(var(--u) * 20); }
+.ks-right .ks-gauges { gap: calc(var(--u) * 3); }
+.ks-right .flat-gauge-label { font-size: calc(var(--u) * 15); padding: 0 calc(var(--u) * 8); }
+.ks-right .flat-gauge-track { height: calc(var(--u) * 13); }
+.ks-right .flat-gauge-value { font-size: calc(var(--u) * 18); }
+.ks-right .cost-row { font-size: calc(var(--u) * 17); padding: calc(var(--u) * 2) calc(var(--u) * 10); }
+.ks-right .used-ingredients-heading { margin-top: calc(var(--u) * 4); padding-top: calc(var(--u) * 4); font-size: calc(var(--u) * 19); }
+.ks-right .slot-grid { gap: calc(var(--u) * 5); }
+.ks-right .slot-grid .slot-tile { aspect-ratio: 1.15; }
+.ks-right .slot-grid .slot-name { font-size: calc(var(--u) * 11); }

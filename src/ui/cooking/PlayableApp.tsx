@@ -1019,17 +1019,6 @@ export function CookingWorkbenchScreen() {
             </div>
             <div className="cost-row"><span>{text("proto.play.total_cost")}</span><strong>{previewEvaluation?.totalIngredientCostCoins ?? "—"} coin</strong></div>
             {snapshot.lastEvaluation && <p className="improve-hint">{text("proto.play.improve")}</p>}
-            <div className="taste-memo" data-role="taste-memo">
-              <strong>{text("proto.memo.auto_title")}</strong>
-              <p className="taste-memo-auto" data-role="taste-memo-auto">{autoComment.diagnosticTextKey || autoComment.trend ? (<>
-                {autoComment.trend ? <span data-trend={autoComment.trend}>{text(`proto.memo.trend_${autoComment.trend}`)}{autoComment.delta ? ` (${autoComment.delta > 0 ? "+" : ""}${autoComment.delta})` : ""} </span> : null}
-                {autoComment.diagnosticTextKey ? text(autoComment.diagnosticTextKey) : null}
-              </>) : text("proto.memo.auto_empty")}</p>
-              <label className="field-label" htmlFor="player-memo">{text("proto.memo.player_title")}</label>
-              <textarea id="player-memo" data-role="player-memo" maxLength={RECIPE_MEMO_MAX_LENGTH} rows={4} value={memoText} placeholder={text("proto.memo.placeholder")}
-                onChange={(event) => setMemoDraft({ recipeId: snapshot.recipe.id, text: event.target.value.slice(0, RECIPE_MEMO_MAX_LENGTH) })} />
-              <small className="taste-memo-count">{memoText.length} / {RECIPE_MEMO_MAX_LENGTH} · {memoText === storedMemo ? text("proto.memo.saved") : text("proto.memo.unsaved")}</small>
-            </div>
               </section>
               <section className="ks-section" id="ks-sec-plating">
             <div className="used-ingredients-heading"><strong>{text("proto.ui.used_ingredients")}</strong><span>{occupiedSlots} / 12</span></div>
@@ -1071,6 +1060,19 @@ export function CookingWorkbenchScreen() {
                 <button className="danger-button" onClick={removeSelectedTopping}>{text("proto.play.remove_topping")}</button>
               </div>
             </div>}
+              </section>
+              <section className="ks-section" id="ks-sec-memo">
+            <div className="taste-memo" data-role="taste-memo">
+              <strong>{text("proto.memo.auto_title")}</strong>
+              <p className="taste-memo-auto" data-role="taste-memo-auto">{autoComment.diagnosticTextKey || autoComment.trend ? (<>
+                {autoComment.trend ? <span data-trend={autoComment.trend}>{text(`proto.memo.trend_${autoComment.trend}`)}{autoComment.delta ? ` (${autoComment.delta > 0 ? "+" : ""}${autoComment.delta})` : ""} </span> : null}
+                {autoComment.diagnosticTextKey ? text(autoComment.diagnosticTextKey) : null}
+              </>) : text("proto.memo.auto_empty")}</p>
+              <label className="field-label" htmlFor="player-memo">{text("proto.memo.player_title")}</label>
+              <textarea id="player-memo" data-role="player-memo" maxLength={RECIPE_MEMO_MAX_LENGTH} rows={4} value={memoText} placeholder={text("proto.memo.placeholder")}
+                onChange={(event) => setMemoDraft({ recipeId: snapshot.recipe.id, text: event.target.value.slice(0, RECIPE_MEMO_MAX_LENGTH) })} />
+              <small className="taste-memo-count">{memoText.length} / {RECIPE_MEMO_MAX_LENGTH} · {memoText === storedMemo ? text("proto.memo.saved") : text("proto.memo.unsaved")}</small>
+            </div>
               </section>
               <section className="ks-section" id="ks-sec-cooking">
           <div className="dish-components">
