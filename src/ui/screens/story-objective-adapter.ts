@@ -15,13 +15,3 @@ export function recordContestResult(facts: StoryObjectiveFacts, result: Pick<Con
 export function recordTechniqueUse(facts: StoryObjectiveFacts, techniqueId: string): StoryObjectiveFacts {
   return recordObjectiveFact(facts, "recipe_experiment", techniqueId);
 }
-
-/**
- * Idempotent money hand-off. The story state's `money` only ever accumulates event rewards, so the shell stores how much of it
- * it has already paid into the real wallet (`credited`) and pays only the difference. Replaying onChange, reloading, or a
- * second tab can therefore never pay twice; a lower story total never takes money away.
- */
-export function reconcileStoryMoney(storyMoney: number, credited: number): { credit: number; credited: number } {
-  const credit = Math.max(0, Math.trunc(storyMoney) - Math.trunc(credited));
-  return { credit, credited: Math.trunc(credited) + credit };
-}
