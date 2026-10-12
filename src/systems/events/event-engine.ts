@@ -28,9 +28,18 @@ export interface EventState {
   flags: string[];
   money: number;
   occurrenceHistory?: string[];
+  ingredientUnlockGameDays?: Record<string, number>;
+  techniqueUnlockGameDays?: Record<string, number>;
+  visitedRegions?: Record<string, RegionVisitRecord>;
+}
+
+export interface RegionVisitRecord {
+  firstVisitedGameDay: number;
+  visitIds: string[];
 }
 
 export interface EventContext {
+  gameDay?: number;
   completedEventIds?: Iterable<string>;
   completedDialogues?: Iterable<string>;
   completedObjectives?: Iterable<string>;
@@ -40,7 +49,7 @@ export interface EventContext {
 
 export interface EventResult {
   applied: boolean;
-  reason: "applied" | "already_applied" | "requirements_not_met" | "objective_not_met" | "invalid_reward";
+  reason: "applied" | "already_applied" | "requirements_not_met" | "objective_not_met" | "invalid_reward" | "invalid_game_day";
   state: EventState;
 }
 
@@ -79,11 +88,18 @@ export class EventEngine {
     if (!this.canComplete(event, context)) {
       return { applied: false, reason: "objective_not_met", state: this.clone(this.current) };
     }
+    if (context.gameDay !== undefined && (!Number.isSafeInteger(context.gameDay) || context.gameDay < 1)) return { applied: false, reason: "invalid_game_day", state: this.clone(this.current) };
     if ((event.rewards ?? []).some((r) => r.kind === "money" && (!Number.isFinite(r.amount) || r.amount < 0))) return { applied: false, reason: "invalid_reward", state: this.clone(this.current) };
     const next = this.clone(this.current);
     for (const reward of event.rewards ?? []) {
-      if (reward.kind === "unlockIngredient" && !next.unlockedIngredientIds.includes(reward.id)) next.unlockedIngredientIds.push(reward.id);
-      if (reward.kind === "unlockTechnique" && !next.unlockedTechniqueIds.includes(reward.id)) next.unlockedTechniqueIds.push(reward.id);
+      if (reward.kind === "unlockIngredient" && !next.unlockedIngredientIds.includes(reward.id)) {
+        next.unlockedIngredientIds.push(reward.id);
+        if (context.gameDay !== undefined) next.ingredientUnlockGameDays![reward.id] = context.gameDay;
+      }
+      if (reward.kind === "unlockTechnique" && !next.unlockedTechniqueIds.includes(reward.id)) {
+        next.unlockedTechniqueIds.push(reward.id);
+        if (context.gameDay !== undefined) next.techniqueUnlockGameDays![reward.id] = context.gameDay;
+      }
       if (reward.kind === "setFlag" && !next.flags.includes(reward.id)) next.flags.push(reward.id);
       if (reward.kind === "money") next.money += reward.amount;
     }
@@ -93,5 +109,17 @@ export class EventEngine {
     return { applied: true, reason: "applied", state: this.clone(next) };
   }
 
-  private clone(state: EventState): EventState { return { completedEventIds: unique(state.completedEventIds ?? []), unlockedIngredientIds: unique(state.unlockedIngredientIds ?? []), unlockedTechniqueIds: unique(state.unlockedTechniqueIds ?? []), flags: unique(state.flags ?? []), money: state.money, occurrenceHistory: unique(state.occurrenceHistory ?? []) }; }
+  private clone(state: EventState): EventState {
+    return {
+      completedEventIds: unique(state.completedEventIds ?? []),
+      unlockedIngredientIds: unique(state.unlockedIngredientIds ?? []),
+      unlockedTechniqueIds: unique(state.unlockedTechniqueIds ?? []),
+      flags: unique(state.flags ?? []),
+      money: state.money,
+      occurrenceHistory: unique(state.occurrenceHistory ?? []),
+      ingredientUnlockGameDays: { ...(state.ingredientUnlockGameDays ?? {}) },
+      techniqueUnlockGameDays: { ...(state.techniqueUnlockGameDays ?? {}) },
+      visitedRegions: Object.fromEntries(Object.entries(state.visitedRegions ?? {}).map(([id, record]) => [id, { firstVisitedGameDay: record.firstVisitedGameDay, visitIds: [...record.visitIds] }])),
+    };
+  }
 }

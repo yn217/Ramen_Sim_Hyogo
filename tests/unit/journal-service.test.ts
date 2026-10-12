@@ -20,7 +20,7 @@ const state = (): GameState => ({
     score: { total: 40, umami: 1, salt: 0, aroma: 2, texture: 3, diagnostics: ["improve_umami"] },
     diagnostics: ["improve_umami"], changes: [],
   }],
-  storyProgress: { completedEventIds: [], unlockedIngredientIds: ["ingredient.onion"], unlockedTechniqueIds: ["tech.roast_onion"], flags: [], occurrenceHistory: [] },
+  storyProgress: { completedEventIds: [], unlockedIngredientIds: ["ingredient.onion"], unlockedTechniqueIds: ["tech.roast_onion"], flags: [], occurrenceHistory: [], ingredientUnlockGameDays: { "ingredient.onion": 2 }, techniqueUnlockGameDays: { "tech.roast_onion": 3 }, visitedRegions: { "region.aoko": { firstVisitedGameDay: 1, visitIds: ["first-visit"] } } },
 });
 
 const definitions = {
@@ -31,6 +31,10 @@ const definitions = {
   techniques: [
     { id: "tech.roast_onion", nameKey: "story.technique.tech.roast_onion", tags: ["onion"] },
     { id: "tech.crab_stock", nameKey: "story.technique.tech.crab_stock", tags: ["crab"] },
+  ] satisfies JournalDefinition[],
+  regions: [
+    { id: "region.aoko", nameKey: "story.region.region.aoko", bodyKey: "journal.region.aoko" },
+    { id: "region.shionagi", nameKey: "story.region.region.shionagi", bodyKey: "journal.region.shionagi" },
   ] satisfies JournalDefinition[],
 };
 
@@ -44,6 +48,12 @@ it("shows explanations only after unlock and does not expose locked knowledge th
   expect(locked.tags).toEqual([]);
   expect(service.list(snapshot, { query: "crab" })).toEqual([]);
   expect(service.list(snapshot, { query: "journal.ingredient.onion" })).toHaveLength(1);
+  const regions = service.list(snapshot, { kind: "region" });
+  expect(regions.find((entry) => entry.sourceId === "region.aoko")).toMatchObject({ unlocked: true, discoveredAtGameDay: 1, bodyKey: "journal.region.aoko" });
+  const undiscoveredRegion = regions.find((entry) => entry.sourceId === "region.shionagi")!;
+  expect(undiscoveredRegion).toMatchObject({ unlocked: false, titleKey: "journal.undiscovered" });
+  expect(undiscoveredRegion).not.toHaveProperty("bodyKey");
+  expect(service.list(snapshot, { kind: "ingredient" }).find((entry) => entry.sourceId === "ingredient.onion")?.discoveredAtGameDay).toBe(2);
 });
 
 it("projects saved recipes and tasting diagnostics into searchable entries without mutating GameState", () => {

@@ -4,11 +4,12 @@ import { RecipeEditor, type RecipeCommand, type RecipeEditorState } from "../../
 import { RecipeHistory } from "../../systems/cooking/history/recipe-history.js";
 import { loadGame, saveGame, type SavePort, type SaveRecord } from "../../systems/save/save.js";
 import { EventEngine, type GameEvent, type EventContext, type EventResult } from "../../systems/events/event-engine.js";
+import { ExplorationService, type RegionVisitResult } from "../../systems/map/exploration-service.js";
 
 export class GameSession {
   private editor: RecipeEditor;
 
-  constructor(private state: GameState, private readonly savePort: SavePort) {
+  constructor(private state: GameState, private readonly savePort: SavePort, private readonly exploration?: ExplorationService) {
     this.editor = state.recipeEditorState ? GameSession.restoreEditor(state.recipeEditorState) : new RecipeEditor(state.recipe);
     this.state = { ...state, recipe: this.editor.state.recipe, recipeEditorState: this.editor.state };
   }
@@ -19,11 +20,19 @@ export class GameSession {
   completeEvent(event: GameEvent, occurrenceId: string, context: EventContext = {}): EventResult {
     const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
     const engine = new EventEngine({ ...structuredClone(progress), money: this.state.inventory.money });
-    const result = engine.complete(event, occurrenceId, context);
+    const result = engine.complete(event, occurrenceId, { ...context, gameDay: this.state.gameDay });
     if (result.applied) {
       const { money, ...storyProgress } = result.state;
-      this.state = { ...this.state, storyProgress, inventory: { ...this.state.inventory, money } };
+      this.state = { ...this.state, storyProgress: structuredClone(storyProgress), inventory: { ...this.state.inventory, money } };
     }
+    return result;
+  }
+
+  visitRegion(regionId: string, visitId: string): RegionVisitResult {
+    if (!this.exploration) throw new Error("exploration_service_unavailable");
+    const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
+    const result = this.exploration.visit(progress, regionId, visitId, this.state.gameDay);
+    if (result.applied) this.state = { ...this.state, storyProgress: structuredClone(result.state) };
     return result;
   }
 
@@ -62,9 +71,9 @@ export class GameSession {
 
   save(slotId = "slot-1", now?: Date): SaveRecord { return saveGame(this.savePort, slotId, this.state, now); }
 
-  static load(savePort: SavePort, slotId = "slot-1"): GameSession {
+  static load(savePort: SavePort, slotId = "slot-1", exploration?: ExplorationService): GameSession {
     const state = loadGame(savePort, slotId, 1);
     if (!state) throw new Error("save_not_found");
-    return new GameSession(state, savePort);
+    return new GameSession(state, savePort, exploration);
   }
 }

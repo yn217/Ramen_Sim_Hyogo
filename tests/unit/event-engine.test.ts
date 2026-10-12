@@ -17,6 +17,22 @@ describe("EventEngine", () => {
     expect(engine.complete(event, "occ-1", { completedDialogues: ["dlg-1"] }).reason).toBe("already_applied");
     expect(current.money).toBe(0);
     expect(engine.getState().money).toBe(100);
+    expect(engine.getState().ingredientUnlockGameDays?.["ingredient.onion"]).toBeUndefined();
+  });
+
+  it("records the first known game day for newly unlocked knowledge without overwriting it", () => {
+    const engine = new EventEngine(state());
+    const event = { id: "ONION", rewards: [{ kind: "unlockIngredient" as const, id: "ingredient.onion" }, { kind: "unlockTechnique" as const, id: "tech.roast" }] };
+    expect(engine.complete(event, "first", { gameDay: 4 }).applied).toBe(true);
+    expect(engine.complete({ id: "ONION-AGAIN", repeat: { mode: "seasonal" }, rewards: [{ kind: "unlockIngredient" as const, id: "ingredient.onion" }] }, "second", { gameDay: 9 }).applied).toBe(true);
+    expect(engine.getState().ingredientUnlockGameDays?.["ingredient.onion"]).toBe(4);
+    expect(engine.getState().techniqueUnlockGameDays?.["tech.roast"]).toBe(4);
+  });
+
+  it("rejects an invalid game day without granting rewards", () => {
+    const engine = new EventEngine(state());
+    expect(engine.complete({ id: "ONION", rewards: [{ kind: "unlockIngredient", id: "ingredient.onion" }] }, "one", { gameDay: 0 }).reason).toBe("invalid_game_day");
+    expect(engine.getState().unlockedIngredientIds).toEqual([]);
   });
 
   it("does not impose a region order through requirements", () => {

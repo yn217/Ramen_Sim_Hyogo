@@ -1,6 +1,7 @@
 import { GameSession } from "../../src/core/application/game-session.js";
 import { createNewGame } from "../../src/systems/shell/title-menu.js";
 import { MemorySavePort } from "../../src/systems/save/save.js";
+import { ExplorationService } from "../../src/systems/map/exploration-service.js";
 
 const onion = { id: "onion", price: 2, flavor: { umami: 2, salt: 0, aroma: 3, texture: 2 }, compatibleTechniques: ["roast"] };
 const catalog = { offers: { onion: { id: "onion", ingredientId: "onion", unitPrice: 2 } }, ingredients: { onion }, techniques: {} };
@@ -99,4 +100,24 @@ it("does not change state when tasting fails", () => {
   const result = session.dispatch({ type: "CONFIRM_TASTING", transactionId: "taste-1", recipeId: "draft", recipeRevision: session.snapshot.recipeRevision });
   expect(result).toEqual({ ok: false, code: "insufficient_inventory:onion", events: [] });
   expect(session.snapshot.inventory).toEqual(before.inventory);
+});
+
+it("persists freely ordered region visits and first-unlock days through save/load", () => {
+  const port = new MemorySavePort();
+  const exploration = new ExplorationService(["region.aoko", "region.shionagi", "region.shirashio", "region.setsurei", "region.suishin"].map((id) => ({ id })));
+  const session = new GameSession(createNewGame(catalog, 10), port, exploration);
+  expect(session.visitRegion("region.suishin", "visit-sui").applied).toBe(true);
+  const visit = session.visitRegion("region.aoko", "visit-ao");
+  expect(visit.applied).toBe(true);
+  visit.state.visitedRegions!["region.aoko"]!.visitIds.push("external-mutation");
+  const reward = { id: "AWARD", rewards: [{ kind: "unlockIngredient" as const, id: "ingredient.onion" }] };
+  expect(session.completeEvent(reward, "award-once").applied).toBe(true);
+  expect(session.snapshot.storyProgress?.ingredientUnlockGameDays?.["ingredient.onion"]).toBe(1);
+  session.save("world-slot");
+  const loaded = GameSession.load(port, "world-slot", exploration);
+  expect(loaded.snapshot.storyProgress?.visitedRegions?.["region.suishin"]?.firstVisitedGameDay).toBe(1);
+  expect(loaded.snapshot.storyProgress?.visitedRegions?.["region.aoko"]?.firstVisitedGameDay).toBe(1);
+  expect(loaded.snapshot.storyProgress?.visitedRegions?.["region.aoko"]?.visitIds).toEqual(["visit-ao"]);
+  expect(loaded.snapshot.storyProgress?.ingredientUnlockGameDays?.["ingredient.onion"]).toBe(1);
+  expect(loaded.visitRegion("region.suishin", "visit-sui").reason).toBe("already_applied");
 });

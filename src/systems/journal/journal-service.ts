@@ -1,7 +1,7 @@
 import type { GameState } from "../../core/state/types.js";
 import type { RecipeHistoryEntry } from "../cooking/history/recipe-history.js";
 
-export type JournalKind = "recipe" | "ingredient" | "technique" | "tip";
+export type JournalKind = "recipe" | "ingredient" | "technique" | "region" | "tip";
 
 export interface JournalDefinition {
   id: string;
@@ -30,18 +30,22 @@ export interface JournalFilter {
 export class JournalService {
   private readonly ingredients: readonly JournalDefinition[];
   private readonly techniques: readonly JournalDefinition[];
+  private readonly regions: readonly JournalDefinition[];
 
-  constructor(definitions: { ingredients: readonly JournalDefinition[]; techniques: readonly JournalDefinition[] }) {
+  constructor(definitions: { ingredients: readonly JournalDefinition[]; techniques: readonly JournalDefinition[]; regions?: readonly JournalDefinition[] }) {
     this.ingredients = validateDefinitions(definitions.ingredients);
     this.techniques = validateDefinitions(definitions.techniques);
+    this.regions = validateDefinitions(definitions.regions ?? []);
   }
 
   list(state: GameState, filter: JournalFilter = {}): JournalEntry[] {
     const unlockedIngredients = new Set(state.storyProgress?.unlockedIngredientIds ?? []);
     const unlockedTechniques = new Set(state.storyProgress?.unlockedTechniqueIds ?? []);
+    const visitedRegions = state.storyProgress?.visitedRegions ?? {};
     const entries: JournalEntry[] = [
-      ...this.ingredients.map((definition) => knowledgeEntry("ingredient", definition, unlockedIngredients.has(definition.id))),
-      ...this.techniques.map((definition) => knowledgeEntry("technique", definition, unlockedTechniques.has(definition.id))),
+      ...this.ingredients.map((definition) => knowledgeEntry("ingredient", definition, unlockedIngredients.has(definition.id), state.storyProgress?.ingredientUnlockGameDays?.[definition.id])),
+      ...this.techniques.map((definition) => knowledgeEntry("technique", definition, unlockedTechniques.has(definition.id), state.storyProgress?.techniqueUnlockGameDays?.[definition.id])),
+      ...this.regions.map((definition) => knowledgeEntry("region", definition, Boolean(visitedRegions[definition.id]), visitedRegions[definition.id]?.firstVisitedGameDay)),
       ...(state.recipeHistory ?? []).flatMap((entry) => recipeEntries(entry)),
     ];
 
@@ -66,11 +70,12 @@ function validateDefinitions(definitions: readonly JournalDefinition[]): Journal
   });
 }
 
-function knowledgeEntry(kind: "ingredient" | "technique", definition: JournalDefinition, unlocked: boolean): JournalEntry {
+function knowledgeEntry(kind: "ingredient" | "technique" | "region", definition: JournalDefinition, unlocked: boolean, discoveredAtGameDay?: number): JournalEntry {
   return {
     id: `${kind}:${definition.id}`,
     kind,
     sourceId: definition.id,
+    ...(unlocked && discoveredAtGameDay !== undefined ? { discoveredAtGameDay } : {}),
     unlocked,
     titleKey: unlocked ? definition.nameKey : "journal.undiscovered",
     ...((unlocked && definition.bodyKey) ? { bodyKey: definition.bodyKey } : {}),

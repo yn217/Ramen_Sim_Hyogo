@@ -76,6 +76,10 @@ Known limitations:
   does not match hidden IDs or text. Prototype tasting comparison and retry-draft operations
   are also implemented. Per-item discovery dates, region visit facts, annotations, route-to-
   shop/map navigation and UI remain unimplemented; no dates are inferred from current day.
+- Event unlock rewards now record the first game day for ingredients and techniques, and the
+  injected five-region exploration service records ordered-independent, idempotent visits
+  with first-visit day. GameSession persists both facts through the existing save port, and
+  the journal exposes region and knowledge discovery days from those saved facts.
 - Event context is supplied by the caller; full dialogue/objective orchestration and
   calendar-authoritative seasonal availability remain to implement.
 - GUI, renderer, actual dragging, visual tests and performance measurement are pending.
