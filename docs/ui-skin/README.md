@@ -1,0 +1,37 @@
+# UI skin system (UI001–UI022 → React components)
+
+Branch `claude/ui-skin-system`. Every visual is an image part sliced from the registered sheets; text is React (JA/EN).
+No asset is approved by this work (all UI001–UI022 manifest entries remain `draft`).
+
+## Launch the preview
+```bash
+npx vite --port 5197
+# http://localhost:5197/ui-preview.html                    cooking screen (mockup composition)
+# http://localhost:5197/ui-preview.html?screen=title       title / two equal mode cards
+# add &lang=en for English, &save=1 for the "has save" title state
+node tools/ui-skin/shoot.mjs   # screenshots -> docs/ui-skin/screenshots (1280x720, 1920x1080, ja/en)
+```
+Reference mockup: `docs/ui-skin/reference/original-mockup-1672x941.png`.
+
+## Pipeline
+`tools/ui-skin/slice_sheets.py` (sheet → `assets/ui-parts/**`, `data/ui-skin/parts.json`) → `tools/ui-skin/build_skin.py`
+(roles, 9-slice insets, label rects, gauge splits → `data/ui-skin/skin.json`). Runtime: `src/ui/skin/skin-data.ts`
+(`getRole`, `partUrl`, `statePart`), primitives `SpriteButton` (normal/hover/pressed/disabled/selected) and `NineSliceFrame`
+(CSS `border-image … fill`; never stretches a whole image). Missing image → labelled placeholder (`data-missing-part`).
+Scale: design space 1920×1080, CSS `--u = min(100vw/1920, 100vh/1080)`; define `--u` on `:root` (see `preview/cooking-preview.css`).
+
+## Components
+cooking: `IngredientCard`, `ToppingSlotGrid12` (exactly 12), `CookingTabs`, `TechniqueButton` (single press), `ActionBar`, `TastingResultPanel`.
+title: `TitleScreen`, `ModeCard` (story / ramen-making, equal size), `DialogFrame`, `ConfirmDialog`, `SettingsDialog`.
+hud: `Hud`, `StatusGauge`, `DialogueBox`, `Tooltip`. Composition example: `preview/CookingScreenPreview.tsx`.
+
+## Missing / insufficient art (not invented)
+Title logo; mode-card illustrations; "ラーメン開発" sign (name plate + React text used); category chips (すべて/タレ/香味油/麺/具材);
+dialogue choice-button frame; UI021 medal contents and bowl (baked fake checkerboard); label art on UI006 tabs; technique-specific
+button art; UI012/UI018 complex fixed layouts not yet wired. The original chat-generated title/cooking UI sheets are not on GitHub — originals needed.
+Koharu portrait (`assets/characters/portraits/ch001`) is only in Codex's working tree; the preview draws nothing if absent.
+Ingredient names in the preview are guessed from the art (ING004–005, 012+ unnamed) — preview copy only.
+
+## Integrating into `PlayableApp.tsx` (Codex)
+Import components from `src/ui/skin/**`; feed them view-models (no domain imports inside). Keep the Pixi canvas in the centre box;
+overlays use `pointer-events: none` except their controls. Technique/taste buttons call the existing single-press commands.
