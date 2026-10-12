@@ -30,7 +30,9 @@ export class BrowserAudioPlaybackPort implements AudioPlaybackPort {
     element.volume = normalizeGain(request.gain);
     let stopped = false;
     let endedListener: (() => void) | undefined;
+    let failureListener: (() => void) | undefined;
     const notifyEnded = (): void => endedListener?.();
+    const notifyFailure = (): void => failureListener?.();
     element.addEventListener("ended", notifyEnded, { once: true });
 
     const stop = (): void => {
@@ -42,7 +44,7 @@ export class BrowserAudioPlaybackPort implements AudioPlaybackPort {
 
     try {
       const result = element.play();
-      if (result && typeof result.then === "function") void result.catch(() => { stop(); notifyEnded(); });
+      if (result && typeof result.then === "function") void result.catch(() => { stop(); notifyFailure(); notifyEnded(); });
     } catch (error) {
       stop();
       throw error;
@@ -52,6 +54,7 @@ export class BrowserAudioPlaybackPort implements AudioPlaybackPort {
       setGain(gain) { if (!stopped) element.volume = normalizeGain(gain); },
       stop,
       setOnEnded(listener) { endedListener = listener; },
+      setOnFailure(listener) { failureListener = listener; },
     };
   }
 }

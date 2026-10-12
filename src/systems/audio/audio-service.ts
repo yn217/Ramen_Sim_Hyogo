@@ -21,6 +21,8 @@ export interface PlaybackHandle {
   setGain(gain: number): void;
   stop(): void;
   setOnEnded?(listener: () => void): void;
+  /** Reports asynchronous start failures such as a browser autoplay denial. */
+  setOnFailure?(listener: () => void): void;
 }
 
 /** May throw (for example, a browser autoplay block). The service treats a throw as a silent cue. */
@@ -86,7 +88,7 @@ interface Fade {
 interface BgmTrack {
   readonly cueId: string;
   ownerScene: string | undefined;
-  readonly handle: PlaybackHandle | null;
+  handle: PlaybackHandle | null;
   fade: Fade | null;
   live: boolean;
 }
@@ -198,7 +200,16 @@ export class AudioService {
   transitionBgm(nextCueId: string, durationMs: number, options: BgmOptions = {}): void {
     this.reconcile();
     const current = this.bgmCurrent;
-    if (current !== null && current.cueId === nextCueId) return;
+    if (current !== null && current.cueId === nextCueId) {
+      // Browsers may reject play() asynchronously after the logical transition. Keep the
+      // current scene, but let the next user-driven request retry the same BGM.
+      if (current.handle === null) {
+        current.handle = this.startBgmHandle(nextCueId);
+        this.observeBgmFailure(current);
+        this.applyBgmGains(this.clock.now());
+      }
+      return;
+    }
 
     const owner = options.ownerScene;
     if (owner !== undefined) {
@@ -313,6 +324,7 @@ export class AudioService {
     if (revived !== undefined) {
       revived.ownerScene = owner;
       revived.fade = duration > 0 ? { kind: "in", start: now, end: now + duration } : null;
+      if (revived.handle === null) revived.handle = this.startBgmHandle(nextCueId);
       next = revived;
     } else {
       next = {
@@ -324,7 +336,16 @@ export class AudioService {
       };
     }
     this.bgmCurrent = next;
+    this.observeBgmFailure(next);
     this.applyAllGains(now);
+  }
+
+  private observeBgmFailure(track: BgmTrack): void {
+    track.handle?.setOnFailure?.(() => {
+      if (!track.live) return;
+      track.handle = null;
+      if (this.bgmCurrent === track) this.applyBgmGains(this.clock.now());
+    });
   }
 
   private startBgmHandle(cueId: string): PlaybackHandle | null {

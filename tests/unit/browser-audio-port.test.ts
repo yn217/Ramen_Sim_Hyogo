@@ -11,8 +11,9 @@ class FakeAudio implements AudioElementPort {
   ended: (() => void) | undefined;
   playCalls = 0;
   pauseCalls = 0;
+  playResult: Promise<void> = Promise.resolve();
   addEventListener(_type: "ended", listener: () => void): void { this.ended = listener; }
-  play(): void { this.playCalls += 1; }
+  play(): Promise<void> { this.playCalls += 1; return this.playResult; }
   pause(): void { this.pauseCalls += 1; this.paused = true; }
 }
 
@@ -45,5 +46,22 @@ describe("BrowserAudioPlaybackPort", () => {
     handle.setOnEnded?.(() => { ended += 1; });
     element.ended?.();
     expect(ended).toBe(1);
+  });
+
+  it("reports asynchronous play rejection so the service can retry after user input", async () => {
+    const element = new FakeAudio();
+    element.playResult = Promise.reject(new Error("NotAllowedError"));
+    const handle = new BrowserAudioPlaybackPort(() => "/audio/theme.ogg", () => element).start({ ...request, bus: "bgm", loop: true });
+    let failures = 0;
+    let ended = 0;
+    handle.setOnFailure?.(() => { failures += 1; });
+    handle.setOnEnded?.(() => { ended += 1; });
+
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(failures).toBe(1);
+    expect(ended).toBe(1);
+    expect(element.pauseCalls).toBe(1);
   });
 });
