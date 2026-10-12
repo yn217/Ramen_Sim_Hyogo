@@ -20,5 +20,8 @@
   "journal.diagnostic.improve_salt": "Try adjusting the salt balance.",
   "journal.diagnostic.improve_aroma": "Try adding a little more aroma.",
   "journal.diagnostic.improve_texture": "Try a different combination of textures.",
-  "journal.diagnostic.no_toppings": "Choose an ingredient and give it a try."
+  "journal.diagnostic.no_toppings": "Choose an ingredient and give it a try.",
+  "journal.link.region": "View region",
+  "journal.link.recipe": "View recipe history",
+  "journal.link.shop": "View shop"
 }

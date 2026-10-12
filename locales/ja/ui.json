@@ -20,5 +20,8 @@
   "journal.diagnostic.improve_salt": "塩味のバランスを見直してみましょう。",
   "journal.diagnostic.improve_aroma": "香りを少し足してみましょう。",
   "journal.diagnostic.improve_texture": "食感の組み合わせを工夫してみましょう。",
-  "journal.diagnostic.no_toppings": "具材をひとつ選んで試してみましょう。"
+  "journal.diagnostic.no_toppings": "具材をひとつ選んで試してみましょう。",
+  "journal.link.region": "地域を見る",
+  "journal.link.recipe": "レシピ履歴を見る",
+  "journal.link.shop": "お店を見る"
 }

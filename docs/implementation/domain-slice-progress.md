@@ -74,8 +74,10 @@ Known limitations:
   revisions and actual tasting diagnostics as read-only entries, with kind/query filtering.
   Locked knowledge uses one generic localization key and omits descriptions/tags; search
   does not match hidden IDs or text. Prototype tasting comparison and retry-draft operations
-  are also implemented. Annotations, route-to-shop/map navigation and the user-facing
-  journal UI remain unimplemented.
+  are also implemented. Typed region and recipe navigation targets are emitted from
+  story unlock rewards and recipe contents. Shop links are emitted only when supplied in
+  catalog definitions; no shop source data exists yet. Annotations and user-facing journal
+  navigation UI remain unimplemented.
 - Event unlock rewards now record the first game day for ingredients and techniques, and the
   injected five-region exploration service records ordered-independent, idempotent visits
   with first-visit day. GameSession persists both facts through the existing save port, and

@@ -1,10 +1,15 @@
 import { expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { JournalService, type JournalDefinition } from "../../src/systems/journal/journal-service.js";
 import { emptyRecipe } from "../../src/systems/cooking/domain.js";
 import { createInventory } from "../../src/systems/ingredients/inventory.js";
 import type { GameState } from "../../src/core/state/types.js";
 
-const state = (): GameState => ({
+const state = (): GameState => {
+  const recipe = emptyRecipe();
+  recipe.toppings[0] = "ingredient.onion";
+  recipe.appliedTechniques[0] = "tech.roast_onion";
+  return ({
   schemaVersion: 1,
   contentVersion: "test",
   gameDay: 4,
@@ -16,16 +21,17 @@ const state = (): GameState => ({
   appliedCommands: {},
   recipeHistory: [{
     id: "draft@1", recipeId: "draft", name: "recipe.draft", gameDay: 3, revision: 1,
-    recipeFingerprint: "fingerprint", recipe: emptyRecipe(),
+    recipeFingerprint: "fingerprint", recipe,
     score: { total: 40, umami: 1, salt: 0, aroma: 2, texture: 3, diagnostics: ["improve_umami"] },
     diagnostics: ["improve_umami"], changes: [],
   }],
   storyProgress: { completedEventIds: [], unlockedIngredientIds: ["ingredient.onion"], unlockedTechniqueIds: ["tech.roast_onion"], flags: [], occurrenceHistory: [], ingredientUnlockGameDays: { "ingredient.onion": 2 }, techniqueUnlockGameDays: { "tech.roast_onion": 3 }, visitedRegions: { "region.aoko": { firstVisitedGameDay: 1, visitIds: ["first-visit"] } } },
-});
+  });
+};
 
 const definitions = {
   ingredients: [
-    { id: "ingredient.onion", nameKey: "story.item.ingredient.onion", bodyKey: "journal.ingredient.onion", tags: ["vegetable"] },
+    { id: "ingredient.onion", nameKey: "story.item.ingredient.onion", bodyKey: "journal.ingredient.onion", tags: ["vegetable"], relatedRegionId: "region.shionagi" },
     { id: "ingredient.crab", nameKey: "story.item.ingredient.crab", bodyKey: "journal.ingredient.crab", tags: ["seafood"] },
   ] satisfies JournalDefinition[],
   techniques: [
@@ -54,6 +60,29 @@ it("shows explanations only after unlock and does not expose locked knowledge th
   expect(undiscoveredRegion).toMatchObject({ unlocked: false, titleKey: "journal.undiscovered" });
   expect(undiscoveredRegion).not.toHaveProperty("bodyKey");
   expect(service.list(snapshot, { kind: "ingredient" }).find((entry) => entry.sourceId === "ingredient.onion")?.discoveredAtGameDay).toBe(2);
+  expect(service.list(snapshot, { kind: "ingredient" }).find((entry) => entry.sourceId === "ingredient.onion")?.relatedLinks).toEqual([
+    { kind: "region", targetId: "region.shionagi", labelKey: "journal.link.region" },
+    { kind: "recipe", targetId: "draft@1", labelKey: "journal.link.recipe" },
+  ]);
+  expect(service.list(snapshot, { kind: "technique" }).find((entry) => entry.sourceId === "tech.roast_onion")?.relatedLinks).toContainEqual({ kind: "recipe", targetId: "draft@1", labelKey: "journal.link.recipe" });
+});
+
+it("derives ingredient and technique region links from the checked-in story reward data", () => {
+  const regionsFile = JSON.parse(readFileSync("data/regions/story-regions.json", "utf8")) as { regions: Array<{ id: string; nameKey: string }> };
+  const eventsFile = JSON.parse(readFileSync("data/events/story-events.json", "utf8")) as { events: Array<{ id: string; regionId: string; rewards: Array<{ kind: string; id?: string }> }> };
+  const service = new JournalService({
+    ingredients: [{ id: "ingredient.onion", nameKey: "story.item.ingredient.onion" }],
+    techniques: [{ id: "tech.roast_onion", nameKey: "story.technique.tech.roast_onion" }],
+    regions: regionsFile.regions,
+  }, eventsFile.events);
+  const stateSnapshot = state();
+  stateSnapshot.storyProgress!.visitedRegions!["region.shionagi"] = { firstVisitedGameDay: 5, visitIds: ["shionagi-visit"] };
+  const onion = service.list(stateSnapshot, { kind: "ingredient" })[0]!;
+  const roast = service.list(stateSnapshot, { kind: "technique" })[0]!;
+  const shionagi = service.list(stateSnapshot, { kind: "region" }).find((entry) => entry.sourceId === "region.shionagi")!;
+  expect(onion.relatedLinks).toContainEqual({ kind: "region", targetId: "region.shionagi", labelKey: "journal.link.region" });
+  expect(roast.relatedLinks).toContainEqual({ kind: "region", targetId: "region.shionagi", labelKey: "journal.link.region" });
+  expect(shionagi.relatedLinks).toContainEqual({ kind: "recipe", targetId: "draft@1", labelKey: "journal.link.recipe" });
 });
 
 it("projects saved recipes and tasting diagnostics into searchable entries without mutating GameState", () => {

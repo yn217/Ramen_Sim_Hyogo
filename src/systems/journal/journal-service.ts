@@ -8,6 +8,20 @@ export interface JournalDefinition {
   nameKey: string;
   bodyKey?: string;
   tags?: readonly string[];
+  relatedRegionId?: string;
+  shopId?: string;
+}
+
+export interface JournalLink {
+  kind: "recipe" | "region" | "shop";
+  targetId: string;
+  labelKey: string;
+}
+
+export interface JournalUnlockEvent {
+  id: string;
+  regionId: string;
+  rewards: readonly { kind: string; id?: string }[];
 }
 
 export interface JournalEntry {
@@ -19,6 +33,7 @@ export interface JournalEntry {
   titleKey: string;
   bodyKey?: string;
   tags: string[];
+  relatedLinks: JournalLink[];
 }
 
 export interface JournalFilter {
@@ -31,22 +46,36 @@ export class JournalService {
   private readonly ingredients: readonly JournalDefinition[];
   private readonly techniques: readonly JournalDefinition[];
   private readonly regions: readonly JournalDefinition[];
+  private readonly ingredientRegions: ReadonlyMap<string, readonly string[]>;
+  private readonly techniqueRegions: ReadonlyMap<string, readonly string[]>;
+  private readonly regionResourceIds: ReadonlyMap<string, readonly string[]>;
 
-  constructor(definitions: { ingredients: readonly JournalDefinition[]; techniques: readonly JournalDefinition[]; regions?: readonly JournalDefinition[] }) {
+  constructor(
+    definitions: { ingredients: readonly JournalDefinition[]; techniques: readonly JournalDefinition[]; regions?: readonly JournalDefinition[] },
+    unlockEvents: readonly JournalUnlockEvent[] = [],
+  ) {
     this.ingredients = validateDefinitions(definitions.ingredients);
     this.techniques = validateDefinitions(definitions.techniques);
     this.regions = validateDefinitions(definitions.regions ?? []);
+    const regionIds = new Set(this.regions.map((region) => region.id));
+    if ([...this.ingredients, ...this.techniques].some((definition) => definition.relatedRegionId && !regionIds.has(definition.relatedRegionId))) throw new Error("invalid_journal_definition");
+    const origins = indexUnlockOrigins(unlockEvents, regionIds);
+    this.ingredientRegions = origins.ingredientRegions;
+    this.techniqueRegions = origins.techniqueRegions;
+    this.regionResourceIds = origins.regionResourceIds;
   }
 
   list(state: GameState, filter: JournalFilter = {}): JournalEntry[] {
     const unlockedIngredients = new Set(state.storyProgress?.unlockedIngredientIds ?? []);
     const unlockedTechniques = new Set(state.storyProgress?.unlockedTechniqueIds ?? []);
     const visitedRegions = state.storyProgress?.visitedRegions ?? {};
+    const recipeHistory = state.recipeHistory ?? [];
+    const regionIds = new Set(this.regions.map((region) => region.id));
     const entries: JournalEntry[] = [
-      ...this.ingredients.map((definition) => knowledgeEntry("ingredient", definition, unlockedIngredients.has(definition.id), state.storyProgress?.ingredientUnlockGameDays?.[definition.id])),
-      ...this.techniques.map((definition) => knowledgeEntry("technique", definition, unlockedTechniques.has(definition.id), state.storyProgress?.techniqueUnlockGameDays?.[definition.id])),
-      ...this.regions.map((definition) => knowledgeEntry("region", definition, Boolean(visitedRegions[definition.id]), visitedRegions[definition.id]?.firstVisitedGameDay)),
-      ...(state.recipeHistory ?? []).flatMap((entry) => recipeEntries(entry)),
+      ...this.ingredients.map((definition) => knowledgeEntry("ingredient", definition, unlockedIngredients.has(definition.id), state.storyProgress?.ingredientUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => recipeUsesIngredient(entry, definition.id)), this.ingredientRegions.get(definition.id) ?? [])),
+      ...this.techniques.map((definition) => knowledgeEntry("technique", definition, unlockedTechniques.has(definition.id), state.storyProgress?.techniqueUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => Object.values(entry.recipe.appliedTechniques).includes(definition.id)), this.techniqueRegions.get(definition.id) ?? [])),
+      ...this.regions.map((definition) => knowledgeEntry("region", definition, Boolean(visitedRegions[definition.id]), visitedRegions[definition.id]?.firstVisitedGameDay, regionIds, recipeHistory.filter((entry) => (this.regionResourceIds.get(definition.id) ?? []).some((id) => recipeUsesIngredient(entry, id) || Object.values(entry.recipe.appliedTechniques).includes(id))), [])),
+      ...recipeHistory.flatMap((entry) => recipeEntries(entry)),
     ];
 
     const query = filter.query?.trim().toLocaleLowerCase();
@@ -57,20 +86,29 @@ export class JournalService {
       if (!entry.unlocked) return false;
       return [entry.sourceId, entry.titleKey, entry.bodyKey ?? "", ...entry.tags]
         .some((value) => value.toLocaleLowerCase().includes(query));
-    }).map((entry) => ({ ...entry, tags: [...entry.tags] }));
+    }).map((entry) => ({ ...entry, tags: [...entry.tags], relatedLinks: entry.relatedLinks.map((link) => ({ ...link })) }));
   }
 }
 
 function validateDefinitions(definitions: readonly JournalDefinition[]): JournalDefinition[] {
   const ids = new Set<string>();
   return definitions.map((definition) => {
-    if (!definition.id || !definition.nameKey || ids.has(definition.id)) throw new Error("invalid_journal_definition");
+    if (!definition.id || !definition.nameKey || ids.has(definition.id) || (definition.relatedRegionId !== undefined && !definition.relatedRegionId) || (definition.shopId !== undefined && !definition.shopId)) throw new Error("invalid_journal_definition");
     ids.add(definition.id);
     return { ...definition, tags: [...(definition.tags ?? [])] };
   });
 }
 
-function knowledgeEntry(kind: "ingredient" | "technique" | "region", definition: JournalDefinition, unlocked: boolean, discoveredAtGameDay?: number): JournalEntry {
+function knowledgeEntry(
+  kind: "ingredient" | "technique" | "region",
+  definition: JournalDefinition,
+  unlocked: boolean,
+  discoveredAtGameDay: number | undefined,
+  regionIds: ReadonlySet<string>,
+  matchingRecipes: readonly RecipeHistoryEntry[],
+  relatedRegionIds: readonly string[],
+): JournalEntry {
+  const relatedLinks = unlocked ? linksForKnowledge(definition, regionIds, matchingRecipes, relatedRegionIds) : [];
   return {
     id: `${kind}:${definition.id}`,
     kind,
@@ -80,7 +118,61 @@ function knowledgeEntry(kind: "ingredient" | "technique" | "region", definition:
     titleKey: unlocked ? definition.nameKey : "journal.undiscovered",
     ...((unlocked && definition.bodyKey) ? { bodyKey: definition.bodyKey } : {}),
     tags: unlocked ? [...(definition.tags ?? [])] : [],
+    relatedLinks,
   };
+}
+
+function linksForKnowledge(
+  definition: JournalDefinition,
+  regionIds: ReadonlySet<string>,
+  matchingRecipes: readonly RecipeHistoryEntry[],
+  relatedRegionIds: readonly string[],
+): JournalLink[] {
+  const links: JournalLink[] = [];
+  for (const regionId of [...relatedRegionIds, ...(definition.relatedRegionId ? [definition.relatedRegionId] : [])]) {
+    if (regionIds.has(regionId)) links.push({ kind: "region", targetId: regionId, labelKey: "journal.link.region" });
+  }
+  if (definition.shopId) links.push({ kind: "shop", targetId: definition.shopId, labelKey: "journal.link.shop" });
+  for (const entry of matchingRecipes) links.push({ kind: "recipe", targetId: entry.id, labelKey: "journal.link.recipe" });
+  return uniqueLinks(links);
+}
+
+function indexUnlockOrigins(events: readonly JournalUnlockEvent[], regionIds: ReadonlySet<string>) {
+  const ingredientRegions = new Map<string, string[]>();
+  const techniqueRegions = new Map<string, string[]>();
+  const regionResourceIds = new Map<string, string[]>();
+  for (const event of events) {
+    if (!event.id || !regionIds.has(event.regionId)) throw new Error("invalid_journal_unlock_event");
+    for (const reward of event.rewards) {
+      if ((reward.kind === "unlockIngredient" || reward.kind === "unlockTechnique") && !reward.id) throw new Error("invalid_journal_unlock_event");
+      const forward = reward.kind === "unlockIngredient" ? ingredientRegions : reward.kind === "unlockTechnique" ? techniqueRegions : undefined;
+      const reverse = (reward.kind === "unlockIngredient" || reward.kind === "unlockTechnique") ? regionResourceIds : undefined;
+      if (reward.id && forward && reverse) {
+        appendUnique(forward, reward.id, event.regionId);
+        appendUnique(reverse, event.regionId, reward.id);
+      }
+    }
+  }
+  return { ingredientRegions, techniqueRegions, regionResourceIds };
+}
+
+function appendUnique(map: Map<string, string[]>, key: string, value: string): void {
+  const values = map.get(key) ?? [];
+  if (!values.includes(value)) map.set(key, [...values, value]);
+}
+
+function recipeUsesIngredient(entry: RecipeHistoryEntry, ingredientId: string): boolean {
+  return [entry.recipe.soup, entry.recipe.noodles, entry.recipe.tare, entry.recipe.oil, ...entry.recipe.toppings].includes(ingredientId);
+}
+
+function uniqueLinks(links: JournalLink[]): JournalLink[] {
+  const seen = new Set<string>();
+  return links.filter((link) => {
+    const key = `${link.kind}:${link.targetId}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function recipeEntries(history: RecipeHistoryEntry): JournalEntry[] {
@@ -92,6 +184,7 @@ function recipeEntries(history: RecipeHistoryEntry): JournalEntry[] {
     unlocked: true,
     titleKey: history.name,
     tags: [`revision:${history.revision}`, ...(history.score ? [`score:${history.score.total}`] : []), ...history.changes],
+    relatedLinks: [],
   };
   const tips = history.diagnostics.map((diagnostic): JournalEntry => ({
     id: `tip:${history.id}:${diagnostic}`,
@@ -102,6 +195,7 @@ function recipeEntries(history: RecipeHistoryEntry): JournalEntry[] {
     titleKey: "journal.tip.title",
     bodyKey: `journal.diagnostic.${diagnostic}`,
     tags: [diagnostic, `recipe-revision:${history.revision}`],
+    relatedLinks: [{ kind: "recipe", targetId: history.id, labelKey: "journal.link.recipe" }],
   }));
   return [recipe, ...tips];
 }
