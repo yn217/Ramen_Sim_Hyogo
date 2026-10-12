@@ -37,6 +37,15 @@ export class LocalStoragePrototypeCookingSavePort implements PrototypeCookingSav
       throw new Error("save_storage_write_failed");
     }
   }
+
+  remove(slotId: string): void {
+    const key = storageKey(slotId);
+    try {
+      this.storage.removeItem(key);
+    } catch {
+      throw new Error("save_storage_remove_failed");
+    }
+  }
 }
 
 function getBrowserStorage(): Storage {

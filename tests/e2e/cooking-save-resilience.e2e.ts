@@ -2,20 +2,21 @@ import { expect, test } from "@playwright/test";
 
 test("free cooking keeps an unsaved draft until the player saves or explicitly discards it", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await page.getByRole("button", { name: "ラーメン制作モード（自由制作）" }).click();
-  await expect(page.locator(".dish-heading .slot-counter")).toHaveText("1 / 12");
-
-  // Keep the initial saved recipe intact, then fail only writes to the cooking save slot.
-  await page.evaluate(() => {
+  await page.addInitScript(() => {
     const originalSetItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key: string, value: string) {
-      if (key === "ramen-sim-hyogo:prototype-cooking:browser-prototype") {
+      if (this === window.localStorage && key === "ramen-sim-hyogo:prototype-cooking:browser-prototype" && sessionStorage.getItem("test:fail-cooking-save") === "true") {
         throw new DOMException("quota exceeded", "QuotaExceededError");
       }
       originalSetItem.call(this, key, value);
     };
   });
+  await page.goto("/");
+  await page.getByRole("button", { name: "ラーメン制作モード（自由制作）" }).click();
+  await expect(page.locator(".dish-heading .slot-counter")).toHaveText("1 / 12");
+
+  // Keep the initial saved recipe intact, then fail only writes to the cooking save slot.
+  await page.evaluate(() => sessionStorage.setItem("test:fail-cooking-save", "true"));
 
   await page.locator(".ingredient-panel").getByRole("button", { name: /潮凪の玉ねぎ/ }).click();
   await expect(page.locator(".dish-heading .slot-counter")).toHaveText("2 / 12");
@@ -41,6 +42,14 @@ test("free cooking keeps an unsaved draft until the player saves or explicitly d
   await navigationPromise;
   await expect(page.locator(".dish-heading .slot-counter")).toHaveText("2 / 12");
 
+  await page.reload();
+  const recoveredContinueButton = page.locator(".mode-card-button.primary");
+  await expect(recoveredContinueButton).toContainText("つづきから");
+  await recoveredContinueButton.click();
+  await expect(page.locator(".dish-heading .slot-counter")).toHaveText("2 / 12");
+
+  await page.getByRole("button", { name: /タイトルへ$/ }).click();
+  await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "保存せず戻る" }).click();
   const continueButton = page.locator(".mode-card-button.primary");
   await expect(continueButton).toContainText("つづきから");

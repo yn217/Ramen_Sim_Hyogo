@@ -66,6 +66,8 @@ export function CookingWorkbenchScreen() {
   const skinText = useMemo(() => createSkinCookingText(locale), [locale]);
   const [screen, setScreen] = useState<Screen>("title");
   const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
+  const [recoveryPort, setRecoveryPort] = useState<LocalStoragePrototypeCookingSavePort | null>(null);
+  const [storageReady, setStorageReady] = useState(false);
   const [persistentStorage, setPersistentStorage] = useState(false);
   const [saveAvailability, setSaveAvailability] = useState<SaveAvailability>({ exists: false, valid: false });
   const [showLeaveDialog, setShowLeaveDialog] = useState(false);
@@ -100,6 +102,12 @@ export function CookingWorkbenchScreen() {
       setSavePort(new MemoryPrototypeCookingSavePort());
       setSaveState("failed");
     }
+    try {
+      setRecoveryPort(new LocalStoragePrototypeCookingSavePort(window.sessionStorage));
+    } catch {
+      setRecoveryPort(null);
+    }
+    setStorageReady(true);
   }, []);
 
   useEffect(() => {
@@ -134,21 +142,50 @@ export function CookingWorkbenchScreen() {
   }, []);
 
   useEffect(() => {
-    if (!savePort) return;
+    if (!savePort || !storageReady) return;
+    let persistentSession: PrototypeCookingSession | null = null;
+    let persistentSavedAt = Number.NEGATIVE_INFINITY;
+    let persistentError: string | undefined;
+    let recoveredSession: PrototypeCookingSession | null = null;
+    let recoveredSavedAt = Number.NEGATIVE_INFINITY;
+    let recoveryError: string | undefined;
     try {
       const record = savePort.read(SAVE_SLOT);
-      if (!record) {
-        setSaveAvailability({ exists: false, valid: false });
-        return;
+      if (record) {
+        persistentSession = PrototypeCookingSession.load(savePort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeFreeUnlockedEvents, "unlimited");
+        persistentSavedAt = Date.parse(record.savedAt);
       }
-      PrototypeCookingSession.load(savePort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeFreeUnlockedEvents, "unlimited");
-      setSaveAvailability({ exists: true, valid: true });
     } catch (error) {
       const code = error instanceof Error ? error.message : "save_load_failed";
-      const storageFailure = code.startsWith("save_storage_");
-      setSaveAvailability({ exists: !storageFailure, valid: false, error: code, storageUnavailable: storageFailure });
+      persistentError = code;
     }
-  }, [savePort]);
+    try {
+      const record = recoveryPort?.read(SAVE_SLOT);
+      if (record && recoveryPort) {
+        recoveredSession = PrototypeCookingSession.load(recoveryPort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeFreeUnlockedEvents, "unlimited");
+        recoveredSavedAt = Date.parse(record.savedAt);
+      }
+    } catch (error) {
+      recoveryError = error instanceof Error ? error.message : "save_load_failed";
+    }
+
+    if (recoveredSession && recoveredSavedAt > persistentSavedAt) {
+      sessionRef.current = recoveredSession;
+      dragBridgeRef.current = new PrototypePlatingDrag(recoveredSession);
+      setSnapshot(recoveredSession.snapshot);
+      setSaveAvailability({ exists: true, valid: true });
+      setSaveState("failed");
+      return;
+    }
+    if (persistentSession) {
+      setSaveAvailability({ exists: true, valid: true });
+      return;
+    }
+    if (recoveryError && !persistentError) persistentError = recoveryError;
+    const code = persistentError;
+    const storageFailure = code?.startsWith("save_storage_") ?? false;
+    setSaveAvailability({ exists: Boolean(code && !storageFailure), valid: false, ...(code ? { error: code } : {}), ...(storageFailure ? { storageUnavailable: true } : {}) });
+  }, [recoveryPort, savePort, storageReady]);
 
   useEffect(() => {
     if (saveState !== "failed" || !sessionRef.current) return;
@@ -167,24 +204,25 @@ export function CookingWorkbenchScreen() {
     if (!session) return false;
     setSnapshot(session.snapshot);
     try {
-      if (!savePort) throw new Error("save_storage_unavailable");
+      if (!savePort || !persistentStorage) throw new Error("save_storage_unavailable");
       session.save(savePort, SAVE_SLOT);
-      if (!persistentStorage) {
-        setSaveAvailability({ exists: false, valid: false });
-        setSaveState("failed");
-        setNotice(text("proto.play.save_failed"));
-        return false;
-      }
+      try { recoveryPort?.remove(SAVE_SLOT); } catch { /* A newer durable save wins when recovery is read on the next launch. */ }
       setSaveAvailability({ exists: true, valid: true });
       setSaveState("saved");
       setNotice(text("proto.play.save_ok"));
       return true;
     } catch {
+      try {
+        if (recoveryPort) {
+          session.save(recoveryPort, SAVE_SLOT);
+          setSaveAvailability((current) => ({ ...current, exists: true, valid: true }));
+        }
+      } catch { /* The in-memory session and unload warning remain the final fallback. */ }
       setSaveState("failed");
       setNotice(text("proto.play.save_failed"));
       return false;
     }
-  }, [persistentStorage, savePort, text]);
+  }, [persistentStorage, recoveryPort, savePort, text]);
 
   const returnToTitle = useCallback(() => {
     if (saveState === "failed" && sessionRef.current) setShowLeaveDialog(true);
@@ -198,6 +236,8 @@ export function CookingWorkbenchScreen() {
   }, [persistAndRefresh]);
 
   const discardAndReturnToTitle = useCallback(() => {
+    try { recoveryPort?.remove(SAVE_SLOT); }
+    catch { setNotice(text("proto.play.save_failed")); return; }
     sessionRef.current = null;
     dragBridgeRef.current = null;
     setSnapshot(null);
@@ -205,7 +245,7 @@ export function CookingWorkbenchScreen() {
     setShowLeaveDialog(false);
     setSaveState("idle");
     setScreen("title");
-  }, []);
+  }, [recoveryPort, text]);
 
   const installSession = useCallback((session: PrototypeCookingSession) => {
     sessionRef.current = session;
