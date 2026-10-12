@@ -415,3 +415,12 @@ session. JA/EN copy is localized. Validation: settings/save/cooking focused suit
 passed. Manual browser operation of the new settings screen and persistence across restart
 remain unverified; volume values are persisted preferences only and are not connected to an
 audio playback system. SYS01 acceptance and Issue #3 remain open.
+
+The cooking screen's optional input-help setting now presents a state-derived, localized
+prompt for the next useful player action: add a topping, taste after placement, or improve
+after a confirmed tasting. It does not record or advance TUT01 completion; the formal
+tutorial service remains separate, and story/map steps are not implemented in the browser
+prototype. Verification: `npm run typecheck`, `npm run data:check` (26 JSON files, 4
+locale pairs, 54 module dependencies, 2 draft layouts), `npm run build`, `git diff --check`,
+and an HTTP 200 response from the running Vite root. Manual visual/browser interaction was
+not verified in this turn because Windows Computer Use could not establish the browser URL.

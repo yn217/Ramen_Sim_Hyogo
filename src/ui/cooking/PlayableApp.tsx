@@ -418,6 +418,11 @@ export function PlayableApp() {
 
   const selectedSlot: RecipeSlot | null = selectedSlotId === null ? null : activeRecipe.slots[selectedSlotId] ?? null;
   const occupiedSlots = activeRecipe.slots.filter(Boolean).length;
+  const tutorialHintKey = snapshot.lastEvaluation
+    ? "proto.play.help.improve"
+    : occupiedSlots > 0
+      ? "proto.play.help.taste"
+      : "proto.play.help.add_topping";
 
   return (
     <main className="kitchen-screen" data-reduced-motion={settings.reducedMotion}>
@@ -463,7 +468,10 @@ export function PlayableApp() {
               onSelectSlot={setSelectedSlotId}
             />
           </Suspense>
-          {settings.showInputHelp && <p className="canvas-hint">{text("proto.play.drag_hint")}</p>}
+          {settings.showInputHelp && <div className="canvas-hint" role="note" aria-live="polite">
+            <p>{text(tutorialHintKey)}</p>
+            <p>{text("proto.play.drag_hint")}</p>
+          </div>}
           <div className="dish-components">
             <div><span>{text("proto.play.bowl")}</span><strong>{text("proto.play.vessel.indigo")}</strong></div>
             <div><span>{text("proto.play.broth")}</span><strong>{componentName(activeRecipe.broth.sourceItems[0]?.ingredientId ?? "", text)}</strong></div>
