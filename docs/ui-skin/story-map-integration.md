@@ -67,3 +67,7 @@ Display information only: a season never unlocks an ingredient, never removes ow
 
 - After an event commits, the controller shows a `[data-role=story.reward]` notice built from `describeStoryRewards(before, after)` (newly unlocked ingredients/techniques and the money change, computed from the states, not from the event definition). Money is only reported: the shell owns real money and must credit `moneyDelta` idempotently from `onChange`.
 - `onBack` is called when the player presses "back" on the region panel; the shell decides where that goes (title / mode select).
+
+## Plugging into the game's own save
+
+`createHostSlotPort({ read, write, quarantine? })` turns the game's save slot into a `StoryProgressPort`. The slot value is `{ schemaVersion, state }` (validated like the localStorage port); a throwing `read` counts as corrupt, a throwing `write` rolls the command back and raises `onSaveError`. Free-cooking data must stay in its own slot.

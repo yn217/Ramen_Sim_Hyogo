@@ -255,3 +255,39 @@ export function recordObjectiveFact(facts: StoryObjectiveFacts, kind: "recipe_ex
   const key = kind === "recipe_experiment" ? "completedRecipeExperiments" : "completedContestEntries";
   return facts[key].includes(id) ? facts : { ...facts, [key]: [...facts[key], id] };
 }
+
+/** What the game-wide save must offer for the story slot. The slot holds the raw story object; the game owns where it lives. */
+export interface StoryHostSlot {
+  /** The stored story slot value, or undefined when none exists. Throwing means the slot is unreadable. */
+  read(): unknown;
+  /** Persist the story slot value. Throwing means the write failed (the map then rolls the command back). */
+  write(value: unknown): void;
+  /** Keep a copy of the unreadable value before it can be replaced. */
+  quarantine?(raw: unknown): void;
+}
+
+/** Adapter for the game's own save: no storage of its own, validation identical to the localStorage port. */
+export function createHostSlotPort(slot: StoryHostSlot): StoryProgressPort {
+  return {
+    load: () => {
+      let raw: unknown;
+      try {
+        raw = slot.read();
+      } catch {
+        return { status: "corrupt", reason: "slot_unreadable" };
+      }
+      if (raw === undefined || raw === null) return { status: "empty" };
+      const checked = checkStoredStoryState(raw);
+      return "state" in checked ? { status: "ok", state: checked.state } : { status: "corrupt", reason: checked.reason };
+    },
+    save: (state) => {
+      try {
+        slot.write({ schemaVersion: SCHEMA_VERSION, state });
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, reason: error instanceof Error ? error.message : "slot_write_failed" };
+      }
+    },
+    ...(slot.quarantine ? { quarantine: () => { try { slot.quarantine!(slot.read()); } catch { /* nothing readable to keep */ } } } : {}),
+  };
+}

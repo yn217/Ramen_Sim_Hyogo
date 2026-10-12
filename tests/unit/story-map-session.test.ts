@@ -233,3 +233,36 @@ describe("recordObjectiveFact", () => {
     expect(recordObjectiveFact(a, "recipe_experiment", "t1")).toBe(a);
   });
 });
+
+import { createHostSlotPort } from "../../src/ui/screens/story-map-session.js";
+describe("host slot port (the game's own save)", () => {
+  const slotOf = (initial: unknown) => {
+    const box = { value: initial as unknown, kept: [] as unknown[], failWrite: false };
+    return { box, slot: { read: () => box.value, write: (v: unknown) => { if (box.failWrite) throw new Error("disk_full"); box.value = v; }, quarantine: (raw: unknown) => { box.kept.push(raw); } } };
+  };
+  it("starts empty, saves through the host, and reloads the same progress", () => {
+    const { box, slot } = slotOf(undefined);
+    const s = session(createHostSlotPort(slot), 1);
+    expect(s.playEvent("PRO001").applied).toBe(true);
+    expect(box.value).toBeDefined();
+    expect(createHostSlotPort(slot).load().status).toBe("ok");
+  });
+  it("reports a failed host write and rolls back", () => {
+    const { box, slot } = slotOf(undefined);
+    box.failWrite = true;
+    const s = session(createHostSlotPort(slot), 1);
+    const r = s.playEvent("PRO001");
+    expect(r.applied).toBe(false);
+    expect(r.reason).toBe("save_failed");
+    expect(s.state().completedEventIds).not.toContain("PRO001");
+  });
+  it("treats an unreadable value as corrupt, never overwrites it, and quarantines a copy on request", () => {
+    const bad = { schemaVersion: 99 };
+    const { box, slot } = slotOf(bad);
+    const port = createHostSlotPort(slot);
+    expect(port.load().status).toBe("corrupt");
+    expect(box.value).toBe(bad);
+    port.quarantine!();
+    expect(box.kept).toEqual([bad]);
+  });
+});
