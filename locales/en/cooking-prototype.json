@@ -155,5 +155,19 @@
   "proto.play.settings_saved_separately": "Settings are stored in this browser separately from game progress.",
   "proto.play.settings_load_failed": "Saved settings could not be read. Change a value to replace them.",
   "proto.play.settings_storage_failed": "Settings storage is unavailable; changes may not persist.",
-  "proto.play.settings_save_failed": "Settings could not be saved. Check browser storage availability."
+  "proto.play.settings_save_failed": "Settings could not be saved. Check browser storage availability.",
+  "proto.ui.game_navigation": "Game menu",
+  "proto.ui.nav.cooking": "Cooking",
+  "proto.ui.nav.map": "Map",
+  "proto.ui.nav.shop": "Shop",
+  "proto.ui.nav.events": "Events",
+  "proto.ui.currency_unavailable": "Gold — G",
+  "proto.ui.step.cooking": "Cook",
+  "proto.ui.step.plating": "Plate",
+  "proto.ui.koharu_panel": "Koharu's advice",
+  "proto.ui.koharu_name": "Koharu",
+  "proto.ui.palette_hint": "Choose an ingredient",
+  "proto.ui.used_ingredients": "Used ingredients",
+  "proto.ui.undo_plating": "Reset (coming soon)",
+  "proto.ui.sale_unavailable": "Register for sale (coming soon)"
 }
