@@ -28,7 +28,7 @@ export const STORY_MAP_LABELS: Record<StoryMapLang, FiveRegionMapScreenProps["la
     mapAria: "Five-province map", visited: "Visited", events: "Events", noSelection: "Pick a region",
     koharuHint: "Where to first? Go in any order you like!", koharuSelected: "Nice! What ingredients will we find here?",
     visit: "Visit", visitedDone: "Visited", play: "Event", ingredients: "Ingredients", progress: "Visited {n}/5", back: "Back", eventsTitle: "Events",
-    season: { names: { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter" }, allYear: "All year", inSeason: "in season", now: "Season", displayOnly: "Seasons are display only" },
+    season: { names: { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter" }, allYear: "All year", inSeason: "peak", now: "Season", displayOnly: "Seasons are display only" },
   },
 };
 

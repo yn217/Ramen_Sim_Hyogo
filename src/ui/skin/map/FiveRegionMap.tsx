@@ -10,6 +10,12 @@ const markerSize = (i: number): [number, number] => (markers as unknown as Recor
 
 /** UI013 marker order (anchor, forest, mountain, castle, island) bound to the region by its map area. */
 const MARKER_BY_AREA: Record<string, number> = { settsu: 0, tamba: 1, tajima: 2, harima: 3, awaji: 4 };
+/** Shrink long names so they stay inside the label plate (CJK names are ~6 chars; Latin names can be 20+). Never below 0.07 of the marker width (longer names are ellipsized; the full name is the tooltip). */
+export const labelScale = (name: string): number => {
+  const units = [...name].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 0x2e80 ? 1 : 0.55), 0);
+  return Math.max(0.07, Math.min(0.12, 0.62 / Math.max(units, 1)));
+};
+
 /** Label plate of a sliced marker (source px of the 372x599 part). */
 const LABEL = { x: 48, y: 352, w: 276, h: 104 };
 
@@ -78,7 +84,7 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels }: FiveRe
         return (
           <div key={shape.area} data-marker={node.id} style={{ position: "absolute", left: `${(shape.cx / 2048) * 100}%`, top: `${(shape.cy / 2048) * 100}%`, width: px(width), transform: "translate(-50%, -88%)", pointerEvents: "none" }}>
             {url ? <img src={url} alt="" draggable={false} style={{ width: "100%", display: "block" }} /> : <div data-missing-part={`ui013-marker-${index}`} style={{ width: "100%", aspectRatio: `${mw}/${mh}`, background: "#8a5a1e" }} />}
-            <span style={{ position: "absolute", left: `${(LABEL.x / mw) * 100}%`, top: `${(LABEL.y / mh) * 100}%`, width: `${(LABEL.w / mw) * 100}%`, height: `${(LABEL.h / mh) * 100}%`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "#4a2d17", fontSize: px(width * 0.12), whiteSpace: "nowrap" }}>{node.name}</span>
+            <span style={{ position: "absolute", left: `${(LABEL.x / mw) * 100}%`, top: `${(LABEL.y / mh) * 100}%`, width: `${(LABEL.w / mw) * 100}%`, height: `${(LABEL.h / mh) * 100}%`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "#4a2d17", fontSize: px(width * labelScale(node.name)), whiteSpace: "nowrap" }} title={node.name}><span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{node.name}</span></span>
             {node.availableEvents > 0 ? <span aria-label={`${labels.events} ${node.availableEvents}`} style={{ position: "absolute", right: "-4%", top: "2%", minWidth: px(width * 0.2), height: px(width * 0.2), borderRadius: "50%", background: "#d8422f", color: "#fff", fontWeight: 700, fontSize: px(width * 0.12), display: "grid", placeItems: "center", border: `${px(2)} solid #fff7e8` }}>{node.availableEvents}</span> : null}
             {node.visited ? <span aria-hidden="true" style={{ position: "absolute", left: "-2%", top: "4%", fontSize: px(width * 0.2), filter: "drop-shadow(0 1px 2px rgba(0,0,0,.5))" }}>✔</span> : null}
           </div>
