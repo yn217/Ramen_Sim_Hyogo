@@ -4,6 +4,8 @@ import { LocalStorageGameSavePort } from "../../systems/save/local-storage-game-
 import type { SavePort } from "../../systems/save/save.js";
 import { createNewGame } from "../../systems/shell/title-menu.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
+import type { PrototypeCatalogue } from "../../systems/cooking/prototype/index.js";
+import { buyStoryPacks, rescueStoryPacks, type PantryResult } from "./story-pantry.js";
 import { closeStoryDay } from "./story-day.js";
 import { checkStoredStoryState, STORY_MAP_SAVE_KEY, STORY_PROGRESS_SCHEMA_VERSION, type StoryProgress, type StoryProgressPort } from "./story-map-session.js";
 
@@ -106,6 +108,23 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
     if (this.corruptSource) return { ok: false, reason: "save_corrupt_requires_recovery" };
     if (!this.session) return { ok: false, reason: "story_session_not_loaded" };
     return this.session.commitStoryKitchen(input, this.slotId);
+  }
+
+  /** Buy packs with story money (existing BUY_INGREDIENTS; saved before it counts). */
+  buyPacks(catalogue: PrototypeCatalogue, request: { ingredientId: string; quantity: number; transactionId: string }): { ok: true; code: "applied" | "already_applied" } | { ok: false; reason: string } {
+    return this.pantry((session) => buyStoryPacks(session, this.getSavePort(), this.slotId, catalogue, request));
+  }
+  /** Daily rescue packs for the starter recipe when the player cannot cook it (existing BASIC_STOCK_RESTOCK). */
+  rescuePacks(catalogue: PrototypeCatalogue, starterPacks: Record<string, number>): { ok: true; code: "applied" | "already_applied" } | { ok: false; reason: string } {
+    return this.pantry((session) => rescueStoryPacks(session, this.getSavePort(), this.slotId, catalogue, starterPacks));
+  }
+  private pantry(run: (session: GameSession) => PantryResult): { ok: true; code: "applied" | "already_applied" } | { ok: false; reason: string } {
+    if (this.corruptSource) return { ok: false, reason: "save_corrupt_requires_recovery" };
+    if (!this.session) return { ok: false, reason: "story_session_not_loaded" };
+    const done = run(this.session);
+    if (!done.ok) return done;
+    this.session = done.session;
+    return { ok: true, code: done.code };
   }
 
   /** End the story day through the existing day commands; the live session changes only after the save succeeded. */

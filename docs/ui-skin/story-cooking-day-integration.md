@@ -50,14 +50,23 @@ with an empty kitchen; the earlier standalone kitchen slot was never released, s
 - Pass `() => kitchen.objectiveFacts()` as `objectiveFacts` to `StoryMapSession` / `StoryMapController`. The map already
   refuses to complete COOK/FIN events without the fact, applies rewards once, and does not mark an event done if saving fails.
 
-## 3. Still open
+## 3. Getting packs (`story-pantry.ts`, on `GameSessionStoryProgressPort`)
 
-1. **Where story stock comes from.** `inventory.quantities` starts empty in story mode and no purchase / restock is connected to
-   the story session yet, so with finite stock nothing can be tasted until packs are granted (shop, restock or an event reward).
-2. **Entry screens (Codex, `PlayableApp.tsx`):** open the kitchen from `onRequestObjective`, return to the map, the "end day"
-   button, `gameDay={storyPort.gameDay}`, show the pack rule and shortages.
+Uses only the existing commands, each on a trial copy that is saved before it counts:
+- `port.buyPacks(catalogue, { ingredientId, quantity, transactionId })`: `BUY_INGREDIENTS` against offers generated from the
+  numeric catalogue (price per pack = `costCoinsPerReference`, unlimited shop stock, only story-unlocked ingredients; no vendor
+  prices were invented, `buildStoryOffers` is the single place to replace with real vendor data). Same transaction id twice =
+  one charge; locked / too expensive / failed save = nothing changes.
+- `port.rescuePacks(catalogue, packsRequired(startingRecipe, catalogue))`: `BASIC_STOCK_RESTOCK`, once per game day, untradeable,
+  only when the starter recipe is actually short, so a player with no money and no packs can still cook.
 
-## 4. Operation flow for the shell
+## 4. Still open
+
+1. **Entry screens (Codex, `PlayableApp.tsx`):** open the kitchen from `onRequestObjective`, return to the map, the "end day"
+   button, `gameDay={storyPort.gameDay}`, a pantry/shop screen (buy / rescue buttons), show the pack rule and shortages.
+2. Real vendor data (names, hours, prices) to replace the catalogue-derived offers.
+
+## 5. Operation flow for the shell
 
 1. Story mode -> map (`StoryMapController`, `objectiveFacts={() => kitchen?.objectiveFacts()}`).
 2. A cooking/contest event calls `onRequestObjective(event)` -> if `isStoryKitchenUnlocked(completed)` open the story kitchen
