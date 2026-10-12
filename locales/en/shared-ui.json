@@ -1,0 +1,12 @@
+{
+  "hud.aria_label": "Status",
+  "hud.date.label": "Date",
+  "hud.phase.label": "Time of day",
+  "dialogue.aria_label": "Dialogue",
+  "dialogue.choices_aria_label": "Choices",
+  "dialogue.next": "Next",
+  "day.phase.explore": "Out and about",
+  "day.phase.research": "Research",
+  "day.phase.service": "Service",
+  "day.phase.result": "Results"
+}
