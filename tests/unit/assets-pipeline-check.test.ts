@@ -1,0 +1,211 @@
+import { createHash } from "node:crypto";
+import { deflateSync } from "node:zlib";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  AssetTool,
+  inspectAssetFiles,
+  parseDeclaredFormat,
+  readPngHeader,
+  runAssetPipeline,
+} from "../../tools/assets-pipeline/asset-pipeline.mjs";
+
+const repoRoot = path.resolve(import.meta.dirname, "../..");
+const temporaryRoots: string[] = [];
+afterEach(async () => {
+  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+});
+
+const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
+  let value = index;
+  for (let bit = 0; bit < 8; bit += 1) value = (value & 1) ? (0xedb88320 ^ (value >>> 1)) : (value >>> 1);
+  return value >>> 0;
+});
+function crc32(bytes: Buffer) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = crcTable[(crc ^ byte) & 0xff]! ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function chunk(type: string, data: Buffer) {
+  const name = Buffer.from(type);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(Buffer.concat([name, data])));
+  return Buffer.concat([length, name, data, crc]);
+}
+/** Encodes an 8-bit PNG with filter 0 on every row. `channels` is 4 for RGBA (color type 6) or 3 for RGB (color type 2). */
+function makePng(width: number, height: number, pixels: number[], channels = 4) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = channels === 4 ? 6 : 2;
+  const rowBytes = width * channels;
+  const raw: number[] = [];
+  for (let y = 0; y < height; y += 1) {
+    raw.push(0);
+    for (let x = 0; x < rowBytes; x += 1) raw.push(pixels[y * rowBytes + x]!);
+  }
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(Buffer.from(raw))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+async function repo(assets: unknown[], files: Record<string, Buffer | string>) {
+  const root = await mkdtemp(path.join(os.tmpdir(), "assets-pipeline-"));
+  temporaryRoots.push(root);
+  await mkdir(path.join(root, "data/assets"), { recursive: true });
+  await writeFile(path.join(root, "data/assets/asset-manifest.json"), JSON.stringify({ statusDefinitions: ["planned", "draft", "review", "approved", "integrated"], assets }));
+  for (const [relative, content] of Object.entries(files)) {
+    await mkdir(path.dirname(path.join(root, relative)), { recursive: true });
+    await writeFile(path.join(root, relative), content);
+  }
+  return root;
+}
+
+describe("ASSET03 PNG header inspection", () => {
+  it("reads size, color type and alpha presence without decoding pixels", () => {
+    const png = makePng(2, 1, [1, 2, 3, 255, 0, 0, 0, 0]);
+    expect(readPngHeader(png)).toMatchObject({ width: 2, height: 1, colorType: 6, hasAlpha: true, interlace: 0 });
+    expect(readPngHeader(makePng(3, 1, [1, 2, 3, 4, 5, 6, 7, 8, 9], 3))).toMatchObject({ width: 3, colorType: 2, hasAlpha: false });
+  });
+
+  it("rejects non-PNG bytes", () => {
+    expect(() => readPngHeader(Buffer.from("not a png at all, just text"))).toThrow("invalid_png");
+  });
+});
+
+describe("ASSET03 declared format parsing", () => {
+  it("extracts declared size and alpha expectation from ledger format strings", () => {
+    expect(parseDeclaredFormat("PNG RGBA 2048x3072 (expression overlays)")).toEqual({ width: 2048, height: 3072, alpha: "required" });
+    expect(parseDeclaredFormat("512x512 RGBA PNG frames/spritesheet")).toEqual({ width: 512, height: 512, alpha: "required" });
+    expect(parseDeclaredFormat("PNG RGB 1024x1024")).toEqual({ width: 1024, height: 1024, alpha: "forbidden" });
+    expect(parseDeclaredFormat("WAV 48kHz master")).toBeNull();
+  });
+});
+
+describe("ASSET03 per-asset inspection", () => {
+  const png = (relative: string, width: number, height: number, hasAlpha = true) => ({
+    path: relative,
+    sha256: "0",
+    bytes: 1,
+    header: { width, height, bitDepth: 8, colorType: hasAlpha ? 6 : 2, hasAlpha, hasTransparencyChunk: false, interlace: 0 },
+  });
+
+  it("flags dimension mismatch, missing alpha, invalid PNG and naming problems", () => {
+    const findings = inspectAssetFiles({
+      id: "X1",
+      deliverable: "assets/Bad Dir/",
+      declaredFormat: { width: 2048, height: 3072, alpha: "required" },
+      files: [
+        png("assets/x/a.png", 100, 100),
+        png("assets/x/b.png", 2048, 3072, false),
+        { path: "assets/x/c.png", sha256: "0", bytes: 1, error: "invalid_png" },
+        png("assets/x/UPPER.png", 2048, 3072),
+      ],
+    });
+    const codes = findings.map((finding) => `${finding.severity}:${finding.code}`);
+    expect(codes).toEqual(expect.arrayContaining([
+      "error:dimension_mismatch",
+      "error:missing_alpha_channel",
+      "error:invalid_png",
+      "warning:naming_convention",
+      "warning:deliverable_naming",
+    ]));
+  });
+
+  it("detects frame gaps and size differences in EFX frame sequences", () => {
+    const findings = inspectAssetFiles({
+      id: "EFX1",
+      deliverable: "assets/effects/efx1/",
+      declaredFormat: null,
+      files: [
+        png("assets/effects/efx1/frame_000.png", 512, 512),
+        png("assets/effects/efx1/frame_002.png", 512, 512),
+        png("assets/effects/efx1/frame_003.png", 256, 256),
+      ],
+    });
+    expect(findings.map((finding) => finding.code)).toEqual(expect.arrayContaining(["frame_sequence_gap", "frame_size_mismatch"]));
+  });
+
+  it("accepts a contiguous, same-size frame sequence", () => {
+    const findings = inspectAssetFiles({
+      id: "EFX2",
+      deliverable: "assets/effects/efx2/",
+      declaredFormat: null,
+      files: [0, 1, 2].map((index) => png(`assets/effects/efx2/frame_00${index}.png`, 512, 512)),
+    });
+    expect(findings.filter((finding) => finding.severity === "error")).toEqual([]);
+  });
+});
+
+describe("ASSET03 pipeline on repository fixtures", () => {
+  const pixelsRgba = [
+    255, 0, 0, 255, 0, 255, 0, 0,
+    0, 0, 255, 128, 10, 10, 10, 255,
+  ];
+
+  it("decodes real RGBA deliverables, reports alpha occupancy, and is deterministic", async () => {
+    const root = await repo(
+      [{ id: "CH001", group: "characters", status: "approved", deliverable: "assets/characters/ch001/", format: "PNG RGBA 2x2", releaseAllowed: true, licenseStatus: "approved" }],
+      { "assets/characters/ch001/base.png": makePng(2, 2, pixelsRgba) },
+    );
+    const first = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: root });
+    const second = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: root });
+    expect(JSON.stringify(first)).toBe(JSON.stringify(second));
+    expect(first.ok).toBe(true);
+    expect(first.packaging.status).toBe("not_implemented");
+    const asset = first.assets[0] as { files: Array<{ path: string; alpha?: { transparentRatio: number }; sha256: string }> };
+    expect(asset.files[0]?.sha256).toBe(createHash("sha256").update(makePng(2, 2, pixelsRgba)).digest("hex"));
+    expect(asset.files[0]?.alpha?.transparentRatio).toBeCloseTo(0.25);
+    expect(first.findings.find((finding) => finding.code === "alpha_occupancy")?.severity).toBe("info");
+  });
+
+  it("keeps planned assets with no files as missing, not errors", async () => {
+    const root = await repo([{ id: "BG1", status: "planned", deliverable: "assets/backgrounds/bg1/" }], {});
+    const result = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: root });
+    expect(result.ok).toBe(true);
+    expect(result.summary.missing).toBe(1);
+    expect(result.summary.releaseEligible).toBe(0);
+  });
+
+  it("fails the pipeline on a declared-size mismatch in a real file", async () => {
+    const root = await repo(
+      [{ id: "CH002", status: "draft", deliverable: "assets/characters/ch002/", format: "PNG RGBA 4x4" }],
+      { "assets/characters/ch002/base.png": makePng(2, 2, pixelsRgba) },
+    );
+    const result = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: root });
+    expect(result.ok).toBe(false);
+    expect(result.findings.some((finding) => finding.code === "dimension_mismatch" && finding.severity === "error")).toBe(true);
+  });
+
+  it("degrades alpha decoding failures to warnings through the injected port", async () => {
+    const root = await repo(
+      [{ id: "CH003", status: "draft", deliverable: "assets/characters/ch003/", format: "PNG RGBA 2x2" }],
+      { "assets/characters/ch003/base.png": makePng(2, 2, pixelsRgba) },
+    );
+    const result = await runAssetPipeline({
+      manifestPath: "data/assets/asset-manifest.json",
+      repositoryRoot: root,
+      decodeAlpha: () => {
+        throw new Error("decoder unavailable");
+      },
+    });
+    expect(result.ok).toBe(true);
+    expect(result.findings.find((finding) => finding.code === "alpha_decode_failed")).toMatchObject({ severity: "warning", id: "CH003" });
+  });
+
+  it("reports the current repository ledger without errors and with no release-eligible asset", async () => {
+    const result = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: repoRoot });
+    expect(result.ok).toBe(true);
+    expect(result.summary.total).toBeGreaterThan(0);
+    expect(result.summary.releaseEligible).toBe(0);
+    expect(AssetTool.renderPipelineMarkdown(result)).toContain("Packaging: not_implemented");
+  });
+});

@@ -1,0 +1,278 @@
+#!/usr/bin/env node
+// ASSET03: read-only asset conversion/verification pipeline (thin layer).
+// It reuses the existing ledger audit (tools/assets/audit-manifest.mjs), the deterministic
+// deliverable report with SHA-256 (tools/assets/report-manifest.mjs) and the PNG alpha decoder
+// (tools/assets/png-alpha.mjs). Anything that needs pixel decoding goes through an injected port.
+// Engine-specific packaging (atlases, runtime encodes, audio transcodes) is NOT implemented here.
+import { readFile, realpath, mkdir, lstat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildAssetReport } from "../assets/report-manifest.mjs";
+import { decodeRgbaPngAlpha } from "../assets/png-alpha.mjs";
+
+export const PIPELINE_SCHEMA_VERSION = 1;
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const FRAME_PATTERN = /^frame_(\d{3})\.png$/;
+const FILE_NAME_PATTERN = /^[a-z0-9][a-z0-9_.-]*$/;
+const DELIVERABLE_PATH_PATTERN = /^[a-z0-9_./-]+$/;
+
+/**
+ * Reads the IHDR header (and the presence of a tRNS chunk) of a PNG without decoding pixels.
+ * @returns {{width:number,height:number,bitDepth:number,colorType:number,hasAlpha:boolean,hasTransparencyChunk:boolean,interlace:number}}
+ */
+export function readPngHeader(input) {
+  const png = Buffer.isBuffer(input) ? input : Buffer.from(input);
+  if (png.length < 33 || !png.subarray(0, 8).equals(PNG_SIGNATURE)) throw new Error("invalid_png");
+  if (png.toString("ascii", 12, 16) !== "IHDR" || png.readUInt32BE(8) !== 13) throw new Error("invalid_png");
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  const bitDepth = png[24];
+  const colorType = png[25];
+  const interlace = png[28];
+  if (width === 0 || height === 0) throw new Error("invalid_png");
+  let hasTransparencyChunk = false;
+  let offset = 8;
+  while (offset + 8 <= png.length) {
+    const length = png.readUInt32BE(offset);
+    const type = png.toString("ascii", offset + 4, offset + 8);
+    if (type === "tRNS") hasTransparencyChunk = true;
+    if (type === "IEND") break;
+    offset += 12 + length;
+  }
+  const hasAlpha = colorType === 4 || colorType === 6;
+  return { width, height, bitDepth, colorType, hasAlpha, hasTransparencyChunk, interlace };
+}
+
+/** Parses declared pixel size and alpha expectation from a free-text ledger format string. */
+export function parseDeclaredFormat(format) {
+  if (typeof format !== "string") return null;
+  const sized = format.match(/PNG RGBA? (\d+)x(\d+)/) ?? format.match(/(\d+)x(\d+) RGBA? PNG/);
+  const declaresRgba = /\bRGBA\b/.test(format);
+  const declaresOpaqueRgb = !declaresRgba && /PNG RGB\b/.test(format);
+  if (!sized && !declaresRgba && !declaresOpaqueRgb) return null;
+  return {
+    width: sized ? Number(sized[1]) : null,
+    height: sized ? Number(sized[2]) : null,
+    alpha: declaresRgba ? "required" : declaresOpaqueRgb ? "forbidden" : null,
+  };
+}
+
+/** Pure per-asset inspection. `files` are already-read inspections; no I/O happens here. */
+export function inspectAssetFiles({ id, deliverable, declaredFormat, files }) {
+  const findings = [];
+  const add = (severity, code, filePath, detail) => findings.push({ id, path: filePath ?? null, severity, code, detail });
+  const frames = new Map();
+
+  if (typeof deliverable === "string" && !DELIVERABLE_PATH_PATTERN.test(deliverable.replaceAll("\\", "/"))) {
+    add("warning", "deliverable_naming", deliverable, "deliverable path should use lowercase letters, digits, '_', '-', '.' and '/'");
+  }
+  for (const file of files) {
+    const base = path.posix.basename(file.path);
+    if (!FILE_NAME_PATTERN.test(base)) add("warning", "naming_convention", file.path, "file name should be lowercase ASCII");
+    if (!file.path.toLowerCase().endsWith(".png")) continue;
+    if (file.header === undefined) {
+      add("error", "invalid_png", file.path, file.error ?? "unreadable PNG header");
+      continue;
+    }
+    const { header } = file;
+    if (declaredFormat?.width != null && (header.width !== declaredFormat.width || header.height !== declaredFormat.height)) {
+      add("error", "dimension_mismatch", file.path, `expected ${declaredFormat.width}x${declaredFormat.height}, found ${header.width}x${header.height}`);
+    }
+    if (declaredFormat?.alpha === "required" && !header.hasAlpha && !header.hasTransparencyChunk) {
+      add("error", "missing_alpha_channel", file.path, `format declares RGBA but color type is ${header.colorType}`);
+    }
+    if (declaredFormat?.alpha === "forbidden" && header.hasAlpha) {
+      add("warning", "unexpected_alpha_channel", file.path, `format declares opaque RGB but color type is ${header.colorType}`);
+    }
+    if (file.alpha) {
+      add("info", "alpha_occupancy", file.path, `transparent ${file.alpha.transparentRatio.toFixed(4)}, opaque ${file.alpha.opaqueRatio.toFixed(4)}`);
+    }
+    const frame = path.posix.basename(file.path).match(FRAME_PATTERN);
+    if (frame) {
+      const directory = path.posix.dirname(file.path);
+      if (!frames.has(directory)) frames.set(directory, []);
+      frames.get(directory).push({ index: Number(frame[1]), path: file.path, width: header.width, height: header.height });
+    }
+  }
+  for (const [directory, entries] of frames) {
+    entries.sort((left, right) => left.index - right.index);
+    for (const [position, entry] of entries.entries()) {
+      if (entry.index !== position) {
+        add("error", "frame_sequence_gap", directory, `expected frame_${String(position).padStart(3, "0")}.png, found ${path.posix.basename(entry.path)}`);
+        break;
+      }
+    }
+    const first = entries[0];
+    for (const entry of entries) {
+      if (first && (entry.width !== first.width || entry.height !== first.height)) {
+        add("error", "frame_size_mismatch", entry.path, `frame is ${entry.width}x${entry.height}, first frame is ${first.width}x${first.height}`);
+      }
+    }
+  }
+  return findings;
+}
+
+/**
+ * Runs the verification pipeline. Ports:
+ * - decodeAlpha(bytes) -> {width,height,alpha}: pixel decoder (default: RGBA 8-bit PNG decoder)
+ * - deriveMask(alpha,width,height) -> mask | null: optional occupancy-mask derivation
+ */
+export async function runAssetPipeline({ manifestPath, repositoryRoot, decodeAlpha = decodeRgbaPngAlpha, deriveMask = null }) {
+  const root = await realpath(repositoryRoot);
+  const manifestAbsolute = path.resolve(root, manifestPath);
+  const manifest = JSON.parse(await readFile(manifestAbsolute, "utf8"));
+  const declaredById = new Map();
+  for (const asset of Array.isArray(manifest.assets) ? manifest.assets : []) {
+    if (typeof asset?.id === "string" && !declaredById.has(asset.id)) declaredById.set(asset.id, asset);
+  }
+  const report = await buildAssetReport({ manifestPath: manifestAbsolute, repositoryRoot: root });
+  const findings = [];
+  const assets = [];
+
+  for (const entry of report.assets) {
+    const declared = entry.id ? declaredById.get(entry.id) : undefined;
+    const declaredFormat = parseDeclaredFormat(declared?.format);
+    const inspections = [];
+    for (const file of entry.files) {
+      const absolute = path.resolve(root, file.path);
+      const bytes = await readFile(absolute);
+      const inspection = { path: file.path, sha256: file.sha256, bytes: file.bytes };
+      if (file.path.toLowerCase().endsWith(".png")) {
+        try {
+          inspection.header = readPngHeader(bytes);
+        } catch (error) {
+          inspection.error = error.message;
+        }
+        if (inspection.header?.colorType === 6 && inspection.header.interlace === 0) {
+          try {
+            const decoded = decodeAlpha(bytes);
+            inspection.alpha = alphaStats(decoded.alpha);
+            if (deriveMask) inspection.mask = deriveMask(decoded.alpha, decoded.width, decoded.height);
+          } catch (error) {
+            findings.push({ id: entry.id, path: file.path, severity: "warning", code: "alpha_decode_failed", detail: error.message });
+          }
+        }
+      }
+      inspections.push(inspection);
+    }
+    const assetFindings = inspectAssetFiles({ id: entry.id, deliverable: entry.deliverable, declaredFormat, files: inspections });
+    findings.push(...assetFindings);
+    assets.push({
+      id: entry.id,
+      category: entry.category,
+      declaredStatus: entry.declaredStatus,
+      releaseEligible: entry.releaseEligible,
+      bytes: entry.bytes,
+      files: inspections.map(({ header, alpha, mask, ...rest }) => ({
+        ...rest,
+        ...(header ? { width: header.width, height: header.height, colorType: header.colorType, hasAlpha: header.hasAlpha } : {}),
+        ...(alpha ? { alpha } : {}),
+        ...(mask ? { mask } : {}),
+      })),
+    });
+  }
+
+  const sortedFindings = findings
+    .map((finding) => ({ ...finding, id: finding.id ?? null }))
+    .sort((left, right) => compare(left.id ?? "", right.id ?? "") || compare(left.path ?? "", right.path ?? "") || compare(left.code, right.code));
+  const errors = sortedFindings.filter((finding) => finding.severity === "error").length;
+  const warnings = sortedFindings.filter((finding) => finding.severity === "warning").length;
+  return {
+    schemaVersion: PIPELINE_SCHEMA_VERSION,
+    manifest: path.relative(root, manifestAbsolute).split(path.sep).join("/"),
+    ok: errors === 0,
+    summary: { ...report.summary, errors, warnings, releaseEligible: report.assets.filter((asset) => asset.releaseEligible).length },
+    packaging: { status: "not_implemented", reason: "engine-specific atlas/runtime encoding is not selected; see docs/implementation/technology.md" },
+    findings: sortedFindings,
+    assets,
+  };
+}
+
+function alphaStats(alpha) {
+  let transparent = 0;
+  let opaque = 0;
+  for (const value of alpha) {
+    if (value === 0) transparent += 1;
+    else if (value === 255) opaque += 1;
+  }
+  const total = alpha.length || 1;
+  return { transparentRatio: transparent / total, opaqueRatio: opaque / total };
+}
+
+const compare = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+
+export function renderPipelineMarkdown(result) {
+  const lines = [
+    "# Asset pipeline check",
+    "",
+    `Result: **${result.ok ? "no errors" : "errors found"}** (errors ${result.summary.errors}, warnings ${result.summary.warnings})`,
+    `Packaging: ${result.packaging.status} (${result.packaging.reason})`,
+    "",
+    `Assets: ${result.summary.total} total; missing ${result.summary.missing}, draft ${result.summary.draft}, ready ${result.summary.ready}, invalid ${result.summary.invalid}, placeholder ${result.summary.placeholder}; release-eligible ${result.summary.releaseEligible}.`,
+    "",
+  ];
+  const problems = result.findings.filter((finding) => finding.severity !== "info");
+  if (problems.length === 0) lines.push("No error or warning findings.");
+  for (const finding of problems) {
+    lines.push(`- [${finding.severity}] ${finding.id ?? "-"} ${finding.code}${finding.path ? ` (${finding.path})` : ""}: ${finding.detail}`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+export const AssetTool = {
+  runAssetPipeline,
+  readPngHeader,
+  parseDeclaredFormat,
+  inspectAssetFiles,
+  renderPipelineMarkdown,
+};
+
+async function writeReports(root, outputDirectory, result) {
+  const target = path.resolve(root, outputDirectory);
+  if (target !== root && !target.startsWith(`${root}${path.sep}`)) throw new Error("Output directory must be inside the repository");
+  await mkdir(target, { recursive: true });
+  const realTarget = await realpath(target);
+  if (realTarget !== root && !realTarget.startsWith(`${root}${path.sep}`)) throw new Error("Output directory must be inside the repository");
+  const written = [];
+  for (const [name, content] of [["asset-pipeline-report.json", `${JSON.stringify(result, null, 2)}\n`], ["asset-pipeline-report.md", renderPipelineMarkdown(result)]]) {
+    const file = path.join(realTarget, name);
+    try {
+      const stats = await lstat(file);
+      if (stats.isSymbolicLink() || !stats.isFile()) throw new Error(`Refusing to overwrite non-regular file: ${name}`);
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
+    }
+    await writeFile(file, content, "utf8");
+    written.push(path.relative(root, file).split(path.sep).join("/"));
+  }
+  return written;
+}
+
+function parseArgs(args) {
+  const result = { manifestPath: "data/assets/asset-manifest.json", outputDirectory: null };
+  for (let index = 0; index < args.length; index += 1) {
+    if (args[index] === "--root" && args[index + 1]) result.repositoryRoot = args[++index];
+    else if (args[index] === "--manifest" && args[index + 1]) result.manifestPath = args[++index];
+    else if (args[index] === "--out-dir" && args[index + 1]) result.outputDirectory = args[++index];
+    else throw new Error(`Unknown or incomplete argument: ${args[index]}`);
+  }
+  if (!result.repositoryRoot) result.repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+  return result;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const options = parseArgs(process.argv.slice(2));
+    const root = await realpath(options.repositoryRoot);
+    const result = await runAssetPipeline({ manifestPath: options.manifestPath, repositoryRoot: root });
+    if (options.outputDirectory) {
+      process.stdout.write(`${(await writeReports(root, options.outputDirectory, result)).join("\n")}\n`);
+    } else {
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    }
+    process.exitCode = result.ok ? 0 : 1;
+  } catch (error) {
+    process.stderr.write(`${error.message}\n`);
+    process.exitCode = 2;
+  }
+}
