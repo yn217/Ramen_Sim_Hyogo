@@ -14,6 +14,9 @@ export interface NormalizedSpriteFootprint {
   mask: OccupiedBitmapMask;
   width: number;
   height: number;
+  /** Normalized image-space anchor. Omitted axes default to the center. */
+  anchorX?: number;
+  anchorY?: number;
 }
 
 /** Validates the mask once and returns a low-allocation predicate for raster loops. */
@@ -65,14 +68,17 @@ export function nearestNormalizedMaskPoint(mask: NormalizedPlatingMask, point: P
 export function containsMaskedSpritePoint(point: Point2, transform: MaskedSpriteTransform, footprint: NormalizedSpriteFootprint): boolean {
   if (!point || ![point.x, point.y, transform?.x, transform?.y, transform?.rotationDeg, transform?.scale, footprint?.width, footprint?.height].every(Number.isFinite) ||
       transform.scale <= 0 || footprint.width <= 0 || footprint.height <= 0) throw new Error("invalid_masked_sprite_hit_test");
+  const anchorX = footprint.anchorX ?? 0.5;
+  const anchorY = footprint.anchorY ?? 0.5;
+  if (![anchorX, anchorY].every(Number.isFinite) || anchorX < 0 || anchorX > 1 || anchorY < 0 || anchorY > 1) throw new Error("invalid_masked_sprite_anchor");
   const mask = validateOccupiedBitmapMask(footprint.mask);
   const radians = -transform.rotationDeg * Math.PI / 180;
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
   const dx = point.x - transform.x;
   const dy = point.y - transform.y;
-  const localX = (cos * dx - sin * dy) / (footprint.width * transform.scale) + 0.5;
-  const localY = (sin * dx + cos * dy) / (footprint.height * transform.scale) + 0.5;
+  const localX = (cos * dx - sin * dy) / (footprint.width * transform.scale) + anchorX;
+  const localY = (sin * dx + cos * dy) / (footprint.height * transform.scale) + anchorY;
   if (localX < 0 || localX >= 1 || localY < 0 || localY >= 1) return false;
   return mask.rows[Math.floor(localY * mask.height)]![Math.floor(localX * mask.width)] === "1";
 }

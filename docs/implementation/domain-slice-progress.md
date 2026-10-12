@@ -361,9 +361,10 @@ Normalized plating masks now support both the existing ellipse prototype and bin
 grids. Auto-arrangement template validation and geometry scoring accept either shape;
 pointer release rejects transparent raster cells and suggests an occupied cell. A separate
 alpha-aware hit test inverse-transforms pointer positions through sprite rotation/scale so
-transparent sprite pixels do not count as hits. These functions use center anchors because
-production anchor metadata is absent; no real bowl mask is promoted. Focused mask, drag,
-geometry and auto-arrangement suites pass (27 tests), as does typecheck. Geometry samples
+transparent sprite pixels do not count as hits. Footprints accept explicit normalized
+anchorX/Y metadata, defaulting to center only when omitted; no production anchors or real
+bowl mask have been authored. Focused mask, drag, geometry and auto-arrangement suites pass
+(29 tests), as does typecheck. Geometry samples
 each rotated sprite's complete transformed bounds, including cells beyond the normalized
 canvas, so off-canvas pixels count as vessel spill; a 16,777,216-sample guard bounds work.
 `npm run data:check` passed (26 JSON files, 4 locale pairs, 54 dependencies and two draft

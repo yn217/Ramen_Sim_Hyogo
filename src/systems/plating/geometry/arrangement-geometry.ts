@@ -1,15 +1,11 @@
 import type { PrototypeRecipe, RecipeSlot } from "../../cooking/prototype/index.js";
-import { validateOccupiedBitmapMask, type OccupiedBitmapMask } from "./alpha-occupancy-mask.js";
-import { createNormalizedMaskPointTester, type NormalizedPlatingMask } from "./normalized-mask.js";
+import { validateOccupiedBitmapMask } from "./alpha-occupancy-mask.js";
+import { createNormalizedMaskPointTester, type NormalizedPlatingMask, type NormalizedSpriteFootprint } from "./normalized-mask.js";
 
 const MAX_ARRANGEMENT_SAMPLE_CELLS = 16_777_216;
 
-export interface PlatingFootprint {
-  mask: OccupiedBitmapMask;
-  /** Rendered width/height in normalized vessel coordinates when placement.scale is 1. */
-  width: number;
-  height: number;
-}
+/** Rendered width/height are in normalized vessel coordinates at scale 1. */
+export type PlatingFootprint = NormalizedSpriteFootprint;
 
 export interface ArrangementGeometry {
   resolution: number;
@@ -55,18 +51,26 @@ export function measureArrangementGeometry(
     const footprint = footprints[slot.ingredientId];
     if (!placement || !footprint || ![placement.x, placement.y, placement.rotationDeg, placement.scale, footprint.width, footprint.height].every(Number.isFinite) ||
       placement.scale <= 0 || footprint.width <= 0 || footprint.height <= 0) throw new Error(`invalid_arrangement_footprint:${slot.slotId}`);
+    const anchorX = footprint.anchorX ?? 0.5;
+    const anchorY = footprint.anchorY ?? 0.5;
+    if (![anchorX, anchorY].every(Number.isFinite) || anchorX < 0 || anchorX > 1 || anchorY < 0 || anchorY > 1) throw new Error(`invalid_arrangement_anchor:${slot.slotId}`);
     const mask = validateOccupiedBitmapMask(footprint.mask);
     const radians = -placement.rotationDeg * Math.PI / 180;
     const cos = Math.cos(radians);
     const sin = Math.sin(radians);
-    const halfWidth = footprint.width * placement.scale / 2;
-    const halfHeight = footprint.height * placement.scale / 2;
-    const boundsX = Math.abs(cos) * halfWidth + Math.abs(sin) * halfHeight;
-    const boundsY = Math.abs(sin) * halfWidth + Math.abs(cos) * halfHeight;
-    const minX = Math.floor((placement.x - boundsX) * resolution);
-    const maxX = Math.ceil((placement.x + boundsX) * resolution) - 1;
-    const minY = Math.floor((placement.y - boundsY) * resolution);
-    const maxY = Math.ceil((placement.y + boundsY) * resolution) - 1;
+    const bounds = [
+      [(0 - anchorX) * footprint.width * placement.scale, (0 - anchorY) * footprint.height * placement.scale],
+      [(1 - anchorX) * footprint.width * placement.scale, (0 - anchorY) * footprint.height * placement.scale],
+      [(0 - anchorX) * footprint.width * placement.scale, (1 - anchorY) * footprint.height * placement.scale],
+      [(1 - anchorX) * footprint.width * placement.scale, (1 - anchorY) * footprint.height * placement.scale],
+    ].map(([localX, localY]) => ({
+      x: cos * localX! + sin * localY!,
+      y: -sin * localX! + cos * localY!,
+    }));
+    const minX = Math.floor((placement.x + Math.min(...bounds.map((point) => point.x))) * resolution);
+    const maxX = Math.ceil((placement.x + Math.max(...bounds.map((point) => point.x))) * resolution) - 1;
+    const minY = Math.floor((placement.y + Math.min(...bounds.map((point) => point.y))) * resolution);
+    const maxY = Math.ceil((placement.y + Math.max(...bounds.map((point) => point.y))) * resolution) - 1;
     const sampleWidth = maxX - minX + 1;
     const sampleHeight = maxY - minY + 1;
     const itemSamples = sampleWidth * sampleHeight;
@@ -81,8 +85,8 @@ export function measureArrangementGeometry(
         const worldX = (x + 0.5) / resolution;
         const dx = worldX - placement.x;
         const dy = worldY - placement.y;
-        const localX = (cos * dx - sin * dy) / (footprint.width * placement.scale) + 0.5;
-        const localY = (sin * dx + cos * dy) / (footprint.height * placement.scale) + 0.5;
+        const localX = (cos * dx - sin * dy) / (footprint.width * placement.scale) + anchorX;
+        const localY = (sin * dx + cos * dy) / (footprint.height * placement.scale) + anchorY;
         if (localX < 0 || localX >= 1 || localY < 0 || localY >= 1) continue;
         const maskX = Math.floor(localX * mask.width);
         const maskY = Math.floor(localY * mask.height);

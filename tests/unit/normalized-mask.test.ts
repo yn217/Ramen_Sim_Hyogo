@@ -19,8 +19,16 @@ it("hit-tests sprite alpha after inverse rotation and scale without treating tra
   expect(containsMaskedSpritePoint({ x: 0.9, y: 0.9 }, transform, footprint)).toBe(false);
 });
 
+it("positions sprite pixels relative to an explicit non-center image anchor", () => {
+  const footprint = { mask: { width: 2, height: 1, rows: ["10"] }, width: 0.4, height: 0.2, anchorX: 0.25, anchorY: 0.5 };
+  const transform = { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1 };
+  expect(containsMaskedSpritePoint({ x: 0.44, y: 0.5 }, transform, footprint)).toBe(true);
+  expect(containsMaskedSpritePoint({ x: 0.68, y: 0.5 }, transform, footprint)).toBe(false);
+});
+
 it("rejects malformed masks and sprite dimensions", () => {
   expect(() => containsNormalizedMaskPoint({ width: 2, height: 1, rows: ["0x"] }, { x: 0.2, y: 0.2 })).toThrow("invalid_occupied_bitmap_mask");
   expect(() => nearestNormalizedMaskPoint({ width: 2, height: 1, rows: ["00"] }, { x: 2, y: 0.5 })).toThrow("empty_occupied_bitmap_mask");
   expect(() => containsMaskedSpritePoint({ x: 0, y: 0 }, { x: 0, y: 0, rotationDeg: 0, scale: 1 }, { mask: bitmap, width: 0, height: 1 })).toThrow("invalid_masked_sprite_hit_test");
+  expect(() => containsMaskedSpritePoint({ x: 0, y: 0 }, { x: 0, y: 0, rotationDeg: 0, scale: 1 }, { mask: bitmap, width: 1, height: 1, anchorX: 1.1 })).toThrow("invalid_masked_sprite_anchor");
 });

@@ -41,6 +41,14 @@ it("counts the full transformed footprint beyond the normalized canvas as vessel
   expect(result.outsideVesselCells).toBe(4);
 });
 
+it("uses a non-center sprite anchor for transformed bounds and outside-mask scoring", () => {
+  const source = structuredClone(recipe.slots.find((slot) => slot !== null)!);
+  const slots = Array.from({ length: 12 }, (_, slotId) => slotId === 0 ? { ...source, slotId } : null);
+  const anchored: PlatingFootprint = { mask: { width: 1, height: 1, rows: ["1"] }, width: 0.2, height: 0.2, anchorX: 0, anchorY: 0.5 };
+  const result = measureArrangementGeometry(slots, { 0: placement(0.86, 0.5) }, { [source.ingredientId]: anchored }, vessel, 10);
+  expect(result.outsideVesselCells).toBe(4);
+});
+
 it("uses only explicit weights and caller-resolved allowed-overlap pairs", () => {
   const geometry = { resolution: 20, outsideVesselCells: 3, overlapCells: 16, pairOverlaps: { "0:1": 16 } };
   expect(scoreArrangementGeometryLoss(geometry, { overlap: 2, outsideVessel: 5 })).toBe(47);
