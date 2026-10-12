@@ -5,7 +5,7 @@ import type { DragPlacement } from "../../systems/plating/interaction/pointer-dr
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
-import { bowlOpeningViewport, fitObliqueDish, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { bowlOpeningSize, bowlOpeningViewport, fitObliqueDish, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { prototypeArrangementFootprints, prototypeFootprintCatalog } from "./prototype-data.js";
 
 export interface PlatingCanvasProps {
@@ -234,6 +234,7 @@ function drawDish(
   const dishLayout = fitObliqueDish(width, height);
   const size = dishLayout.scale;
   const cx = dishLayout.centerX;
+  const openingSize = bowlOpeningSize(width, height);
   // The editor plate is mapped into the visible opening of this oblique three-quarter bowl.
   const foodY = dishLayout.foodCenterY;
   const brothTexture = dishTextures.get(brothAssetUrl);
@@ -296,7 +297,7 @@ function drawDish(
     }
     topping.position.set(...projectCanvasPoint(slot.placement, width, height));
     topping.rotation = slot.placement.rotationDeg * Math.PI / 180;
-    topping.scale.set(width * 0.8 * slot.placement.scale, height * 0.24 * slot.placement.scale);
+    topping.scale.set(openingSize.width * slot.placement.scale, openingSize.height * slot.placement.scale);
     topping.eventMode = "static";
     topping.cursor = slot.placement.locked ? "pointer" : "grab";
     topping.on("pointerdown", (event: FederatedPointerEvent) => {
@@ -345,7 +346,7 @@ function drawDish(
       const footprintWidth = selectedFootprint?.width ?? prototypeFootprintCatalog.prototypeRenderBounds.width;
       const footprintHeight = selectedFootprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
       const ring = new Graphics()
-        .ellipse(0, 0, width * 0.8 * footprintWidth * 0.56 * selected.placement.scale, height * 0.24 * footprintHeight * 0.56 * selected.placement.scale)
+        .ellipse(0, 0, openingSize.width * footprintWidth * 0.56 * selected.placement.scale, openingSize.height * footprintHeight * 0.56 * selected.placement.scale)
         .stroke({ color: 0xf8f1df, width: Math.max(2, size * 0.007) });
       ring.position.set(...projectCanvasPoint(selected.placement, width, height));
       app.stage.addChild(ring);

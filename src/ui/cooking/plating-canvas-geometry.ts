@@ -10,6 +10,11 @@ export interface ObliqueDishLayout {
   scale: number;
 }
 
+export interface BowlOpeningSize {
+  width: number;
+  height: number;
+}
+
 /** Keeps the oblique bowl art at its authored 1.1:0.74 ratio inside any Pixi viewport. */
 export function fitObliqueDish(width: number, height: number): ObliqueDishLayout {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) throw new Error("invalid_dish_viewport");
@@ -41,6 +46,12 @@ export function projectBowlPoint(point: Point2, width: number, height: number): 
     opening.left + point.x * opening.width,
     opening.top + point.y * opening.height,
   ];
+}
+
+/** Returns the pixel dimensions shared by normalized topping bounds and placement anchors. */
+export function bowlOpeningSize(width: number, height: number): BowlOpeningSize {
+  const opening = openingInCanvas(width, height);
+  return { width: opening.width, height: opening.height };
 }
 
 /** The pointer domain follows the rendered soup ellipse instead of the host element's aspect ratio. */
