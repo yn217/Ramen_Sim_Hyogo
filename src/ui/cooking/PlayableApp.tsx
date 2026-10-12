@@ -328,7 +328,11 @@ export function PlayableApp() {
   const applyHistory = useCallback((direction: "undo" | "redo") => {
     const session = sessionRef.current;
     if (!session) return;
-    direction === "undo" ? session.undo() : session.redo();
+    const next = direction === "undo" ? session.undo() : session.redo();
+    const tastedRevision = next.lastEvaluation
+      ? next.tastingHistory.find((entry) => entry.recipeFingerprint === JSON.stringify(next.recipe))?.recipeRevision ?? -1
+      : -1;
+    lastTastedRevisionRef.current = tastedRevision;
     persistAndRefresh(session);
     setNotice("");
   }, [persistAndRefresh]);
@@ -668,7 +672,7 @@ export function PlayableApp() {
             </div>
             <div className="cost-row"><span>{text("proto.play.total_cost")}</span><strong>{previewEvaluation?.totalIngredientCostCoins ?? "—"} coin</strong></div>
             <div className="evaluation-actions">
-              <button className="primary-button" onClick={tasteNow} disabled={!previewEvaluation || snapshot.lastEvaluation !== undefined}>{text("proto.play.taste")}</button>
+              <button className="primary-button" onClick={tasteNow} disabled={!previewEvaluation || lastTastedRevisionRef.current === snapshot.revision}>{text("proto.play.taste")}</button>
               <button className="secondary-button" onClick={() => persistAndRefresh()}>{text("proto.play.save")}</button>
             </div>
             {snapshot.lastEvaluation && <p className="improve-hint">{text("proto.play.improve")}</p>}
