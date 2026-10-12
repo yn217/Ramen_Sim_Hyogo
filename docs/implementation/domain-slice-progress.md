@@ -241,3 +241,11 @@ provided, and owns no timers or game state. Five focused tests cover frame selec
 loops, reduced motion, cancellation, and invalid timing. This is a timing core only;
 atlas/frame loading, reduced-motion frame authoring, rendering, dialogue/session
 cancellation wiring, and performance measurements remain pending.
+
+FX03 now has an engine-independent `EffectPolicy` for one primary effect per target,
+strictly-higher-priority replacement, optional concurrent overlay effects, same-line
+deduplication across localization refreshes, target/session cancellation, and reduced-motion
+presentation updates. Decisions explicitly declare that effects do not block pointer input.
+Six focused tests cover arbitration, isolation, idempotent presentation, cancellation, and
+invalid requests. It does not own renderer handles or visual static-frame selection; the UI
+controller must apply returned cancellation IDs and use the reviewed fallback frame.
