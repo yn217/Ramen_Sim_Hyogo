@@ -201,12 +201,17 @@ describe("ASSET03 pipeline on repository fixtures", () => {
     expect(result.findings.find((finding) => finding.code === "alpha_decode_failed")).toMatchObject({ severity: "warning", id: "CH003" });
   });
 
-  it("reports the current repository ledger without errors and with no release-eligible asset", async () => {
+  it("surfaces current declared-vs-delivered dimension gaps and blocks release eligibility", async () => {
     const result = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: repoRoot });
-    expect(result.ok).toBe(true);
+    const errors = result.findings.filter((finding) => finding.severity === "error");
+    expect(result.ok).toBe(false);
     expect(result.summary.total).toBeGreaterThan(0);
     expect(result.summary.releaseEligible).toBe(0);
-    expect(AssetTool.renderPipelineMarkdown(result)).toContain("Packaging: not_implemented");
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.every((finding) => finding.code === "dimension_mismatch")).toBe(true);
+    expect(errors.some((finding) => finding.id === "BWL001")).toBe(true);
+    expect(errors.some((finding) => finding.id === "CH001")).toBe(true);
+    expect(AssetTool.renderPipelineMarkdown(result)).toContain("errors found");
     // The scan now decodes every PNG that exists in the repository, so it needs more than vitest's 5 s default.
   }, 60_000);
 });
