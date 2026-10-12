@@ -10,13 +10,17 @@ export interface SavePort {
   read(slotId: string): SaveRecord | undefined;
   write(slotId: string, record: SaveRecord): void;
   listSlots(): string[];
+  /** Preserve the raw slot before an explicit recovery replaces unreadable data. */
+  quarantine?(slotId: string): void;
 }
 
 export class MemorySavePort implements SavePort {
   private readonly records = new Map<string, SaveRecord>();
+  readonly quarantined = new Map<string, SaveRecord>();
   read(slotId: string): SaveRecord | undefined { const value = this.records.get(slotId); return value ? structuredClone(value) : undefined; }
   write(slotId: string, record: SaveRecord): void { this.records.set(slotId, structuredClone(record)); }
   listSlots(): string[] { return [...this.records.keys()].sort(); }
+  quarantine(slotId: string): void { const value = this.records.get(slotId); if (value) this.quarantined.set(slotId, structuredClone(value)); }
 }
 
 export function saveGame(port: SavePort, slotId: string, state: GameState, now = new Date()): SaveRecord {

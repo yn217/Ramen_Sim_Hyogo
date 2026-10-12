@@ -9,6 +9,7 @@ import { PrototypeCookingSession } from "../../core/application/prototype-cookin
 import { PrototypePlatingDrag } from "../../core/application/prototype-plating-drag.js";
 import type { EvaluationResult, PrototypeRecipe, RecipeSlot, TechniqueTarget } from "../../systems/cooking/prototype/index.js";
 import { LocalStoragePrototypeCookingSavePort } from "../../systems/save/local-storage-prototype-save.js";
+import { createGameSessionStoryProgressPort } from "../screens/game-session-story-progress-port.js";
 import { MemoryPrototypeCookingSavePort, type PrototypeCookingSavePort } from "../../systems/save/prototype-cooking-save.js";
 import { DEFAULT_SETTINGS, SettingsService, WebStorageSettingsPort, type UserSettings } from "../../systems/shell/settings-service.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
@@ -24,7 +25,7 @@ import { ToppingSlotGrid12 } from "../skin/cooking/ToppingSlotGrid12.js";
 import { createT as createSkinCookingText } from "../skin/cooking/strings.js";
 import { SkinImage } from "../skin/primitives.js";
 import { StoryMapController } from "../skin/map/StoryMapController.js";
-import { createLocalStoragePort, STORY_MAP_SAVE_KEY, type StoryProgress } from "../screens/story-map-session.js";
+import type { StoryProgress } from "../screens/story-map-session.js";
 import { getRole, statePart } from "../skin/skin-data.js";
 import {
   getRecipeNameKey,
@@ -53,7 +54,6 @@ const storyMapImages = import.meta.glob(["../../../assets/backgrounds/harbor-kit
 const storyMapBackground = Object.entries(storyMapImages).find(([path]) => path.endsWith("harbor-kitchen-20261012.png"))?.[1];
 const storyMapPortrait = Object.entries(storyMapImages).find(([path]) => path.includes("CH001_base_standing.png"))?.[1];
 const toppingSlotSkin = getRole("slot.topping", "stateSprite");
-const STORY_SAVE_SLOT = `${STORY_MAP_SAVE_KEY}:slot1`;
 
 function visualAssetUrl(assetId: string | undefined): string | undefined {
   if (!assetId) return undefined;
@@ -66,10 +66,7 @@ export function CookingWorkbenchScreen() {
   const locale = settings.locale;
   const skinText = useMemo(() => createSkinCookingText(locale), [locale]);
   const [screen, setScreen] = useState<Screen>("title");
-  const storyPort = useMemo(() => createLocalStoragePort({
-    getItem: (key) => window.localStorage.getItem(key),
-    setItem: (key, value) => window.localStorage.setItem(key, value),
-  }, STORY_SAVE_SLOT), []);
+  const storyPort = useMemo(() => createGameSessionStoryProgressPort(), []);
   const [storySave, setStorySave] = useState<{ exists: boolean; valid: boolean }>({ exists: false, valid: false });
   const [storyProgress, setStoryProgress] = useState<StoryProgress | null>(null);
   const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
@@ -479,7 +476,7 @@ export function CookingWorkbenchScreen() {
       port={storyPort}
       lang={locale}
       gameDay={1}
-      money={storyProgress?.money ?? 0}
+      money={storyProgress?.money ?? storyPort.money}
       {...(storyMapBackground ? { backgroundSrc: storyMapBackground } : {})}
       {...(storyMapPortrait ? { portraitSrc: storyMapPortrait } : {})}
       onChange={(progress) => {

@@ -41,17 +41,19 @@ export interface StoryMapSessionOptions {
   /** Supplies the current objective facts when an event needs more than its dialogue (recipe_experiment / contest_entry). */
   objectiveFacts?: () => StoryObjectiveFacts;
   gameDay?: number;
+  /** Wallet supplied by the owning story GameSession when this is a new slot or an explicitly recovered save. */
+  initialMoney?: number;
   /** Fired after every applied-and-saved change with the new state (so the owner can mirror it). */
   onChange?: (state: StoryProgress) => void;
   /** Fired whenever persisting fails; the change that caused it has been rolled back. */
   onSaveError?: (reason: string) => void;
 }
 
-const SCHEMA_VERSION = 1;
+export const STORY_PROGRESS_SCHEMA_VERSION = 1;
 export const STORY_MAP_SAVE_KEY = "ramen-sim.story-map.v1";
 
-const emptyState = (): StoryProgress => ({
-  completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 0,
+const emptyState = (money = 0): StoryProgress => ({
+  completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money,
   occurrenceHistory: [], ingredientUnlockGameDays: {}, techniqueUnlockGameDays: {}, visitedRegions: {},
 });
 
@@ -61,11 +63,11 @@ const isStringArray = (value: unknown): value is string[] => Array.isArray(value
 export function checkStoredStoryState(raw: unknown): { state: StoryProgress } | { reason: string } {
   const blob = raw as { schemaVersion?: unknown; state?: Partial<StoryProgress> } | null;
   if (!blob || typeof blob !== "object") return { reason: "not_an_object" };
-  if (blob.schemaVersion !== SCHEMA_VERSION) return { reason: "unsupported_schema_version" };
+  if (blob.schemaVersion !== STORY_PROGRESS_SCHEMA_VERSION) return { reason: "unsupported_schema_version" };
   const s = blob.state;
   if (!s || typeof s !== "object") return { reason: "missing_state" };
   if (!isStringArray(s.completedEventIds) || !isStringArray(s.unlockedIngredientIds) || !isStringArray(s.unlockedTechniqueIds) || !isStringArray(s.flags)) return { reason: "invalid_lists" };
-  if (typeof s.money !== "number" || !Number.isFinite(s.money)) return { reason: "invalid_money" };
+  if (typeof s.money !== "number" || !Number.isSafeInteger(s.money) || s.money < 0) return { reason: "invalid_money" };
   const visits = s.visitedRegions ?? {};
   for (const record of Object.values(visits)) {
     if (!record || !Number.isSafeInteger(record.firstVisitedGameDay) || !isStringArray(record.visitIds)) return { reason: "invalid_visits" };
@@ -98,7 +100,7 @@ export function createLocalStoragePort(storage: Pick<Storage, "getItem" | "setIt
     },
     save: (state) => {
       try {
-        const payload = JSON.stringify({ schemaVersion: SCHEMA_VERSION, state });
+        const payload = JSON.stringify({ schemaVersion: STORY_PROGRESS_SCHEMA_VERSION, state });
         storage.setItem(key, payload);
         return { ok: true };
       } catch (error) {
@@ -146,10 +148,10 @@ export class StoryMapSession {
     if (loaded.status === "corrupt") {
       this.loadStatus = "corrupt";
       this.corruptReason = loaded.reason;
-      this.engine = new EventEngine(emptyState());
+      this.engine = new EventEngine(emptyState(options.initialMoney));
     } else {
       this.loadStatus = "ready";
-      this.engine = new EventEngine(loaded.status === "ok" ? loaded.state : emptyState());
+      this.engine = new EventEngine(loaded.status === "ok" ? loaded.state : emptyState(options.initialMoney));
     }
   }
 
@@ -170,8 +172,8 @@ export class StoryMapSession {
   /** Explicit player choice after a corrupt load: keep a copy of the bad data, then begin an empty story. */
   startFresh(): StorySaveResult {
     if (this.loadStatus !== "corrupt") return { ok: true };
-    this.port.quarantine?.();
-    const fresh = emptyState();
+    try { this.port.quarantine?.(); } catch (error) { return this.fail(error instanceof Error ? error.message : "save_quarantine_failed"); }
+    const fresh = emptyState(this.options.initialMoney);
     const saved = this.port.save(fresh);
     if (!saved.ok) return this.fail(saved.reason);
     this.engine = new EventEngine(fresh);
@@ -282,7 +284,7 @@ export function createHostSlotPort(slot: StoryHostSlot): StoryProgressPort {
     },
     save: (state) => {
       try {
-        slot.write({ schemaVersion: SCHEMA_VERSION, state });
+        slot.write({ schemaVersion: STORY_PROGRESS_SCHEMA_VERSION, state });
         return { ok: true };
       } catch (error) {
         return { ok: false, reason: error instanceof Error ? error.message : "slot_write_failed" };

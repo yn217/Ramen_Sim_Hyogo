@@ -31,6 +31,17 @@ describe("LocalStorage save adapters", () => {
     storage.setItem("ramen-sim-hyogo:game:bad", "{nope");
     expect(() => game.read("bad")).toThrow("save_json_invalid");
   });
+  it("quarantines bad data without listing backups as playable slots or overwriting earlier backups", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    storage.setItem("ramen-sim-hyogo:game:story", "{bad-1");
+    game.quarantine("story");
+    storage.setItem("ramen-sim-hyogo:game:story", "{bad-2");
+    game.quarantine("story");
+    expect(storage.getItem("ramen-sim-hyogo:game:story.corrupt")).toBe("{bad-1");
+    expect(storage.getItem("ramen-sim-hyogo:game:story.corrupt.1")).toBe("{bad-2");
+    expect(game.listSlots()).toEqual(["story"]);
+  });
   it("keeps the previous slot when a write fails", () => {
     const storage = new FakeStorage();
     const economy = new LocalStorageEconomySavePort(storage);

@@ -1,0 +1,141 @@
+import { GameSession } from "../../core/application/game-session.js";
+import type { EventState } from "../../systems/events/event-engine.js";
+import { LocalStorageGameSavePort } from "../../systems/save/local-storage-game-save.js";
+import type { SavePort } from "../../systems/save/save.js";
+import { createNewGame } from "../../systems/shell/title-menu.js";
+import { checkStoredStoryState, STORY_MAP_SAVE_KEY, STORY_PROGRESS_SCHEMA_VERSION, type StoryProgress, type StoryProgressPort } from "./story-map-session.js";
+
+export const STORY_GAME_SAVE_SLOT = "story-slot-1";
+export const STORY_INITIAL_MONEY = 100;
+
+const EMPTY_CATALOG: GameSessionCatalog = { offers: {}, ingredients: {}, techniques: {} };
+type GameSessionCatalog = Parameters<typeof createNewGame>[0];
+type LegacyStorage = Pick<Storage, "getItem" | "setItem">;
+
+const emptyProgress = (money: number): EventState => ({
+  completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money,
+  occurrenceHistory: [], ingredientUnlockGameDays: {}, techniqueUnlockGameDays: {}, visitedRegions: {},
+});
+
+export interface GameSessionStoryProgressPortOptions {
+  savePortFactory?: () => SavePort;
+  slotId?: string;
+  legacyStorageFactory?: () => LegacyStorage;
+  legacyKey?: string;
+  initialMoney?: number;
+}
+
+/**
+ * Adapts story-map progress to the app's one GameSession/SavePort boundary. The old standalone story key is read only for a
+ * one-time copy migration; it is never used as a continuing save source and is left intact after migration.
+ */
+export class GameSessionStoryProgressPort implements StoryProgressPort {
+  private savePort: SavePort | undefined;
+  private session: GameSession | undefined;
+  private corruptSource: "game" | "legacy" | undefined;
+  private legacyRaw: string | undefined;
+
+  constructor(private readonly options: GameSessionStoryProgressPortOptions = {}) {}
+
+  get money(): number { return this.session?.snapshot.inventory.money ?? this.options.initialMoney ?? STORY_INITIAL_MONEY; }
+  get gameDay(): number { return this.session?.snapshot.gameDay ?? 1; }
+
+  load(): ReturnType<StoryProgressPort["load"]> {
+    this.corruptSource = undefined;
+    this.legacyRaw = undefined;
+    try {
+      const port = this.getSavePort();
+      const record = port.read(this.slotId);
+      if (record) {
+        const session = GameSession.load(port, this.slotId);
+        const snapshot = session.snapshot;
+        const state = this.checkedProgress(snapshot.storyProgress, snapshot.inventory.money);
+        if (!state.ok) {
+          this.corruptSource = "game";
+          return { status: "corrupt", reason: state.reason };
+        }
+        this.session = session;
+        return { status: "ok", state: state.progress };
+      }
+    } catch (error) {
+      this.corruptSource = "game";
+      return { status: "corrupt", reason: error instanceof Error ? error.message : "save_load_failed" };
+    }
+
+    try {
+      const raw = this.legacyStorage().getItem(this.legacyKey);
+      if (raw !== null) {
+        this.legacyRaw = raw;
+        let parsed: unknown;
+        try { parsed = JSON.parse(raw); } catch { this.corruptSource = "legacy"; return { status: "corrupt", reason: "invalid_json" }; }
+        const checked = checkStoredStoryState(parsed);
+        if (!("state" in checked)) {
+          this.corruptSource = "legacy";
+          return { status: "corrupt", reason: checked.reason };
+        }
+        const port = this.getSavePort();
+        const session = new GameSession(createNewGame(EMPTY_CATALOG, checked.state.money), port);
+        const committed = session.commitStoryProgress(checked.state, this.slotId);
+        if (!committed.ok) {
+          this.corruptSource = "legacy";
+          return { status: "corrupt", reason: `legacy_migration_${committed.reason}` };
+        }
+        this.session = session;
+        return { status: "ok", state: checked.state };
+      }
+    } catch (error) {
+      return { status: "corrupt", reason: error instanceof Error ? error.message : "legacy_storage_read_failed" };
+    }
+
+    this.session = new GameSession(createNewGame(EMPTY_CATALOG, this.options.initialMoney ?? STORY_INITIAL_MONEY), this.getSavePort());
+    return { status: "empty" };
+  }
+
+  save(progress: StoryProgress): { ok: true } | { ok: false; reason: string } {
+    if (this.corruptSource) return { ok: false, reason: "save_corrupt_requires_recovery" };
+    if (!this.session) return { ok: false, reason: "story_session_not_loaded" };
+    return this.session.commitStoryProgress(progress, this.slotId);
+  }
+
+  quarantine(): void {
+    if (this.corruptSource === "game") {
+      const port = this.getSavePort();
+      if (!port.quarantine) throw new Error("save_quarantine_unavailable");
+      port.quarantine(this.slotId);
+    } else if (this.corruptSource === "legacy") {
+      const storage = this.legacyStorage();
+      const raw = this.legacyRaw ?? storage.getItem(this.legacyKey);
+      if (raw === null) throw new Error("legacy_save_disappeared");
+      let backupKey = `${this.legacyKey}.corrupt`;
+      let suffix = 1;
+      while (storage.getItem(backupKey) !== null) backupKey = `${this.legacyKey}.corrupt.${suffix++}`;
+      storage.setItem(backupKey, raw);
+    } else {
+      throw new Error("save_not_corrupt");
+    }
+    this.session = new GameSession(createNewGame(EMPTY_CATALOG, this.options.initialMoney ?? STORY_INITIAL_MONEY), this.getSavePort());
+    this.corruptSource = undefined;
+    this.legacyRaw = undefined;
+  }
+
+  private get slotId(): string { return this.options.slotId ?? STORY_GAME_SAVE_SLOT; }
+  private get legacyKey(): string { return this.options.legacyKey ?? `${STORY_MAP_SAVE_KEY}:slot1`; }
+  private getSavePort(): SavePort {
+    this.savePort ??= (this.options.savePortFactory ?? (() => new LocalStorageGameSavePort()))();
+    return this.savePort;
+  }
+  private legacyStorage(): LegacyStorage {
+    const factory = this.options.legacyStorageFactory ?? (() => globalThis.localStorage);
+    const storage = factory();
+    if (!storage) throw new Error("save_storage_unavailable");
+    return storage;
+  }
+  private checkedProgress(progress: Omit<EventState, "money"> | undefined, money: number): { ok: true; progress: StoryProgress } | { ok: false; reason: string } {
+    const result = checkStoredStoryState({ schemaVersion: STORY_PROGRESS_SCHEMA_VERSION, state: { ...emptyProgress(money), ...(progress ?? {}), money } });
+    return "state" in result ? { ok: true, progress: result.state } : { ok: false, reason: result.reason };
+  }
+}
+
+export function createGameSessionStoryProgressPort(options?: GameSessionStoryProgressPortOptions): GameSessionStoryProgressPort {
+  return new GameSessionStoryProgressPort(options);
+}
