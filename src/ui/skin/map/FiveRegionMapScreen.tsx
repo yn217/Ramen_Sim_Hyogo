@@ -26,6 +26,8 @@ export interface FiveRegionMapScreenProps {
     mapAria: string; visited: string; events: string; noSelection: string; koharuHint: string; koharuSelected: string;
     visit: string; visitedDone: string; play: string; ingredients: string; progress: string; back: string; eventsTitle: string;
   };
+  /** Modal layer (story dialogue) drawn above the screen; the screen itself stays presentational. */
+  overlay?: ReactNode;
   className?: string;
 }
 
@@ -90,6 +92,7 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
           </ul>
         </NineSliceFrame>
       </div>
+      {p.overlay}
     </div>
   );
 }

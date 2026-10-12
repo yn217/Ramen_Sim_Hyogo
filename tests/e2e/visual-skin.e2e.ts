@@ -75,6 +75,9 @@ test("five-region map: story progress survives a reload and prerequisite events 
   await page.locator('[data-region-id="region.aoko"]').click();
   await page.locator('[data-role="map.detail"] button', { hasText: "訪れる" }).click();
   await page.locator('[data-role="map.detail"] button', { hasText: /^イベント$/ }).click();
+  await expect(page.locator('[data-role="story.dialogue"]')).toBeVisible();
+  const next = page.locator('[data-role="story.dialogue.next"]');
+  for (let i = 0; i < 40 && (await page.locator('[data-role="story.dialogue"]').count()) > 0 && (await next.count()) > 0; i += 1) await next.click();
   await expect(page.locator('[data-role="map.events"]')).toContainText("1/20");
   await page.reload();
   await page.locator('[data-region-id="region.aoko"]').click();
@@ -82,4 +85,21 @@ test("five-region map: story progress survives a reload and prerequisite events 
   await expect(page.getByText("訪問 1/5")).toBeVisible();
   // a later event cannot be forced: its row stays masked
   await expect(page.locator('[data-role="map.events"] li[data-status="locked"]').first()).toContainText("???");
+});
+
+test("five-region map: closing a story dialogue early does not complete the event; reading it to the end does", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto(`/ui-preview.html?screen=fivemap&lang=ja&save=e2e-cancel-${Date.now()}`);
+  await page.locator('[data-region-id="region.aoko"]').click();
+  const play = page.locator('[data-role="map.detail"] button', { hasText: /^イベント$/ });
+  await play.click();
+  await expect(page.locator('[data-role="story.dialogue"]')).toBeVisible();
+  await page.locator('[data-role="story.dialogue.next"]').click();
+  await page.getByRole("button", { name: "閉じる" }).click();
+  await expect(page.locator('[data-role="story.dialogue"]')).toHaveCount(0);
+  await expect(page.locator('[data-role="map.events"]')).toContainText("0/20");
+  await play.click();
+  const next = page.locator('[data-role="story.dialogue.next"]');
+  for (let i = 0; i < 40 && (await next.count()) > 0; i += 1) await next.click();
+  await expect(page.locator('[data-role="map.events"]')).toContainText("1/20");
 });
