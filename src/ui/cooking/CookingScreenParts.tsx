@@ -1,23 +1,28 @@
 import type { ReactNode } from "react";
+import { NineSliceFrame } from "../skin/primitives.js";
+import { SkinImage } from "../skin/primitives.js";
+import { getRole, statePart } from "../skin/skin-data.js";
+import { TopMenuTabs } from "../skin/hud/TopMenuTabs.js";
+
+const cookingTabSkin = getRole("tab.cooking", "stateSprite");
 
 export function GamePanelFrame({ children, className = "", id, ariaLabel }: { children: ReactNode; className?: string; id?: string; ariaLabel?: string }) {
-  return <section id={id} aria-label={ariaLabel} className={`panel decorative-panel ${className}`}>{children}</section>;
+  return <section id={id} aria-label={ariaLabel} className={`panel decorative-panel ${className}`}><NineSliceFrame role="window.dialogue" scale={0.11} width="100%" className="game-panel-skin">{children}</NineSliceFrame></section>;
 }
 
 export function GameTopNav({ label, cooking, map, shop, events, currency }: { label: string; cooking: string; map: string; shop: string; events: string; currency: string }) {
-  return <nav className="top-game-nav" aria-label={label}>
-    <a href="#recipe-panel" aria-current="page">{cooking}</a>
-    <button type="button" disabled>{map}</button><button type="button" disabled>{shop}</button><button type="button" disabled>{events}</button>
-    <span className="coin-display">{currency}</span>
-  </nav>;
+  return <div className="top-game-nav">
+    <TopMenuTabs navLabel={label} selected="cooking" disabledTabs={["map", "shop", "festival"]} labels={{ map, cooking, shop, festival: events }} tabWidth={126} />
+    <span className="coin-display"><SkinImage partId="ui005-r1c0" /><span>{currency}</span></span>
+  </div>;
 }
 
 export function CookingStepTabs({ label, steps }: { label: string; steps: Array<{ href: string; icon: string; label: string; active?: boolean }> }) {
-  return <nav className="cooking-stages" aria-label={label}>{steps.map((step) => <GameTab key={step.href} href={step.href} active={step.active ?? false}><i aria-hidden="true">{step.icon}</i>{step.label}</GameTab>)}</nav>;
+  return <nav className="cooking-stages" aria-label={label}>{steps.map((step, index) => <GameTab key={step.href} href={step.href} active={step.active ?? false} variant={cookingTabSkin.variants[index] ?? "recipe"}><SkinImage partId={statePart(cookingTabSkin, cookingTabSkin.variants[index] ?? "recipe", step.active ? "selected" : "normal")} /><span><i aria-hidden="true">{step.icon}</i>{step.label}</span></GameTab>)}</nav>;
 }
 
 export function DialoguePanel({ name, children }: { name: string; children: ReactNode }) {
-  return <div className="dialogue-bubble"><strong>{name}</strong><p>{children}</p></div>;
+  return <div className="dialogue-bubble"><NineSliceFrame role="window.dialogue" scale={0.09} width="100%" className="dialogue-skin"><strong>{name}</strong><p>{children}</p></NineSliceFrame></div>;
 }
 
 export function CharacterSidebar({ label, name, portrait, children }: { label: string; name: string; portrait: string; children: ReactNode }) {
@@ -103,6 +108,6 @@ export function PalettePager({ children }: { children: ReactNode }) {
   return <div className="palette-pager">{children}</div>;
 }
 
-export function GameTab({ children, active = false, href }: { children: ReactNode; active?: boolean; href: string }) {
-  return <a className={active ? "stage-active" : undefined} href={href}>{children}</a>;
+export function GameTab({ children, active = false, href, variant = "recipe" }: { children: ReactNode; active?: boolean; href: string; variant?: string }) {
+  return <a className={`game-tab-skin ${active ? "stage-active" : ""}`} href={href} aria-current={active ? "step" : undefined} data-variant={variant}>{children}</a>;
 }

@@ -12,12 +12,18 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await expect(page.locator(".character-panel img")).toBeVisible();
   await expect(page.locator(".top-game-nav")).toBeVisible();
   await expect(page.locator(".ingredient-card")).toHaveCount(3);
+  await expect(page.locator(".ingredient-card.skin-ingredient-card > .skin-img")).toHaveCount(3);
+  await expect(page.locator(".slot-frame-art")).toHaveCount(12);
+  await expect(page.locator(".dialogue-skin")).toBeVisible();
+  await expect(page.locator(".dialogue-skin")).toHaveCSS("border-image-source", /url\(/);
+  await expect(page.locator(".top-game-nav .coin-display > .skin-img")).toBeVisible();
   await expect(page.locator(".slot-tile")).toHaveCount(12);
+  await expect(page.locator(".top-game-nav nav .skin-sprite-button")).toHaveCount(4);
   const columns = await page.evaluate(() => [".character-panel", ".ingredient-panel", ".dish-column", ".control-column"].map((selector) => document.querySelector(selector)!.getBoundingClientRect().x));
   expect(columns[0]).toBeLessThan(columns[1]!);
   expect(columns[1]).toBeLessThan(columns[2]!);
   expect(columns[2]).toBeLessThan(columns[3]!);
-  await page.screenshot({ path: "test-results/cooking-ui-after.png", fullPage: true });
+  await page.screenshot({ path: "docs/screenshots/cooking-workbench-after-skin.png", fullPage: true });
 
   const bounds = await canvas.boundingBox();
   if (!bounds) throw new Error("dish_canvas_bounds_missing");
