@@ -391,7 +391,7 @@ export function PlayableApp() {
             <span className="title-art-topping topping-three" />
           </div>
           <div className="title-copy">
-            <p className="eyebrow">PLAYABLE PROTOTYPE · PHASE 2</p>
+            <p className="eyebrow">{text("proto.play.eyebrow")}</p>
             <h1>{text("proto.play.title")}</h1>
             <p className="title-subtitle">{text("proto.play.subtitle")}</p>
             <p className="prototype-notice">{text("proto.play.notice")}</p>

@@ -431,3 +431,10 @@ have to infer persistence from a glyph. `npm run typecheck`, `npm run data:check
 files, 4 locale pairs, 54 dependencies, 2 draft layouts), and `git diff --check` pass.
 The current in-app browser accessibility snapshot was verified on the title screen; the
 kitchen save-state announcement was not manually exercised.
+
+The title-page phase eyebrow is now localized through JA/EN dictionary keys instead of
+leaving English copy on the Japanese screen. The in-app browser accessibility snapshot
+confirmed `ブラウザー試遊版・フェーズ2` while the language control showed Japanese.
+Verification: `npm run typecheck`, `npm run data:check` (26 JSON files, 4 locale pairs,
+54 dependencies, 2 draft layouts), and `git diff --check` passed. English-mode rendering
+and settings interaction were not manually checked.
