@@ -9,13 +9,13 @@ export interface JournalDefinition {
   bodyKey?: string;
   tags?: readonly string[];
   relatedRegionId?: string;
-  shopId?: string;
 }
 
 export interface JournalLink {
   kind: "recipe" | "region" | "shop";
   targetId: string;
   labelKey: string;
+  offerId?: string;
 }
 
 export interface JournalUnlockEvent {
@@ -72,9 +72,9 @@ export class JournalService {
     const recipeHistory = state.recipeHistory ?? [];
     const regionIds = new Set(this.regions.map((region) => region.id));
     const entries: JournalEntry[] = [
-      ...this.ingredients.map((definition) => knowledgeEntry("ingredient", definition, unlockedIngredients.has(definition.id), state.storyProgress?.ingredientUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => recipeUsesIngredient(entry, definition.id)), this.ingredientRegions.get(definition.id) ?? [])),
-      ...this.techniques.map((definition) => knowledgeEntry("technique", definition, unlockedTechniques.has(definition.id), state.storyProgress?.techniqueUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => Object.values(entry.recipe.appliedTechniques).includes(definition.id)), this.techniqueRegions.get(definition.id) ?? [])),
-      ...this.regions.map((definition) => knowledgeEntry("region", definition, Boolean(visitedRegions[definition.id]), visitedRegions[definition.id]?.firstVisitedGameDay, regionIds, recipeHistory.filter((entry) => (this.regionResourceIds.get(definition.id) ?? []).some((id) => recipeUsesIngredient(entry, id) || Object.values(entry.recipe.appliedTechniques).includes(id))), [])),
+      ...this.ingredients.map((definition) => knowledgeEntry("ingredient", definition, unlockedIngredients.has(definition.id), state.storyProgress?.ingredientUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => recipeUsesIngredient(entry, definition.id)), this.ingredientRegions.get(definition.id) ?? [], Object.values(state.catalog.offers).filter((offer) => offer.ingredientId === definition.id))),
+      ...this.techniques.map((definition) => knowledgeEntry("technique", definition, unlockedTechniques.has(definition.id), state.storyProgress?.techniqueUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => Object.values(entry.recipe.appliedTechniques).includes(definition.id)), this.techniqueRegions.get(definition.id) ?? [], [])),
+      ...this.regions.map((definition) => knowledgeEntry("region", definition, Boolean(visitedRegions[definition.id]), visitedRegions[definition.id]?.firstVisitedGameDay, regionIds, recipeHistory.filter((entry) => (this.regionResourceIds.get(definition.id) ?? []).some((id) => recipeUsesIngredient(entry, id) || Object.values(entry.recipe.appliedTechniques).includes(id))), [], [])),
       ...recipeHistory.flatMap((entry) => recipeEntries(entry)),
     ];
 
@@ -93,7 +93,7 @@ export class JournalService {
 function validateDefinitions(definitions: readonly JournalDefinition[]): JournalDefinition[] {
   const ids = new Set<string>();
   return definitions.map((definition) => {
-    if (!definition.id || !definition.nameKey || ids.has(definition.id) || (definition.relatedRegionId !== undefined && !definition.relatedRegionId) || (definition.shopId !== undefined && !definition.shopId)) throw new Error("invalid_journal_definition");
+    if (!definition.id || !definition.nameKey || ids.has(definition.id) || (definition.relatedRegionId !== undefined && !definition.relatedRegionId)) throw new Error("invalid_journal_definition");
     ids.add(definition.id);
     return { ...definition, tags: [...(definition.tags ?? [])] };
   });
@@ -107,8 +107,9 @@ function knowledgeEntry(
   regionIds: ReadonlySet<string>,
   matchingRecipes: readonly RecipeHistoryEntry[],
   relatedRegionIds: readonly string[],
+  matchingOffers: readonly { id: string; vendorId?: string }[],
 ): JournalEntry {
-  const relatedLinks = unlocked ? linksForKnowledge(definition, regionIds, matchingRecipes, relatedRegionIds) : [];
+  const relatedLinks = unlocked ? linksForKnowledge(definition, regionIds, matchingRecipes, relatedRegionIds, matchingOffers) : [];
   return {
     id: `${kind}:${definition.id}`,
     kind,
@@ -127,12 +128,13 @@ function linksForKnowledge(
   regionIds: ReadonlySet<string>,
   matchingRecipes: readonly RecipeHistoryEntry[],
   relatedRegionIds: readonly string[],
+  matchingOffers: readonly { id: string; vendorId?: string }[],
 ): JournalLink[] {
   const links: JournalLink[] = [];
   for (const regionId of [...relatedRegionIds, ...(definition.relatedRegionId ? [definition.relatedRegionId] : [])]) {
     if (regionIds.has(regionId)) links.push({ kind: "region", targetId: regionId, labelKey: "journal.link.region" });
   }
-  if (definition.shopId) links.push({ kind: "shop", targetId: definition.shopId, labelKey: "journal.link.shop" });
+  for (const offer of matchingOffers) links.push({ kind: "shop", targetId: offer.vendorId ?? offer.id, offerId: offer.id, labelKey: "journal.link.shop" });
   for (const entry of matchingRecipes) links.push({ kind: "recipe", targetId: entry.id, labelKey: "journal.link.recipe" });
   return uniqueLinks(links);
 }

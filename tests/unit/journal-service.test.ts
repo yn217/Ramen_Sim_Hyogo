@@ -16,7 +16,7 @@ const state = (): GameState => {
   inventory: createInventory(10),
   recipe: emptyRecipe(),
   recipeRevision: 0,
-  catalog: { offers: {}, ingredients: {}, techniques: {} },
+  catalog: { offers: { onionOffer: { id: "onionOffer", vendorId: "vendor.harbor", ingredientId: "ingredient.onion", unitPrice: 2 }, crabOffer: { id: "crabOffer", vendorId: "vendor.harbor", ingredientId: "ingredient.crab", unitPrice: 6 } }, ingredients: {}, techniques: {} },
   tasting: {},
   appliedCommands: {},
   recipeHistory: [{
@@ -62,9 +62,12 @@ it("shows explanations only after unlock and does not expose locked knowledge th
   expect(service.list(snapshot, { kind: "ingredient" }).find((entry) => entry.sourceId === "ingredient.onion")?.discoveredAtGameDay).toBe(2);
   expect(service.list(snapshot, { kind: "ingredient" }).find((entry) => entry.sourceId === "ingredient.onion")?.relatedLinks).toEqual([
     { kind: "region", targetId: "region.shionagi", labelKey: "journal.link.region" },
+    { kind: "shop", targetId: "vendor.harbor", offerId: "onionOffer", labelKey: "journal.link.shop" },
     { kind: "recipe", targetId: "draft@1", labelKey: "journal.link.recipe" },
   ]);
   expect(service.list(snapshot, { kind: "technique" }).find((entry) => entry.sourceId === "tech.roast_onion")?.relatedLinks).toContainEqual({ kind: "recipe", targetId: "draft@1", labelKey: "journal.link.recipe" });
+  expect(service.list(snapshot, { kind: "ingredient" }).find((entry) => entry.sourceId === "ingredient.onion")?.relatedLinks).toContainEqual({ kind: "shop", targetId: "vendor.harbor", offerId: "onionOffer", labelKey: "journal.link.shop" });
+  expect(locked.relatedLinks).toEqual([]);
 });
 
 it("derives ingredient and technique region links from the checked-in story reward data", () => {
