@@ -5,6 +5,7 @@ import type { DragPlacement } from "../../systems/plating/interaction/pointer-dr
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
+import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
 import { bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { prototypeArrangementFootprints, prototypeFootprintCatalog } from "./prototype-data.js";
@@ -22,7 +23,13 @@ export interface PlatingCanvasProps {
   onDropIngredient?: (ingredientId: string, point: Point2, viewport: ViewportRect) => void;
 }
 
-type DragState = { slotId: number; pointerId: number };
+type DragState = {
+  slotId: number;
+  pointerId: number;
+  lastPlacement: DragPlacement;
+  containsPlacement: (placement: RecipeSlot["placement"]) => boolean;
+  invalidMarker: Graphics;
+};
 
 const toppingAssetUrls: Readonly<Record<string, string>> = {
   "ingredient.scallion": new URL("../../../assets/food/toppings/top008-oblique-v5.png", import.meta.url).href,
@@ -64,8 +71,10 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       if (!drag || native.pointerId !== drag.pointerId) return;
       const point = { x: native.clientX, y: native.clientY };
       const placement = callbacksRef.current.onDragMove(point);
+      drag.lastPlacement = placement;
       const topping = toppingsRef.current.get(drag.slotId);
       if (topping) topping.position.set(...projectCanvasPoint(placement, app.screen.width, app.screen.height));
+      drag.invalidMarker.visible = !drag.containsPlacement(placement);
     };
 
     const finishDrag = (event: FederatedPointerEvent) => {
@@ -73,12 +82,18 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       const drag = dragRef.current;
       if (!drag || native.pointerId !== drag.pointerId) return;
       dragRef.current = null;
-      const result = callbacksRef.current.onDragEnd();
-      if (!result.accepted) {
+      // Pointer-up can arrive without a final move event; use its coordinates as the last preview.
+      drag.lastPlacement = callbacksRef.current.onDragMove({ x: native.clientX, y: native.clientY });
+      const withinVessel = drag.containsPlacement(drag.lastPlacement);
+      drag.invalidMarker.visible = !withinVessel;
+      const result = withinVessel ? callbacksRef.current.onDragEnd() : null;
+      if (!result?.accepted) {
+        if (!withinVessel) callbacksRef.current.onDragCancel();
         const origin = originRef.current.get(drag.slotId);
         const topping = toppingsRef.current.get(drag.slotId);
         if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
       }
+      drag.invalidMarker.visible = false;
       callbacksRef.current.onSelectSlot(drag.slotId);
       try { app.canvas.releasePointerCapture(native.pointerId); } catch { /* capture may already be released */ }
     };
@@ -89,6 +104,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       if (!drag || native.pointerId !== drag.pointerId) return;
       dragRef.current = null;
       callbacksRef.current.onDragCancel();
+      drag.invalidMarker.visible = false;
       const origin = originRef.current.get(drag.slotId);
       const topping = toppingsRef.current.get(drag.slotId);
       if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
@@ -133,6 +149,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         if (!drag) return;
         dragRef.current = null;
         callbacksRef.current.onDragCancel();
+        drag.invalidMarker.visible = false;
         const origin = originRef.current.get(drag.slotId);
         const topping = toppingsRef.current.get(drag.slotId);
         if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
@@ -283,6 +300,12 @@ function drawDish(
     const footprint = prototypeArrangementFootprints[footprintKey] ?? prototypeArrangementFootprints[slot.ingredientId];
     const footprintWidth = footprint?.width ?? prototypeFootprintCatalog.prototypeRenderBounds.width;
     const footprintHeight = footprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
+    const containmentFootprint: PlatingFootprint = footprint ?? {
+      width: footprintWidth,
+      height: footprintHeight,
+      mask: { width: 1, height: 1, rows: ["1"] },
+    };
+    const containsPlacement = createFootprintContainmentTester(containmentFootprint, props.vesselMask);
     const assetUrl = toppingAssetUrls[footprintKey] ?? toppingAssetUrls[slot.ingredientId];
     const texture = assetUrl ? dishTextures.get(assetUrl) : undefined;
     const topping = new Container();
@@ -308,6 +331,11 @@ function drawDish(
       topping.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.42, footprintHeight * 0.42)
         .stroke({ color: 0x427d85, width: 0.014 }));
     }
+    const invalidMarker = new Graphics()
+      .ellipse(0, 0, footprintWidth * 0.58, footprintHeight * 0.58)
+      .stroke({ color: 0xe34b38, width: 0.018 });
+    invalidMarker.visible = false;
+    topping.addChild(invalidMarker);
     topping.position.set(...projectCanvasPoint(slot.placement, width, height));
     topping.rotation = slot.placement.rotationDeg * Math.PI / 180;
     topping.scale.set(openingSize.width * slot.placement.scale, openingSize.height * slot.placement.scale);
@@ -319,7 +347,13 @@ function drawDish(
       const rect = app.canvas.getBoundingClientRect();
       const point = { x: native.clientX, y: native.clientY };
       if (!props.onDragStart(slot.slotId, point, bowlOpeningViewport({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }))) return;
-      dragRef.current = { slotId: slot.slotId, pointerId: native.pointerId };
+      dragRef.current = {
+        slotId: slot.slotId,
+        pointerId: native.pointerId,
+        lastPlacement: slot.placement,
+        containsPlacement,
+        invalidMarker,
+      };
       try { app.canvas.setPointerCapture(native.pointerId); } catch { /* stage events still handle pointer movement */ }
     });
     toppingLayer.addChild(topping);
