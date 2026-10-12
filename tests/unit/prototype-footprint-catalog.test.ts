@@ -1,0 +1,53 @@
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
+import { deriveAlphaOccupancyMask } from "../../src/systems/plating/geometry/alpha-occupancy-mask.js";
+import { createArrangementGeometryScore } from "../../src/systems/plating/geometry/arrangement-geometry.js";
+import { loadPrototypeFootprintCatalog, toPrototypePlatingFootprints } from "../../src/systems/plating/geometry/prototype-footprint-catalog.js";
+import type { PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
+
+const source = JSON.parse(readFileSync("data/dishes/ingredient-footprints.prototype.json", "utf8"));
+const catalog = loadPrototypeFootprintCatalog(source);
+const footprints = toPrototypePlatingFootprints(catalog);
+
+it("keeps each prototype footprint mask derived from its referenced PNG alpha", () => {
+  for (const entry of Object.values(catalog.footprints)) {
+    const { width, height, alpha } = decodeRgbaPngAlpha(readFileSync(entry.source));
+    expect([width, height]).toEqual([entry.sourceWidth, entry.sourceHeight]);
+    expect(deriveAlphaOccupancyMask(alpha, width, height, {
+      threshold: catalog.maskDerivation.alphaThresholdExclusive,
+      columns: catalog.maskDerivation.columns,
+      rows: catalog.maskDerivation.rows,
+    })).toEqual(entry.mask);
+  }
+});
+
+it("uses measured sprite alpha and prototype render bounds to prefer separated placements", () => {
+  const sourceRecipe = JSON.parse(readFileSync("data/recipes/examples.prototype.json", "utf8"))
+    .recipes.find((recipe: PrototypeRecipe) => recipe.id === "recipe.prototype.sea_breeze") as PrototypeRecipe;
+  const recipe = structuredClone(sourceRecipe);
+  const slots = recipe.slots.filter((slot) => slot !== null);
+  const placements = Object.fromEntries(slots.map((slot) => [slot.slotId, {
+    x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false,
+  }]));
+  const score = createArrangementGeometryScore({
+    footprints,
+    vesselMask: { center: { x: 0.5, y: 0.5 }, radii: { x: 0.4, y: 0.58 } },
+    resolution: 48,
+    weights: catalog.geometryLossWeights,
+  });
+  const overlapping = score(recipe, placements);
+  const separated = score(recipe, Object.fromEntries(slots.map((slot, index) => [slot.slotId, {
+    x: 0.25 + index * 0.25, y: 0.5, rotationDeg: 0, scale: 1, locked: false,
+  }])));
+  expect(overlapping).toBeGreaterThan(separated);
+});
+
+it("rejects inconsistent draft metadata and non-alpha-shaped masks", () => {
+  const invalid = structuredClone(source);
+  invalid.footprints["ingredient.scallion"].mask.rows[0] = "1";
+  expect(() => loadPrototypeFootprintCatalog(invalid)).toThrow("invalid_occupied_bitmap_mask");
+
+  const incomplete = { ...source, geometryLossWeights: { overlap: -1, outsideVessel: 4 } };
+  expect(() => loadPrototypeFootprintCatalog(incomplete)).toThrow("invalid_prototype_footprint_catalog");
+});
