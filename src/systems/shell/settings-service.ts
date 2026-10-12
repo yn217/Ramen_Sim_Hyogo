@@ -1,10 +1,13 @@
 export type LocaleId = "ja" | "en";
 
 export interface UserSettings {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   locale: LocaleId;
+  masterVolume: number;
   bgmVolume: number;
   seVolume: number;
+  voiceVolume: number;
+  muted: boolean;
   reducedMotion: boolean;
   showInputHelp: boolean;
 }
@@ -22,10 +25,13 @@ export interface WebStorageLike {
 const SETTINGS_KEY = "ramen-sim-hyogo.settings.v1";
 
 export const DEFAULT_SETTINGS: UserSettings = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   locale: "ja",
+  masterVolume: 1,
   bgmVolume: 1,
   seVolume: 1,
+  voiceVolume: 1,
+  muted: false,
   reducedMotion: false,
   showInputHelp: true,
 };
@@ -33,17 +39,27 @@ export const DEFAULT_SETTINGS: UserSettings = {
 export function validateSettings(value: unknown): UserSettings {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_settings");
   const candidate = value as Partial<UserSettings>;
-  if (candidate.schemaVersion !== 1 || (candidate.locale !== "ja" && candidate.locale !== "en") ||
+  if ((candidate.schemaVersion !== 1 && candidate.schemaVersion !== 2) || (candidate.locale !== "ja" && candidate.locale !== "en") ||
     typeof candidate.bgmVolume !== "number" || !Number.isFinite(candidate.bgmVolume) || candidate.bgmVolume < 0 || candidate.bgmVolume > 1 ||
     typeof candidate.seVolume !== "number" || !Number.isFinite(candidate.seVolume) || candidate.seVolume < 0 || candidate.seVolume > 1 ||
     typeof candidate.reducedMotion !== "boolean" || typeof candidate.showInputHelp !== "boolean") {
     throw new Error("invalid_settings");
   }
+  const masterVolume = candidate.schemaVersion === 1 ? 1 : candidate.masterVolume;
+  const voiceVolume = candidate.schemaVersion === 1 ? 1 : candidate.voiceVolume;
+  const muted = candidate.schemaVersion === 1 ? false : candidate.muted;
+  if (typeof masterVolume !== "number" || !Number.isFinite(masterVolume) || masterVolume < 0 || masterVolume > 1 ||
+    typeof voiceVolume !== "number" || !Number.isFinite(voiceVolume) || voiceVolume < 0 || voiceVolume > 1 || typeof muted !== "boolean") {
+    throw new Error("invalid_settings");
+  }
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     locale: candidate.locale,
+    masterVolume,
     bgmVolume: candidate.bgmVolume,
     seVolume: candidate.seVolume,
+    voiceVolume,
+    muted,
     reducedMotion: candidate.reducedMotion,
     showInputHelp: candidate.showInputHelp,
   };

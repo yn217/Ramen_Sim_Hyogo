@@ -20,12 +20,28 @@ it("loads defaults, persists validated preferences across service recreation, an
   expect(new SettingsService(port).load()).toEqual({ ok: true, settings: DEFAULT_SETTINGS, source: "stored" });
 });
 
+it("migrates stored v1 preferences to v2 and retains their existing values", () => {
+  const storage = new FakeWebStorage();
+  storage.setItem("ramen-sim-hyogo.settings.v1", JSON.stringify({
+    schemaVersion: 1, locale: "en", bgmVolume: 0.4, seVolume: 0.2, reducedMotion: true, showInputHelp: false,
+  }));
+  const loaded = new SettingsService(new WebStorageSettingsPort(storage)).load();
+  expect(loaded).toEqual({
+    ok: true,
+    source: "stored",
+    settings: { ...DEFAULT_SETTINGS, locale: "en", bgmVolume: 0.4, seVolume: 0.2, reducedMotion: true, showInputHelp: false },
+  });
+});
+
 it.each([
   { ...DEFAULT_SETTINGS, locale: "fr" },
   { ...DEFAULT_SETTINGS, bgmVolume: -0.1 },
   { ...DEFAULT_SETTINGS, seVolume: 1.1 },
   { ...DEFAULT_SETTINGS, reducedMotion: 1 },
-  { ...DEFAULT_SETTINGS, schemaVersion: 2 },
+  { ...DEFAULT_SETTINGS, schemaVersion: 3 },
+  { ...DEFAULT_SETTINGS, masterVolume: Number.NaN },
+  { ...DEFAULT_SETTINGS, voiceVolume: 1.1 },
+  { ...DEFAULT_SETTINGS, muted: "yes" },
 ])("rejects invalid settings without overwriting stored preferences %#", (invalid) => {
   const storage = new FakeWebStorage();
   const service = new SettingsService(new WebStorageSettingsPort(storage));

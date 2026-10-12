@@ -126,7 +126,7 @@ export function CookingWorkbenchScreen() {
       port: new BrowserAudioPlaybackPort(resolveUrl),
       clock: { now: () => performance.now() },
       isPlayable: (assetId) => availability(assetId) && resolveUrl(assetId) !== undefined,
-      volumes: { bgm: settings.bgmVolume, sfx: settings.seVolume },
+      volumes: { master: settings.masterVolume, bgm: settings.bgmVolume, sfx: settings.seVolume, voice: settings.voiceVolume, muted: settings.muted },
     });
     audioServiceRef.current = audio;
     const onVisibilityChange = (): void => audio.pauseForBackground(document.visibilityState === "hidden");
@@ -139,9 +139,12 @@ export function CookingWorkbenchScreen() {
   }, []);
 
   useEffect(() => {
+    audioServiceRef.current?.setVolume("master", settings.masterVolume);
     audioServiceRef.current?.setVolume("bgm", settings.bgmVolume);
     audioServiceRef.current?.setVolume("sfx", settings.seVolume);
-  }, [settings.bgmVolume, settings.seVolume]);
+    audioServiceRef.current?.setVolume("voice", settings.voiceVolume);
+    audioServiceRef.current?.setMuted(settings.muted);
+  }, [settings.masterVolume, settings.bgmVolume, settings.seVolume, settings.voiceVolume, settings.muted]);
 
   const updateSettings = useCallback((patch: Partial<Omit<UserSettings, "schemaVersion">>) => {
     const next = { ...settings, ...patch };
@@ -470,6 +473,10 @@ export function CookingWorkbenchScreen() {
           <select id="settings-language" value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}>
             <option value="ja">日本語</option><option value="en">English</option>
           </select>
+          <label className="setting-range" htmlFor="settings-master">
+            <span>{text("proto.play.settings_master")}</span><strong>{Math.round(settings.masterVolume * 100)}%</strong>
+            <input id="settings-master" type="range" min="0" max="100" value={Math.round(settings.masterVolume * 100)} onChange={(event) => updateSettings({ masterVolume: Number(event.target.value) / 100 })} />
+          </label>
           <label className="setting-range" htmlFor="settings-bgm">
             <span>{text("proto.play.settings_bgm")}</span><strong>{Math.round(settings.bgmVolume * 100)}%</strong>
             <input id="settings-bgm" type="range" min="0" max="100" value={Math.round(settings.bgmVolume * 100)} onChange={(event) => updateSettings({ bgmVolume: Number(event.target.value) / 100 })} />
@@ -477,6 +484,14 @@ export function CookingWorkbenchScreen() {
           <label className="setting-range" htmlFor="settings-se">
             <span>{text("proto.play.settings_se")}</span><strong>{Math.round(settings.seVolume * 100)}%</strong>
             <input id="settings-se" type="range" min="0" max="100" value={Math.round(settings.seVolume * 100)} onChange={(event) => updateSettings({ seVolume: Number(event.target.value) / 100 })} />
+          </label>
+          <label className="setting-range" htmlFor="settings-voice">
+            <span>{text("proto.play.settings_voice")}</span><strong>{Math.round(settings.voiceVolume * 100)}%</strong>
+            <input id="settings-voice" type="range" min="0" max="100" value={Math.round(settings.voiceVolume * 100)} onChange={(event) => updateSettings({ voiceVolume: Number(event.target.value) / 100 })} />
+          </label>
+          <label className="setting-toggle">
+            <input id="settings-muted" type="checkbox" checked={settings.muted} onChange={(event) => updateSettings({ muted: event.target.checked })} />
+            <span><strong>{text("proto.play.settings_muted")}</strong></span>
           </label>
           <label className="setting-toggle">
             <input type="checkbox" checked={settings.reducedMotion} onChange={(event) => updateSettings({ reducedMotion: event.target.checked })} />

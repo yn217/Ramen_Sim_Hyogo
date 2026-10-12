@@ -71,4 +71,28 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await expect(page.locator(".ingredient-panel")).toBeVisible();
   await expect(page.locator(".dish-column")).toBeVisible();
   await expect(page.locator(".evaluation-panel")).toBeVisible();
+
+  await page.getByRole("button", { name: "設定" }).click();
+  const masterVolume = page.locator("#settings-master");
+  await masterVolume.evaluate((element) => {
+    const input = element as HTMLInputElement;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "35");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.locator("#settings-voice").evaluate((element) => {
+    const input = element as HTMLInputElement;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "40");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.locator("#settings-muted").check();
+  await expect(masterVolume).toHaveValue("35");
+  await page.getByRole("button", { name: /戻る/ }).click();
+  await page.reload();
+  await page.locator(".mode-card-button.primary").click();
+  await page.getByRole("button", { name: "設定" }).click();
+  await expect(page.locator("#settings-master")).toHaveValue("35");
+  await expect(page.locator("#settings-voice")).toHaveValue("40");
+  await expect(page.locator("#settings-muted")).toBeChecked();
 });

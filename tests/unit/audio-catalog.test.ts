@@ -80,14 +80,16 @@ describe("mixer", () => {
 
 describe("volume persistence adapter over UserSettings", () => {
   it("maps bgmVolume and seVolume and keeps other settings untouched", () => {
-    expect(volumesFromUserSettings({ bgmVolume: 0.3, seVolume: 0 })).toEqual({ bgm: 0.3, sfx: 0 });
+    expect(volumesFromUserSettings({ masterVolume: 0.8, bgmVolume: 0.3, seVolume: 0, voiceVolume: 0.45, muted: true })).toEqual({ master: 0.8, bgm: 0.3, sfx: 0, voice: 0.45, muted: true });
     const updated = applyVolumesToUserSettings(DEFAULT_SETTINGS, { bgm: 0.25, sfx: 0.6 });
     expect(updated).toEqual({ ...DEFAULT_SETTINGS, bgmVolume: 0.25, seVolume: 0.6 });
   });
 
   it("invalid volumes keep the existing setting instead of corrupting it", () => {
-    const updated = applyVolumesToUserSettings(DEFAULT_SETTINGS, { bgm: Number.NaN, sfx: 0.5 });
+    const updated = applyVolumesToUserSettings(DEFAULT_SETTINGS, { master: Number.NaN, bgm: Number.NaN, sfx: 0.5, voice: 2 });
+    expect(updated.masterVolume).toBe(DEFAULT_SETTINGS.masterVolume);
     expect(updated.bgmVolume).toBe(DEFAULT_SETTINGS.bgmVolume);
     expect(updated.seVolume).toBe(0.5);
+    expect(updated.voiceVolume).toBe(DEFAULT_SETTINGS.voiceVolume);
   });
 });
