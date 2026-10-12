@@ -102,4 +102,19 @@ test("five-region map: closing a story dialogue early does not complete the even
   const next = page.locator('[data-role="story.dialogue.next"]');
   for (let i = 0; i < 40 && (await next.count()) > 0; i += 1) await next.click();
   await expect(page.locator('[data-role="map.events"]')).toContainText("1/20");
+  // the modal must be gone after completion so the map stays usable
+  await expect(page.locator('[data-role="story.dialogue"]')).toHaveCount(0);
+  await page.locator('[data-region-id="region.shionagi"]').click();
+  await expect(page.locator('[data-region-id="region.shionagi"]')).toHaveAttribute("data-selected", "true");
+});
+
+test("story dialogue: narration has no name plate, a character line does", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto(`/ui-preview.html?screen=fivemap&lang=ja&save=e2e-narr-${Date.now()}`);
+  await page.locator('[data-region-id="region.aoko"]').click();
+  await page.locator('[data-role="map.detail"] button', { hasText: /^イベント$/ }).click();
+  const plate = page.locator('[data-role="story.dialogue"] .skin-dialogue-name');
+  await expect(plate).toHaveCount(0); // PRO001 line 1 is narration
+  await page.locator('[data-role="story.dialogue.next"]').click();
+  await expect(plate).toHaveCount(1);
 });

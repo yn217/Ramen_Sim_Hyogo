@@ -26,7 +26,7 @@ export interface RegionDetailViewModel {
   node: RegionNodeViewModel;
   events: RegionEventRow[];
   /** Ingredient ids unlocked by this region's events: only those already earned are named. */
-  ingredients: { id: string; name: string; unlocked: boolean }[];
+  ingredients: { id: string; name: string; unlocked: boolean; visualAssetId: string | undefined }[];
 }
 export interface FiveRegionMapViewModel {
   nodes: RegionNodeViewModel[];
@@ -48,6 +48,8 @@ export function buildFiveRegionMapViewModel(
   t: (key: string) => string,
   selectedRegionId: string | null,
   lockedLabel = "???",
+  /** ingredient id -> visual asset id (data/ingredients/story-unlock-ingredients.json). */
+  ingredientVisuals: Readonly<Record<string, string>> = {},
 ): FiveRegionMapViewModel {
   const done = new Set(progress.completedEventIds);
   const nodes = regions.map((region): RegionNodeViewModel => {
@@ -78,7 +80,7 @@ export function buildFiveRegionMapViewModel(
       }),
       ingredients: ingredientIds.map((id) => {
         const earned = own.some((event) => done.has(event.id) && (event.rewards ?? []).some((reward) => reward.kind === "unlockIngredient" && reward.id === id));
-        return { id, unlocked: earned, name: earned ? t(`story.item.${id}`) : lockedLabel };
+        return { id, unlocked: earned, name: earned ? t(`story.item.${id}`) : lockedLabel, visualAssetId: earned ? ingredientVisuals[id] : undefined };
       }),
     };
   }

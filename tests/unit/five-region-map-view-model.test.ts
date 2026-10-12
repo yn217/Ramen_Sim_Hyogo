@@ -33,6 +33,14 @@ describe("five-region map view model", () => {
     expect(aoko.ingredients.find((i) => i.id === "ingredient.chicken_bones")).toMatchObject({ unlocked: true, name: "T:story.item.ingredient.chicken_bones" });
   });
 
+  it("exposes an ingredient visual asset id only after the ingredient is earned", () => {
+    const visuals = { "ingredient.chicken_bones": "ING006" };
+    const before = buildFiveRegionMapViewModel(regions, events, none, t, "region.aoko", "???", visuals).selected!;
+    expect(before.ingredients.every((i) => i.visualAssetId === undefined)).toBe(true);
+    const after = buildFiveRegionMapViewModel(regions, events, { ...none, completedEventIds: ["PRO001"] }, t, "region.aoko", "???", visuals).selected!;
+    expect(after.ingredients.find((i) => i.id === "ingredient.chicken_bones")?.visualAssetId).toBe("ING006");
+  });
+
   it("rejects an unknown selection", () => {
     expect(() => buildFiveRegionMapViewModel(regions, events, none, t, "region.nope")).toThrow("unknown_region_id");
   });

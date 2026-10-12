@@ -31,6 +31,10 @@ export interface FiveRegionMapScreenProps {
   className?: string;
 }
 
+const ingredientImgs = import.meta.glob("../../../../assets/food/ingredients/ing0*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+/** ING006 -> assets/food/ingredients/ing006.png (the plain, non-oblique sprite); undefined when the asset has no such file. */
+const ingredientImage = (assetId: string | undefined): string | undefined => (assetId ? ingredientImgs[`../../../../assets/food/ingredients/${assetId.toLowerCase()}.png`] : undefined);
+
 const px = (n: number): string => `calc(var(--u) * ${n})`;
 const at = (x: number, y: number, w?: number, z = 2): CSSProperties => ({ position: "absolute", left: px(x), top: px(y), ...(w === undefined ? {} : { width: px(w) }), zIndex: z });
 
@@ -44,7 +48,14 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
   const nextEvent = selected?.events.find((e) => e.status === "available") ?? selected?.events.find((e) => e.status === "complete");
   const cards: [ReactNode, ReactNode, ReactNode] = [0, 1, 2].map((i) => {
     const ing = selected?.ingredients[i];
-    return ing ? <span key={i} style={{ fontSize: px(17), opacity: ing.unlocked ? 1 : 0.55 }}>{ing.name}</span> : null;
+    if (!ing) return null;
+    const src = ingredientImage(ing.visualAssetId);
+    return (
+      <span key={i} data-ingredient={ing.id} data-unlocked={ing.unlocked} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: px(0), fontSize: px(15), opacity: ing.unlocked ? 1 : 0.55 }}>
+        {src ? <img src={src} alt="" draggable={false} style={{ width: px(44), height: px(44), objectFit: "contain" }} /> : null}
+        <span>{ing.name}</span>
+      </span>
+    );
   }) as [ReactNode, ReactNode, ReactNode];
   return (
     <div className={`five-map-screen ${p.className ?? ""}`} style={{ position: "relative", width: px(1920), height: px(1080), overflow: "hidden", background: "#2a1c12" }}>

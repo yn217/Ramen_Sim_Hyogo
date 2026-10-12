@@ -21,6 +21,7 @@ import { StoryDialogueOverlay } from "../map/StoryDialogueOverlay.js";
 import dialogueData from "../../../../data/dialogues/story-dialogues.json" with { type: "json" };
 import characterData from "../../../../data/dialogues/story-characters.json" with { type: "json" };
 import type { DialogueDefinition } from "../../../systems/dialogue/DialogueRunner.js";
+import unlockIngredients from "../../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
 import { FiveRegionMapScreen } from "../map/FiveRegionMapScreen.js";
 import { buildFiveRegionMapViewModel, type MapEventLike, type RegionLike } from "../../screens/five-region-map-view-model.js";
 import { StoryMapSession, createLocalStorageStoryStore, STORY_MAP_SAVE_KEY, type StoryMapSessionEvent } from "../../screens/story-map-session.js";
@@ -123,12 +124,12 @@ function FiveMapPreview({ lang }: { lang: PreviewLang }) {
   const dialogues = (dialogueData as unknown as { dialogues: DialogueDefinition[] }).dialogues;
   const names = new Map((characterData as { characters: { id: string; nameJa: string; nameEn: string }[] }).characters.map((c) => [c.id, ja ? c.nameJa : c.nameEn]));
   const playingDialogue = playing ? dialogues.find((d) => d.eventId === playing) : undefined;
-  const vm = buildFiveRegionMapViewModel(regions, events, { completedEventIds: progress.completedEventIds, visitedRegions: progress.visitedRegions ?? {} }, (k) => dict[k] ?? k, selected, "???");
+  const vm = buildFiveRegionMapViewModel(regions, events, { completedEventIds: progress.completedEventIds, visitedRegions: progress.visitedRegions ?? {} }, (k) => dict[k] ?? k, selected, "???", Object.fromEntries((unlockIngredients as { items: { id: string; visualAssetId: string }[] }).items.map((i) => [i.id, i.visualAssetId])));
   return (
     <FiveRegionMapScreen vm={vm} selectedId={selected} onSelect={setSelected}
       onVisit={(id) => { session.visit(id); setProgress(session.state()); }}
       onPlayEvent={(id) => setPlaying(id)}
-      overlay={playing && playingDialogue ? <StoryDialogueOverlay key={playing} dialogue={playingDialogue} text={(k) => dict[k] ?? k} speakerName={(id) => names.get(id)} hudT={createHudTranslate(lang)} labels={{ close: ja ? "閉じる" : "Close" }} onCancel={() => setPlaying(null)} onComplete={() => { session.playEvent(playing); setProgress(session.state()); }} /> : null}
+      overlay={playing && playingDialogue ? <StoryDialogueOverlay key={playing} dialogue={playingDialogue} text={(k) => dict[k] ?? k} speakerName={(id) => names.get(id)} hudT={createHudTranslate(lang)} labels={{ close: ja ? "閉じる" : "Close" }} onCancel={() => setPlaying(null)} onComplete={() => { session.playEvent(playing); setProgress(session.state()); setPlaying(null); }} /> : null}
       day={12} money={12340} hudT={createHudTranslate(lang)} backgroundSrc={mapBg} portraitSrc={mapPortrait}
       labels={ja ? { topMenu: { map: "マップ", cooking: "料理", shop: "お店", festival: "イベント" }, mapAria: "五国マップ", visited: "訪問済み", events: "イベント", noSelection: "地域を選んでね", koharuHint: "どの国から行く？ 好きな順番で回れるよ！", koharuSelected: "いいね！ ここでどんな食材に会えるかな？", visit: "訪れる", visitedDone: "訪問済み", play: "イベント", ingredients: "食材", progress: "訪問 {n}/5", back: "戻る", eventsTitle: "イベント" }
         : { topMenu: { map: "Map", cooking: "Cook", shop: "Shop", festival: "Events" }, mapAria: "Five-province map", visited: "Visited", events: "Events", noSelection: "Pick a region", koharuHint: "Where to first? Go in any order you like!", koharuSelected: "Nice! What ingredients will we find here?", visit: "Visit", visitedDone: "Visited", play: "Event", ingredients: "Ingredients", progress: "Visited {n}/5", back: "Back", eventsTitle: "Events" }} />

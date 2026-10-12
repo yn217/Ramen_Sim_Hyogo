@@ -7,7 +7,7 @@ export interface StoryDialogueOverlayProps {
   dialogue: DialogueDefinition;
   /** Resolves a story text key to the current language. */
   text: (key: string) => string;
-  /** Speaker display name; undefined for narration (no name plate). */
+  /** Speaker display name. Narration (`narrator`) never gets a name plate: narration is not a character. */
   speakerName: (speakerId: string) => string | undefined;
   hudT: HudTranslate;
   /** Called exactly once when the conversation reaches its end. Closing early never calls it. */
@@ -44,7 +44,7 @@ export function StoryDialogueOverlay({ dialogue, text, speakerName, hudT, onComp
       {view ? (
         <div style={{ position: "absolute", left: "calc(var(--u) * 320)", top: "calc(var(--u) * 790)" }}>
           <DialogueBox
-            {...(view.type === "line" && speakerName(view.speakerId) ? { speaker: speakerName(view.speakerId)! } : {})}
+            {...(view.type === "line" && view.speakerId !== "narrator" && speakerName(view.speakerId) ? { speaker: speakerName(view.speakerId)! } : {})}
             t={hudT} width={1280} height={240}
             text={view.type === "line" ? text(view.textKey) : ""}
             {...(view.type === "choice" ? { choices: view.options.map((option) => ({ id: option.id, label: text(option.textKey) })) } : {})}
