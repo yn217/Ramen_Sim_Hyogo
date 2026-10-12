@@ -69,7 +69,7 @@ export function SpriteButton({ role, variant, width, label, ariaLabel, disabled,
       onBlur={() => setFocus(false)}
     >
       <SkinImage partId={partId} />
-      {label !== undefined && def.labelRect ? <span className="skin-sprite-label" style={{ ...rectStyle(def.labelRect, def.size), fontSize: `calc(var(--u) * ${Math.max(14, width * 0.088)})` }}>{label}</span> : null}
+      {label !== undefined && def.labelRect ? <span className="skin-sprite-label" style={{ ...rectStyle(def.labelRect, def.size), fontSize: `calc(var(--u) * ${Math.max(14, width * 0.078)})` }}>{label}</span> : null}
       {children}
       {focus ? <span className="skin-focus-ring" aria-hidden="true" /> : null}
     </button>
