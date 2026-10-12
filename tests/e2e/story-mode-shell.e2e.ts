@@ -56,3 +56,19 @@ test("story entry uses the selected English locale at 1280x720", async ({ page }
   await expect(dialogue(page)).toHaveCount(0);
   await expect(page.locator('[data-role="map.five"]')).toBeVisible();
 });
+
+test("a corrupt story slot is quarantined only after the player chooses start fresh", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ramen-sim.story-map.v1:slot1", "{broken"));
+  await page.goto("/");
+  await page.getByRole("button", { name: /セーブを確認/ }).click();
+  await expect(page.locator('[data-role="story.save-corrupt"]')).toBeVisible();
+
+  await page.locator('[data-role="story.start-fresh"]').click();
+  await expect(dialogue(page)).toBeVisible();
+  const [original, replacement] = await page.evaluate(() => [
+    localStorage.getItem("ramen-sim.story-map.v1:slot1.corrupt"),
+    localStorage.getItem("ramen-sim.story-map.v1:slot1"),
+  ]);
+  expect(original).toBe("{broken");
+  expect(JSON.parse(replacement ?? "null")).toMatchObject({ schemaVersion: 1, state: { completedEventIds: [] } });
+});
