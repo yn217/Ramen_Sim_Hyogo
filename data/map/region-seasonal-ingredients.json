@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "status": "provisional_pre_balance",
+  "note": "Provisional display data (MAP02). Seasons are DISPLAY information only: they never grant use of an ingredient (unlock comes from story events), never remove owned stock, and carry no flavor/price numbers. Cooking use is limited to ingredients that exist in the numeric catalog (data/ingredients/catalog.prototype.json).",
+  "calendar": {
+    "provisional": true,
+    "order": ["spring", "summer", "autumn", "winter"],
+    "seasonLengthDays": 30,
+    "firstDaySeason": "spring"
+  },
+  "regions": {
+    "region.aoko": [
+      { "ingredientId": "ingredient.chicken_bones", "seasons": "all" },
+      { "ingredientId": "ingredient.noodles", "seasons": "all" },
+      { "ingredientId": "ingredient.scallion", "seasons": "all" }
+    ],
+    "region.shionagi": [
+      { "ingredientId": "ingredient.onion", "seasons": ["spring", "summer"] },
+      { "ingredientId": "ingredient.octopus", "seasons": ["summer", "autumn"] }
+    ],
+    "region.shirashio": [
+      { "ingredientId": "ingredient.salt", "seasons": "all" },
+      { "ingredientId": "ingredient.soy", "seasons": "all" }
+    ],
+    "region.setsurei": [
+      { "ingredientId": "ingredient.crab", "seasons": ["winter"] },
+      { "ingredientId": "ingredient.leek", "seasons": ["winter", "spring"] }
+    ],
+    "region.suishin": [
+      { "ingredientId": "ingredient.chestnut", "seasons": ["autumn"] },
+      { "ingredientId": "ingredient.blackbean", "seasons": ["winter"] }
+    ]
+  }
+}

@@ -64,3 +64,6 @@ Files: `src/ui/screens/five-region-map-view-model.ts` (pure projection, tested),
 Rules kept: all five regions selectable in any order (no soft-lock); visit goes through `ExplorationService.visit` (idempotent by visit id); locked event/ingredient text is masked; the sea is not clickable.
 Dialogue: pressing the event button plays its dialogue through `DialogueRunner` in `StoryDialogueOverlay` (skin `DialogueBox`); the event is recorded only when the conversation reaches its end, closing early leaves it unplayed. Progress: `src/ui/screens/story-map-session.ts` (ExplorationService visits + EventEngine completion, idempotent, persisted to a story-only localStorage key `ramen-sim.story-map.v1`, corrupt saves fall back to fresh). Not yet wired: the game-wide SavePort / Codex app shell, region scenery art for UI012's left window; per-region seasonal ingredients (MAP02 data). Browser test: `tests/e2e/visual-skin.e2e.ts` ("five-region map").
 Launch: `npx vite --port 5197` then `http://localhost:5197/ui-preview.html?screen=fivemap` (`&lang=en`).
+
+
+Story map integration (port, save rules, seasons, commands): see `docs/ui-skin/story-map-integration.md`. Journey tests: `tests/e2e/story-map.e2e.ts`; screenshots: `docs/ui-skin/screenshots/story-journey/`.

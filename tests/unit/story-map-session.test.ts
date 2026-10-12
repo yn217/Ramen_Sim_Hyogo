@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { StoryMapSession, createLocalStorageStoryStore, parseStoredStoryState, STORY_MAP_SAVE_KEY, type StoryMapSessionEvent } from "../../src/ui/screens/story-map-session.js";
+import { StoryMapSession, checkStoredStoryState, createLocalStoragePort, STORY_MAP_SAVE_KEY, type StoryMapSessionEvent, type StoryProgress, type StoryProgressPort } from "../../src/ui/screens/story-map-session.js";
 import regionFile from "../../data/regions/story-regions.json" with { type: "json" };
 import eventFile from "../../data/events/story-events.json" with { type: "json" };
 
@@ -7,44 +7,134 @@ const regions = (regionFile as { regions: { id: string }[] }).regions;
 const events = (eventFile as { events: StoryMapSessionEvent[] }).events;
 const memory = () => {
   const m = new Map<string, string>();
-  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m };
 };
+const session = (port: StoryProgressPort, day = 1, extra = {}) => new StoryMapSession(events, regions, port, { gameDay: day, ...extra });
 
-describe("story map session", () => {
+describe("story map session: commands", () => {
   it("applies a visit once and persists it; a reload restores it", () => {
     const storage = memory();
-    const a = new StoryMapSession(events, regions, createLocalStorageStoryStore(storage), 3);
+    const a = session(createLocalStoragePort(storage), 3);
     expect(a.visit("region.aoko").applied).toBe(true);
-    expect(a.visit("region.aoko").applied).toBe(false);
-    const b = new StoryMapSession(events, regions, createLocalStorageStoryStore(storage), 5);
+    expect(a.visit("region.aoko")).toMatchObject({ applied: false, reason: "already_applied" });
+    const b = session(createLocalStoragePort(storage), 5);
     expect(Object.keys(b.state().visitedRegions ?? {})).toEqual(["region.aoko"]);
     expect(b.state().visitedRegions!["region.aoko"]!.firstVisitedGameDay).toBe(3);
   });
 
   it("completes events through the engine: prerequisites enforced, rewards granted once", () => {
-    const session = new StoryMapSession(events, regions, createLocalStorageStoryStore(memory()), 2);
-    expect(session.playEvent("PRO002").reason).toBe("requirements_not_met");
-    expect(session.playEvent("PRO001").applied).toBe(true);
-    expect(session.state().unlockedIngredientIds).toContain("ingredient.chicken_bones");
-    const again = session.playEvent("PRO001");
-    expect(again.applied).toBe(false);
-    expect(again.reason).toBe("already_applied");
-    expect(session.state().unlockedIngredientIds.filter((id) => id === "ingredient.chicken_bones")).toHaveLength(1);
-    expect(session.playEvent("PRO002").applied).toBe(true);
+    const s = session(createLocalStoragePort(memory()), 2);
+    expect(s.playEvent("PRO002").reason).toBe("requirements_not_met");
+    expect(s.playEvent("PRO001").applied).toBe(true);
+    expect(s.state().unlockedIngredientIds).toContain("ingredient.chicken_bones");
+    expect(s.playEvent("PRO001")).toMatchObject({ applied: false, reason: "already_applied" });
+    expect(s.state().unlockedIngredientIds.filter((id) => id === "ingredient.chicken_bones")).toHaveLength(1);
+    expect(s.playEvent("PRO002").applied).toBe(true);
+    expect(s.playEvent("NOPE").reason).toBe("unknown_event");
   });
 
   it("any region can be visited first (free order, no soft-lock)", () => {
-    const session = new StoryMapSession(events, regions, createLocalStorageStoryStore(memory()), 1);
-    for (const id of [...regions.map((r) => r.id)].reverse()) expect(session.visit(id).applied).toBe(true);
-    expect(Object.keys(session.state().visitedRegions ?? {})).toHaveLength(5);
+    const s = session(createLocalStoragePort(memory()));
+    for (const id of [...regions.map((r) => r.id)].reverse()) expect(s.visit(id).applied).toBe(true);
+    expect(Object.keys(s.state().visitedRegions ?? {})).toHaveLength(5);
   });
 
-  it("falls back to a fresh state on a corrupt or foreign save instead of crashing", () => {
+  it("reports every applied change to the owner via onChange (external state mirror)", () => {
+    const seen: StoryProgress[] = [];
+    const s = session(createLocalStoragePort(memory()), 1, { onChange: (state: StoryProgress) => seen.push(state) });
+    s.playEvent("PRO001");
+    s.visit("region.suishin");
+    s.visit("region.suishin");
+    expect(seen).toHaveLength(2);
+    expect(seen[1]!.completedEventIds).toContain("PRO001");
+  });
+});
+
+describe("story map session: persistence failures", () => {
+  const failingPort = (inner: StoryProgressPort, failing: { on: boolean }): StoryProgressPort => ({
+    load: () => inner.load(),
+    save: (state) => (failing.on ? { ok: false, reason: "quota_exceeded" } : inner.save(state)),
+  });
+
+  it("rolls back and notifies when saving fails, so memory and storage never disagree", () => {
+    const storage = memory();
+    const failing = { on: false };
+    const errors: string[] = [];
+    const s = session(failingPort(createLocalStoragePort(storage), failing), 1, { onSaveError: (r: string) => errors.push(r) });
+    expect(s.playEvent("PRO001").applied).toBe(true);
+    failing.on = true;
+    const result = s.visit("region.aoko");
+    expect(result).toMatchObject({ applied: false, reason: "save_failed" });
+    expect(errors).toEqual(["quota_exceeded"]);
+    expect(s.lastSaveError).toBe("quota_exceeded");
+    expect(Object.keys(s.state().visitedRegions ?? {})).toEqual([]);
+    failing.on = false;
+    expect(s.visit("region.aoko").applied).toBe(true);
+    expect(s.lastSaveError).toBeUndefined();
+    expect(session(createLocalStoragePort(storage)).state().completedEventIds).toEqual(["PRO001"]);
+  });
+
+  it("does not grant event rewards when the save fails", () => {
+    const failing = { on: true };
+    const s = session(failingPort(createLocalStoragePort(memory()), failing));
+    expect(s.playEvent("PRO001")).toMatchObject({ applied: false, reason: "save_failed" });
+    expect(s.state().unlockedIngredientIds).toEqual([]);
+    expect(s.state().completedEventIds).toEqual([]);
+  });
+});
+
+describe("story map session: corrupt saves", () => {
+  it("never overwrites a corrupt save silently: commands are blocked and the data is untouched", () => {
     const storage = memory();
     storage.setItem(STORY_MAP_SAVE_KEY, "{not json");
-    expect(new StoryMapSession(events, regions, createLocalStorageStoryStore(storage), 1).state().completedEventIds).toEqual([]);
+    const s = session(createLocalStoragePort(storage));
+    expect(s.status).toBe("corrupt");
+    expect(s.corruptionReason).toBe("invalid_json");
+    expect(s.visit("region.aoko")).toMatchObject({ applied: false, reason: "save_corrupt" });
+    expect(s.playEvent("PRO001")).toMatchObject({ applied: false, reason: "save_corrupt" });
+    expect(storage.getItem(STORY_MAP_SAVE_KEY)).toBe("{not json");
+  });
+
+  it("startFresh keeps a copy of the bad data, then begins an empty story", () => {
+    const storage = memory();
     storage.setItem(STORY_MAP_SAVE_KEY, JSON.stringify({ schemaVersion: 99, state: {} }));
-    expect(new StoryMapSession(events, regions, createLocalStorageStoryStore(storage), 1).state().completedEventIds).toEqual([]);
-    expect(parseStoredStoryState({ schemaVersion: 1, state: { completedEventIds: [1], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 0 } })).toBeNull();
+    const s = session(createLocalStoragePort(storage));
+    expect(s.status).toBe("corrupt");
+    expect(s.corruptionReason).toBe("unsupported_schema_version");
+    expect(s.startFresh()).toEqual({ ok: true });
+    expect(s.status).toBe("ready");
+    expect(storage.getItem(`${STORY_MAP_SAVE_KEY}.corrupt`)).toBe(JSON.stringify({ schemaVersion: 99, state: {} }));
+    expect(s.playEvent("PRO001").applied).toBe(true);
+  });
+
+  it("classifies bad blobs by reason", () => {
+    expect(checkStoredStoryState(null)).toEqual({ reason: "not_an_object" });
+    expect(checkStoredStoryState({ schemaVersion: 1 })).toEqual({ reason: "missing_state" });
+    expect(checkStoredStoryState({ schemaVersion: 1, state: { completedEventIds: [1], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 0 } })).toEqual({ reason: "invalid_lists" });
+    expect(checkStoredStoryState({ schemaVersion: 1, state: { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 0, visitedRegions: { x: { firstVisitedGameDay: 0.5, visitIds: [] } } } })).toEqual({ reason: "invalid_visits" });
+  });
+
+  it("an empty store is a normal first run, not corruption", () => {
+    expect(session(createLocalStoragePort(memory())).status).toBe("ready");
+  });
+});
+
+describe("story map session: external ownership", () => {
+  it("adopts a state handed in by the owner and keeps saving through the port", () => {
+    const saved: StoryProgress[] = [];
+    const port: StoryProgressPort = { load: () => ({ status: "empty" }), save: (state) => { saved.push(state); return { ok: true }; } };
+    const s = session(port);
+    s.adopt({ completedEventIds: ["PRO001"], unlockedIngredientIds: ["ingredient.chicken_bones"], unlockedTechniqueIds: [], flags: [], money: 0, visitedRegions: {} });
+    expect(s.playEvent("PRO002").applied).toBe(true);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]!.completedEventIds).toEqual(["PRO001", "PRO002"]);
+  });
+
+  it("never persists map geometry or selection (the saved state has only story fields)", () => {
+    const storage = memory();
+    const s = session(createLocalStoragePort(storage));
+    s.visit("region.aoko");
+    const blob = JSON.parse(storage.getItem(STORY_MAP_SAVE_KEY)!) as { state: Record<string, unknown> };
+    expect(Object.keys(blob.state).sort()).toEqual(["completedEventIds", "flags", "ingredientUnlockGameDays", "money", "occurrenceHistory", "techniqueUnlockGameDays", "unlockedIngredientIds", "unlockedTechniqueIds", "visitedRegions"]);
   });
 });

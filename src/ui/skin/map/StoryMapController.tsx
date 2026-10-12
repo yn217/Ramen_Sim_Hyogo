@@ -1,0 +1,123 @@
+import { useMemo, useState, type CSSProperties } from "react";
+import { FiveRegionMapScreen } from "./FiveRegionMapScreen.js";
+import { StoryDialogueOverlay } from "./StoryDialogueOverlay.js";
+import { STORY_MAP_LABELS, STORY_MAP_NOTICES, type StoryMapLang } from "./story-map-strings.js";
+import { createHudTranslate } from "../hud/strings.js";
+import { buildFiveRegionMapViewModel, type MapEventLike, type RegionLike } from "../../screens/five-region-map-view-model.js";
+import { StoryMapSession, type StoryMapSessionEvent, type StoryProgress, type StoryProgressPort } from "../../screens/story-map-session.js";
+import type { DialogueDefinition } from "../../../systems/dialogue/DialogueRunner.js";
+import { validateRegionalSeasons, type RegionalSeasonData } from "../../../systems/map/regional-seasons.js";
+import storyEvents from "../../../../data/events/story-events.json" with { type: "json" };
+import storyRegions from "../../../../data/regions/story-regions.json" with { type: "json" };
+import dialogueData from "../../../../data/dialogues/story-dialogues.json" with { type: "json" };
+import characterData from "../../../../data/dialogues/story-characters.json" with { type: "json" };
+import seasonData from "../../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
+import unlockIngredients from "../../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
+import cookableCatalog from "../../../../data/ingredients/catalog.prototype.json" with { type: "json" };
+import storyJa from "../../../../locales/ja/story.json" with { type: "json" };
+import storyEn from "../../../../locales/en/story.json" with { type: "json" };
+
+/**
+ * THE integration surface for the game shell (Codex): mount this with a `StoryProgressPort` over the game's own story save.
+ * The controller owns no persistent state; it keeps a `StoryMapSession` whose commands are saved through the port (rolled back
+ * on failure). It reads repository data (events, regions, dialogues, seasons) itself, so the shell passes only:
+ *   port, lang, gameDay, money, optional art URLs, and optional onChange / onSaveError / onTopMenu callbacks.
+ */
+export interface StoryMapControllerProps {
+  port: StoryProgressPort;
+  lang: StoryMapLang;
+  gameDay: number;
+  money: number;
+  backgroundSrc?: string | undefined;
+  portraitSrc?: string | undefined;
+  /** Mirrors every saved change to the owner (so the game keeps one source of truth). */
+  onChange?: (state: StoryProgress) => void;
+  onSaveError?: (reason: string) => void;
+  onTopMenu?: Parameters<NonNullable<React.ComponentProps<typeof FiveRegionMapScreen>["onTopMenu"]>>[0] extends infer T ? (id: T & string) => void : never;
+  /** Initial selection (deep link / tests). */
+  initialRegionId?: string | null;
+}
+
+type EventRecord = MapEventLike & StoryMapSessionEvent & { chapter?: string };
+const REGIONS = (storyRegions as { regions: RegionLike[] }).regions;
+const EVENTS = (storyEvents as { events: EventRecord[] }).events;
+const DIALOGUES = (dialogueData as unknown as { dialogues: DialogueDefinition[] }).dialogues;
+const CHARACTERS = (characterData as { characters: { id: string; nameJa: string; nameEn: string }[] }).characters;
+const SEASONS = validateRegionalSeasons(seasonData as unknown as RegionalSeasonData, REGIONS.map((r) => r.id), (unlockIngredients as { items: { id: string }[] }).items.map((i) => i.id));
+const VISUALS = Object.fromEntries((unlockIngredients as { items: { id: string; visualAssetId: string }[] }).items.map((i) => [i.id, i.visualAssetId]));
+const COOKABLE = (cookableCatalog as { ingredients: { id: string }[] }).ingredients.map((i) => i.id);
+
+const toast: CSSProperties = { position: "absolute", left: "50%", top: "calc(var(--u) * 150)", transform: "translateX(-50%)", zIndex: 30, width: "calc(var(--u) * 760)", padding: "calc(var(--u) * 14) calc(var(--u) * 22)", borderRadius: "calc(var(--u) * 12)", border: "calc(var(--u) * 3) solid #a8321f", background: "rgba(255,244,228,.97)", color: "#4a2d17", font: "inherit", fontSize: "calc(var(--u) * 22)", boxShadow: "0 6px 18px rgba(0,0,0,.4)" };
+const modal: CSSProperties = { position: "absolute", inset: 0, zIndex: 40, display: "grid", placeItems: "center", background: "rgba(20,10,4,.6)" };
+const btn: CSSProperties = { font: "inherit", fontWeight: 700, fontSize: "calc(var(--u) * 24)", padding: "calc(var(--u) * 8) calc(var(--u) * 22)", borderRadius: "calc(var(--u) * 10)", border: "calc(var(--u) * 2) solid #c8892a", background: "rgba(255,248,230,.95)", color: "#4a2d17", cursor: "pointer" };
+
+export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, portraitSrc, onChange, onSaveError, onTopMenu, initialRegionId = null }: StoryMapControllerProps) {
+  const [saveError, setSaveError] = useState<string | undefined>(undefined);
+  const session = useMemo(
+    () => new StoryMapSession(EVENTS, REGIONS, port, { gameDay, ...(onChange ? { onChange } : {}), onSaveError: (reason) => { setSaveError(reason); onSaveError?.(reason); } }),
+    // The session is created once per port; gameDay changes are pushed below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [port],
+  );
+  session.setGameDay(gameDay);
+  const [progress, setProgress] = useState<StoryProgress>(() => session.state());
+  const [status, setStatus] = useState(() => session.status);
+  const [selected, setSelected] = useState<string | null>(initialRegionId);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [prologueDeclined, setPrologueDeclined] = useState(false);
+
+  const ja = lang === "ja";
+  const dict = useMemo(() => ({ ...(storyJa as Record<string, string>), ...(ja ? {} : (storyEn as Record<string, string>)) }), [ja]);
+  const names = useMemo(() => new Map(CHARACTERS.map((c) => [c.id, ja ? c.nameJa : c.nameEn])), [ja]);
+  const hudT = useMemo(() => createHudTranslate(lang), [lang]);
+  const notices = STORY_MAP_NOTICES[lang];
+
+  const done = new Set(progress.completedEventIds);
+  // Prologue: the next available prologue event plays automatically (until the player chooses "later"). Not while the save is unreadable.
+  const nextPrologue = status === "ready" ? EVENTS.find((e) => e.chapter === "prologue" && !done.has(e.id) && e.requiresCompleted.every((id) => done.has(id))) : undefined;
+  const activeId = playing ?? (!prologueDeclined && nextPrologue ? nextPrologue.id : null);
+  const activeDialogue = activeId ? DIALOGUES.find((d) => d.eventId === activeId) : undefined;
+  const isPrologueRun = activeId !== null && activeId === nextPrologue?.id && playing === null;
+
+  const sync = (): void => { setProgress(session.state()); setStatus(session.status); };
+  const vm = buildFiveRegionMapViewModel(REGIONS, EVENTS, { completedEventIds: progress.completedEventIds, unlockedIngredientIds: progress.unlockedIngredientIds, visitedRegions: progress.visitedRegions ?? {} }, (k) => dict[k] ?? k, selected,
+    { lockedLabel: "???", ingredientVisuals: VISUALS, seasons: SEASONS, cookableIngredientIds: COOKABLE, gameDay });
+
+  const overlay = (
+    <>
+      {activeId && activeDialogue ? (
+        <StoryDialogueOverlay key={activeId} dialogue={activeDialogue} text={(k) => dict[k] ?? k} speakerName={(id) => names.get(id)} hudT={hudT} labels={{ close: isPrologueRun ? notices.prologueLater : notices.close }}
+          onCancel={() => { if (isPrologueRun) setPrologueDeclined(true); setPlaying(null); }}
+          onComplete={() => { session.playEvent(activeId); sync(); setPlaying(null); }} />
+      ) : null}
+      {saveError ? (
+        <div role="alert" data-role="story.save-error" style={toast}>
+          <strong>{notices.saveFailedTitle}</strong>
+          <div style={{ margin: "calc(var(--u) * 6) 0 calc(var(--u) * 10)" }}>{notices.saveFailedBody}</div>
+          <button type="button" style={btn} onClick={() => { session.clearSaveError(); setSaveError(undefined); }}>{notices.dismiss}</button>
+        </div>
+      ) : null}
+      {status === "corrupt" ? (
+        <div role="alertdialog" aria-modal="true" data-role="story.save-corrupt" style={modal}>
+          <div style={{ ...toast, position: "static", transform: "none", width: "calc(var(--u) * 820)" }}>
+            <strong style={{ fontSize: "calc(var(--u) * 28)" }}>{notices.corruptTitle}</strong>
+            <p style={{ margin: "calc(var(--u) * 10) 0 calc(var(--u) * 16)" }}>{notices.corruptBody}</p>
+            <div style={{ display: "flex", gap: "calc(var(--u) * 12)", justifyContent: "flex-end" }}>
+              <button type="button" style={btn} data-role="story.keep-corrupt" onClick={() => setStatus("ready")}>{notices.keepAsIs}</button>
+              <button type="button" style={{ ...btn, background: "#e8b64a" }} data-role="story.start-fresh" onClick={() => { session.startFresh(); sync(); }}>{notices.startFresh}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+
+  return (
+    <FiveRegionMapScreen vm={vm} selectedId={selected} onSelect={setSelected}
+      onVisit={(id) => { session.visit(id); sync(); }}
+      onPlayEvent={(id) => { if (status === "ready") setPlaying(id); }}
+      {...(onTopMenu ? { onTopMenu } : {})}
+      day={gameDay} money={money} hudT={hudT} backgroundSrc={backgroundSrc} portraitSrc={portraitSrc}
+      labels={STORY_MAP_LABELS[lang]} overlay={overlay} />
+  );
+}

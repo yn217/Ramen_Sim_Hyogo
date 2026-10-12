@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { buildFiveRegionMapViewModel, type MapEventLike, type RegionLike } from "../../src/ui/screens/five-region-map-view-model.js";
+import { buildFiveRegionMapViewModel, type MapEventLike, type MapProgress, type RegionLike } from "../../src/ui/screens/five-region-map-view-model.js";
+import seasonFile from "../../data/map/region-seasonal-ingredients.json" with { type: "json" };
+import catalogFile from "../../data/ingredients/catalog.prototype.json" with { type: "json" };
+import type { RegionalSeasonData } from "../../src/systems/map/regional-seasons.js";
 import regionFile from "../../data/regions/story-regions.json" with { type: "json" };
 import eventFile from "../../data/events/story-events.json" with { type: "json" };
 
 const regions = (regionFile as { regions: RegionLike[] }).regions;
 const events = (eventFile as { events: MapEventLike[] }).events;
 const t = (k: string): string => `T:${k}`;
+const seasons = seasonFile as unknown as RegionalSeasonData;
+const cookable = (catalogFile as { ingredients: { id: string }[] }).ingredients.map((i) => i.id);
 const none = { completedEventIds: [], visitedRegions: {} };
 
 describe("five-region map view model", () => {
@@ -35,13 +40,52 @@ describe("five-region map view model", () => {
 
   it("exposes an ingredient visual asset id only after the ingredient is earned", () => {
     const visuals = { "ingredient.chicken_bones": "ING006" };
-    const before = buildFiveRegionMapViewModel(regions, events, none, t, "region.aoko", "???", visuals).selected!;
+    const before = buildFiveRegionMapViewModel(regions, events, none, t, "region.aoko", { ingredientVisuals: visuals }).selected!;
     expect(before.ingredients.every((i) => i.visualAssetId === undefined)).toBe(true);
-    const after = buildFiveRegionMapViewModel(regions, events, { ...none, completedEventIds: ["PRO001"] }, t, "region.aoko", "???", visuals).selected!;
+    const after = buildFiveRegionMapViewModel(regions, events, { ...none, completedEventIds: ["PRO001"] }, t, "region.aoko", { ingredientVisuals: visuals }).selected!;
     expect(after.ingredients.find((i) => i.id === "ingredient.chicken_bones")?.visualAssetId).toBe("ING006");
   });
 
   it("rejects an unknown selection", () => {
     expect(() => buildFiveRegionMapViewModel(regions, events, none, t, "region.nope")).toThrow("unknown_region_id");
+  });
+
+  describe("provisional seasonal ingredients (MAP02)", () => {
+    const opts = (gameDay: number) => ({ seasons, cookableIngredientIds: cookable, gameDay });
+    const detail = (region: string, progress: MapProgress = none, gameDay = 1) => buildFiveRegionMapViewModel(regions, events, progress, t, region, opts(gameDay)).selected!;
+
+    it("lists each region's seasonal ingredients with season info even before they are unlocked", () => {
+      const shionagi = detail("region.shionagi");
+      expect(shionagi.ingredients.map((i) => i.id)).toEqual(["ingredient.onion", "ingredient.octopus"]);
+      expect(shionagi.ingredients[0]).toMatchObject({ seasons: ["spring", "summer"], unlocked: false, name: "???" });
+      expect(detail("region.setsurei").ingredients.map((i) => i.id)).toEqual(["ingredient.crab", "ingredient.leek"]);
+    });
+
+    it("season never grants use: in-season but locked stays locked; out-of-season but unlocked stays unlocked", () => {
+      const spring = detail("region.shionagi", none, 1);
+      expect(spring.currentSeason).toBe("spring");
+      const onion = spring.ingredients.find((i) => i.id === "ingredient.onion")!;
+      expect(onion.inSeasonNow).toBe(true);
+      expect(onion.unlocked).toBe(false);
+      const winterOwned = detail("region.shionagi", { ...none, unlockedIngredientIds: ["ingredient.onion"] }, 100);
+      const owned = winterOwned.ingredients.find((i) => i.id === "ingredient.onion")!;
+      expect(winterOwned.currentSeason).toBe("winter");
+      expect(owned.inSeasonNow).toBe(false);
+      expect(owned.unlocked).toBe(true);
+      expect(owned.name).toBe("T:story.item.ingredient.onion");
+    });
+
+    it("marks cookability from the numeric catalog only; catalog-less ingredients are display-only", () => {
+      const aoko = detail("region.aoko");
+      expect(aoko.ingredients.find((i) => i.id === "ingredient.chicken_bones")?.cookable).toBe(true);
+      const setsurei = detail("region.setsurei");
+      expect(setsurei.ingredients.every((i) => i.cookable === false)).toBe(true);
+      expect(buildFiveRegionMapViewModel(regions, events, none, t, "region.aoko").selected!.ingredients.every((i) => i.cookable === undefined)).toBe(true);
+    });
+
+    it("uses the real unlocked list over event rewards when provided", () => {
+      const progress = { completedEventIds: ["PRO001"], visitedRegions: {}, unlockedIngredientIds: [] as string[] };
+      expect(detail("region.aoko", progress).ingredients.every((i) => !i.unlocked)).toBe(true);
+    });
   });
 });

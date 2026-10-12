@@ -1,12 +1,29 @@
 import type { StoryEventLike } from "./quest-log-view-model.js";
+import { isInSeason, seasonForGameDay, type RegionalSeasonData, type Season } from "../../systems/map/regional-seasons.js";
 
 export interface RegionLike { id: string; nameKey: string; mapArea: string; nameJa?: string; nameEn?: string }
 export interface MapEventLike extends StoryEventLike {
+  chapter?: string;
   rewards?: readonly { kind: string; id?: string }[];
 }
+/** The slice of EventState the map reads. The caller owns the real state; nothing here is persisted. */
 export interface MapProgress {
   completedEventIds: readonly string[];
+  unlockedIngredientIds?: readonly string[];
   visitedRegions: Readonly<Record<string, { firstVisitedGameDay: number; visitIds: readonly string[] }>>;
+}
+
+export interface MapViewOptions {
+  /** Text shown for undiscovered names/titles. */
+  lockedLabel?: string;
+  /** ingredient id -> visual asset id (data/ingredients/story-unlock-ingredients.json). */
+  ingredientVisuals?: Readonly<Record<string, string>>;
+  /** Provisional MAP02 display data. When absent the region's ingredients come from its event rewards. */
+  seasons?: RegionalSeasonData;
+  /** Ingredient ids that have a numeric catalog entry; only these may be used in cooking. */
+  cookableIngredientIds?: readonly string[];
+  /** Current game day, used only to mark which seasonal ingredients are in season right now. */
+  gameDay?: number;
 }
 
 export type EventStatus = "complete" | "available" | "locked";
@@ -22,11 +39,23 @@ export interface RegionNodeViewModel {
   completedEvents: number;
   totalEvents: number;
 }
+export interface RegionIngredientViewModel {
+  id: string;
+  name: string;
+  /** Story-unlocked (the only thing that grants use). Independent of season. */
+  unlocked: boolean;
+  visualAssetId: string | undefined;
+  /** Display-only season info; undefined when no seasonal data covers this ingredient. */
+  seasons: "all" | readonly Season[] | undefined;
+  inSeasonNow: boolean | undefined;
+  /** Has a numeric catalog entry (so it can be cooked once unlocked). Unknown when no catalog list was supplied. */
+  cookable: boolean | undefined;
+}
 export interface RegionDetailViewModel {
   node: RegionNodeViewModel;
   events: RegionEventRow[];
-  /** Ingredient ids unlocked by this region's events: only those already earned are named. */
-  ingredients: { id: string; name: string; unlocked: boolean; visualAssetId: string | undefined }[];
+  ingredients: RegionIngredientViewModel[];
+  currentSeason: Season | undefined;
 }
 export interface FiveRegionMapViewModel {
   nodes: RegionNodeViewModel[];
@@ -37,9 +66,13 @@ export interface FiveRegionMapViewModel {
 const eventStatus = (event: MapEventLike, done: ReadonlySet<string>): EventStatus =>
   done.has(event.id) ? "complete" : event.requiresCompleted.every((id) => done.has(id)) ? "available" : "locked";
 
+const rewardIngredientIds = (events: readonly MapEventLike[]): string[] =>
+  events.flatMap((event) => (event.rewards ?? []).filter((reward) => reward.kind === "unlockIngredient" && reward.id).map((reward) => reward.id!));
+
 /**
  * Pure projection for the five-province map. Every region is always selectable (free order, no soft-lock);
  * only event text/ingredient names are gated by what the player has actually earned. Locked events show no text.
+ * Seasons are display information: they never change `unlocked`, and nothing here removes owned stock.
  */
 export function buildFiveRegionMapViewModel(
   regions: readonly RegionLike[],
@@ -47,10 +80,10 @@ export function buildFiveRegionMapViewModel(
   progress: MapProgress,
   t: (key: string) => string,
   selectedRegionId: string | null,
-  lockedLabel = "???",
-  /** ingredient id -> visual asset id (data/ingredients/story-unlock-ingredients.json). */
-  ingredientVisuals: Readonly<Record<string, string>> = {},
+  options: MapViewOptions = {},
 ): FiveRegionMapViewModel {
+  const lockedLabel = options.lockedLabel ?? "???";
+  const visuals = options.ingredientVisuals ?? {};
   const done = new Set(progress.completedEventIds);
   const nodes = regions.map((region): RegionNodeViewModel => {
     const own = events.filter((event) => event.regionId === region.id);
@@ -71,19 +104,34 @@ export function buildFiveRegionMapViewModel(
     const node = nodes.find((candidate) => candidate.id === selectedRegionId);
     if (!node) throw new Error("unknown_region_id");
     const own = events.filter((event) => event.regionId === selectedRegionId);
-    const ingredientIds = [...new Set(own.flatMap((event) => (event.rewards ?? []).filter((reward) => reward.kind === "unlockIngredient" && reward.id).map((reward) => reward.id!)))];
+    // Real unlock state wins; fall back to "reward of a completed event" only when the caller did not pass the unlocked list.
+    const unlockedIds = new Set(progress.unlockedIngredientIds ?? rewardIngredientIds(own.filter((event) => done.has(event.id))));
+    const season = options.seasons && options.gameDay !== undefined ? seasonForGameDay(options.seasons.calendar, options.gameDay) : undefined;
+    const cookable = options.cookableIngredientIds ? new Set(options.cookableIngredientIds) : undefined;
+    const seasonalEntries = options.seasons?.regions[selectedRegionId];
+    const rows: { id: string; seasons: "all" | readonly Season[] | undefined; inSeason: boolean | undefined }[] = seasonalEntries
+      ? seasonalEntries.map((entry) => ({ id: entry.ingredientId, seasons: entry.seasons, inSeason: season ? isInSeason(entry, season) : undefined }))
+      : [...new Set(rewardIngredientIds(own))].map((id) => ({ id, seasons: undefined, inSeason: undefined }));
     selected = {
       node,
-      events: own.map((event): EventRowStatus => {
+      currentSeason: season,
+      events: own.map((event): RegionEventRow => {
         const status = eventStatus(event, done);
         return { id: event.id, status, title: status === "locked" ? lockedLabel : t(event.titleKey), summary: status === "locked" ? "" : t(event.summaryKey) };
       }),
-      ingredients: ingredientIds.map((id) => {
-        const earned = own.some((event) => done.has(event.id) && (event.rewards ?? []).some((reward) => reward.kind === "unlockIngredient" && reward.id === id));
-        return { id, unlocked: earned, name: earned ? t(`story.item.${id}`) : lockedLabel, visualAssetId: earned ? ingredientVisuals[id] : undefined };
+      ingredients: rows.map((row): RegionIngredientViewModel => {
+        const unlocked = unlockedIds.has(row.id);
+        return {
+          id: row.id,
+          unlocked,
+          name: unlocked ? t(`story.item.${row.id}`) : lockedLabel,
+          visualAssetId: unlocked ? visuals[row.id] : undefined,
+          seasons: row.seasons,
+          inSeasonNow: row.inSeason,
+          cookable: cookable ? cookable.has(row.id) : undefined,
+        };
       }),
     };
   }
   return { nodes, selected, visitedCount: nodes.filter((node) => node.visited).length };
 }
-type EventRowStatus = RegionEventRow;

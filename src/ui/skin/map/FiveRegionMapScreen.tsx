@@ -25,6 +25,8 @@ export interface FiveRegionMapScreenProps {
     topMenu: Record<TopMenuId, string>;
     mapAria: string; visited: string; events: string; noSelection: string; koharuHint: string; koharuSelected: string;
     visit: string; visitedDone: string; play: string; ingredients: string; progress: string; back: string; eventsTitle: string;
+    /** Provisional MAP02 season display. */
+    season: { names: Record<"spring" | "summer" | "autumn" | "winter", string>; allYear: string; inSeason: string; now: string; displayOnly: string };
   };
   /** Modal layer (story dialogue) drawn above the screen; the screen itself stays presentational. */
   overlay?: ReactNode;
@@ -46,14 +48,17 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
   const selected = p.vm.selected;
   const L = p.labels;
   const nextEvent = selected?.events.find((e) => e.status === "available") ?? selected?.events.find((e) => e.status === "complete");
+  const seasonText = (ing: NonNullable<typeof selected>["ingredients"][number]): string => (ing.seasons === undefined ? "" : ing.seasons === "all" ? L.season.allYear : ing.seasons.map((s) => L.season.names[s]).join("・"));
   const cards: [ReactNode, ReactNode, ReactNode] = [0, 1, 2].map((i) => {
     const ing = selected?.ingredients[i];
     if (!ing) return null;
     const src = ingredientImage(ing.visualAssetId);
     return (
-      <span key={i} data-ingredient={ing.id} data-unlocked={ing.unlocked} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: px(0), fontSize: px(15), opacity: ing.unlocked ? 1 : 0.55 }}>
-        {src ? <img src={src} alt="" draggable={false} style={{ width: px(44), height: px(44), objectFit: "contain" }} /> : null}
-        <span>{ing.name}</span>
+      <span key={i} data-ingredient={ing.id} data-unlocked={ing.unlocked} data-in-season={ing.inSeasonNow} data-cookable={ing.cookable}
+        style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: px(0), fontSize: px(14), lineHeight: 1.15, opacity: ing.unlocked ? 1 : 0.6 }}>
+        {src ? <img src={src} alt="" draggable={false} style={{ width: px(40), height: px(40), objectFit: "contain" }} /> : null}
+        <span style={{ fontWeight: 700 }}>{ing.name}</span>
+        <span data-role="map.season" style={{ fontSize: px(13), color: ing.inSeasonNow ? "#2f7a3a" : "#6a4a35" }}>{seasonText(ing)}{ing.inSeasonNow && ing.seasons !== "all" ? ` ${L.season.inSeason}` : ""}</span>
       </span>
     );
   }) as [ReactNode, ReactNode, ReactNode];
@@ -82,7 +87,7 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
 
       {/* right: region detail */}
       <div style={at(1300, 120, 600, 4)} data-role="map.detail">
-        <RegionInfoPanel width={600} title={selected?.node.name ?? L.noSelection} description={nextEvent ? `${nextEvent.title}：${nextEvent.summary}` : selected ? "" : L.noSelection}
+        <RegionInfoPanel width={600} title={selected?.node.name ?? L.noSelection} description={nextEvent ? (nextEvent.summary || nextEvent.title) : selected ? "" : L.noSelection}
           {...(selected && p.sceneSrcByRegion?.[selected.node.id] ? { sceneSrc: p.sceneSrcByRegion[selected.node.id]! } : {})}
           cards={cards}
           buttons={[
@@ -93,7 +98,7 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
       </div>
       <div style={at(1300, 720, 600, 4)} data-role="map.events">
         <NineSliceFrame role="window.dialogue" scale={0.12} width={600} height={290}>
-          <h3 style={{ margin: "0 0 calc(var(--u) * 6)", fontSize: px(24) }}>{L.eventsTitle}{selected ? ` ${selected.node.completedEvents}/${selected.node.totalEvents}` : ""}</h3>
+          <h3 style={{ margin: "0 0 calc(var(--u) * 6)", fontSize: px(24) }}>{L.eventsTitle}{selected ? ` ${selected.node.completedEvents}/${selected.node.totalEvents}` : ""}{selected?.currentSeason ? ` · ${L.season.now}: ${L.season.names[selected.currentSeason]}` : ""}</h3>
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: px(4), maxHeight: px(190), overflow: "auto" }}>
             {(selected?.events ?? []).map((e) => (
               <li key={e.id} data-status={e.status} style={{ fontSize: px(19), fontWeight: 700, opacity: e.status === "locked" ? 0.5 : 1 }}>

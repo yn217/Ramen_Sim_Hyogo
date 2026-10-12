@@ -1,0 +1,52 @@
+import type { FiveRegionMapScreenProps } from "./FiveRegionMapScreen.js";
+
+export type StoryMapLang = "ja" | "en";
+
+export interface StoryMapNotices {
+  saveFailedTitle: string;
+  saveFailedBody: string;
+  retry: string;
+  dismiss: string;
+  corruptTitle: string;
+  corruptBody: string;
+  startFresh: string;
+  keepAsIs: string;
+  close: string;
+  prologueLater: string;
+}
+
+export const STORY_MAP_LABELS: Record<StoryMapLang, FiveRegionMapScreenProps["labels"]> = {
+  ja: {
+    topMenu: { map: "マップ", cooking: "料理", shop: "お店", festival: "イベント" },
+    mapAria: "五国マップ", visited: "訪問済み", events: "イベント", noSelection: "地域を選んでね",
+    koharuHint: "どの国から行く？ 好きな順番で回れるよ！", koharuSelected: "いいね！ ここでどんな食材に会えるかな？",
+    visit: "訪れる", visitedDone: "訪問済み", play: "イベント", ingredients: "食材", progress: "訪問 {n}/5", back: "戻る", eventsTitle: "イベント",
+    season: { names: { spring: "春", summer: "夏", autumn: "秋", winter: "冬" }, allYear: "通年", inSeason: "旬", now: "今の季節", displayOnly: "季節は表示のみ" },
+  },
+  en: {
+    topMenu: { map: "Map", cooking: "Cook", shop: "Shop", festival: "Events" },
+    mapAria: "Five-province map", visited: "Visited", events: "Events", noSelection: "Pick a region",
+    koharuHint: "Where to first? Go in any order you like!", koharuSelected: "Nice! What ingredients will we find here?",
+    visit: "Visit", visitedDone: "Visited", play: "Event", ingredients: "Ingredients", progress: "Visited {n}/5", back: "Back", eventsTitle: "Events",
+    season: { names: { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter" }, allYear: "All year", inSeason: "in season", now: "Season", displayOnly: "Seasons are display only" },
+  },
+};
+
+export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
+  ja: {
+    saveFailedTitle: "セーブに失敗しました",
+    saveFailedBody: "進行は保存されていません（この操作は取り消されました）。もう一度お試しください。",
+    retry: "閉じる", dismiss: "閉じる",
+    corruptTitle: "ストーリーのセーブデータを読み込めません",
+    corruptBody: "データが壊れている可能性があります。そのままにすると、この画面では進行できません。「新しく始める」を選ぶと、壊れたデータは別の場所に控えを残してから、最初から始めます。",
+    startFresh: "新しく始める", keepAsIs: "そのままにする", close: "閉じる", prologueLater: "あとで読む",
+  },
+  en: {
+    saveFailedTitle: "Saving failed",
+    saveFailedBody: "Your progress was not saved (that action was undone). Please try again.",
+    retry: "Close", dismiss: "Close",
+    corruptTitle: "The story save could not be read",
+    corruptBody: "The data may be damaged. If you leave it, progress is disabled on this screen. Choosing Start fresh keeps a copy of the damaged data elsewhere, then begins from the start.",
+    startFresh: "Start fresh", keepAsIs: "Leave it", close: "Close", prologueLater: "Read later",
+  },
+};
