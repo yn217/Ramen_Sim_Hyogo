@@ -1,0 +1,89 @@
+import type { EconomySavePort } from "./economy-save.js";
+import type { SavePort, SaveRecord } from "./save.js";
+
+/**
+ * Web Storage adapters for the general GameState save and the economy/day save.
+ * Each slot is one `setItem`, so a failed write (quota, privacy mode) leaves the previous slot untouched.
+ * Structural/schema validation belongs to the loaders, not to these adapters.
+ */
+const GAME_PREFIX = "ramen-sim-hyogo:game:";
+const ECONOMY_PREFIX = "ramen-sim-hyogo:economy:";
+
+function resolveStorage(): Storage {
+  try {
+    if (typeof globalThis.localStorage === "undefined") throw new Error();
+    return globalThis.localStorage;
+  } catch {
+    throw new Error("save_storage_unavailable");
+  }
+}
+
+function key(prefix: string, slotId: string): string {
+  if (!slotId.trim()) throw new Error("save_slot_required");
+  return `${prefix}${encodeURIComponent(slotId)}`;
+}
+
+function readText(storage: Storage, storageKey: string): string | undefined {
+  try {
+    return storage.getItem(storageKey) ?? undefined;
+  } catch {
+    throw new Error("save_storage_read_failed");
+  }
+}
+
+function writeText(storage: Storage, storageKey: string, text: string): void {
+  try {
+    storage.setItem(storageKey, text);
+  } catch {
+    throw new Error("save_storage_write_failed");
+  }
+}
+
+export class LocalStorageGameSavePort implements SavePort {
+  constructor(private readonly storage: Storage = resolveStorage()) {}
+
+  read(slotId: string): SaveRecord | undefined {
+    const text = readText(this.storage, key(GAME_PREFIX, slotId));
+    if (text === undefined) return undefined;
+    try {
+      return JSON.parse(text) as SaveRecord;
+    } catch {
+      throw new Error("save_json_invalid");
+    }
+  }
+
+  write(slotId: string, record: SaveRecord): void {
+    let text: string;
+    try {
+      text = JSON.stringify(record);
+    } catch {
+      throw new Error("save_serialization_failed");
+    }
+    writeText(this.storage, key(GAME_PREFIX, slotId), text);
+  }
+
+  listSlots(): string[] {
+    const slots: string[] = [];
+    try {
+      for (let i = 0; i < this.storage.length; i++) {
+        const k = this.storage.key(i);
+        if (k?.startsWith(GAME_PREFIX)) slots.push(decodeURIComponent(k.slice(GAME_PREFIX.length)));
+      }
+    } catch {
+      throw new Error("save_storage_read_failed");
+    }
+    return slots.sort();
+  }
+}
+
+export class LocalStorageEconomySavePort implements EconomySavePort {
+  constructor(private readonly storage: Storage = resolveStorage()) {}
+
+  read(slotId: string): string | undefined {
+    return readText(this.storage, key(ECONOMY_PREFIX, slotId));
+  }
+
+  write(slotId: string, text: string): void {
+    writeText(this.storage, key(ECONOMY_PREFIX, slotId), text);
+  }
+}
