@@ -2,7 +2,9 @@
  * SAVE01 economy/day persistence contract (pure domain + injected text port).
  *
  * Persists the shop economy and day-cycle state as one JSON record:
- * - ShopState (money, stock quantities, fame, reputation, serviceDays)
+ * - Shop state WITHOUT money (stock quantities, fame, reputation, serviceDays).
+ *   Money is owned only by GameState.inventory. It is never written here, and
+ *   load receives it from the caller so there is never a second purse.
  * - CalendarState (gameDay, phase, closedDays, dayRecords, lastRequestId)
  * - RewardLedger (minigame rewards keyed by transactionId)
  * - PersistedAudioVolumes (BGM/SFX only; see audio-settings.ts)
@@ -11,8 +13,10 @@
  * and customer rules are configuration. Its persisted outcome is ShopState.
  *
  * Contract (mirrors save.ts and prototype-cooking-save.ts):
- * - schemaVersion 1 is current; schema 0 is migrated in memory on load; any
- *   other schema is rejected.
+ * - schemaVersion 2 is current. Schemas 0 and 1 are migrated in memory on load;
+ *   any other schema is rejected. Schema 1 carried shop.money: it is validated
+ *   and discarded, and the caller's inventory money is used instead.
+ * - Schema 2 must not contain shop.money. A record that carries it is rejected.
  * - contentVersion and rulesVersion must match the caller's expectation,
  *   otherwise the load is rejected.
  * - Save validates the state and proves the emitted JSON decodes back to a
@@ -35,8 +39,9 @@
  * - Missing optional containers default to empty values: fame and reputation
  *   0, quantities and serviceDays {}, closedDays and dayRecords {}, lastRequestId
  *   null, rewards empty ledger, audio 1/1. The same defaults apply to schema 1.
- * - Required fields (shop.money, calendar.gameDay, calendar.phase) are never
- *   inferred. A record missing them is rejected.
+ * - Required fields (calendar.gameDay, calendar.phase) are never inferred. A record
+ *   missing them is rejected. Money is not a record field: the caller passes
+ *   inventory.money to load and decode, and it must be a safe non-negative integer.
  * - The stored text is not rewritten on load. It upgrades on the next save.
  */
 import type { PersistedAudioVolumes } from "../audio/audio-settings.js";
@@ -45,12 +50,26 @@ import type { CustomerRules, Order, ServiceDayResult, ShopState } from "../econo
 import type { PricingRules } from "../economy/shop-simulation.js";
 import type { RewardLedger, RewardRecord } from "../minigames/domain.js";
 
-export const ECONOMY_SAVE_SCHEMA_VERSION = 1;
+export const ECONOMY_SAVE_SCHEMA_VERSION = 2;
+/** Schema 1 stored shop.money. It is validated and discarded on load. */
+export const MONEY_BEARING_ECONOMY_SAVE_SCHEMA_VERSION = 1;
 export const LEGACY_ECONOMY_SAVE_SCHEMA_VERSION = 0;
 
 const DAY_PHASES: readonly DayPhase[] = ["explore", "research", "service", "result"];
 
+/** Shop state as persisted: ShopState minus money, which lives in GameState.inventory. */
+export type PersistedShopState = Omit<ShopState, "money">;
+
+/** What the slot stores. Contains no money. */
 export interface EconomyDayState {
+  readonly shop: PersistedShopState;
+  readonly calendar: CalendarState;
+  readonly rewards: RewardLedger;
+  readonly audio: PersistedAudioVolumes;
+}
+
+/** What load returns: the persisted state with money supplied by the caller's inventory. */
+export interface LoadedEconomyDayState {
   readonly shop: ShopState;
   readonly calendar: CalendarState;
   readonly rewards: RewardLedger;
@@ -106,11 +125,13 @@ export function saveEconomyDayState(
     contentVersion: expectation.contentVersion,
     rulesVersion: expectation.rulesVersion,
     savedAt: now.toISOString(),
+    // validateEconomyDayState copies only known fields, so any money on the caller's object is dropped.
     state: validateEconomyDayState(state),
   };
   const text = JSON.stringify(record);
-  // Prove the emitted text loads back under the same expectation before it replaces the slot.
-  decodeEconomySave(text, expectation);
+  // Prove the emitted text decodes under the same expectation before it replaces the slot.
+  // Money is not part of the record; the probe value only exercises the record shape.
+  decodeEconomySave(text, expectation, 0);
   port.write(slotId, text);
 }
 
@@ -118,15 +139,25 @@ export function loadEconomyDayState(
   port: EconomySavePort,
   slotId: string,
   expectation: EconomySaveExpectation,
-): EconomyDayState | undefined {
+  inventoryMoney: number,
+): LoadedEconomyDayState | undefined {
   if (!slotId) throw new Error("save_slot_required");
   validateExpectation(expectation);
   const text = port.read(slotId);
   if (text === undefined) return undefined;
-  return decodeEconomySave(text, expectation);
+  return decodeEconomySave(text, expectation, inventoryMoney);
 }
 
-export function decodeEconomySave(text: string, expectation: EconomySaveExpectation): EconomyDayState {
+/**
+ * Decodes a slot text and attaches the caller's inventory money to the shop.
+ * Schema 0 and 1 records may carry a money field. It is validated and discarded.
+ */
+export function decodeEconomySave(
+  text: string,
+  expectation: EconomySaveExpectation,
+  inventoryMoney: number,
+): LoadedEconomyDayState {
+  const money = parseInventoryMoney(inventoryMoney);
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -134,21 +165,30 @@ export function decodeEconomySave(text: string, expectation: EconomySaveExpectat
     throw new Error("invalid_save_record");
   }
   const o = requireObj(parsed, "invalid_save_record");
-  if (o.schemaVersion !== LEGACY_ECONOMY_SAVE_SCHEMA_VERSION && o.schemaVersion !== ECONOMY_SAVE_SCHEMA_VERSION) {
+  const schema = o.schemaVersion;
+  if (schema !== LEGACY_ECONOMY_SAVE_SCHEMA_VERSION && schema !== MONEY_BEARING_ECONOMY_SAVE_SCHEMA_VERSION && schema !== ECONOMY_SAVE_SCHEMA_VERSION) {
     throw new Error("save_schema_version_mismatch");
   }
   if (!isNonEmptyStr(o.savedAt) || !Number.isFinite(Date.parse(o.savedAt))) throw new Error("invalid_save_timestamp");
 
   const contentVersion = o.contentVersion === undefined ? expectation.contentVersion : o.contentVersion;
   const rulesVersion = o.rulesVersion === undefined ? expectation.rulesVersion : o.rulesVersion;
-  if (o.schemaVersion === ECONOMY_SAVE_SCHEMA_VERSION && (o.contentVersion === undefined || o.rulesVersion === undefined)) {
+  if (schema !== LEGACY_ECONOMY_SAVE_SCHEMA_VERSION && (o.contentVersion === undefined || o.rulesVersion === undefined)) {
     throw new Error("invalid_save_record");
   }
   if (typeof contentVersion !== "string" || typeof rulesVersion !== "string") throw new Error("invalid_save_record");
   if (contentVersion !== expectation.contentVersion) throw new Error("save_content_version_mismatch");
   if (rulesVersion !== expectation.rulesVersion) throw new Error("save_rules_version_mismatch");
 
-  return validateEconomyDayState(requireObj(o.state, "invalid_save_record"));
+  const stateObj = requireObj(o.state, "invalid_save_record");
+  if (isObj(stateObj.shop) && "money" in stateObj.shop) {
+    // Schema 2 never stores money: a record that carries it is malformed, so it is refused.
+    if (schema === ECONOMY_SAVE_SCHEMA_VERSION) throw new Error("invalid_save_record");
+    // Schema 0/1 money is validated so a corrupt legacy record still fails, then discarded.
+    if (!isSafeNonNegInt(stateObj.shop.money)) throw new Error("invalid_shop_money");
+  }
+  const validated = validateEconomyDayState(stateObj);
+  return { ...validated, shop: { ...validated.shop, money } };
 }
 
 /**
@@ -163,6 +203,11 @@ export function validateEconomyDayState(input: unknown): EconomyDayState {
   const audio = parseAudio(o.audio);
   crossCheck(shop, calendar);
   return { shop, calendar, rewards, audio };
+}
+
+function parseInventoryMoney(value: unknown): number {
+  if (!isSafeNonNegInt(value)) fail("invalid_shop_money");
+  return value;
 }
 
 // ---------------------------------------------------------------------------
@@ -248,16 +293,15 @@ function numberMap(value: unknown, code: string, accept: (n: unknown) => boolean
   return out;
 }
 
-function parseShop(value: unknown): ShopState {
+function parseShop(value: unknown): PersistedShopState {
   const o = requireObj(value, "invalid_shop_state");
-  if (!isSafeNonNegInt(o.money)) fail("invalid_shop_money");
   const quantities = numberMap(o.quantities, "invalid_stock_quantity", isSafeNonNegInt);
   const fame = o.fame === undefined ? 0 : o.fame;
   const reputation = o.reputation === undefined ? 0 : o.reputation;
   if (!isFiniteNonNeg(fame)) fail("invalid_shop_fame");
   if (!isFiniteNonNeg(reputation)) fail("invalid_shop_reputation");
   const serviceDays = dayMap(o.serviceDays, "invalid_service_day_record", parseServiceDay);
-  return { money: o.money, quantities, fame, reputation, serviceDays };
+  return { quantities, fame, reputation, serviceDays };
 }
 
 function parseOrder(value: unknown): Order {
@@ -408,7 +452,7 @@ function parseAudio(value: unknown): PersistedAudioVolumes {
 }
 
 /** Cross-field consistency: each committed day has exactly one matching serviceDays entry (double-commit guard). */
-function crossCheck(shop: ShopState, calendar: CalendarState): void {
+function crossCheck(shop: PersistedShopState, calendar: CalendarState): void {
   for (const [day, record] of Object.entries(calendar.dayRecords)) {
     // day keys are canonical integers (validated by parseDayKey)
     if (record.serviceStatus !== "committed") continue;
