@@ -31,7 +31,7 @@ export class CatalogProcurementService implements ProcurementService {
       vendorId,
       ingredientId: offer.ingredientId,
       unitPrice: offer.unitPrice,
-      stock: offer.stock ?? null,
+      stock: state.shopStocks && Object.hasOwn(state.shopStocks, offer.id) ? state.shopStocks[offer.id]! : (offer.stock ?? null),
       available: offer.available !== false,
       ...(offer.reasonKey ? { reasonKey: offer.reasonKey } : {}),
     }));
@@ -53,12 +53,13 @@ export class CatalogProcurementService implements ProcurementService {
     if (!Number.isSafeInteger(offer.unitPrice) || offer.unitPrice < 0 || !Number.isSafeInteger(cost)) return fail(state, "conflict");
     if (offer.available === false) return fail(state, "locked");
 
-    if (offer.stock !== undefined && offer.stock !== null && (!Number.isSafeInteger(offer.stock) || offer.stock < quantity)) return fail(state, "out_of_stock");
+    const stock = state.shopStocks && Object.hasOwn(state.shopStocks, offerId) ? state.shopStocks[offerId]! : (offer.stock ?? null);
+    if (stock !== null && (!Number.isSafeInteger(stock) || stock < quantity)) return fail(state, "out_of_stock");
     if (state.inventory.money < cost) return fail(state, "insufficient_funds");
     try {
       const next = structuredClone(state);
       next.inventory = buyIngredients(state.inventory, transactionId, offer, quantity);
-      if (offer.stock !== undefined && offer.stock !== null) next.catalog.offers[offerId]!.stock = offer.stock - quantity;
+      if (stock !== null) next.shopStocks = { ...state.shopStocks, [offerId]: stock - quantity };
       return { state: next, result: { ok: true, receipt: { transactionId, cost, items: [{ id: offer.ingredientId, quantity }] } } };
     } catch (error) {
       const reason = error instanceof Error && error.message === "insufficient_money" ? "insufficient_funds" : "conflict";

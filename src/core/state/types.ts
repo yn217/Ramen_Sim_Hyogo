@@ -12,6 +12,8 @@ export interface GameState {
   recipe: Recipe;
   recipeRevision: number;
   catalog: { offers: Record<string, IngredientOffer>; ingredients: Record<string, Ingredient>; techniques: Record<string, Technique> };
+  /** Mutable finite shop stock, separate from immutable offer definitions; omitted means legacy save. */
+  shopStocks?: Record<string, number | null>;
   tasting: { lastScore?: TasteScore; lastRecipeRevision?: number };
   appliedCommands: Record<string, CommandResult>;
   commandInputs?: Record<string, string>;

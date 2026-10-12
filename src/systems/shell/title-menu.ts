@@ -15,6 +15,7 @@ export function createNewGame(catalog: GameState["catalog"], money = 100): GameS
     recipe: emptyRecipe(),
     recipeRevision: 0,
     catalog,
+    shopStocks: Object.fromEntries(Object.values(catalog.offers).map((offer) => [offer.id, offer.stock ?? null])),
     tasting: {},
     appliedCommands: {},
   };

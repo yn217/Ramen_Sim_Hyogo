@@ -32,6 +32,7 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
     state.recipeEditorState ??= { recipe: structuredClone(state.recipe), undoStack: [], redoStack: [] };
     state.storyProgress ??= { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
   }
+  state.shopStocks ??= Object.fromEntries(Object.values(state.catalog.offers).map((offer) => [offer.id, offer.stock ?? null]));
   if (state.schemaVersion !== CURRENT_SAVE_SCHEMA_VERSION || state.contentVersion !== record.contentVersion) throw new Error("invalid_save_record");
   return state;
 }

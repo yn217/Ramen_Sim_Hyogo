@@ -99,6 +99,9 @@ command now uses the service and persists receipt/stock in GameState saves. No p
 vendor, price, unlock, seasonal schedule, restock or rescue data was invented; the
 service consumes declared catalog fields only. Shop UI, confirmation UX, simultaneous
 multi-client coordination and all remaining TRADE01 acceptance criteria remain open.
-Validation: `npm run typecheck`, 15 focused tests across procurement/command replay/game
+Finite stock is stored separately from catalog definitions and initialized for new and
+legacy saves. The single GameSession owner commits returned command state, so a second
+purchase is checked against the first committed stock. Validation: `npm run typecheck`,
+16 focused tests across procurement/command replay/game session,
 session, `npm run data:check` (24 JSON files, 4 locale pairs, 54 module dependencies),
 and `git diff --check` passed. Performance was not measured; this is pure domain logic.

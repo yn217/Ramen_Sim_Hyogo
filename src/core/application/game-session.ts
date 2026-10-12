@@ -49,24 +49,24 @@ export class GameSession {
   }
 
   dispatch(command: GameCommand): CommandResult {
-    const result = dispatch(this.state, command);
-    if (result.result.ok) {
-      this.state = result.state;
+    const dispatched = dispatch(this.state, command);
+    if (dispatched.result.ok) {
+      this.state = dispatched.state;
       this.state = { ...this.state, recipeEditorState: this.editor.state };
-      if (result.result.code === "applied" && result.result.score) {
+      if (dispatched.result.code === "applied" && dispatched.result.score) {
         const history = new RecipeHistory(this.state.recipeHistory);
         const entry = history.record({
           recipeId: command.type === "CONFIRM_TASTING" ? command.recipeId : "draft",
           name: command.type === "CONFIRM_TASTING" ? command.recipeId : "draft",
           gameDay: this.state.gameDay,
           recipe: this.state.recipe,
-          score: result.result.score,
+          score: dispatched.result.score,
           ...(command.type === "CONFIRM_TASTING" && command.improvementReasonKey ? { improvementReason: command.improvementReasonKey } : {}),
         });
         this.state = { ...this.state, recipeHistory: entry.list() };
       }
     }
-    return result.result;
+    return dispatched.result;
   }
 
   save(slotId = "slot-1", now?: Date): SaveRecord { return saveGame(this.savePort, slotId, this.state, now); }

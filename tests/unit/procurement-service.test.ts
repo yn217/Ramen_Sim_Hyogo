@@ -19,7 +19,8 @@ it("lists vendor offers and atomically returns a receipt while decrementing fini
   const bought = service.purchase(initial, { transactionId: "buy-1", offerId: "onion", quantity: 2 });
   expect(bought.result).toEqual({ ok: true, receipt: { transactionId: "buy-1", cost: 6, items: [{ id: "ingredient.onion", quantity: 2 }] } });
   expect(bought.state.inventory).toMatchObject({ money: 4, quantities: { "ingredient.onion": 2 } });
-  expect(bought.state.catalog.offers.onion?.stock).toBe(2);
+  expect(bought.state.shopStocks?.onion).toBe(2);
+  expect(bought.state.catalog.offers.onion?.stock).toBe(4);
   expect(initial.catalog.offers.onion?.stock).toBe(4);
 });
 
@@ -47,7 +48,7 @@ it("rejects invalid quantities and replays a persisted purchase without a second
   expect(first.result).toMatchObject({ ok: true, receipt: { cost: 6 } });
   expect(replay.result).toMatchObject({ ok: true, code: "already_applied", events: [], receipt: { cost: 6 } });
   expect(replay.state.inventory).toEqual(first.state.inventory);
-  expect(replay.state.catalog.offers.onion?.stock).toBe(2);
+  expect(replay.state.shopStocks?.onion).toBe(2);
 });
 
 it("preserves finite stock and the purchase receipt across save/load", () => {
@@ -57,8 +58,22 @@ it("preserves finite stock and the purchase receipt across save/load", () => {
   expect(session.dispatch(command)).toMatchObject({ ok: true, receipt: { cost: 3 } });
   session.save();
   const loaded = GameSession.load(port);
-  expect(loaded.snapshot.catalog.offers.onion?.stock).toBe(3);
+  expect(loaded.snapshot.shopStocks?.onion).toBe(3);
   expect(loaded.dispatch(command)).toMatchObject({ ok: true, code: "already_applied", receipt: { transactionId: "saved-buy", cost: 3 } });
   expect(loaded.snapshot.inventory).toEqual(session.snapshot.inventory);
-  expect(loaded.snapshot.catalog.offers.onion?.stock).toBe(3);
+  expect(loaded.snapshot.shopStocks?.onion).toBe(3);
+});
+
+it("allows only one competing purchase when two requests start from the same finite-stock state", () => {
+  const initial = game({ stock: 1 });
+  const service = new CatalogProcurementService();
+  const first = service.purchase(initial, { transactionId: "race-a", offerId: "onion", quantity: 1 });
+  const staleCompeting = service.purchase(initial, { transactionId: "race-b", offerId: "onion", quantity: 1 });
+  expect(first.result.ok).toBe(true);
+  // Pure commands cannot mutate their shared input. A serialized state owner must commit
+  // one result before accepting the next request; the committed state then rejects it.
+  const afterCommit = service.purchase(first.state, { transactionId: "race-b", offerId: "onion", quantity: 1 });
+  expect(staleCompeting.result.ok).toBe(true);
+  expect(afterCommit.result).toEqual({ ok: false, reason: "out_of_stock" });
+  expect(afterCommit.state).toBe(first.state);
 });

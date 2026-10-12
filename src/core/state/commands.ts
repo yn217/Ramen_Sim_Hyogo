@@ -25,14 +25,14 @@ export function dispatch(state: GameState, command: GameCommand): { state: GameS
   }
   try {
     const next = clone(state);
+    next.shopStocks ??= Object.fromEntries(Object.values(state.catalog.offers).map((offer) => [offer.id, offer.stock ?? null]));
     let result: CommandResult;
     if (command.type === "BUY_INGREDIENTS") {
       const offer = state.catalog.offers[command.offerId];
       if (!offer) return { state, result: failure("offer_not_found") };
-      const purchase = procurement.purchase(state, command);
+      const purchase = procurement.purchase(next, command);
       if (!purchase.result.ok) return { state, result: failure(purchase.result.reason) };
-      next.inventory = purchase.state.inventory;
-      next.catalog = purchase.state.catalog;
+      Object.assign(next, purchase.state);
       const event: DomainEvent = { type: "IngredientPurchased", transactionId: key, ingredientId: offer.ingredientId, quantity: command.quantity };
       result = { ok: true, code: "applied", transactionId: key, events: [event], receipt: purchase.result.receipt };
     } else {
