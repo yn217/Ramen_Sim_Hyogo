@@ -1,6 +1,5 @@
 import type { PrototypeRecipe, RecipeSlot } from "../../cooking/prototype/index.js";
-import { containsPoint } from "../geometry/ellipse-mask.js";
-import type { EllipseMask } from "../geometry/ellipse-mask.js";
+import { containsNormalizedMaskPoint, type NormalizedPlatingMask } from "../geometry/normalized-mask.js";
 
 export type AutoPlacement = Pick<RecipeSlot["placement"], "x" | "y" | "rotationDeg" | "scale">;
 
@@ -12,7 +11,7 @@ export interface ArrangementTemplate {
 
 export interface AutoArrangeOptions {
   layoutVersion: string;
-  mask: EllipseMask;
+  mask: NormalizedPlatingMask;
   templates: readonly ArrangementTemplate[];
   /** Calculates the project/data-defined loss (overlap, visibility, distribution, etc.). */
   score: (recipe: PrototypeRecipe, placements: Readonly<Record<number, RecipeSlot["placement"]>>) => number;
@@ -51,7 +50,7 @@ export function autoArrangeRecipe(recipe: PrototypeRecipe, options: AutoArrangeO
       if (typeof slot.placement.locked !== "boolean") throw new Error("invalid_topping_placement");
       const candidate = slot.placement.locked ? slot.placement : template.placements[slot.slotId];
       if (!candidate || ![candidate.x, candidate.y, candidate.rotationDeg, candidate.scale].every(Number.isFinite) || candidate.scale <= 0) throw new Error(`invalid_auto_arrange_placement:${template.id}:${slot.slotId}`);
-      if (!slot.placement.locked && !containsPoint(options.mask, candidate)) inMask = false;
+      if (!slot.placement.locked && !containsNormalizedMaskPoint(options.mask, candidate)) inMask = false;
       placements[slot.slotId] = { ...candidate, locked: slot.placement.locked };
     }
     if (!inMask) continue;

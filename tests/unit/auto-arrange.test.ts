@@ -128,3 +128,18 @@ it("rejects layout catalogs with unknown vessels, incomplete templates, or place
   outside.vessels[0].templates[0].placements[0].x = 0.99;
   expect(() => loadArrangementTemplateCatalog(outside, vesselMasks)).toThrow("arrangement_placement_outside_mask");
 });
+
+it("selects only arrangement templates whose centers occupy opaque bitmap vessel cells", () => {
+  const source = structuredClone(recipe);
+  source.slots[0]!.placement.locked = false;
+  const result = autoArrangeRecipe(source, {
+    layoutVersion: "bitmap-vessel-test",
+    mask: { width: 2, height: 2, rows: ["10", "01"] },
+    templates: [
+      { id: "transparent-vessel-region", placements: { 0: { x: 0.75, y: 0.25, rotationDeg: 0, scale: 1 } } },
+      { id: "occupied-vessel-region", placements: { 0: { x: 0.25, y: 0.25, rotationDeg: 0, scale: 1 } } },
+    ],
+    score: () => 0,
+  });
+  expect(result.templateId).toBe("occupied-vessel-region");
+});

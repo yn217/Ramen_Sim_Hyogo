@@ -1,6 +1,5 @@
 import type { ArrangementTemplate, AutoPlacement } from "./auto-arrange.js";
-import { containsPoint } from "../geometry/ellipse-mask.js";
-import type { EllipseMask } from "../geometry/ellipse-mask.js";
+import { containsNormalizedMaskPoint, type NormalizedPlatingMask } from "../geometry/normalized-mask.js";
 
 export interface ArrangementTemplateCatalog {
   schemaVersion: 1;
@@ -10,7 +9,7 @@ export interface ArrangementTemplateCatalog {
 }
 
 /** Validates a layout document against loaded vessel IDs and their declared placement masks. */
-export function loadArrangementTemplateCatalog(source: unknown, vesselMasks: Readonly<Record<string, EllipseMask>>): ArrangementTemplateCatalog {
+export function loadArrangementTemplateCatalog(source: unknown, vesselMasks: Readonly<Record<string, NormalizedPlatingMask>>): ArrangementTemplateCatalog {
   const document = record(source, "invalid_arrangement_catalog");
   if (document.schemaVersion !== 1 || document.status !== "prototype_layout_draft" || typeof document.layoutVersion !== "string" || !document.layoutVersion.trim() || !Array.isArray(document.vessels)) {
     throw new Error("invalid_arrangement_catalog");
@@ -38,7 +37,7 @@ export function loadArrangementTemplateCatalog(source: unknown, vesselMasks: Rea
           throw new Error(`invalid_arrangement_placement:${template.id}:${slotId}`);
         }
         const candidate = { x: placement.x as number, y: placement.y as number, rotationDeg: placement.rotationDeg as number, scale: placement.scale as number };
-        if (!containsPoint(mask, candidate)) throw new Error(`arrangement_placement_outside_mask:${vessel.vesselId}:${template.id}:${slotId}`);
+        if (!containsNormalizedMaskPoint(mask, candidate)) throw new Error(`arrangement_placement_outside_mask:${vessel.vesselId}:${template.id}:${slotId}`);
         placements[slotId] = candidate;
       });
       templates.push({ id: template.id, placements });

@@ -54,7 +54,7 @@ it("keeps cancellation and outside-mask release non-mutating", () => {
 
   drag.begin(0, start, viewport);
   drag.move({ x: viewport.left + 0.99 * viewport.width, y: start.y }, mask);
-  expect(drag.release(mask)).toMatchObject({ accepted: false, reason: "outside_ellipse" });
+  expect(drag.release(mask)).toMatchObject({ accepted: false, reason: "outside_mask" });
   expect(session.snapshot).toEqual(before);
 });
 

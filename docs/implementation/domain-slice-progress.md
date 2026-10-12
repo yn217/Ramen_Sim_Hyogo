@@ -356,3 +356,13 @@ test-only weights, the auto-arranger selects a separated two-topping candidate o
 overlapping one and reports the selected loss. Production masks, vessel geometry and score
 weights are still not authored. The connected geometry/auto-arrangement suites pass
 (12 tests); typecheck, data validation and `git diff --check` pass.
+
+Normalized plating masks now support both the existing ellipse prototype and binary alpha
+grids. Auto-arrangement template validation and geometry scoring accept either shape;
+pointer release rejects transparent raster cells and suggests an occupied cell. A separate
+alpha-aware hit test inverse-transforms pointer positions through sprite rotation/scale so
+transparent sprite pixels do not count as hits. These functions use center anchors because
+production anchor metadata is absent; no real bowl mask is promoted. Focused mask, drag,
+geometry and auto-arrangement suites pass (26 tests), as does typecheck. `npm run data:check`
+passed (26 JSON files, 4 locale pairs, 54 dependencies and two draft templates); visual
+validation remains pending.

@@ -1,7 +1,8 @@
 import type { PrototypeCookingSession } from "./prototype-cooking-session.js";
 import { screenToVesselPoint } from "../../systems/plating/geometry/coordinate-transform.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
-import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
+import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
+import type { NormalizedPlatingMask } from "../../systems/plating/geometry/normalized-mask.js";
 import { beginPointerDrag } from "../../systems/plating/interaction/pointer-drag.js";
 import type { DragPlacement, PointerDragGesture } from "../../systems/plating/interaction/pointer-drag.js";
 
@@ -11,7 +12,7 @@ export type PlatingDragStart =
 
 export type PlatingDragRelease =
   | { accepted: true; slotId: number; changed: boolean; placement: DragPlacement; revision: number }
-  | { accepted: false; slotId: number; reason: "outside_ellipse"; candidate: DragPlacement; nearestBoundarySuggestion: Point2 }
+  | { accepted: false; slotId: number; reason: "outside_mask"; candidate: DragPlacement; nearestBoundarySuggestion: Point2 }
   | { accepted: false; slotId: number; reason: "stale_recipe_revision" };
 
 /** Bridges a renderer pointer gesture to one atomic, undoable cooking-session edit. */
@@ -38,12 +39,12 @@ export class PrototypePlatingDrag {
     return { accepted: true, slotId };
   }
 
-  move(pointer: Point2, mask: EllipseMask): DragPlacement {
+  move(pointer: Point2, mask: NormalizedPlatingMask): DragPlacement {
     if (!this.gesture || !this.viewport) throw new Error("pointer_drag_not_active");
     return this.gesture.moveFromScreen(pointer, this.viewport, mask);
   }
 
-  release(mask: EllipseMask): PlatingDragRelease {
+  release(mask: NormalizedPlatingMask): PlatingDragRelease {
     if (!this.gesture || !this.original) throw new Error("pointer_drag_not_active");
     const gesture = this.gesture;
     const original = this.original;

@@ -1,0 +1,26 @@
+import { expect, it } from "vitest";
+import { containsMaskedSpritePoint, containsNormalizedMaskPoint, nearestNormalizedMaskPoint } from "../../src/systems/plating/geometry/normalized-mask.js";
+
+const bitmap = { width: 2, height: 2, rows: ["10", "01"] };
+
+it("uses occupied bitmap cells for vessel inclusion and an in-mask recovery suggestion", () => {
+  expect(containsNormalizedMaskPoint(bitmap, { x: 0.25, y: 0.25 })).toBe(true);
+  expect(containsNormalizedMaskPoint(bitmap, { x: 0.75, y: 0.25 })).toBe(false);
+  expect(containsNormalizedMaskPoint(bitmap, { x: 1, y: 0.5 })).toBe(false);
+  const suggestion = nearestNormalizedMaskPoint(bitmap, { x: 0.5, y: 0.5 });
+  expect(containsNormalizedMaskPoint(bitmap, suggestion)).toBe(true);
+});
+
+it("hit-tests sprite alpha after inverse rotation and scale without treating transparent margins as hits", () => {
+  const footprint = { mask: bitmap, width: 0.4, height: 0.4 };
+  const transform = { x: 0.5, y: 0.5, rotationDeg: 90, scale: 1 };
+  expect(containsMaskedSpritePoint({ x: 0.6, y: 0.4 }, transform, footprint)).toBe(true);
+  expect(containsMaskedSpritePoint({ x: 0.4, y: 0.4 }, transform, footprint)).toBe(false);
+  expect(containsMaskedSpritePoint({ x: 0.9, y: 0.9 }, transform, footprint)).toBe(false);
+});
+
+it("rejects malformed masks and sprite dimensions", () => {
+  expect(() => containsNormalizedMaskPoint({ width: 2, height: 1, rows: ["0x"] }, { x: 0.2, y: 0.2 })).toThrow("invalid_occupied_bitmap_mask");
+  expect(() => nearestNormalizedMaskPoint({ width: 2, height: 1, rows: ["00"] }, { x: 2, y: 0.5 })).toThrow("empty_occupied_bitmap_mask");
+  expect(() => containsMaskedSpritePoint({ x: 0, y: 0 }, { x: 0, y: 0, rotationDeg: 0, scale: 1 }, { mask: bitmap, width: 0, height: 1 })).toThrow("invalid_masked_sprite_hit_test");
+});

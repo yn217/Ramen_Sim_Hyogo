@@ -1,6 +1,6 @@
 import type { PrototypeRecipe, RecipeSlot } from "../../cooking/prototype/index.js";
-import { containsPoint, type EllipseMask } from "./ellipse-mask.js";
 import { validateOccupiedBitmapMask, type OccupiedBitmapMask } from "./alpha-occupancy-mask.js";
+import { containsNormalizedMaskPoint, type NormalizedPlatingMask } from "./normalized-mask.js";
 
 export interface PlatingFootprint {
   mask: OccupiedBitmapMask;
@@ -25,7 +25,7 @@ export interface ArrangementGeometryWeights {
 
 export interface ArrangementGeometryScoreOptions {
   footprints: Readonly<Record<string, PlatingFootprint>>;
-  vesselMask: EllipseMask;
+  vesselMask: NormalizedPlatingMask;
   resolution: number;
   weights: ArrangementGeometryWeights;
 }
@@ -38,7 +38,7 @@ export function measureArrangementGeometry(
   slots: readonly (RecipeSlot | null)[],
   placements: Readonly<Record<number, RecipeSlot["placement"]>>,
   footprints: Readonly<Record<string, PlatingFootprint>>,
-  vesselMask: EllipseMask,
+  vesselMask: NormalizedPlatingMask,
   resolution: number,
 ): ArrangementGeometry {
   if (slots.length !== 12 || !Number.isSafeInteger(resolution) || resolution < 1 || resolution > 512) throw new Error("invalid_arrangement_geometry_options");
@@ -70,7 +70,7 @@ export function measureArrangementGeometry(
         if (mask.rows[maskY]![maskX] !== "1") continue;
         const cell = y * resolution + x;
         itemCells.add(cell);
-        if (!containsPoint(vesselMask, { x: worldX, y: worldY })) outside.add(cell);
+        if (!containsNormalizedMaskPoint(vesselMask, { x: worldX, y: worldY })) outside.add(cell);
       }
     }
     occupiedBySlot.set(slot.slotId, itemCells);

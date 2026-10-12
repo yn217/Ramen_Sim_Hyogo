@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { beginPointerDrag, type DragPlacement, type DraggableSlot } from "../../src/systems/plating/interaction/pointer-drag.js";
 import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
+import { containsNormalizedMaskPoint } from "../../src/systems/plating/geometry/normalized-mask.js";
 
 const mask: EllipseMask = { center: { x: 0.5, y: 0.5 }, radii: { x: 0.4, y: 0.3 } };
 const initial: DragPlacement = { x: 0.4, y: 0.45, rotationDeg: 27, scale: 1.25, locked: false };
@@ -60,5 +61,18 @@ describe("PLATE04 pointer drag gesture", () => {
     if (!start.accepted) throw new Error("gesture should start");
     expect(start.gesture.moveFromScreen({ x: 960, y: 540 }, { left: 0, top: 0, width: 1920, height: 1080 }, mask))
       .toEqual({ ...initial, x: 0.5, y: 0.5 });
+  });
+
+  it("rejects a drag ending on a transparent vessel pixel and suggests an occupied point", () => {
+    const bitmap = { width: 2, height: 2, rows: ["10", "01"] };
+    const bitmapSlot = { slotId: 2, placement: { x: 0.25, y: 0.25, rotationDeg: 0, scale: 1, locked: false } };
+    const start = beginPointerDrag(bitmapSlot, { x: 0.25, y: 0.25 });
+    if (!start.accepted) throw new Error("gesture should start");
+    start.gesture.move({ x: 0.75, y: 0.25 }, bitmap);
+    const release = start.gesture.release(bitmap);
+    expect(release.accepted).toBe(false);
+    if (release.accepted) return;
+    expect(release.reason).toBe("outside_mask");
+    expect(containsNormalizedMaskPoint(bitmap, release.nearestBoundarySuggestion)).toBe(true);
   });
 });

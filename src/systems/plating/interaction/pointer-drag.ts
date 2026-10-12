@@ -1,5 +1,5 @@
-import { clampPointToEllipse, containsPoint } from "../geometry/ellipse-mask.js";
-import type { EllipseMask, Point2 } from "../geometry/ellipse-mask.js";
+import type { Point2 } from "../geometry/ellipse-mask.js";
+import { containsNormalizedMaskPoint, nearestNormalizedMaskPoint, type NormalizedPlatingMask } from "../geometry/normalized-mask.js";
 import { screenToVesselPoint } from "../geometry/coordinate-transform.js";
 import type { ViewportRect } from "../geometry/coordinate-transform.js";
 
@@ -23,7 +23,7 @@ export type DragStartResult =
 
 export type DragReleaseResult =
   | { accepted: true; slotId: number; candidate: DragPlacement }
-  | { accepted: false; slotId: number; reason: "outside_ellipse"; candidate: DragPlacement; nearestBoundarySuggestion: Point2 };
+  | { accepted: false; slotId: number; reason: "outside_mask"; candidate: DragPlacement; nearestBoundarySuggestion: Point2 };
 
 /** One pointer gesture. It only produces immutable previews/candidates; callers commit via a domain command. */
 export class PointerDragGesture {
@@ -50,7 +50,7 @@ export class PointerDragGesture {
   }
 
   /** Update preview from a vessel-local normalized point; persistent state is never mutated. */
-  move(pointer: Point2, mask: EllipseMask): DragPlacement {
+  move(pointer: Point2, mask: NormalizedPlatingMask): DragPlacement {
     this.assertActive();
     validatePoint(pointer);
     const candidate = {
@@ -60,29 +60,29 @@ export class PointerDragGesture {
     };
     this.preview = { ...candidate };
     // Validate the mask and candidate here while deliberately preserving out-of-mask previews.
-    containsPoint(mask, { x: candidate.x, y: candidate.y });
+    containsNormalizedMaskPoint(mask, { x: candidate.x, y: candidate.y });
     return { ...this.preview };
   }
 
   /** Convert a screen pointer through the shared viewport transform, then update preview. */
-  moveFromScreen(pointer: Point2, viewport: ViewportRect, mask: EllipseMask): DragPlacement {
+  moveFromScreen(pointer: Point2, viewport: ViewportRect, mask: NormalizedPlatingMask): DragPlacement {
     return this.move(screenToVesselPoint(pointer, viewport), mask);
   }
 
   /** Return a candidate only; the application layer decides whether/how to commit it. */
-  release(mask: EllipseMask): DragReleaseResult {
+  release(mask: NormalizedPlatingMask): DragReleaseResult {
     this.assertActive();
     this.active = false;
     const candidate = { ...this.preview };
-    if (containsPoint(mask, { x: candidate.x, y: candidate.y })) {
+    if (containsNormalizedMaskPoint(mask, { x: candidate.x, y: candidate.y })) {
       return { accepted: true, slotId: this.slotId, candidate };
     }
     return {
       accepted: false,
       slotId: this.slotId,
-      reason: "outside_ellipse",
+      reason: "outside_mask",
       candidate,
-      nearestBoundarySuggestion: clampPointToEllipse(mask, { x: candidate.x, y: candidate.y }),
+      nearestBoundarySuggestion: nearestNormalizedMaskPoint(mask, { x: candidate.x, y: candidate.y }),
     };
   }
 
