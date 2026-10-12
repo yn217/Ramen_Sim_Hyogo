@@ -177,3 +177,10 @@ balancing data. Focused tests check the six/three draft catalog, negative techni
 deltas, mismatched versions, duplicate/dangling IDs, input-mode rejection, and detached
 output. This is data-loading groundwork only; Issue #16 and cooking UI/scoring acceptance
 remain open.
+COOK01 now supports engine-neutral topping add/remove, gram quantity and normalized vessel
+placement edits. The editor fills the first vacant slot, keeps broth/noodles outside the
+12-slot array, and rejects a thirteenth topping without mutation. Recipe-only Undo/Redo is
+owned by `PrototypeCookingSession`; tasting inventory commits are not undoable. Save schema
+v3 persists both editing stacks and migrates v1/v2 saves with empty stacks. Focused tests
+cover 12-slot use, overflow atomicity, quantity/placement, save-load undo/redo, and keeping
+tasting consumption outside undo. Rendered drag input and visual layering remain pending.

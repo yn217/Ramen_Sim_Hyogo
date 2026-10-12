@@ -3,10 +3,10 @@ import { validateRecipe } from "../cooking/prototype/index.js";
 import type { PrototypeCookingSnapshot } from "../cooking/prototype/session-state.js";
 
 export interface PrototypeCookingSaveRecord {
-  schemaVersion: 1 | 2;
+  schemaVersion: 1 | 2 | 3;
   rulesVersion: string;
   savedAt: string;
-  state: PrototypeCookingSnapshot | (Omit<PrototypeCookingSnapshot, "tastingHistory"> & { tastingHistory?: PrototypeCookingSnapshot["tastingHistory"] });
+  state: PrototypeCookingSnapshot | (Omit<PrototypeCookingSnapshot, "tastingHistory" | "undoRecipes" | "redoRecipes"> & { tastingHistory?: PrototypeCookingSnapshot["tastingHistory"]; undoRecipes?: PrototypeCookingSnapshot["undoRecipes"]; redoRecipes?: PrototypeCookingSnapshot["redoRecipes"] });
 }
 
 export interface PrototypeCookingSavePort {
@@ -37,7 +37,7 @@ export function savePrototypeCooking(
   if (!slotId) throw new Error("save_slot_required");
   validateRecipe(state.recipe, catalogue, rules);
   const record: PrototypeCookingSaveRecord = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     rulesVersion: rules.rulesVersion,
     savedAt: now.toISOString(),
     state: structuredClone(state),
@@ -53,13 +53,13 @@ export function loadPrototypeCooking(
 ): PrototypeCookingSaveRecord {
   const record = port.read(slotId);
   if (!record) throw new Error("save_not_found");
-  if (record.schemaVersion !== 1 && record.schemaVersion !== 2) throw new Error("save_schema_version_mismatch");
+  if (record.schemaVersion !== 1 && record.schemaVersion !== 2 && record.schemaVersion !== 3) throw new Error("save_schema_version_mismatch");
   if (record.rulesVersion !== expectedRulesVersion) throw new Error("save_rules_version_mismatch");
   if (!Number.isFinite(Date.parse(record.savedAt))) throw new Error("invalid_save_timestamp");
   const migrated = structuredClone(record);
   if (migrated.schemaVersion === 1) {
     migrated.schemaVersion = 2;
   }
-  migrated.state = { ...migrated.state, tastingHistory: migrated.state.tastingHistory ?? [] };
+  migrated.state = { ...migrated.state, tastingHistory: migrated.state.tastingHistory ?? [], undoRecipes: migrated.state.undoRecipes ?? [], redoRecipes: migrated.state.redoRecipes ?? [] };
   return migrated;
 }

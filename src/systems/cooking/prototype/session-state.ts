@@ -6,6 +6,8 @@ export interface PrototypeCookingSnapshot {
   inventory: PrototypeInventoryState;
   lastEvaluation?: EvaluationResult;
   tastingHistory: PrototypeTastingHistoryEntry[];
+  undoRecipes: PrototypeRecipe[];
+  redoRecipes: PrototypeRecipe[];
   revision: number;
 }
 

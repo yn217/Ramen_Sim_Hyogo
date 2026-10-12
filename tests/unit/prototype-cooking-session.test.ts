@@ -104,6 +104,7 @@ it("retries a stored tasting as a new editable draft without changing history or
   session.confirmTasting("saved-version");
   const alternateDraft = structuredClone(session.snapshot.recipe);
   alternateDraft.slots[0]!.quantityGrams = 18;
+  alternateDraft.slots[0]!.portion = 18 / catalogue.ingredients.find(item => item.id === alternateDraft.slots[0]!.ingredientId)!.referenceQuantityGrams;
   session.setRecipe(alternateDraft);
   const beforeRetry = session.snapshot;
   const retry = session.retryTasting("saved-version");
@@ -139,7 +140,53 @@ it("migrates schema 1 saves by preserving inventory transactions and initializin
   expect(loaded.confirmTasting("legacy-taste").scores.taste).toBe(68);
   expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
   loaded.save(port, "legacy-slot");
-  expect(port.read("legacy-slot")?.schemaVersion).toBe(2);
+  expect(port.read("legacy-slot")?.schemaVersion).toBe(3);
+});
+
+it("edits twelve topping slots, rejects a thirteenth atomically, and restores undo/redo after save", () => {
+  const emptyToppings = structuredClone(recipes[0]!);
+  emptyToppings.slots = Array.from({ length: 12 }, () => null);
+  const unlocked = new Set(["PRO001", "PRO002"]);
+  const session = new PrototypeCookingSession(emptyToppings, stock, catalogue, rules, unlocked);
+  for (let index = 0; index < 12; index++) session.addTopping("ingredient.scallion", 2, { x: (index % 6) / 5, y: Math.floor(index / 6) });
+  const full = session.snapshot;
+  expect(full.recipe.slots).toHaveLength(12);
+  expect(full.recipe.slots.every((slot, index) => slot?.slotId === index)).toBe(true);
+  expect(full.recipe.broth.sourceItems).toEqual(emptyToppings.broth.sourceItems);
+  expect(full.recipe.noodles).toEqual(emptyToppings.noodles);
+  expect(() => session.addTopping("ingredient.scallion", 2)).toThrow("topping_slots_full");
+  expect(session.snapshot).toEqual(full);
+
+  session.undo();
+  expect(session.snapshot.recipe.slots[11]).toBeNull();
+  session.redo();
+  expect(session.snapshot.recipe.slots[11]?.ingredientId).toBe("ingredient.scallion");
+
+  session.setToppingQuantity(0, 4);
+  session.setToppingPlacement(0, { x: 0.2, y: 0.3, rotationDeg: 45, scale: 1.2, locked: true });
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "edit-slot");
+  const loaded = PrototypeCookingSession.load(port, "edit-slot", catalogue, rules, unlocked);
+  expect(loaded.snapshot.recipe.slots[0]?.quantityGrams).toBe(4);
+  expect(loaded.snapshot.recipe.slots[0]?.placement).toEqual({ x: 0.2, y: 0.3, rotationDeg: 45, scale: 1.2, locked: true });
+  loaded.undo();
+  expect(loaded.snapshot.recipe.slots[0]?.placement.x).toBe(0);
+  loaded.undo();
+  expect(loaded.snapshot.recipe.slots[0]?.quantityGrams).toBe(2);
+});
+
+it("keeps tasting commits outside recipe undo and rejects non-topping or locked additions", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const before = session.snapshot;
+  expect(() => session.addTopping("ingredient.noodles", 10)).toThrow("ingredient_not_topping");
+  expect(() => session.addTopping("ingredient.onion", 10)).toThrow("ingredient_locked:ingredient.onion");
+  expect(session.snapshot).toEqual(before);
+  session.addTopping("ingredient.scallion", 4);
+  session.confirmTasting("one-taste");
+  session.undo();
+  expect(session.snapshot.recipe.slots[1]).toBeNull();
+  expect(session.snapshot.inventory.appliedTransactions["one-taste"]).toBeDefined();
+  expect(session.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
 });
 
 it("applies a cooking technique on one press and makes a repeated press a no-op", () => {

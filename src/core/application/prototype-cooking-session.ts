@@ -7,6 +7,7 @@ import {
   type PrototypeCatalogue,
   type PrototypeRecipe,
   type PrototypeRules,
+  type RecipeSlot,
   type TechniqueTarget,
 } from "../../systems/cooking/prototype/index.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
@@ -32,7 +33,7 @@ export class PrototypeCookingSession {
     private readonly unlockedEventIds: ReadonlySet<string>,
   ) {
     validateRecipe(recipe, catalogue, rules);
-    this.state = { recipe: structuredClone(recipe), inventory: createPrototypeInventory(initialInventoryGrams), tastingHistory: [], revision: 0 };
+    this.state = { recipe: structuredClone(recipe), inventory: createPrototypeInventory(initialInventoryGrams), tastingHistory: [], undoRecipes: [], redoRecipes: [], revision: 0 };
   }
 
   static load(
@@ -44,7 +45,7 @@ export class PrototypeCookingSession {
   ): PrototypeCookingSession {
     const record = loadPrototypeCooking(port, slotId, rules.rulesVersion);
     const session = new PrototypeCookingSession(record.state.recipe, record.state.inventory.quantitiesGrams, catalogue, rules, unlockedEventIds);
-    session.restore({ ...record.state, tastingHistory: record.state.tastingHistory ?? [] });
+    session.restore({ ...record.state, tastingHistory: record.state.tastingHistory ?? [], undoRecipes: record.state.undoRecipes ?? [], redoRecipes: record.state.redoRecipes ?? [] });
     return session;
   }
 
@@ -72,13 +73,19 @@ export class PrototypeCookingSession {
       if (!entry.transactionId || historyTransactions.has(entry.transactionId) || !entry.rulesVersion || entry.evaluation.rulesVersion !== entry.rulesVersion || !snapshot.inventory.appliedTransactions[entry.transactionId]) throw new Error("invalid_tasting_history");
       historyTransactions.add(entry.transactionId);
     }
-    this.state = { ...structuredClone(snapshot), tastingHistory: structuredClone(tastingHistory) };
+    const undoRecipes = snapshot.undoRecipes ?? [];
+    const redoRecipes = snapshot.redoRecipes ?? [];
+    for (const previous of [...undoRecipes, ...redoRecipes]) {
+      validateRecipe(previous, this.catalogue, this.rules);
+      validateRecipeUnlocks(previous, this.catalogue, this.unlockedEventIds);
+    }
+    this.state = { ...structuredClone(snapshot), tastingHistory: structuredClone(tastingHistory), undoRecipes: structuredClone(undoRecipes), redoRecipes: structuredClone(redoRecipes) };
   }
 
   setRecipe(recipe: PrototypeRecipe): PrototypeCookingSnapshot {
     validateRecipe(recipe, this.catalogue, this.rules);
     validateRecipeUnlocks(recipe, this.catalogue, this.unlockedEventIds);
-    const next: PrototypeCookingSnapshot = { ...this.state, recipe: structuredClone(recipe), revision: this.state.revision + 1 };
+    const next: PrototypeCookingSnapshot = { ...this.state, recipe: structuredClone(recipe), undoRecipes: [...this.state.undoRecipes, structuredClone(this.state.recipe)], redoRecipes: [], revision: this.state.revision + 1 };
     delete next.lastEvaluation;
     this.state = next;
     return this.snapshot;
@@ -96,6 +103,71 @@ export class PrototypeCookingSession {
     const recipe = applyTechniqueToTarget(this.state.recipe, target, techniqueId, this.catalogue, this.unlockedEventIds);
     if (JSON.stringify(recipe) === JSON.stringify(this.state.recipe)) return this.snapshot;
     return this.setRecipe(recipe);
+  }
+
+  addTopping(ingredientId: string, quantityGrams: number, placement: Partial<RecipeSlot["placement"]> = {}): PrototypeCookingSnapshot {
+    const item = this.catalogue.ingredients.find((candidate) => candidate.id === ingredientId);
+    if (!item) throw new Error(`unknown_ingredient:${ingredientId}`);
+    if (item.category !== "topping") throw new Error("ingredient_not_topping");
+    if (!this.unlockedEventIds.has(item.unlockEventId)) throw new Error(`ingredient_locked:${ingredientId}`);
+    if (!Number.isFinite(quantityGrams) || quantityGrams <= 0) throw new Error("invalid_quantity");
+    const slotId = this.state.recipe.slots.findIndex((slot) => slot === null);
+    if (slotId < 0) throw new Error("topping_slots_full");
+    const recipe = structuredClone(this.state.recipe);
+    recipe.slots[slotId] = {
+      slotId,
+      ingredientId,
+      quantityGrams,
+      portion: quantityGrams / item.referenceQuantityGrams,
+      techniqueId: null,
+      variantState: "prepared",
+      visualAssetId: item.visualAssetId,
+      placement: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false, ...placement },
+    };
+    return this.setRecipe(recipe);
+  }
+
+  removeTopping(slotId: number): PrototypeCookingSnapshot {
+    if (!Number.isInteger(slotId) || slotId < 0 || slotId >= this.state.recipe.slots.length) throw new Error("topping_slot_out_of_range");
+    if (!this.state.recipe.slots[slotId]) throw new Error("topping_slot_empty");
+    const recipe = structuredClone(this.state.recipe);
+    recipe.slots[slotId] = null;
+    return this.setRecipe(recipe);
+  }
+
+  setToppingQuantity(slotId: number, quantityGrams: number): PrototypeCookingSnapshot {
+    const current = this.state.recipe.slots[slotId];
+    if (!current) throw new Error("topping_slot_empty");
+    if (!Number.isFinite(quantityGrams) || quantityGrams <= 0) throw new Error("invalid_quantity");
+    const item = this.catalogue.ingredients.find((candidate) => candidate.id === current.ingredientId)!;
+    const recipe = structuredClone(this.state.recipe);
+    recipe.slots[slotId] = { ...current, quantityGrams, portion: quantityGrams / item.referenceQuantityGrams };
+    return this.setRecipe(recipe);
+  }
+
+  setToppingPlacement(slotId: number, placement: RecipeSlot["placement"]): PrototypeCookingSnapshot {
+    const current = this.state.recipe.slots[slotId];
+    if (!current) throw new Error("topping_slot_empty");
+    if (![placement.x, placement.y, placement.rotationDeg, placement.scale].every(Number.isFinite) || placement.x < 0 || placement.x > 1 || placement.y < 0 || placement.y > 1 || placement.scale <= 0) throw new Error("invalid_topping_placement");
+    const recipe = structuredClone(this.state.recipe);
+    recipe.slots[slotId] = { ...current, placement: structuredClone(placement) };
+    return this.setRecipe(recipe);
+  }
+
+  undo(): PrototypeCookingSnapshot {
+    const previous = this.state.undoRecipes.at(-1);
+    if (!previous) return this.snapshot;
+    this.state = { ...this.state, recipe: structuredClone(previous), undoRecipes: this.state.undoRecipes.slice(0, -1), redoRecipes: [...this.state.redoRecipes, structuredClone(this.state.recipe)], revision: this.state.revision + 1 };
+    delete this.state.lastEvaluation;
+    return this.snapshot;
+  }
+
+  redo(): PrototypeCookingSnapshot {
+    const nextRecipe = this.state.redoRecipes.at(-1);
+    if (!nextRecipe) return this.snapshot;
+    this.state = { ...this.state, recipe: structuredClone(nextRecipe), redoRecipes: this.state.redoRecipes.slice(0, -1), undoRecipes: [...this.state.undoRecipes, structuredClone(this.state.recipe)], revision: this.state.revision + 1 };
+    delete this.state.lastEvaluation;
+    return this.snapshot;
   }
 
   preview(): { inventory: PrototypeTastingPreview; evaluation: EvaluationResult } {
