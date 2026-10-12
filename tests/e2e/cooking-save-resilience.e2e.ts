@@ -33,12 +33,13 @@ test("free cooking keeps an unsaved draft until the player saves or explicitly d
   await expect(dialog).toBeVisible();
   await expect(page.locator(".dish-heading .slot-counter")).toHaveText("2 / 12");
 
-  const unloadProtected = await page.evaluate(() => {
-    const event = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(event);
-    return event.defaultPrevented;
-  });
-  expect(unloadProtected).toBe(true);
+  const unloadDialogPromise = page.waitForEvent("dialog");
+  const navigationPromise = page.goto("about:blank").catch(() => undefined);
+  const unloadDialog = await unloadDialogPromise;
+  expect(unloadDialog.type()).toBe("beforeunload");
+  await unloadDialog.dismiss();
+  await navigationPromise;
+  await expect(page.locator(".dish-heading .slot-counter")).toHaveText("2 / 12");
 
   await dialog.getByRole("button", { name: "保存せず戻る" }).click();
   const continueButton = page.locator(".mode-card-button.primary");
