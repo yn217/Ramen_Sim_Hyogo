@@ -52,5 +52,5 @@ Display information only: a season never unlocks an ingredient, never removes ow
 
 ## Not done / needs the owner
 - Wiring into `PlayableApp.tsx` and the real save slot (Codex).
-- Region scenery art for the UI012 left window; title logo and mode-card art (originals not delivered).
+- Region scenery now uses the registered BG006/007/009/010/011 drafts via `data/map/region-scenery.json` (no asset is approved). Still missing: title logo and mode-card art (originals not delivered).
 - Seasonal values are pre-balance placeholders; new ingredients need numeric catalog entries before they can be cooked.

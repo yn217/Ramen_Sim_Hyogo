@@ -59,7 +59,7 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels }: FiveRe
           if (!node) return null;
           const selected = node.id === selectedId;
           return (
-            <path key={shape.area} d={shape.d} role="button" tabIndex={0} aria-label={node.name} aria-pressed={selected}
+            <path key={shape.area} className="skin-region" d={shape.d} role="button" tabIndex={0} aria-label={node.name} aria-pressed={selected}
               data-region-id={node.id} data-visited={node.visited} data-selected={selected}
               onClick={() => onSelect(node.id)}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(node.id); } }}

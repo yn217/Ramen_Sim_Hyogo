@@ -14,6 +14,7 @@ import characterData from "../../../../data/dialogues/story-characters.json" wit
 import seasonData from "../../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
 import unlockIngredients from "../../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
 import cookableCatalog from "../../../../data/ingredients/catalog.prototype.json" with { type: "json" };
+import scenery from "../../../../data/map/region-scenery.json" with { type: "json" };
 import storyJa from "../../../../locales/ja/story.json" with { type: "json" };
 import storyEn from "../../../../locales/en/story.json" with { type: "json" };
 
@@ -46,6 +47,15 @@ const CHARACTERS = (characterData as { characters: { id: string; nameJa: string;
 const SEASONS = validateRegionalSeasons(seasonData as unknown as RegionalSeasonData, REGIONS.map((r) => r.id), (unlockIngredients as { items: { id: string }[] }).items.map((i) => i.id));
 const VISUALS = Object.fromEntries((unlockIngredients as { items: { id: string; visualAssetId: string }[] }).items.map((i) => [i.id, i.visualAssetId]));
 const COOKABLE = (cookableCatalog as { ingredients: { id: string }[] }).ingredients.map((i) => i.id);
+
+// Region scenery for the UI012 window: region -> background asset id (data/map/region-scenery.json) -> assets/backgrounds/bgNNN.png.
+const sceneFiles = import.meta.glob("../../../../assets/backgrounds/bg0*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const SCENE_BY_REGION: Record<string, string> = Object.fromEntries(
+  Object.entries((scenery as { regions: Record<string, string> }).regions).flatMap(([regionId, assetId]) => {
+    const url = sceneFiles[`../../../../assets/backgrounds/${assetId.toLowerCase()}.png`];
+    return url ? [[regionId, url]] : [];
+  }),
+);
 
 const toast: CSSProperties = { position: "absolute", left: "50%", top: "calc(var(--u) * 150)", transform: "translateX(-50%)", zIndex: 30, width: "calc(var(--u) * 760)", padding: "calc(var(--u) * 14) calc(var(--u) * 22)", borderRadius: "calc(var(--u) * 12)", border: "calc(var(--u) * 3) solid #a8321f", background: "rgba(255,244,228,.97)", color: "#4a2d17", font: "inherit", fontSize: "calc(var(--u) * 22)", boxShadow: "0 6px 18px rgba(0,0,0,.4)" };
 const modal: CSSProperties = { position: "absolute", inset: 0, zIndex: 40, display: "grid", placeItems: "center", background: "rgba(20,10,4,.6)" };
@@ -118,6 +128,6 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
       onPlayEvent={(id) => { if (status === "ready") setPlaying(id); }}
       {...(onTopMenu ? { onTopMenu } : {})}
       day={gameDay} money={money} hudT={hudT} backgroundSrc={backgroundSrc} portraitSrc={portraitSrc}
-      labels={STORY_MAP_LABELS[lang]} overlay={overlay} />
+      sceneSrcByRegion={SCENE_BY_REGION} labels={STORY_MAP_LABELS[lang]} overlay={overlay} />
   );
 }

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "status": "provisional_mapping_of_draft_assets",
+  "note": "Region -> background asset id used for the UI012 scenery window. Assets are still 'draft' in data/assets/asset-manifest.json; this mapping approves nothing and can be changed without touching code.",
+  "regions": {
+    "region.aoko": "BG011",
+    "region.shionagi": "BG006",
+    "region.shirashio": "BG007",
+    "region.setsurei": "BG009",
+    "region.suishin": "BG010"
+  }
+}
