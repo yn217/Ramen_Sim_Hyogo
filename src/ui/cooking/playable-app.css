@@ -102,7 +102,7 @@ select, input { min-height: 38px; border: 1px solid var(--line); border-radius: 
 .panel { padding: 16px; border: 1px solid #ddd3c1; border-radius: 15px; background: var(--paper); box-shadow: 0 6px 18px rgba(49, 42, 29, .045); }
 .panel h2 { margin: 0; font-family: Georgia, "Noto Serif JP", serif; font-size: 15px; }
 .panel-title-row > span { color: var(--muted); font-size: 9px; text-align: right; }
-.slot-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
+.slot-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
 .slot-tile { min-height: 44px; display: flex; align-items: center; gap: 6px; overflow: hidden; padding: 6px 7px; border: 1px solid var(--line); border-radius: 8px; color: #77776e; background: #fbf8f2; text-align: left; }
 .slot-tile span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
 .slot-tile.occupied { color: #37483e; border-color: #d6dfd1; background: #f0f5ec; }

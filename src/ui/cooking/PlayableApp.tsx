@@ -519,7 +519,23 @@ export function PlayableApp() {
         <aside className="control-column">
           <section className="panel ingredient-panel">
             <div className="panel-title-row"><h2>{text("proto.play.toppings")}</h2><span>{occupiedSlots} / 12</span></div>
-            <div className="slot-grid" aria-label={text("proto.play.toppings")}>
+            <div className="slot-grid" role="group" aria-label={text("proto.play.toppings")} onKeyDown={(event) => {
+              const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(".slot-tile"));
+              const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+              const columns = 6;
+              const destinations: Record<string, number> = {
+                ArrowLeft: index > 0 && index % columns > 0 ? index - 1 : index,
+                ArrowRight: index >= 0 && index < buttons.length - 1 && index % columns < columns - 1 ? index + 1 : index,
+                ArrowUp: index >= columns ? index - columns : index,
+                ArrowDown: index >= 0 && index + columns < buttons.length ? index + columns : index,
+              };
+              if (event.key === "Escape") { setSelectedSlotId(null); return; }
+              if (!(event.key in destinations) || index < 0) return;
+              event.preventDefault();
+              const destination = destinations[event.key]!;
+              buttons[destination]?.focus();
+              setSelectedSlotId(destination);
+            }}>
               {activeRecipe.slots.map((slot, index) => (
                 <button key={index} className={`slot-tile ${slot ? "occupied" : "empty"} ${selectedSlotId === index ? "selected" : ""}`} onClick={() => setSelectedSlotId(index)} aria-pressed={selectedSlotId === index}>
                   <span className="slot-number">{String(index + 1).padStart(2, "0")}</span>
