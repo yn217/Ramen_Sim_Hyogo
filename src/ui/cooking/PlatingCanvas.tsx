@@ -5,7 +5,7 @@ import type { DragPlacement } from "../../systems/plating/interaction/pointer-dr
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
-import { containsSpriteFootprintLocalPoint } from "../../systems/plating/geometry/normalized-mask.js";
+import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
 import { bowlOpeningSize, bowlOpeningViewport, fitObliqueDish, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { prototypeArrangementFootprints, prototypeFootprintCatalog } from "./prototype-data.js";
 
@@ -280,8 +280,11 @@ function drawDish(
     const assetUrl = toppingAssetUrls[footprintKey] ?? toppingAssetUrls[slot.ingredientId];
     const texture = assetUrl ? dishTextures.get(assetUrl) : undefined;
     const topping = new Container();
-    const hitArea = footprint
-      ? { contains: (x: number, y: number) => containsSpriteFootprintLocalPoint({ x, y }, { mask: footprint.mask, width: footprintWidth, height: footprintHeight }) }
+    const alphaHitTest = footprint
+      ? createSpriteFootprintHitTester({ mask: footprint.mask, width: footprintWidth, height: footprintHeight })
+      : null;
+    const hitArea = alphaHitTest
+      ? { contains: alphaHitTest }
       : new Ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.34);
     topping.hitArea = hitArea;
     if (texture) {
