@@ -16,6 +16,30 @@ Nothing here is wired into `GameState` (`src/core` was left to the parallel Code
 
 Run: `npx tsc --noEmit && npx vitest run --exclude "dist/**"` (`dist/` holds stale build copies).
 
+## Added after the first slice (all engine-independent unless noted)
+
+| Module | Files | Evidence |
+|---|---|---|
+| CORE02 / CORE03 | `src/core/navigation/*`, `src/core/timing/*` | `core-navigation-*`, `core-timing-*` tests |
+| DATA01/02, ASSET01/02 | `src/core/data/*`, `src/core/assets/*` | `core-data-*`, `core-assets-*` tests; real manifest read-only check |
+| UI02, DIA02, RENDER02 | `src/ui/input`, `src/ui/dialogue/portraits`, `src/ui/layout` | `ui-input-*`, `dialogue-portrait-*`, `ui-layout-*` tests |
+| UI01 | `src/ui/shared/*` | `ui-shared-*` SSR tests, `shared-ui-locale-keys` |
+| BOOT01 | `src/core/bootstrap/*` | `core-bootstrap-app.test.ts` (not yet wired to a real DataPort/UI) |
+| BUILD01, ASSET03 | `tools/build-release/*`, `tools/assets-pipeline/*` | `build-release-check`, `assets-pipeline-check`; current ledger correctly reports **blocked** |
+| SCREEN01 (shop / day result) | `src/ui/screens/*`, `src/ui/shop/*`, `shop-preview.html` | VM/SSR tests + a real-browser run of one full day (2026-10-12) |
+| GameState wiring | `COMMIT_SERVICE_DAY`, `ADVANCE_PHASE`, `CLOSE_DAY` in `src/core/state` | `service-day-command`, `day-phase-command`, `day-close-command` tests |
+| Saves | `economy-save.ts` (schema 2, no money copy), `local-storage-game-save.ts` | `economy-save`, `local-storage-game-save` tests |
+
+No registry `status` was changed: none of these has independent review, an integrated UI, or a browser E2E yet.
+
+## Decisions waiting on the owner
+
+1. `TitleMenuService.newGame` fails when `SavePort.listSlots()` throws, even with `confirmedOverwrite: true`. An existing test
+   pins this as deliberate (protects slot-1) but it conflicts with "never soft-lock". Choose safety-first (keep) or progress-first
+   (treat unreadable list as "may overwrite", needs confirmation).
+2. A minimal Playwright E2E needs a new dev dependency and a browser download; not added without approval.
+3. Wiring the shop/result screens and `AppBootstrap` into `PlayableApp.tsx` / `index.html` is left to the parallel Codex work.
+
 ## Resolved / open findings
 
 1. **BALSIM01 0/100 clamping — resolved by decision (2026-10-12).** Taste is now linear up to a total penalty of 60 and
@@ -26,4 +50,4 @@ Run: `npx tsc --noEmit && npx vitest run --exclude "dist/**"` (`dist/` holds sta
    test's diagnostics contradict 97). Expectation corrected to 61.
 3. QA01 warnings: EFX005 `depends_on` CH005 is used on CH004 expressions in 12 lines; several events depend on other regions' events.
 4. Audio cue→asset mapping (e.g. `alert`→SFX012) is a guess to confirm. Shop/result copy in `locales/*/shop.json` is draft.
-5. Not done: browser/disk save adapter, QA02 visual regression, E2E, UI, remaining plating render (parallel Codex work).
+5. Not done: QA02 visual regression, browser E2E, RENDER01/FX/DIA rendering hookups, remaining plating render (parallel Codex work).
