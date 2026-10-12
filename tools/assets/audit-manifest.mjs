@@ -62,6 +62,8 @@ export async function auditManifest({ manifestPath, repositoryRoot }) {
     if (!statusValid || !releaseStatuses.has(asset?.status)) releaseBlockers.push("status_not_release_ready");
     if (!physical.exists || (directory && physical.files.length === 0)) releaseBlockers.push("deliverable_not_present");
     if (asset?.releaseAllowed === false) releaseBlockers.push("manifest_release_prohibited");
+    else if (asset?.releaseAllowed !== true) releaseBlockers.push("manifest_release_not_explicit");
+    if (asset?.licenseStatus != null && asset.licenseStatus !== "approved") releaseBlockers.push("license_not_approved");
     const eligible = releaseBlockers.length === 0 && issues.length === 0;
     const entry = {
       index,
@@ -100,17 +102,19 @@ function parseArgs(args) {
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === "--manifest" && args[i + 1]) result.manifestPath = args[++i];
     else if (args[i] === "--root" && args[i + 1]) result.repositoryRoot = args[++i];
+    else if (args[i] === "--release") result.release = true;
     else throw new Error(`Unknown or incomplete argument: ${args[i]}`);
   }
-  if (!result.manifestPath || !result.repositoryRoot) throw new Error("Usage: node tools/assets/audit-manifest.mjs --manifest <path> --root <repository-root>");
+  if (!result.manifestPath || !result.repositoryRoot) throw new Error("Usage: node tools/assets/audit-manifest.mjs --manifest <path> --root <repository-root> [--release]");
   return result;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const report = await auditManifest(parseArgs(process.argv.slice(2)));
+    const options = parseArgs(process.argv.slice(2));
+    const report = await auditManifest(options);
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
-    if (report.findings.length) process.exitCode = 1;
+    if (report.findings.length || (options.release && report.assets.some((asset) => !asset.releaseEligible))) process.exitCode = 1;
   } catch (error) {
     process.stderr.write(`${error.message}\n`);
     process.exitCode = 2;
