@@ -44,7 +44,7 @@ export class PrototypeCookingSession {
   ): PrototypeCookingSession {
     const record = loadPrototypeCooking(port, slotId, rules.rulesVersion);
     const session = new PrototypeCookingSession(record.state.recipe, record.state.inventory.quantitiesGrams, catalogue, rules, unlockedEventIds);
-    session.restore(record.state);
+    session.restore({ ...record.state, tastingHistory: record.state.tastingHistory ?? [] });
     return session;
   }
 
@@ -66,13 +66,13 @@ export class PrototypeCookingSession {
     for (const [transactionId, transaction] of Object.entries(snapshot.inventory.appliedTransactions)) {
       if (!transactionId || transaction.kind !== "prototype-tasting" || typeof transaction.recipeFingerprint !== "string") throw new Error("invalid_tasting_transaction");
     }
-    if (!Array.isArray(snapshot.tastingHistory)) throw new Error("invalid_tasting_history");
+    const tastingHistory = snapshot.tastingHistory ?? [];
     const historyTransactions = new Set<string>();
-    for (const entry of snapshot.tastingHistory) {
+    for (const entry of tastingHistory) {
       if (!entry.transactionId || historyTransactions.has(entry.transactionId) || !entry.rulesVersion || entry.evaluation.rulesVersion !== entry.rulesVersion || !snapshot.inventory.appliedTransactions[entry.transactionId]) throw new Error("invalid_tasting_history");
       historyTransactions.add(entry.transactionId);
     }
-    this.state = structuredClone(snapshot);
+    this.state = { ...structuredClone(snapshot), tastingHistory: structuredClone(tastingHistory) };
   }
 
   setRecipe(recipe: PrototypeRecipe): PrototypeCookingSnapshot {
@@ -108,7 +108,7 @@ export class PrototypeCookingSession {
     const evaluation = evaluateRecipe(this.state.recipe, this.catalogue, this.rules);
     const inventory = confirmPrototypeTasting(this.state.inventory, transactionId, this.state.recipe, this.catalogue);
     const isNewTransaction = !previous;
-    let tastingHistory = this.state.tastingHistory;
+    let tastingHistory = this.state.tastingHistory ?? [];
     if (isNewTransaction) {
       const recipe = structuredClone(this.state.recipe);
       const prior = tastingHistory.at(-1);

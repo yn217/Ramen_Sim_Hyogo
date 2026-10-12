@@ -100,6 +100,24 @@ it("rejects saves produced under a different cooking rules version", () => {
   expect(() => PrototypeCookingSession.load(port, "slot-a", catalogue, { ...rules, rulesVersion: "future-rules" }, new Set())).toThrow("save_rules_version_mismatch");
 });
 
+it("migrates schema 1 saves by preserving inventory transactions and initializing an empty history", () => {
+  const port = new MemoryPrototypeCookingSavePort();
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  session.confirmTasting("legacy-taste");
+  const currentRecord = session.save(port, "legacy-slot");
+  const legacyState = { ...currentRecord.state } as Record<string, unknown>;
+  delete legacyState.tastingHistory;
+  port.write("legacy-slot", { ...currentRecord, schemaVersion: 1, state: legacyState as typeof currentRecord.state });
+
+  const loaded = PrototypeCookingSession.load(port, "legacy-slot", catalogue, rules, new Set(["PRO001", "PRO002"]));
+  expect(loaded.snapshot.tastingHistory).toEqual([]);
+  expect(loaded.snapshot.inventory.appliedTransactions["legacy-taste"]).toBeDefined();
+  expect(loaded.confirmTasting("legacy-taste").scores.taste).toBe(68);
+  expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
+  loaded.save(port, "legacy-slot");
+  expect(port.read("legacy-slot")?.schemaVersion).toBe(2);
+});
+
 it("applies a cooking technique on one press and makes a repeated press a no-op", () => {
   const edited = structuredClone(recipes[2]!);
   const onion = edited.slots[0]!;
