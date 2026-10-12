@@ -23,6 +23,8 @@ import { IngredientCard as SkinIngredientCard } from "../skin/cooking/Ingredient
 import { ToppingSlotGrid12 } from "../skin/cooking/ToppingSlotGrid12.js";
 import { createT as createSkinCookingText } from "../skin/cooking/strings.js";
 import { SkinImage } from "../skin/primitives.js";
+import { StoryMapController } from "../skin/map/StoryMapController.js";
+import { createLocalStoragePort, STORY_MAP_SAVE_KEY, type StoryProgress } from "../screens/story-map-session.js";
 import { getRole, statePart } from "../skin/skin-data.js";
 import {
   getRecipeNameKey,
@@ -36,7 +38,7 @@ import {
 } from "./prototype-data.js";
 
 type Locale = "ja" | "en";
-type Screen = "title" | "kitchen" | "settings";
+type Screen = "title" | "kitchen" | "settings" | "story-map";
 type SaveAvailability = { exists: boolean; valid: boolean; error?: string; storageUnavailable?: boolean };
 
 const SAVE_SLOT = "browser-prototype";
@@ -47,7 +49,11 @@ const dictionaries = {
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
 const foodImageUrls = import.meta.glob("../../../assets/food/**/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const storyMapImages = import.meta.glob(["../../../assets/backgrounds/harbor-kitchen-20261012.png", "../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const storyMapBackground = Object.entries(storyMapImages).find(([path]) => path.endsWith("harbor-kitchen-20261012.png"))?.[1];
+const storyMapPortrait = Object.entries(storyMapImages).find(([path]) => path.includes("CH001_base_standing.png"))?.[1];
 const toppingSlotSkin = getRole("slot.topping", "stateSprite");
+const STORY_SAVE_SLOT = `${STORY_MAP_SAVE_KEY}:slot1`;
 
 function visualAssetUrl(assetId: string | undefined): string | undefined {
   if (!assetId) return undefined;
@@ -60,6 +66,12 @@ export function CookingWorkbenchScreen() {
   const locale = settings.locale;
   const skinText = useMemo(() => createSkinCookingText(locale), [locale]);
   const [screen, setScreen] = useState<Screen>("title");
+  const storyPort = useMemo(() => createLocalStoragePort({
+    getItem: (key) => window.localStorage.getItem(key),
+    setItem: (key, value) => window.localStorage.setItem(key, value),
+  }, STORY_SAVE_SLOT), []);
+  const [storySave, setStorySave] = useState<{ exists: boolean; valid: boolean }>({ exists: false, valid: false });
+  const [storyProgress, setStoryProgress] = useState<StoryProgress | null>(null);
   const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
   const [persistentStorage, setPersistentStorage] = useState(false);
   const [saveAvailability, setSaveAvailability] = useState<SaveAvailability>({ exists: false, valid: false });
@@ -143,6 +155,14 @@ export function CookingWorkbenchScreen() {
       setSaveAvailability({ exists: !storageFailure, valid: false, error: code, storageUnavailable: storageFailure });
     }
   }, [savePort]);
+
+  useEffect(() => {
+    const loaded = storyPort.load();
+    setStorySave({ exists: loaded.status !== "empty", valid: loaded.status === "ok" });
+    setStoryProgress(loaded.status === "ok" ? loaded.state : null);
+  }, [storyPort]);
+
+  const openStoryMode = useCallback(() => setScreen("story-map"), []);
 
   const persistAndRefresh = useCallback((session = sessionRef.current) => {
     if (!session) return;
@@ -454,6 +474,22 @@ export function CookingWorkbenchScreen() {
     );
   }
 
+  if (screen === "story-map") {
+    return <StoryMapController
+      port={storyPort}
+      lang={locale}
+      gameDay={1}
+      money={storyProgress?.money ?? 0}
+      {...(storyMapBackground ? { backgroundSrc: storyMapBackground } : {})}
+      {...(storyMapPortrait ? { portraitSrc: storyMapPortrait } : {})}
+      onChange={(progress) => {
+        setStoryProgress(progress);
+        setStorySave({ exists: true, valid: true });
+      }}
+      onBack={() => setScreen("title")}
+    />;
+  }
+
   if (screen === "title") {
     return (
       <TitleScreenLayout>
@@ -464,7 +500,13 @@ export function CookingWorkbenchScreen() {
             <div className="title-center-column">
               <TitleLogoBlock text={text} />
               <ModeSelectionArea>
-                <StoryModeCard action={{ label: "つづきから", disabled: true }} progress={<SaveProgressBadge label="ストーリー準備中" detail={text("proto.play.story_mode_status")} />} />
+                <StoryModeCard action={{
+                  label: text(storySave.valid ? "proto.play.story_continue" : storySave.exists ? "proto.play.story_check_save" : "proto.play.story_start"),
+                  onClick: openStoryMode,
+                }} progress={<SaveProgressBadge
+                  label={text(storySave.valid ? "proto.play.story_saved" : storySave.exists ? "proto.play.story_save_needs_check" : "proto.play.story_no_save")}
+                  detail={storySave.valid ? `${Object.keys(storyProgress?.visitedRegions ?? {}).length} / 5` : text("proto.play.story_map_intro")}
+                />} />
                 <FreeCookingModeCard action={{ label: titleActionPending ? text("proto.play.loading") : saveAvailability.valid ? text("proto.play.continue") : text("proto.play.free_mode"), onClick: saveAvailability.valid ? continueGame : startNewGame, disabled: Boolean(!savePort || titleActionPending || saveAvailability.storageUnavailable), tone: "primary" }} />
               </ModeSelectionArea>
               <div className="title-recipe-choice"><label htmlFor="recipe-choice">{text("proto.play.choose_recipe")}</label><select id="recipe-choice" value={selectedRecipeId} onChange={(event) => setSelectedRecipeId(event.target.value)}>{prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}</select></div>
