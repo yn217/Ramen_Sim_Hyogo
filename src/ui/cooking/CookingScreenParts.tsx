@@ -84,8 +84,8 @@ export function RecipeInspectorPanel({ children, label }: { children: ReactNode;
   return <aside className="control-column" aria-label={label}>{children}</aside>;
 }
 
-export function AutoPlatingButton({ label }: { label: string }) {
-  return <GameButton disabled>{label}</GameButton>;
+export function AutoPlatingButton({ label, disabled, onClick }: { label: string; disabled?: boolean; onClick?: () => void }) {
+  return <GameButton {...(disabled !== undefined ? { disabled } : {})} {...(onClick ? { onClick } : {})}>{label}</GameButton>;
 }
 
 export function ResetPlatingButton({ label }: { label: string }) {
