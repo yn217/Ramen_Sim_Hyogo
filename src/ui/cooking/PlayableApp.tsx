@@ -17,6 +17,7 @@ import type { ViewportRect } from "../../systems/plating/geometry/coordinate-tra
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { PlacementNudgeDirection } from "../../systems/plating/interaction/keyboard-nudge.js";
 import { getSlotGridDestination } from "./slot-grid-navigation.js";
+import { FreeCookingModeCard, GameButton, ModeSelectionArea, SaveProgressBadge, StoryModeCard, TitleFooterMenu, TitleHeroCharacter, TitleLogoBlock, TitleScreenLayout } from "../title/TitleScreenComponents.js";
 import {
   getRecipeNameKey,
   prototypeCatalog,
@@ -439,50 +440,27 @@ export function PlayableApp() {
 
   if (screen === "title") {
     return (
-      <main className="title-screen" data-reduced-motion={settings.reducedMotion}>
-        <header className="topbar">
-          <span className="brand-mark" aria-hidden="true">麺</span>
-          <span>{text("proto.play.title")}</span>
-          <label className="language-picker">
-            <span className="sr-only">Language</span>
-            <select aria-label="Language" value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}>
-              <option value="ja">日本語</option>
-              <option value="en">English</option>
-            </select>
-          </label>
-        </header>
-        <section className="title-card">
-          <div className="title-art" aria-hidden="true">
-            <span className="title-art-bowl" />
-            <span className="title-art-soup" />
-            <span className="title-art-noodles" />
-            <span className="title-art-topping topping-one" />
-            <span className="title-art-topping topping-two" />
-            <span className="title-art-topping topping-three" />
-          </div>
-          <div className="title-copy">
-            <p className="eyebrow">{text("proto.play.eyebrow")}</p>
-            <h1>{text("proto.play.title")}</h1>
-            <p className="title-subtitle">{text("proto.play.subtitle")}</p>
-            <p className="prototype-notice">{text("proto.play.notice")}</p>
-            <label className="field-label" htmlFor="recipe-choice">{text("proto.play.choose_recipe")}</label>
-            <select id="recipe-choice" value={selectedRecipeId} onChange={(event) => setSelectedRecipeId(event.target.value)}>
-              {prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}
-            </select>
-            <div className="title-actions mode-actions">
-              <button className="secondary-button story-mode-button" disabled aria-describedby="story-mode-status">{text("proto.play.story_mode")}</button>
-              <button className="primary-button" onClick={startNewGame} disabled={!savePort || titleActionPending || saveAvailability.storageUnavailable}>{text(titleActionPending ? "proto.play.loading" : "proto.play.free_mode")}</button>
-              <button className="secondary-button" onClick={continueGame} disabled={!saveAvailability.valid || titleActionPending}>{text(titleActionPending ? "proto.play.loading" : "proto.play.continue")}</button>
-              <button className="secondary-button" onClick={() => openSettings("title")}>{text("proto.play.settings_open")}</button>
+      <TitleScreenLayout>
+        <main className="title-screen" data-reduced-motion={settings.reducedMotion}>
+          <header className="title-topbar"><span className="brand-mark" aria-hidden="true">湯</span><span>兵庫・港町のラーメン屋台</span><span className="title-topbar-spacer" /></header>
+          <div className="title-main-grid">
+            <TitleHeroCharacter />
+            <div className="title-center-column">
+              <TitleLogoBlock text={text} />
+              <ModeSelectionArea>
+                <StoryModeCard action={{ label: "つづきから", disabled: true }} progress={<SaveProgressBadge label="ストーリー準備中" detail={text("proto.play.story_mode_status")} />} />
+                <FreeCookingModeCard action={{ label: titleActionPending ? text("proto.play.loading") : saveAvailability.valid ? text("proto.play.continue") : text("proto.play.free_mode"), onClick: saveAvailability.valid ? continueGame : startNewGame, disabled: Boolean(!savePort || titleActionPending || saveAvailability.storageUnavailable), tone: "primary" }} />
+              </ModeSelectionArea>
+              <div className="title-recipe-choice"><label htmlFor="recipe-choice">{text("proto.play.choose_recipe")}</label><select id="recipe-choice" value={selectedRecipeId} onChange={(event) => setSelectedRecipeId(event.target.value)}>{prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}</select></div>
+              {saveAvailability.storageUnavailable && <p className="inline-warning">{text("proto.play.save_storage_unavailable")}</p>}
+              {saveAvailability.exists && !saveAvailability.valid && !saveAvailability.storageUnavailable && <p className="inline-warning">{text(saveAvailability.error === "save_rules_version_mismatch" ? "proto.play.save_rules_mismatch" : "proto.play.save_corrupt")}</p>}
+              {notice && <p className="inline-notice">{notice}</p>}
             </div>
-            <p id="story-mode-status" className="mode-status">{text("proto.play.story_mode_status")}</p>
-            {saveAvailability.storageUnavailable && <p className="inline-warning">{text("proto.play.save_storage_unavailable")}</p>}
-            {saveAvailability.exists && !saveAvailability.valid && !saveAvailability.storageUnavailable && <p className="inline-warning">{text(saveAvailability.error === "save_rules_version_mismatch" ? "proto.play.save_rules_mismatch" : "proto.play.save_corrupt")}</p>}
-            {notice && <p className="inline-notice">{notice}</p>}
           </div>
-        </section>
-        <footer className="title-footer">{text("proto.cooking.notice.provisional")}</footer>
-      </main>
+          <TitleFooterMenu><GameButton action={{ label: text("proto.play.settings_open"), onClick: () => openSettings("title") }} /><GameButton action={{ label: "クレジット" }} /><label className="title-language"><span>◎</span><select aria-label="Language" value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}><option value="ja">日本語</option><option value="en">English</option></select></label></TitleFooterMenu>
+          <p className="title-footer">{text("proto.cooking.notice.provisional")}</p>
+        </main>
+      </TitleScreenLayout>
     );
   }
 
@@ -519,14 +497,26 @@ export function PlayableApp() {
         </div>
       </header>
 
+      <nav className="top-game-nav" aria-label={text("proto.ui.game_navigation")}>
+        <a href="#recipe-panel" aria-current="page">{text("proto.ui.nav.cooking")}</a>
+        <button type="button" disabled>{text("proto.ui.nav.map")}</button>
+        <button type="button" disabled>{text("proto.ui.nav.shop")}</button>
+        <button type="button" disabled>{text("proto.ui.nav.events")}</button>
+        <span className="coin-display">{text("proto.ui.currency_unavailable")}</span>
+      </nav>
+
       <nav className="cooking-stages" aria-label={text("proto.play.kitchen")}>
         <a className="stage-active" href="#recipe-panel"><i aria-hidden="true">◉</i>{text("proto.play.recipe")}</a>
-        <a href="#broth-component"><i aria-hidden="true">♨</i>{text("proto.play.broth")}</a>
-        <a href="#toppings-panel"><i aria-hidden="true">✣</i>{text("proto.play.toppings")}</a>
-        <a href="#evaluation-panel"><i aria-hidden="true">✧</i>{text("proto.play.score")}</a>
+        <a href="#broth-component"><i aria-hidden="true">♨</i>{text("proto.ui.step.cooking")}</a>
+        <a href="#toppings-panel"><i aria-hidden="true">✣</i>{text("proto.ui.step.plating")}</a>
+        <a href="#evaluation-panel"><i aria-hidden="true">✧</i>{text("proto.play.taste")}</a>
       </nav>
 
       <div className="kitchen-layout">
+        <aside className="character-panel" aria-label={text("proto.ui.koharu_panel")}>
+          <img src="/assets/characters/portraits/ch001/CH001_base_standing.png" alt={text("proto.ui.koharu_name")} />
+          <div className="dialogue-bubble"><strong>{text("proto.ui.koharu_name")}</strong><p>{text(tutorialHintKey)}</p></div>
+        </aside>
         <section className="dish-column" id="recipe-panel" aria-label={text("proto.play.kitchen")}>
           <div className="dish-heading">
             <div>
@@ -553,8 +543,11 @@ export function PlayableApp() {
               onSelectSlot={setSelectedSlotId}
             />
           </Suspense>
+          <div className="preview-actions">
+            <button className="secondary-button" type="button" disabled>{text("proto.cooking.action.auto_arrange")}</button>
+            <button className="secondary-button" type="button" onClick={() => applyHistory("undo")} disabled={snapshot.undoRecipes.length === 0}>{text("proto.ui.undo_plating")}</button>
+          </div>
           {settings.showInputHelp && <div className="canvas-hint" role="note" aria-live="polite">
-            <p>{text(tutorialHintKey)}</p>
             <p>{text("proto.play.drag_hint")}</p>
           </div>}
           <div className="dish-components">
@@ -584,23 +577,12 @@ export function PlayableApp() {
 
         <aside className="control-column">
           <section className="panel ingredient-panel" id="toppings-panel">
-            <div className="panel-title-row"><h2>{text("proto.play.toppings")}</h2><span>{occupiedSlots} / 12</span></div>
-            <div className="slot-grid" role="group" aria-label={text("proto.play.toppings")} onKeyDown={(event) => {
-              const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(".slot-tile"));
-              const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-              if (event.key === "Escape") { setSelectedSlotId(null); return; }
-              const destination = getSlotGridDestination(index, event.key, buttons.length);
-              if (destination === null) return;
-              event.preventDefault();
-              buttons[destination]?.focus();
-              setSelectedSlotId(destination);
-            }}>
-              {activeRecipe.slots.map((slot, index) => (
-                <button key={index} className={`slot-tile ${slot ? "occupied" : "empty"} ${selectedSlotId === index ? "selected" : ""}`} onClick={() => setSelectedSlotId(index)} aria-pressed={selectedSlotId === index}>
-                  <span className="slot-number">{String(index + 1).padStart(2, "0")}</span>
-                  <span>{slot ? ingredientName(slot.ingredientId, text) : text("proto.play.empty")}</span>
-                </button>
-              ))}
+            <div className="panel-title-row"><h2>{text("proto.play.toppings")}</h2><span>{text("proto.ui.palette_hint")}</span></div>
+            <div className="ingredient-card-grid" role="group" aria-label={text("proto.play.select_ingredient")}>
+              {prototypeCatalog.ingredients.filter((item) => item.category === "topping").map((item) => <button key={item.id} type="button" className={`ingredient-card ${selectedIngredientId === item.id ? "selected" : ""}`} onClick={() => setSelectedIngredientId(item.id)} aria-pressed={selectedIngredientId === item.id}>
+                <span className="ingredient-art" aria-hidden="true">{item.id.toLowerCase().includes("octopus") ? "🐙" : item.id.toLowerCase().includes("onion") ? "🧅" : "✿"}</span>
+                <strong>{ingredientName(item.id, text)}</strong><small>{snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`}</small>
+              </button>)}
             </div>
             <label className="field-label" htmlFor="ingredient-choice">{text("proto.play.select_ingredient")}</label>
             <div className="add-row">
@@ -674,6 +656,19 @@ export function PlayableApp() {
                 <strong>{previewEvaluation?.scores[axis] ?? "—"}</strong>
                 <i><b style={{ width: `${previewEvaluation?.scores[axis] ?? 0}%` }} /></i>
               </div>)}
+            </div>
+            <div className="used-ingredients-heading"><strong>{text("proto.ui.used_ingredients")}</strong><span>{occupiedSlots} / 12</span></div>
+            <div className="slot-grid" role="group" aria-label={text("proto.play.toppings")} onKeyDown={(event) => {
+              const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(".slot-tile"));
+              const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+              if (event.key === "Escape") { setSelectedSlotId(null); return; }
+              const destination = getSlotGridDestination(index, event.key, buttons.length);
+              if (destination === null) return;
+              event.preventDefault(); buttons[destination]?.focus(); setSelectedSlotId(destination);
+            }}>
+              {activeRecipe.slots.map((slot, index) => <button key={index} className={`slot-tile ${slot ? "occupied" : "empty"} ${selectedSlotId === index ? "selected" : ""}`} onClick={() => setSelectedSlotId(index)} aria-pressed={selectedSlotId === index}>
+                <span className="slot-number">{String(index + 1).padStart(2, "0")}</span><span>{slot ? ingredientName(slot.ingredientId, text) : "+"}</span>
+              </button>)}
             </div>
             <div className="cost-row"><span>{text("proto.play.total_cost")}</span><strong>{previewEvaluation?.totalIngredientCostCoins ?? "—"} coin</strong></div>
             <div className="evaluation-actions">

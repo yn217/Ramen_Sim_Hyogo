@@ -5,7 +5,7 @@
     {
       "id": "vessel.indigo_bowl",
       "nameJa": "藍色の伝統ラーメン鉢",
-      "visualAssetId": "BWL001",
+      "visualAssetId": "BWL011",
       "allowedStyles": [
         "ramen"
       ],
@@ -32,7 +32,7 @@
         }
       },
       "frontOcclusionMaskAssetId": null,
-      "note": "Use BWL001 masks once produced; ellipse only a test placeholder."
+      "note": "BWL011 is the oblique visual prototype; placement and liquid ellipses remain temporary geometry."
     }
   ]
 }
