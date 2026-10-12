@@ -5,7 +5,7 @@ import type { DragPlacement } from "../../systems/plating/interaction/pointer-dr
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
-import { bowlOpeningViewport, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { bowlOpeningViewport, fitObliqueDish, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { prototypeArrangementFootprints, prototypeFootprintCatalog } from "./prototype-data.js";
 
 export interface PlatingCanvasProps {
@@ -230,11 +230,12 @@ function drawDish(
   app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
   const width = app.screen.width;
   const height = app.screen.height;
-  const size = Math.min(width, height);
-  const cx = width / 2;
-  const cy = height * 0.49;
+  // Keep the oblique vessel at its authored ratio as the Pixi stage changes shape.
+  const dishLayout = fitObliqueDish(width, height);
+  const size = dishLayout.scale;
+  const cx = dishLayout.centerX;
   // The editor plate is mapped into the visible opening of this oblique three-quarter bowl.
-  const foodY = cy;
+  const foodY = dishLayout.foodCenterY;
   const brothTexture = dishTextures.get(brothAssetUrl);
   const noodleTexture = dishTextures.get(noodleAssetUrl);
   const toppingGraphics = new Map<number, Container>();
@@ -245,23 +246,23 @@ function drawDish(
   bowlArt.anchor.set(0.5);
   bowlArt.width = size * 1.1;
   bowlArt.height = size * 0.74;
-  bowlArt.position.set(cx, height * 0.56);
+  bowlArt.position.set(cx, dishLayout.bowlCenterY);
   bowl.addChild(bowlArt);
   app.stage.addChild(bowl);
 
   if (brothTexture) {
     const broth = new Sprite(brothTexture);
     broth.anchor.set(0.5);
-    broth.width = size * 0.84;
-    broth.height = size * 0.35;
-    broth.position.set(cx, foodY);
+    broth.width = size * 0.91;
+    broth.height = size * 0.52;
+    broth.position.set(cx, foodY + size * 0.015);
     app.stage.addChild(broth);
   }
   if (noodleTexture) {
     const noodles = new Sprite(noodleTexture);
     noodles.anchor.set(0.5);
-    noodles.width = size * 0.43;
-    noodles.height = size * 0.31;
+    noodles.width = size * 0.56;
+    noodles.height = size * 0.38;
     noodles.position.set(cx, foodY);
     app.stage.addChild(noodles);
   }
