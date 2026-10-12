@@ -52,6 +52,7 @@ export class GameSession {
           gameDay: this.state.gameDay,
           recipe: this.state.recipe,
           score: result.result.score,
+          ...(command.type === "CONFIRM_TASTING" && command.improvementReasonKey ? { improvementReason: command.improvementReasonKey } : {}),
         });
         this.state = { ...this.state, recipeHistory: entry.list() };
       }

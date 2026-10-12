@@ -28,6 +28,11 @@ Applying the same technique to the same target again leaves the recipe and revis
 unchanged, so a repeated press cannot commit a duplicate domain change. No timing,
 manual heat input, minigame mode, or animation state enters the evaluator/session API.
 
+Confirmed tastings now append immutable recipe-history revisions with automatically
+derived component/slot/technique change IDs and the optional player's improvement-reason
+localization key. A focused operation test purchases ingredients, tastes, edits, retastes,
+compares scores and deltas, saves, then restores the comparison and reason key.
+
 Run from repository root:
 
 ```sh
@@ -38,6 +43,7 @@ npm run test:integration
 npx vitest run tests/unit/prototype-cooking.test.ts tests/unit/recipe-history.test.ts
 npx vitest run tests/unit/prototype-cooking-session.test.ts tests/unit/prototype-inventory.test.ts tests/unit/prototype-cooking.test.ts
 npx vitest run tests/unit/prototype-data-validation.test.ts
+npx vitest run tests/unit/recipe-diff.test.ts tests/unit/recipe-history.test.ts tests/unit/game-session.test.ts tests/unit/command-replay.test.ts
 npm run typecheck
 npm run demo:cooking
 ```
@@ -47,7 +53,7 @@ sea breeze 87 / 84 coin. Data check: 23 JSON files, 4 locale pairs, 54 module de
 The data checker checks JSON syntax, locale key parity, module dependency existence and
 prototype recipe/catalog references against event and asset IDs (asset status remains
 unchanged). This is focused contract validation, not complete JSON Schema validation.
-Focused prototype verification: 4 test files, 15 tests passed; TypeScript typecheck passed.
+Focused cooking/history verification: 4 test files, 12 tests passed; TypeScript typecheck passed.
 
 Known limitations:
 
@@ -56,6 +62,8 @@ Known limitations:
 - Legacy cooking-domain test expects 97 but its legacy formula returns 61; this failed
   check is retained, not skipped or rewritten. The new prototype fixtures pass.
 - Save adapter is memory-only; disk/browser persistence, migrations and validation remain.
+- Improvement history integration is implemented for the existing count-based GameSession;
+  gram-based PrototypeCookingSession still has no research-history journal.
 - Event context is supplied by the caller; full dialogue/objective orchestration and
   calendar-authoritative seasonal availability remain to implement.
 - GUI, renderer, actual dragging, visual tests and performance measurement are pending.

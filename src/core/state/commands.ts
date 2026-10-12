@@ -4,7 +4,7 @@ import type { GameState, CommandResult, DomainEvent } from "./types.js";
 
 export type GameCommand =
   | { type: "BUY_INGREDIENTS"; transactionId: string; offerId: string; quantity: number }
-  | { type: "CONFIRM_TASTING"; transactionId: string; recipeId: string; recipeRevision: number };
+  | { type: "CONFIRM_TASTING"; transactionId: string; recipeId: string; recipeRevision: number; improvementReasonKey?: string };
 
 const clone = (state: GameState): GameState => structuredClone(state);
 const failure = (code: string): CommandResult => ({ ok: false, code, events: [] });
@@ -17,6 +17,9 @@ export function dispatch(state: GameState, command: GameCommand): { state: GameS
     if (state.commandInputs?.[key] !== fingerprint) return { state, result: failure("transaction_mismatch") };
     if (!previous.ok) return { state, result: previous };
     return { state, result: { ...structuredClone(previous), code: "already_applied", events: [] } };
+  }
+  if (command.type === "CONFIRM_TASTING" && command.improvementReasonKey !== undefined && !command.improvementReasonKey.trim()) {
+    return { state, result: failure("invalid_improvement_reason_key") };
   }
   try {
     const next = clone(state);

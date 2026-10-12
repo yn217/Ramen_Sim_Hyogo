@@ -1,4 +1,5 @@
 import type { Recipe, TasteScore } from "../domain.js";
+import { diffRecipes } from "./recipe-diff.js";
 
 export type RecipeHistoryEntry = Readonly<{
   id: string;
@@ -10,6 +11,7 @@ export type RecipeHistoryEntry = Readonly<{
   recipe: Recipe;
   score?: TasteScore;
   diagnostics: readonly string[];
+  /** Localization key explaining why the player changed a previous version. */
   improvementReason?: string;
   changes: readonly string[];
 }>;
@@ -75,7 +77,7 @@ export class RecipeHistory {
       recipeFingerprint: recipeFingerprint(input.recipe),
       recipe: cloneRecipe(input.recipe),
       diagnostics: input.score ? [...input.score.diagnostics] : [],
-      changes: [...(input.changes ?? [])],
+      changes: [...(input.changes ?? (previous ? diffRecipes(previous.recipe, input.recipe) : []))],
       ...(input.score ? { score: cloneScore(input.score) } : {}),
       ...(input.improvementReason !== undefined ? { improvementReason: input.improvementReason } : {}),
     };

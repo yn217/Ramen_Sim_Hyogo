@@ -23,6 +23,7 @@
   "proto.cooking.hint.taste_high_salty": "塩味が強すぎるかもしれません。",
   "proto.cooking.hint.taste_low_umami": "うま味を引き出す方法を考えてみましょう。",
   "proto.cooking.hint.taste_low_aroma": "香りを少し足してみましょう。",
+  "proto.cooking.improvement.add_aroma": "香りを足してみる",
   "proto.cooking.dialogue.baseline": "ちょっとやさしい味？ 次は香りを工夫してみよう！",
   "proto.cooking.dialogue.onion": "ローストしたら、甘さと香りが変わった！",
   "proto.cooking.dialogue.sea_breeze": "玉ねぎの甘さとタコのうま味！ いい感じ！",

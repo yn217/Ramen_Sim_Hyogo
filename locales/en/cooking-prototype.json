@@ -23,6 +23,7 @@
   "proto.cooking.hint.taste_high_salty": "This might be too salty.",
   "proto.cooking.hint.taste_low_umami": "Try drawing out more umami.",
   "proto.cooking.hint.taste_low_aroma": "Try bringing out more aroma.",
+  "proto.cooking.improvement.add_aroma": "Try adding more aroma",
   "proto.cooking.dialogue.baseline": "It's a little gentle... Let's try adding some aroma!",
   "proto.cooking.dialogue.onion": "Roasting changes both the sweetness and the aroma!",
   "proto.cooking.dialogue.sea_breeze": "Sweet onion and octopus umami—this is coming together!",
