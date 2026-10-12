@@ -82,7 +82,7 @@
   "proto.play.remove_topping": "選択具材を外す",
   "proto.play.selected": "選択中",
   "proto.play.empty": "空き",
-  "proto.play.drag_hint": "器の上の具材をドラッグして配置できます。",
+  "proto.play.drag_hint": "食材カードを丼へドラッグして追加し、丼の上の具材をドラッグして配置を調整できます。",
   "proto.play.placement_controls": "選択中の具材を移動",
   "proto.play.move_up": "具材を上へ移動",
   "proto.play.move_down": "具材を下へ移動",

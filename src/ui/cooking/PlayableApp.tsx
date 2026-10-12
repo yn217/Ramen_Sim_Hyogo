@@ -13,7 +13,9 @@ import { MemoryPrototypeCookingSavePort, type PrototypeCookingSavePort } from ".
 import { DEFAULT_SETTINGS, SettingsService, WebStorageSettingsPort, type UserSettings } from "../../systems/shell/settings-service.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
+import { containsPoint } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
+import { screenToVesselPoint } from "../../systems/plating/geometry/coordinate-transform.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { PlacementNudgeDirection } from "../../systems/plating/interaction/keyboard-nudge.js";
 import { getSlotGridDestination } from "./slot-grid-navigation.js";
@@ -34,6 +36,7 @@ import {
   prototypeFreeUnlockedEvents,
   prototypeVesselMask,
 } from "./prototype-data.js";
+import { bowlOpeningViewport } from "./plating-canvas-geometry.js";
 
 type Locale = "ja" | "en";
 type Screen = "title" | "kitchen" | "settings";
@@ -316,6 +319,27 @@ export function CookingWorkbenchScreen() {
     }
   }, [addQuantity, persistAndRefresh, selectedIngredientId, text]);
 
+  const addToppingAtDrop = useCallback((ingredientId: string, point: Point2, canvasViewport: ViewportRect): void => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const placement = screenToVesselPoint(point, bowlOpeningViewport(canvasViewport));
+    if (!containsPoint(prototypeVesselMask, placement)) {
+      setNotice(text("proto.play.error.outside"));
+      return;
+    }
+    try {
+      const slotId = session.snapshot.recipe.slots.findIndex((slot) => slot === null);
+      session.addTopping(ingredientId, Number(addQuantity), placement);
+      setSelectedIngredientId(ingredientId);
+      setSelectedSlotId(slotId);
+      persistAndRefresh(session);
+      setNotice("");
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "operation_failed";
+      setNotice(code === "topping_slots_full" ? text("proto.play.error.slots_full") : code.includes("locked") ? text("proto.play.error.locked") : text("proto.play.error.generic"));
+    }
+  }, [addQuantity, persistAndRefresh, text]);
+
   const removeSelectedTopping = useCallback(() => {
     const session = sessionRef.current;
     if (!session || selectedSlotId === null) return;
@@ -548,6 +572,7 @@ export function CookingWorkbenchScreen() {
               onDragEnd={handleDragEnd}
               onDragCancel={handleDragCancel}
               onSelectSlot={setSelectedSlotId}
+              onDropIngredient={addToppingAtDrop}
             />
           </Suspense></BowlStage>
           <div className="preview-actions">
@@ -589,7 +614,7 @@ export function CookingWorkbenchScreen() {
               <button type="button" role="tab" aria-selected={paletteCategory === "seasoning"} onClick={() => setPaletteCategory("seasoning")}>{text("proto.play.seasonings")}</button>
             </div>
             <IngredientCardGrid><div className="ingredient-card-grid" role="group" aria-label={text("proto.play.select_ingredient")}>
-              {prototypeCatalog.ingredients.filter((item) => item.category === paletteCategory).map((item) => <SkinIngredientCard key={item.id} id={item.id} name={ingredientName(item.id, text)} {...(visualAssetUrl(item.visualAssetId) ? { imageSrc: visualAssetUrl(item.visualAssetId)! } : {})} amount={snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`} width={100} selected={paletteCategory === "topping" ? selectedIngredientId === item.id : selectedSeasoningId === item.id} locked={paletteCategory === "topping" && occupiedSlots >= 12} t={skinText} onSelect={() => {
+              {prototypeCatalog.ingredients.filter((item) => item.category === paletteCategory).map((item) => <SkinIngredientCard key={item.id} id={item.id} name={ingredientName(item.id, text)} {...(visualAssetUrl(item.visualAssetId) ? { imageSrc: visualAssetUrl(item.visualAssetId)! } : {})} amount={snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`} width={100} draggable={paletteCategory === "topping"} selected={paletteCategory === "topping" ? selectedIngredientId === item.id : selectedSeasoningId === item.id} locked={paletteCategory === "topping" && occupiedSlots >= 12} t={skinText} onSelect={() => {
                 if (paletteCategory === "topping") { setSelectedIngredientId(item.id); addToppingNow(item.id); }
                 else { setSelectedSeasoningId(item.id); addSeasoningNow(item.id); }
               }} />)}

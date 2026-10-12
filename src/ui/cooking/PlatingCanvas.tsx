@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Application, Assets, Container, Graphics, Sprite, type FederatedPointerEvent, type Texture } from "pixi.js";
 import type { PrototypeRecipe, RecipeSlot } from "../../systems/cooking/prototype/index.js";
 import type { DragPlacement } from "../../systems/plating/interaction/pointer-drag.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
+import { bowlOpeningViewport, projectBowlPoint } from "./plating-canvas-geometry.js";
 
 export interface PlatingCanvasProps {
   recipe: PrototypeRecipe;
@@ -16,6 +17,7 @@ export interface PlatingCanvasProps {
   onDragEnd: () => PlatingDragRelease;
   onDragCancel: () => void;
   onSelectSlot: (slotId: number) => void;
+  onDropIngredient?: (ingredientId: string, point: Point2, viewport: ViewportRect) => void;
 }
 
 type DragState = { slotId: number; pointerId: number };
@@ -30,6 +32,7 @@ const bowlAssetUrl = new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v6.
 /** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
 export function PlatingCanvas(props: PlatingCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const [dropActive, setDropActive] = useState(false);
   const appRef = useRef<Application | null>(null);
   const bowlTextureRef = useRef<Texture | null>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -177,7 +180,25 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     // Recipe identity and slot content are the authoritative render inputs.
   }, [recipeId, recipeRevision, props.selectedSlotId]);
 
-  return <div className="dish-canvas" ref={hostRef} aria-label={props.vesselLabel} role="img" />;
+  const onDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes("application/x-ramen-ingredient")) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    setDropActive(true);
+  };
+  const onDrop = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes("application/x-ramen-ingredient")) return;
+    event.preventDefault();
+    setDropActive(false);
+    const ingredientId = event.dataTransfer.getData("application/x-ramen-ingredient");
+    const host = hostRef.current;
+    if (!ingredientId || !host) return;
+    const rect = host.getBoundingClientRect();
+    callbacksRef.current.onDropIngredient?.(ingredientId, { x: event.clientX, y: event.clientY }, { left: rect.left, top: rect.top, width: rect.width, height: rect.height });
+  };
+
+  return <div className={`dish-canvas ${dropActive ? "is-drop-target" : ""}`} ref={hostRef} aria-label={props.vesselLabel} role="img"
+    onDragOver={onDragOver} onDragLeave={() => setDropActive(false)} onDrop={onDrop} />;
 }
 
 function drawDish(
@@ -281,15 +302,5 @@ function drawDish(
 
 /** Projects normalized recipe coordinates into the bowl's visible elliptical opening. */
 function projectCanvasPoint(point: Point2, width: number, height: number): [number, number] {
-  return [width * (0.1 + point.x * 0.8), height * (0.37 + point.y * 0.24)];
-}
-
-/** Maps pointer input to recipe coordinates using that same projected opening. */
-function bowlOpeningViewport(rect: ViewportRect): ViewportRect {
-  return {
-    left: rect.left + rect.width * 0.1,
-    top: rect.top + rect.height * 0.37,
-    width: rect.width * 0.8,
-    height: rect.height * 0.24,
-  };
+  return projectBowlPoint(point, width, height);
 }
