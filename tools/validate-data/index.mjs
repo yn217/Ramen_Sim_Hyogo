@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { validatePrototypeData } from "../validate-prototype-data.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const failures = [];
@@ -33,6 +34,9 @@ const ids = new Set((registry?.modules ?? []).map((module) => module.id));
 for (const module of registry?.modules ?? []) for (const dependency of module.depends_on ?? []) {
   if (!ids.has(dependency)) failures.push(`module ${module.id}: missing dependency ${dependency}`);
 }
+
+try { validatePrototypeData(); }
+catch (error) { failures.push(error.message); }
 
 if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
 console.log(`Validated ${jsonFiles.length} data JSON files, ${jaFiles.length} locale pairs, and ${registry?.modules?.length ?? 0} module dependencies.`);

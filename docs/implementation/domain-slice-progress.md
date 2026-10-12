@@ -17,6 +17,12 @@ unlock checks, non-mutating previews, gram-based stock validation and idempotent
 tasting consumption. This remains a separate prototype contract; it does not convert
 the older count-based GameSession inventory. Animation and UI timing are not inputs.
 
+The prototype session can also save and restore its full draft, gram inventory, tasting
+result, revision and applied transaction IDs through an injected save port. The current
+memory adapter proves the contract only; browser/disk persistence and migrations remain
+unimplemented. Saves with a different cooking rules version are rejected rather than
+silently re-evaluated.
+
 Run from repository root:
 
 ```sh
@@ -26,14 +32,16 @@ npm run data:check
 npm run test:integration
 npx vitest run tests/unit/prototype-cooking.test.ts tests/unit/recipe-history.test.ts
 npx vitest run tests/unit/prototype-cooking-session.test.ts tests/unit/prototype-inventory.test.ts tests/unit/prototype-cooking.test.ts
+npx vitest run tests/unit/prototype-data-validation.test.ts
 npm run demo:cooking
 ```
 
 Observed demo results: clear chicken 68 / 45 coin; roasted onion 77 / 50 coin;
 sea breeze 87 / 84 coin. Data check: 22 JSON files, 4 locale pairs, 54 module dependencies.
-The data checker currently checks JSON syntax, locale key parity and dependency existence;
-it does not yet implement complete JSON Schema or asset reference validation.
-Focused prototype verification: 3 test files, 8 tests passed; TypeScript typecheck passed.
+The data checker checks JSON syntax, locale key parity, module dependency existence and
+prototype recipe/catalog references against event and asset IDs (asset status remains
+unchanged). This is focused contract validation, not complete JSON Schema validation.
+Focused prototype verification: 4 test files, 12 tests passed; TypeScript typecheck passed.
 
 Known limitations:
 
