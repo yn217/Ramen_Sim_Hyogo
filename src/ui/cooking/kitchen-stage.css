@@ -210,3 +210,4 @@
 .step-tab[data-state="selected"] { border-bottom-color: #f2b04a; }
 .step-tab[data-state="selected"] .step-tab-label { font-weight: 800; background: #8a4a14; }
 .step-tab:focus-visible { outline: calc(var(--u) * 3) solid #fff; outline-offset: calc(var(--u) * 2); }
+.step-tab .skin-img { height: calc(var(--u) * 76); object-fit: contain; }

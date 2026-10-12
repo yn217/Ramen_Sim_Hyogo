@@ -11,7 +11,7 @@ Branch `claude/cooking-ui-spec2`. Screenshots (real browser, Playwright, 1920x10
 | 5 | Zoom | `BowlZoomModal.tsx` | 100/125/150 %, view-only. Reuses `PlatingCanvas` (no-op edit handlers, canvas `pointer-events: none`). `PlatingCanvas` does not resize its Pixi canvas when only the host element changes, so the modal remounts it with `key={zoomLevel}`; if Codex adds host-resize handling that `key` can go. |
 | 6 | Reset to initial arrangement | `systems/cooking/prototype/initial-arrangement.ts` | Not auto-arrange: no scoring. Each unlocked topping returns to the recipe's own placement for that slot (same ingredient) or the add-order spiral; locked toppings untouched; one `setRecipe` = one Undo; confirm dialog first. Button disabled when nothing would move. |
 | 7 | Bowl panel | `bowl-registry.ts`, `BowlSelectPanel.tsx` | BWL001-BWL010 with names/previews. Selectable only when `vesselId` maps to a vessel in `vessels.prototype.json` (today BWL001). Others: "画像調整中", disabled, recipe untouched. |
-| 8 | Flat step tabs | `StepTabs.tsx` | One row, UI006 provisional art (selected/normal from skin role `tab.cooking`), labels レシピ/調理/盛り付け/試食, arrows/Home/End. Swap art by editing the part ids in `skin.json` / `STEP_TAB_VARIANT`. **Provisional, not approved as final.** |
+| 8 | Flat step tabs | `StepTabs.tsx` | One row, provisional flat SVG plates (selected/normal), labels レシピ/調理/盛り付け/試食, arrows/Home/End. Swap art by editing `STEP_TAB_IMAGE`. **Provisional, not approved as final.** |
 
 ## Hand-off to Codex (Pixi / images)
 
@@ -24,7 +24,7 @@ Branch `claude/cooking-ui-spec2`. Screenshots (real browser, Playwright, 1920x10
 
 These are drawn from existing provisional skin parts, not from the mockup; code only references them by part id, so re-made art drops in through `data/ui-skin/skin.json` without UI changes.
 
-- Step tabs: UI006 medallions (`tab.cooking`) instead of the mockup's flat tab plates.
+- Step tabs: now provisional flat SVG plates (`assets/ui-parts/step-tabs-flat/`, from `scripts/generate_flat_step_tabs.py`, not approved); the glyphs are placeholders, final art swaps via `STEP_TAB_IMAGE` in `StepTabs.tsx`.
 - Panels / frames: `window.dialogue` 9-slice (palette, right panel, speech bubble) and `window.namePlate` (HUD plates, sign, category chips' frame) are not the mockup's frames.
 - Category chips / pager buttons / zoom, bowl-change, reset buttons (`button.preview`): stand-in art.
 - Top nav (`tab.topMenu`) and money plate (`ui005`): not the mockup's.
