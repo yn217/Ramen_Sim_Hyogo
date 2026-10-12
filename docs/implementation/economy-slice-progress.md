@@ -34,9 +34,9 @@ No registry `status` was changed: none of these has independent review, an integ
 
 ## Decisions waiting on the owner
 
-1. `TitleMenuService.newGame` fails when `SavePort.listSlots()` throws, even with `confirmedOverwrite: true`. An existing test
-   pins this as deliberate (protects slot-1) but it conflicts with "never soft-lock". Choose safety-first (keep) or progress-first
-   (treat unreadable list as "may overwrite", needs confirmation).
+1. **Decided (owner, 2026-10-12): safety-first — keep as is.** `TitleMenuService.newGame` fails when `SavePort.listSlots()` throws, even with `confirmedOverwrite: true`. An existing test
+   pins this as deliberate (protects slot-1) but it conflicts with "never soft-lock". The owner chose safety-first: an unreadable slot list never lets a new game overwrite a possible save. The existing test stays
+   as the specification; the player-facing message for this case should be a clear, retryable storage error.
 2. A minimal Playwright E2E needs a new dev dependency and a browser download; not added without approval.
 3. Wiring the shop/result screens and `AppBootstrap` into `PlayableApp.tsx` / `index.html` is left to the parallel Codex work.
 
