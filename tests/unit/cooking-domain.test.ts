@@ -17,7 +17,7 @@ it("keeps soup and toppings separate and rejects a 13th topping", () => {
 it("applies a technique before deterministic evaluation", () => {
   let recipe = addTopping(emptyRecipe(), 0, "onion");
   recipe = applyTechnique(recipe, 0, techniques.roast!, ingredients.onion!);
-  expect(evaluateRecipe(recipe, ingredients, techniques)).toEqual({ total: 97, umami: 2, salt: 0, aroma: 5, texture: 3, diagnostics: ["improve_umami", "improve_salt"] });
+  expect(evaluateRecipe(recipe, ingredients, techniques)).toEqual({ total: 61, umami: 2, salt: 0, aroma: 5, texture: 3, diagnostics: ["improve_umami", "improve_salt"] });
 });
 
 it("does not consume twice when tasting is retried with the same transaction", () => {

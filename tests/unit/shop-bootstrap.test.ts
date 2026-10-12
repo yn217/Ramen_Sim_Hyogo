@@ -42,7 +42,7 @@ describe("buildShopBootstrap with real data", () => {
   it("builds a sorted menu from every fixture recipe, labelled draft", () => {
     const bootstrap = buildShopBootstrap(realSource());
     expect(bootstrap.provenance).toBe("draft");
-    expect(bootstrap.rulesVersion).toBe("cooking-prototype-0.1.0");
+    expect(bootstrap.rulesVersion).toBe("cooking-prototype-0.2.0");
     expect(bootstrap.menu.map((item) => item.recipeId)).toEqual([
       "recipe.prototype.clear_chicken",
       "recipe.prototype.roasted_onion",

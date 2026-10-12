@@ -3,7 +3,7 @@ import { createTasteFeedback, type TasteFeedbackPolicies } from "../../src/syste
 import type { EvaluationResult } from "../../src/systems/cooking/prototype/index.js";
 
 const evaluation: EvaluationResult = {
-  rulesVersion: "cooking-prototype-0.1.0",
+  rulesVersion: "cooking-prototype-0.2.0",
   flavor: { sweet: 1, salty: 2, sour: 0, bitter: 0, umami: 3, aroma: 2, fat: 1 },
   scores: { taste: 68, texture: 77, visual: 68, novelty: 20, regionalIdentity: 20, costEfficiency: 80 },
   totalIngredientCostCoins: 45,

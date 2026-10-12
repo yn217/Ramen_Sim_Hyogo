@@ -16,15 +16,14 @@ Nothing here is wired into `GameState` (`src/core` was left to the parallel Code
 
 Run: `npx tsc --noEmit && npx vitest run --exclude "dist/**"` (`dist/` holds stale build copies).
 
-## Open findings (not fixed on purpose)
+## Resolved / open findings
 
-1. **BALSIM01 acceptance unmet.** ~39–44% of generated recipes score exactly 0 or 100 (draft threshold 20%).
-   Cause: flavor axes are summed, not normalized, so 10+ toppings nearly always score 0. The test
-   `keeps the share of 0/100 scores under the draft 20% threshold` is intentionally left red.
-   Needs a BAL01 decision on the evaluation formula; do not loosen the threshold to pass.
-2. **`cooking-domain.test.ts` "applies a technique before deterministic evaluation"** expects total 97, but the
-   unchanged formula gives 61 for axes (2,0,5,3), and the test's own diagnostics (improve_umami, improve_salt)
-   contradict 97. The expected value looks stale; owner (Codex) should confirm.
+1. **BALSIM01 0/100 clamping — resolved by decision (2026-10-12).** Taste is now linear up to a total penalty of 60 and
+   decays smoothly beyond it (`tasteSoftFloor`, `cooking-prototype-0.2.0`). The three golden recipes keep 68/77/87.
+   The simulator's saturation share is now under the draft 20% threshold without changing the threshold.
+   Draft values (`startDistance` 60, `decayDistance` 40) need BAL01 review.
+2. **`cooking-domain.test.ts`** expected 97; the unchanged formula and the test's own fixtures give 61 (and the
+   test's diagnostics contradict 97). Expectation corrected to 61.
 3. QA01 warnings: EFX005 `depends_on` CH005 is used on CH004 expressions in 12 lines; several events depend on other regions' events.
-4. Audio cue→asset mapping (e.g. `alert`→SFX012) is a guess to confirm.
-5. Not done: GameState integration, browser/disk save adapter, QA02 visual regression, E2E, UI.
+4. Audio cue→asset mapping (e.g. `alert`→SFX012) is a guess to confirm. Shop/result copy in `locales/*/shop.json` is draft.
+5. Not done: browser/disk save adapter, QA02 visual regression, E2E, UI, remaining plating render (parallel Codex work).

@@ -37,7 +37,7 @@ describe("BALSIM01 determinism", () => {
   it("records the measurement conditions in the report", () => {
     const report = run(scenarioById("sim.30d.seed2"));
     expect(report.measurement).toMatchObject({ scenarioId: "sim.30d.seed2", seed: 2, gameDays: 30, strategyId: "fair_price_top_menu" });
-    expect(report.rulesVersion).toContain("cooking-prototype-0.1.0");
+    expect(report.rulesVersion).toContain("cooking-prototype-0.2.0");
     expect(report.rulesVersion).toContain("customer-rules-v1");
     expect(report.rulesVersion).toContain("pricing-rules-v1");
     expect(report.measurement.dataHash).toMatch(/^[0-9a-f]{16}$/);

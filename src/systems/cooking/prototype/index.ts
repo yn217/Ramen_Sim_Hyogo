@@ -5,7 +5,7 @@ export interface TechniqueRule { id: string; allowedIngredientIds: string[]; fla
 export interface PrototypeRecipe { id: string; rulesVersion?: string; style: "ramen"; broth: { sourceItems: Array<{ ingredientId: string; quantityGrams: number; techniqueId: string }>; volumeMl: number; visualAssetId: string }; noodles: { ingredientId: string; quantityGrams: number; visualAssetId: string }; seasonings: Array<{ ingredientId: string; quantityGrams: number; techniqueId: string }>; slots: Array<RecipeSlot | null>; vesselId: string; }
 export interface RecipeSlot { slotId: number; ingredientId: string; quantityGrams: number; portion: number; techniqueId: string | null; variantState: string; visualAssetId: string | null; placement: { x: number; y: number; rotationDeg: number; scale: number; locked: boolean }; }
 export interface PrototypeCatalogue { ingredients: PrototypeIngredient[]; techniques: TechniqueRule[]; }
-export interface PrototypeRules { rulesVersion: string; limits: { toppingSlots: number; scoreMin: number; scoreMax: number }; axes: FlavorAxis[]; baseTaste: number; idealFlavor: Flavor; distanceWeights: Flavor; excessPenalty: Array<{ axis: FlavorAxis; above: number; rate: number }>; toppingOverQuantityPenalty: { thresholdMultipleOfReference: number; pointsPerExtraMultiple: number }; }
+export interface PrototypeRules { rulesVersion: string; limits: { toppingSlots: number; scoreMin: number; scoreMax: number }; axes: FlavorAxis[]; baseTaste: number; idealFlavor: Flavor; distanceWeights: Flavor; excessPenalty: Array<{ axis: FlavorAxis; above: number; rate: number }>; toppingOverQuantityPenalty: { thresholdMultipleOfReference: number; pointsPerExtraMultiple: number }; tasteSoftFloor?: { startDistance: number; decayDistance: number }; }
 export interface EvaluationResult { rulesVersion: string; flavor: Flavor; scores: { taste: number; texture: number; visual: number; novelty: number; regionalIdentity: number; costEfficiency: number }; totalIngredientCostCoins: number; topDiagnostic: { axis: string; direction: "high" | "low" }; }
 
 const flavorAxes: FlavorAxis[] = ["sweet", "salty", "sour", "bitter", "umami", "aroma", "fat"];
@@ -153,13 +153,20 @@ export function validateRecipeUnlocks(recipe: PrototypeRecipe, catalogue: Protot
     }
   }
 }
+/** Linear below the soft-floor start (so golden fixtures are unchanged); beyond it the score decays smoothly instead of pinning at 0. */
+export function tasteFromPenalty(rules: PrototypeRules, penalty: number): number {
+  const soft = rules.tasteSoftFloor;
+  if (!soft || penalty <= soft.startDistance) return rules.baseTaste - penalty;
+  return (rules.baseTaste - soft.startDistance) * Math.exp(-(penalty - soft.startDistance) / soft.decayDistance);
+}
+
 export function evaluateRecipe(recipe: PrototypeRecipe, catalogue: PrototypeCatalogue, rules: PrototypeRules): EvaluationResult {
   validateRecipe(recipe, catalogue, rules); const flavor = emptyFlavor(); let cost = 0; const add = (id: string, q: number, tid?: string | null) => { const item = ingredient(catalogue, id); const t = tid ? technique(catalogue, tid) : undefined; addLine(flavor, item, q, t); cost += Math.ceil(item.costCoinsPerReference * q / item.referenceQuantityGrams); return item; };
   recipe.broth.sourceItems.forEach(x => add(x.ingredientId, x.quantityGrams, x.techniqueId)); recipe.seasonings.forEach(x => add(x.ingredientId, x.quantityGrams, x.techniqueId)); const noodle = ingredient(catalogue, recipe.noodles.ingredientId); validateQuantity(recipe.noodles.quantityGrams); cost += Math.ceil(noodle.costCoinsPerReference * recipe.noodles.quantityGrams / noodle.referenceQuantityGrams); const occupied = recipe.slots.filter(Boolean) as RecipeSlot[]; occupied.forEach(x => add(x.ingredientId, x.quantityGrams, x.techniqueId));
   let distance = 0; let portionPenalty = 0; for (const axis of rules.axes) { distance += Math.abs(flavor[axis] - rules.idealFlavor[axis]) * rules.distanceWeights[axis]; for (const p of rules.excessPenalty) if (p.axis === axis) distance += Math.max(0, flavor[axis] - p.above) * p.rate; } for (const x of occupied) { const item = ingredient(catalogue, x.ingredientId); portionPenalty += Math.max(0, x.quantityGrams / item.referenceQuantityGrams - rules.toppingOverQuantityPenalty.thresholdMultipleOfReference) * rules.toppingOverQuantityPenalty.pointsPerExtraMultiple; }
   // Prototype catalogs mark special local toppings with the regional tag.
   const regionalToppingCount = occupied.filter(x => ingredient(catalogue, x.ingredientId).tags?.includes("regional")).length;
-  const scores = { taste: clamp(rules.baseTaste - distance - portionPenalty), texture: clamp(65 + 4 * occupied.length + 8 + 4 * (occupied.some(x => x.techniqueId === "tech.roast_onion") ? 1 : 0)), visual: clamp(60 + 8 * occupied.length), novelty: clamp(20 + 10 * regionalToppingCount + 5 * (occupied.some(x => x.techniqueId === "tech.roast_onion") ? 1 : 0)), regionalIdentity: clamp(20 + 20 * regionalToppingCount), costEfficiency: clamp(100 - Math.round(cost * 0.45)) };
+  const scores = { taste: clamp(tasteFromPenalty(rules, distance + portionPenalty)), texture: clamp(65 + 4 * occupied.length + 8 + 4 * (occupied.some(x => x.techniqueId === "tech.roast_onion") ? 1 : 0)), visual: clamp(60 + 8 * occupied.length), novelty: clamp(20 + 10 * regionalToppingCount + 5 * (occupied.some(x => x.techniqueId === "tech.roast_onion") ? 1 : 0)), regionalIdentity: clamp(20 + 20 * regionalToppingCount), costEfficiency: clamp(100 - Math.round(cost * 0.45)) };
   let top: FlavorAxis = rules.axes[0] ?? "sweet"; let max = -1; for (const axis of rules.axes) { const d = Math.abs(flavor[axis] - rules.idealFlavor[axis]) * rules.distanceWeights[axis]; if (d > max) { max = d; top = axis; } }
   const direction = flavor[top] > rules.idealFlavor[top] ? "high" : "low";
   for (const axis of rules.axes) flavor[axis] = Math.round(flavor[axis] * 10000) / 10000;
