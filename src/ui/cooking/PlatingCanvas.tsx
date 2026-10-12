@@ -253,8 +253,8 @@ function drawDish(
   if (brothTexture) {
     const broth = new Sprite(brothTexture);
     broth.anchor.set(0.5);
-    broth.width = size * 0.91;
-    broth.height = size * 0.52;
+    broth.width = size * 0.99;
+    broth.height = size * 0.68;
     broth.position.set(cx, foodY + size * 0.015);
     app.stage.addChild(broth);
   }

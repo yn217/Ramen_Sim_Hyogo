@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { fitObliqueDish } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { bowlOpeningViewport, fitObliqueDish, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
 it.each([
   [441, 564],
@@ -13,8 +14,29 @@ it.each([
   expect(bowlHeight).toBeLessThanOrEqual(height + 1e-8);
   expect(bowlWidth / bowlHeight).toBeCloseTo(1.1 / 0.74, 12);
   expect(layout.centerX).toBe(width / 2);
+  expect(layout.bowlCenterY - layout.foodCenterY).toBeCloseTo(layout.scale * 0.06, 12);
 });
 
 it("rejects an empty Pixi viewport instead of emitting invalid sprite bounds", () => {
   expect(() => fitObliqueDish(0, 720)).toThrow("invalid_dish_viewport");
+});
+
+it.each([
+  [441, 564],
+  [900, 560],
+])("keeps topping anchors and pointer coordinates aligned in a %i×%i Pixi viewport", (width, height) => {
+  const canvas = { left: 37, top: 83, width, height };
+  const opening = bowlOpeningViewport(canvas);
+  const point = { x: 0.23, y: 0.71 };
+  const [localX, localY] = projectBowlPoint(point, width, height);
+  const recovered = screenToVesselPoint(
+    { x: canvas.left + localX, y: canvas.top + localY },
+    opening,
+  );
+  const absolute = vesselToScreenPoint(point, opening);
+
+  expect(recovered.x).toBeCloseTo(point.x, 12);
+  expect(recovered.y).toBeCloseTo(point.y, 12);
+  expect(absolute.x - canvas.left).toBeCloseTo(localX, 12);
+  expect(absolute.y - canvas.top).toBeCloseTo(localY, 12);
 });
