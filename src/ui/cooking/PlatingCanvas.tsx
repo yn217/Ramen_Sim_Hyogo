@@ -1,0 +1,229 @@
+import { useEffect, useRef } from "react";
+import { Application, Container, Graphics, type FederatedPointerEvent } from "pixi.js";
+import type { PrototypeRecipe, RecipeSlot } from "../../systems/cooking/prototype/index.js";
+import type { DragPlacement } from "../../systems/plating/interaction/pointer-drag.js";
+import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
+import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
+import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
+
+export interface PlatingCanvasProps {
+  recipe: PrototypeRecipe;
+  selectedSlotId: number | null;
+  vesselMask: EllipseMask;
+  vesselLabel: string;
+  onDragStart: (slotId: number, point: Point2, viewport: ViewportRect) => boolean;
+  onDragMove: (point: Point2) => DragPlacement;
+  onDragEnd: () => PlatingDragRelease;
+  onDragCancel: () => void;
+  onSelectSlot: (slotId: number) => void;
+}
+
+type DragState = { slotId: number; pointerId: number };
+
+const toppingColors: Readonly<Record<string, number>> = {
+  "ingredient.scallion": 0x70a66d,
+  "ingredient.onion": 0xd9a453,
+  "ingredient.octopus": 0xd77c73,
+};
+
+/** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
+export function PlatingCanvas(props: PlatingCanvasProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const appRef = useRef<Application | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const toppingsRef = useRef(new Map<number, Graphics>());
+  const originRef = useRef(new Map<number, Point2>());
+  const callbacksRef = useRef(props);
+  callbacksRef.current = props;
+  const recipeId = props.recipe.id;
+  const recipeRevision = props.recipe.slots;
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    let cancelled = false;
+    let initialized = false;
+    const app = new Application();
+
+    const onMove = (event: FederatedPointerEvent) => {
+      const drag = dragRef.current;
+      const native = event.nativeEvent as PointerEvent;
+      if (!drag || native.pointerId !== drag.pointerId) return;
+      const point = { x: native.clientX, y: native.clientY };
+      const placement = callbacksRef.current.onDragMove(point);
+      const graphic = toppingsRef.current.get(drag.slotId);
+      if (graphic) graphic.position.set(placement.x * app.screen.width, placement.y * app.screen.height);
+    };
+
+    const finishDrag = (event: FederatedPointerEvent) => {
+      const native = event.nativeEvent as PointerEvent;
+      const drag = dragRef.current;
+      if (!drag || native.pointerId !== drag.pointerId) return;
+      dragRef.current = null;
+      const result = callbacksRef.current.onDragEnd();
+      if (!result.accepted) {
+        const origin = originRef.current.get(drag.slotId);
+        const graphic = toppingsRef.current.get(drag.slotId);
+        if (origin && graphic) graphic.position.set(origin.x * app.screen.width, origin.y * app.screen.height);
+      }
+      callbacksRef.current.onSelectSlot(drag.slotId);
+      try { app.canvas.releasePointerCapture(native.pointerId); } catch { /* capture may already be released */ }
+    };
+
+    const cancelDrag = (event: FederatedPointerEvent) => {
+      const native = event.nativeEvent as PointerEvent;
+      const drag = dragRef.current;
+      if (!drag || native.pointerId !== drag.pointerId) return;
+      dragRef.current = null;
+      callbacksRef.current.onDragCancel();
+      const origin = originRef.current.get(drag.slotId);
+      const graphic = toppingsRef.current.get(drag.slotId);
+      if (origin && graphic) graphic.position.set(origin.x * app.screen.width, origin.y * app.screen.height);
+    };
+
+    void app.init({
+      backgroundAlpha: 0,
+      antialias: true,
+      autoDensity: true,
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      resizeTo: host,
+    }).then(() => {
+      if (cancelled) {
+        app.destroy({ removeView: true }, { children: true });
+        return;
+      }
+      initialized = true;
+      app.stage.eventMode = "static";
+      app.stage.hitArea = app.screen;
+      app.stage.on("globalpointermove", onMove);
+      app.stage.on("pointerup", finishDrag);
+      app.stage.on("pointerupoutside", finishDrag);
+      app.stage.on("pointercancel", cancelDrag);
+      host.appendChild(app.canvas);
+      appRef.current = app;
+      host.dataset.ready = "true";
+      drawDish(app, callbacksRef.current, toppingsRef, originRef, dragRef);
+    }).catch((error: unknown) => {
+      if (!cancelled) host.dataset.error = error instanceof Error ? error.message : "renderer_init_failed";
+    });
+
+    return () => {
+      cancelled = true;
+      dragRef.current = null;
+      app.stage.off("globalpointermove", onMove);
+      app.stage.off("pointerup", finishDrag);
+      app.stage.off("pointerupoutside", finishDrag);
+      app.stage.off("pointercancel", cancelDrag);
+      if (appRef.current === app) appRef.current = null;
+      if (initialized) app.destroy({ removeView: true }, { children: true });
+    };
+  }, []);
+
+  useEffect(() => {
+    const app = appRef.current;
+    if (app?.renderer) drawDish(app, props, toppingsRef, originRef, dragRef);
+    // Recipe identity and slot content are the authoritative render inputs.
+  }, [recipeId, recipeRevision, props.selectedSlotId]);
+
+  return <div className="dish-canvas" ref={hostRef} aria-label={props.vesselLabel} role="img" />;
+}
+
+function drawDish(
+  app: Application,
+  props: PlatingCanvasProps,
+  toppingsRef: { current: Map<number, Graphics> },
+  originRef: { current: Map<number, Point2> },
+  dragRef: { current: DragState | null },
+): void {
+  app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
+  const width = app.screen.width;
+  const height = app.screen.height;
+  const size = Math.min(width, height);
+  const cx = width / 2;
+  const cy = height / 2;
+  const rx = size * 0.41;
+  const ry = size * 0.38;
+  const toppingGraphics = new Map<number, Graphics>();
+  const origins = new Map<number, Point2>();
+
+  const bowl = new Container();
+  const bowlShape = new Graphics()
+    .ellipse(cx, cy, rx, ry)
+    .fill({ color: 0x293f5a })
+    .stroke({ color: 0x1d3049, width: Math.max(3, size * 0.018) });
+  bowl.addChild(bowlShape);
+  app.stage.addChild(bowl);
+
+  const soup = new Container();
+  soup.addChild(new Graphics()
+    .ellipse(cx, cy + size * 0.015, rx * 0.86, ry * 0.82)
+    .fill({ color: 0xf2d49b })
+    .stroke({ color: 0xe4bc79, width: Math.max(2, size * 0.008) }));
+  app.stage.addChild(soup);
+
+  const noodles = new Container();
+  const noodleLines = new Graphics();
+  const noodleColor = 0xb98545;
+  for (let line = 0; line < 7; line += 1) {
+    const y = cy - size * 0.095 + line * size * 0.03;
+    noodleLines.moveTo(cx - size * 0.19, y);
+    for (let segment = 1; segment <= 8; segment += 1) {
+      const x = cx - size * 0.19 + segment * size * 0.0475;
+      noodleLines.lineTo(x, y + Math.sin(segment * 1.5 + line) * size * 0.012);
+    }
+  }
+  noodleLines.stroke({ color: noodleColor, width: Math.max(2, size * 0.008), cap: "round" });
+  noodles.addChild(noodleLines);
+  app.stage.addChild(noodles);
+
+  const toppingLayer = new Container();
+  const occupied = props.recipe.slots.filter((slot): slot is RecipeSlot => slot !== null)
+    .sort((a, b) => a.placement.y - b.placement.y || a.slotId - b.slotId);
+  for (const slot of occupied) {
+    const assetColor = toppingColors[slot.ingredientId] ?? 0x9a8063;
+    const cooked = slot.variantState === "roasted";
+    const slotSize = size * 0.045 * slot.placement.scale;
+    const topping = new Graphics()
+      .ellipse(0, 0, slotSize * 1.28, slotSize * 0.78)
+      .fill({ color: cooked ? 0x8d5830 : assetColor })
+      .stroke({ color: slot.placement.locked ? 0x427d85 : 0xf8ecd7, width: Math.max(2, size * 0.006) });
+    topping.position.set(slot.placement.x * width, slot.placement.y * height);
+    topping.rotation = slot.placement.rotationDeg * Math.PI / 180;
+    topping.eventMode = "static";
+    topping.cursor = slot.placement.locked ? "pointer" : "grab";
+    topping.on("pointerdown", (event: FederatedPointerEvent) => {
+      if (dragRef.current) return;
+      const native = event.nativeEvent as PointerEvent;
+      const rect = app.canvas.getBoundingClientRect();
+      const point = { x: native.clientX, y: native.clientY };
+      if (!props.onDragStart(slot.slotId, point, { left: rect.left, top: rect.top, width: rect.width, height: rect.height })) return;
+      dragRef.current = { slotId: slot.slotId, pointerId: native.pointerId };
+      try { app.canvas.setPointerCapture(native.pointerId); } catch { /* stage events still handle pointer movement */ }
+    });
+    toppingLayer.addChild(topping);
+    toppingGraphics.set(slot.slotId, topping);
+    origins.set(slot.slotId, { x: slot.placement.x, y: slot.placement.y });
+  }
+  app.stage.addChild(toppingLayer);
+
+  const frontRim = new Container();
+  frontRim.addChild(new Graphics()
+    .ellipse(cx, cy, rx, ry)
+    .stroke({ color: 0x152944, width: Math.max(2, size * 0.008) }));
+  app.stage.addChild(frontRim);
+
+  if (props.selectedSlotId !== null) {
+    const selected = occupied.find((slot) => slot.slotId === props.selectedSlotId);
+    if (selected) {
+      const ring = new Graphics()
+        .ellipse(0, 0, size * 0.06 * selected.placement.scale, size * 0.052 * selected.placement.scale)
+        .stroke({ color: 0xf8f1df, width: Math.max(2, size * 0.007) });
+      ring.position.set(selected.placement.x * width, selected.placement.y * height);
+      app.stage.addChild(ring);
+    }
+  }
+
+  // Give global pointer handlers the current render maps/callbacks after a recipe change.
+  toppingsRef.current = toppingGraphics;
+  originRef.current = origins;
+}
