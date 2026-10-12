@@ -198,3 +198,10 @@ coordinates. It supports containment and nearest-boundary projection for pointer
 validates malformed inputs, and tolerates floating-point error at the boundary. The
 current vessel geometry is explicitly a placeholder ellipse; no final art mask, renderer
 hit-testing, or performance measurement is claimed. Three focused geometry tests pass.
+PLATE04/05 groundwork now converts between a caller-supplied vessel viewport rectangle
+and normalized vessel coordinates in both directions. It intentionally preserves
+out-of-range pointer locations and exposes a separate bounds predicate so a future UI can
+warn or offer recovery rather than silently moving ingredients. Focused tests verify
+round-trip stability at multiple viewport sizes, out-of-bounds behavior, and invalid input.
+This remains renderer-independent math; actual pointer capture and browser resize handling
+wait for ADR-001.
