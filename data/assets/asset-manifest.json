@@ -4134,6 +4134,20 @@
       "prompt_en": "Original empty ivory ceramic ramen bowl with cobalt waves, viewed from a higher elevated three-quarter angle so the interior dominates while the outer wall and foot remain visible. Matching the supplied ramen development mockup; transparent background, no food, text, character or table. Prototype replacement candidate; requires visual and release-license review.",
       "releaseAllowed": false,
       "depends_on": ["BWL001"]
+    },
+    {
+      "id": "TOP025",
+      "group": "toppings",
+      "name_ja": "玉ねぎ・v5基準斜め上視点",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/toppings/top001-oblique-v5.png",
+      "format": "PNG RGBA; elevated three-quarter oblique view matching BWL015",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/prepared-food.md#top001",
+      "prompt_en": "Sliced onion topping rendered from the same elevated three-quarter oblique camera as the approved v5 bowl. Transparent isolated game sprite; prototype angle-alignment variant requiring visual review.",
+      "releaseAllowed": false,
+      "depends_on": ["TOP001", "BWL015"]
     }
   ]
 }
