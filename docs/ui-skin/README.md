@@ -52,3 +52,8 @@ Same names exist in both; the skin versions are image-backed. Suggested swap, co
 | `DecorativePanelFrame`, `RecipeSummaryPanel`, `BowlInfoPanel`, `FlavorMemoPanel` | `NineSliceFrame` (`window.dialogue` / `window.namePlate`) |
 | `RamenPreviewStage` | keep (Pixi canvas, Codex-owned) |
 Reference composition: `src/ui/skin/preview/CookingScreenPreview.tsx`. Swapping is intentionally left to Codex to avoid conflicts in `PlayableApp.tsx`.
+
+## Stand-ins (explicitly provisional, `data-standin` attribute)
+- `cooking/CategoryChips` (`data-standin="category-chip"`): UI002 name-plate 9-slice + React text; replace with the real chip art.
+- `DialogueBox` choices (`data-standin="choice-frame"`): UI002 name-plate 9-slice + React text; replace with the real choice-button frame.
+- Title logo / "ラーメン開発" sign: name-plate + React text. Mode-card art: "art coming soon" placeholder. All swap in via `logoPartId` / `*CardArtPartId` when originals exist.

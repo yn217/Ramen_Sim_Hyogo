@@ -6,6 +6,7 @@ import { ToppingSlotGrid12, type ToppingSlotView } from "../cooking/ToppingSlotG
 import { StatusGauge } from "../hud/StatusGauge.js";
 import { Hud } from "../hud/Hud.js";
 import { TopMenuTabs } from "../hud/TopMenuTabs.js";
+import { CategoryChips, type CategoryId } from "../cooking/CategoryChips.js";
 import { createT } from "../cooking/strings.js";
 import { createHudTranslate } from "../hud/strings.js";
 import { PREVIEW_STRINGS, type PreviewLang } from "./preview-strings.js";
@@ -37,6 +38,7 @@ export function CookingScreenPreview({ lang }: { lang: PreviewLang }) {
   const ht = createHudTranslate(lang);
   const s = PREVIEW_STRINGS[lang];
   const pt = (key: string): string => s[key] ?? ht(key);
+  const [category, setCategory] = useState<CategoryId>("all");
   const [tab, setTab] = useState<"recipe" | "broth" | "vessel" | "toppings">("recipe");
   const [selectedIngredient, setSelectedIngredient] = useState<string | null>("ING001");
   const [selectedSlot, setSelectedSlot] = useState<number | null>(0);
@@ -88,6 +90,7 @@ export function CookingScreenPreview({ lang }: { lang: PreviewLang }) {
       {/* Recipe tabs */}
       <Box x={400} y={200} z={5}><CookingTabs selected={tab} onSelect={setTab} t={t} tabWidth={112} /></Box>
 
+      <Box x={392} y={338} z={5}><CategoryChips selected={category} onSelect={setCategory} labels={{ all: s["cat.all"] ?? "", tare: s["cat.tare"] ?? "", aroma: s["cat.aroma"] ?? "", noodle: s["cat.noodle"] ?? "", topping: s["cat.topping"] ?? "" }} chipWidth={90} /></Box>
       {/* Left: ingredient list */}
       <Box x={388} y={380} w={470} h={610} z={3}>
         <NineSliceFrame role="window.dialogue" scale={0.14} width={470} height={610}>

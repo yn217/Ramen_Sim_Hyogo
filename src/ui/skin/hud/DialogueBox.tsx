@@ -54,7 +54,12 @@ export function DialogueBox({ speaker, text, choices, t, width = 1500, height, a
           {hasChoices ? (
             <div className="skin-dialogue-choices" role="group" style={{ display: "flex", flexWrap: "wrap", gap: u(width * 0.008), marginTop: u(width * 0.01) }}>
               {choices!.map((choice) => (
-                <button key={choice.id} type="button" className="skin-dialogue-choice" data-choice={choice.id} onClick={() => onChoose?.(choice.id)} style={{ font: "inherit", cursor: "pointer", padding: `${u(width * 0.004)} ${u(width * 0.014)}` }}>{choice.label}</button>
+                <button key={choice.id} type="button" className="skin-dialogue-choice" data-choice={choice.id} data-standin="choice-frame" onClick={() => onChoose?.(choice.id)} style={{ font: "inherit", cursor: "pointer", padding: 0, border: 0, background: "none" }}>
+                  {/* STAND-IN (TODO(asset)): no dedicated choice-button frame art; UI002 name plate 9-slice + React text. */}
+                  <NineSliceFrame role="window.namePlate" scale={width * 0.00009} width={width * 0.3} height={width * 0.05}>
+                    <span style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", fontWeight: 700 }}>{choice.label}</span>
+                  </NineSliceFrame>
+                </button>
               ))}
             </div>
           ) : null}
