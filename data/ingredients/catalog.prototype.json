@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "status": "prototype_balancing_only",
+  "rulesVersion": "cooking-prototype-0.1.0",
+  "ingredients": [
+    {
+      "id": "ingredient.chicken_bones",
+      "category": "broth_source",
+      "unit": "g",
+      "referenceQuantityGrams": 100,
+      "costCoinsPerReference": 12,
+      "regionId": "region.aoko",
+      "visualAssetId": "ING006",
+      "baseFlavor": {
+        "sweet": 0,
+        "salty": 0,
+        "sour": 0,
+        "bitter": 1,
+        "umami": 30,
+        "aroma": 18,
+        "fat": 8
+      },
+      "unlockEventId": "PRO001",
+      "tags": [
+        "stock"
+      ]
+    },
+    {
+      "id": "ingredient.noodles",
+      "category": "noodle",
+      "unit": "g",
+      "referenceQuantityGrams": 120,
+      "costCoinsPerReference": 30,
+      "regionId": "region.aoko",
+      "visualAssetId": "NDL001",
+      "baseFlavor": {
+        "sweet": 4,
+        "salty": 0,
+        "sour": 0,
+        "bitter": 0,
+        "umami": 2,
+        "aroma": 1,
+        "fat": 1
+      },
+      "unlockEventId": "PRO001",
+      "tags": [
+        "noodle"
+      ]
+    },
+    {
+      "id": "ingredient.scallion",
+      "category": "topping",
+      "unit": "g",
+      "referenceQuantityGrams": 20,
+      "costCoinsPerReference": 6,
+      "regionId": "region.aoko",
+      "visualAssetId": "ING003",
+      "baseFlavor": {
+        "sweet": 3,
+        "salty": 0,
+        "sour": 0,
+        "bitter": 0,
+        "umami": 5,
+        "aroma": 12,
+        "fat": 0
+      },
+      "unlockEventId": "PRO002",
+      "tags": [
+        "aromatic"
+      ]
+    },
+    {
+      "id": "ingredient.onion",
+      "category": "topping",
+      "unit": "g",
+      "referenceQuantityGrams": 40,
+      "costCoinsPerReference": 8,
+      "regionId": "region.shionagi",
+      "visualAssetId": "ING001",
+      "baseFlavor": {
+        "sweet": 7,
+        "salty": 0,
+        "sour": 0,
+        "bitter": 0,
+        "umami": 8,
+        "aroma": 8,
+        "fat": 0
+      },
+      "unlockEventId": "AW001",
+      "tags": [
+        "aromatic",
+        "regional"
+      ]
+    },
+    {
+      "id": "ingredient.octopus",
+      "category": "topping",
+      "unit": "g",
+      "referenceQuantityGrams": 30,
+      "costCoinsPerReference": 35,
+      "regionId": "region.shionagi",
+      "visualAssetId": "ING002",
+      "baseFlavor": {
+        "sweet": 1,
+        "salty": 0,
+        "sour": 0,
+        "bitter": 0,
+        "umami": 16,
+        "aroma": 5,
+        "fat": 0
+      },
+      "unlockEventId": "AW002",
+      "tags": [
+        "seafood",
+        "regional",
+        "supplier_preboiled"
+      ]
+    },
+    {
+      "id": "ingredient.salt",
+      "category": "seasoning",
+      "unit": "g",
+      "referenceQuantityGrams": 1,
+      "costCoinsPerReference": 1,
+      "regionId": "region.shirashio",
+      "visualAssetId": "ING025",
+      "baseFlavor": {
+        "sweet": 0,
+        "salty": 15,
+        "sour": 0,
+        "bitter": 0,
+        "umami": 0,
+        "aroma": 0,
+        "fat": 0
+      },
+      "unlockEventId": "HA001",
+      "tags": [
+        "seasoning"
+      ]
+    }
+  ]
+}

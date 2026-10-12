@@ -46,3 +46,7 @@ interface BalanceLoader {loadValidated():Promise<BalanceCatalog>;}
 - [ ] 塩加減が強すぎる時に薄めるだけでなく他の旨味要素も診断できる。
 - [ ] 新技法解放後に過去の不評レシピを改善できる。
 - [ ] 正式カタログへ移行しても既存ストーリーの解放ID、セーブとアセット参照を壊さない。
+
+## 最小6食材・3技法の数値入りデータ
+
+[初期食材](../../../data/ingredients/catalog.prototype.json)、[技法](../../../data/techniques/catalog.prototype.json)、[評価ルール](../../../data/balance/cooking-prototype-rules.json)、[レシピ3例](../../../data/recipes/examples.prototype.json)、[期待値テスト](../../../data/tests/cooking-prototype-cases.json)を設計フィクスチャとして追加。正式な値・全食材への展開は未完成。詳細は[計算契約](../cooking-prototype-contract.md)。

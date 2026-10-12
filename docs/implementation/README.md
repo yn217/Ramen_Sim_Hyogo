@@ -43,3 +43,7 @@
 [12領域の仕様一覧](gaps/README.md) / [設計監査](coverage-audit.md) / [横断インターフェース契約](interface-contracts.md) / [Codex実装指示書](codex-handoff.md)。既存42モジュールに12件を追加し、**設計上は54モジュール、全て未実装**。ユーザーが後でCodexに任せられるようIssue/仕様/依存関係を紐付ける。
 
 実装管理：[親Issue #2](https://github.com/yn217/Ramen_Sim_Hyogo/issues/2) / [ADR-001 #15](https://github.com/yn217/Ramen_Sim_Hyogo/issues/15)。
+
+## 料理プロトタイプの実働数値・操作の設計
+
+[具体的な評価ルールと期待値](cooking-prototype-contract.md)、[料理操作詳細](../game-design/cooking-interactions.md)、[完成料理3例](../game-design/recipe-examples.md)を追加。あくまで設計データで、採点コードやゲーム本体は未実装。

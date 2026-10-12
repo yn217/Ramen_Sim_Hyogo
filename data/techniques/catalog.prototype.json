@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "status": "prototype_balancing_only",
+  "rulesVersion": "cooking-prototype-0.1.0",
+  "techniques": [
+    {
+      "id": "tech.clear_stock",
+      "phase": "stock",
+      "allowedIngredientIds": [
+        "ingredient.chicken_bones"
+      ],
+      "unlockEventId": "PRO002",
+      "flavorDeltaPerReference": {
+        "sweet": 0,
+        "salty": 0,
+        "sour": 0,
+        "bitter": -1,
+        "umami": 15,
+        "aroma": 5,
+        "fat": -2
+      },
+      "resultState": "clear_chicken_broth",
+      "visualAssetId": "BRO001",
+      "effectId": "CFX005"
+    },
+    {
+      "id": "tech.roast_onion",
+      "phase": "topping",
+      "allowedIngredientIds": [
+        "ingredient.onion"
+      ],
+      "unlockEventId": "AW001",
+      "flavorDeltaPerReference": {
+        "sweet": 8,
+        "salty": 0,
+        "sour": 0,
+        "bitter": 0,
+        "umami": 2,
+        "aroma": 6,
+        "fat": 0
+      },
+      "resultState": "roasted",
+      "visualAssetId": "TOP002",
+      "effectId": "CFX007"
+    },
+    {
+      "id": "tech.salt_balance",
+      "phase": "seasoning",
+      "allowedIngredientIds": [
+        "ingredient.salt"
+      ],
+      "unlockEventId": "HA001",
+      "flavorDeltaPerReference": {
+        "sweet": 0,
+        "salty": 0,
+        "sour": 0,
+        "bitter": 0,
+        "umami": 0,
+        "aroma": 0,
+        "fat": 0
+      },
+      "resultState": "dissolved",
+      "visualAssetId": null,
+      "effectId": "CFX004"
+    }
+  ]
+}

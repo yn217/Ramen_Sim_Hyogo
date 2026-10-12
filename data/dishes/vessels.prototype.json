@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "status": "prototype_geometry_placeholder",
+  "vessels": [
+    {
+      "id": "vessel.indigo_bowl",
+      "nameJa": "藍色の伝統ラーメン鉢",
+      "visualAssetId": "BWL001",
+      "allowedStyles": [
+        "ramen"
+      ],
+      "placementMask": {
+        "kind": "ellipse",
+        "center": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "radii": {
+          "x": 0.4,
+          "y": 0.34
+        }
+      },
+      "liquidSurfaceMask": {
+        "kind": "ellipse",
+        "center": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "radii": {
+          "x": 0.37,
+          "y": 0.3
+        }
+      },
+      "frontOcclusionMaskAssetId": null,
+      "note": "Use BWL001 masks once produced; ellipse only a test placeholder."
+    }
+  ]
+}

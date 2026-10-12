@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "status": "prototype_only",
+  "broths": [
+    {
+      "id": "broth.clear_chicken",
+      "sourceIngredientId": "ingredient.chicken_bones",
+      "techniqueId": "tech.clear_stock",
+      "visualAssetId": "BRO001",
+      "volumeMl": 350
+    }
+  ],
+  "preparedVariants": [
+    {
+      "ingredientId": "ingredient.scallion",
+      "state": "sliced",
+      "visualAssetId": "TOP008",
+      "techniqueId": null
+    },
+    {
+      "ingredientId": "ingredient.onion",
+      "state": "sliced",
+      "visualAssetId": "TOP001",
+      "techniqueId": null
+    },
+    {
+      "ingredientId": "ingredient.onion",
+      "state": "roasted",
+      "visualAssetId": "TOP002",
+      "techniqueId": "tech.roast_onion"
+    },
+    {
+      "ingredientId": "ingredient.octopus",
+      "state": "supplier_preboiled",
+      "visualAssetId": "TOP005",
+      "techniqueId": null
+    },
+    {
+      "ingredientId": "ingredient.salt",
+      "state": "dissolved",
+      "visualAssetId": null,
+      "techniqueId": "tech.salt_balance"
+    }
+  ]
+}

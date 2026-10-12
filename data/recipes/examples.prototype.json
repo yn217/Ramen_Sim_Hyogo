@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 1,
+  "status": "design_fixture_not_test_executed",
+  "rulesVersion": "cooking-prototype-0.1.0",
+  "recipes": [
+    {
+      "id": "recipe.prototype.clear_chicken",
+      "version": 1,
+      "style": "ramen",
+      "nameKey": "proto.recipe.clear_chicken",
+      "requiresCompleted": [
+        "PRO002"
+      ],
+      "notesJa": "序章の淡い鶏清湯。塩未解放。",
+      "vesselId": "vessel.indigo_bowl",
+      "brothId": "broth.clear_chicken",
+      "broth": {
+        "sourceItems": [
+          {
+            "ingredientId": "ingredient.chicken_bones",
+            "quantityGrams": 100,
+            "techniqueId": "tech.clear_stock"
+          }
+        ],
+        "volumeMl": 350,
+        "visualAssetId": "BRO001"
+      },
+      "tareId": null,
+      "aromaOilId": null,
+      "noodlesId": "ingredient.noodles",
+      "noodles": {
+        "ingredientId": "ingredient.noodles",
+        "quantityGrams": 120,
+        "visualAssetId": "NDL001"
+      },
+      "seasonings": [],
+      "slots": [
+        {
+          "slotId": 0,
+          "ingredientId": "ingredient.scallion",
+          "quantityGrams": 8,
+          "portion": 0.4,
+          "variantState": "sliced",
+          "visualAssetId": "TOP008",
+          "techniqueId": null,
+          "placement": {
+            "x": 0.52,
+            "y": 0.33,
+            "rotationDeg": 0,
+            "scale": 1,
+            "locked": false
+          }
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "servingTemperature": "hot",
+      "expectedPrototypeEvaluation": {
+        "rulesVersion": "cooking-prototype-0.1.0",
+        "flavor": {
+          "sweet": 1.2,
+          "salty": 0,
+          "sour": 0,
+          "bitter": 0,
+          "umami": 47,
+          "aroma": 27.8,
+          "fat": 6
+        },
+        "scores": {
+          "taste": 68,
+          "texture": 77,
+          "visual": 68,
+          "novelty": 20,
+          "regionalIdentity": 20,
+          "costEfficiency": 80
+        },
+        "totalIngredientCostCoins": 45,
+        "topDiagnostic": {
+          "axis": "salty",
+          "direction": "low"
+        }
+      }
+    },
+    {
+      "id": "recipe.prototype.roasted_onion",
+      "version": 1,
+      "style": "ramen",
+      "nameKey": "proto.recipe.roasted_onion",
+      "requiresCompleted": [
+        "AW001"
+      ],
+      "notesJa": "玉ねぎをローストし甘味・香りを増す。",
+      "vesselId": "vessel.indigo_bowl",
+      "brothId": "broth.clear_chicken",
+      "broth": {
+        "sourceItems": [
+          {
+            "ingredientId": "ingredient.chicken_bones",
+            "quantityGrams": 100,
+            "techniqueId": "tech.clear_stock"
+          }
+        ],
+        "volumeMl": 350,
+        "visualAssetId": "BRO001"
+      },
+      "tareId": null,
+      "aromaOilId": null,
+      "noodlesId": "ingredient.noodles",
+      "noodles": {
+        "ingredientId": "ingredient.noodles",
+        "quantityGrams": 120,
+        "visualAssetId": "NDL001"
+      },
+      "seasonings": [],
+      "slots": [
+        {
+          "slotId": 0,
+          "ingredientId": "ingredient.onion",
+          "quantityGrams": 30,
+          "portion": 0.75,
+          "variantState": "roasted",
+          "visualAssetId": "TOP002",
+          "techniqueId": "tech.roast_onion",
+          "placement": {
+            "x": 0.42,
+            "y": 0.48,
+            "rotationDeg": -15,
+            "scale": 1.05,
+            "locked": false
+          }
+        },
+        {
+          "slotId": 1,
+          "ingredientId": "ingredient.scallion",
+          "quantityGrams": 5,
+          "portion": 0.25,
+          "variantState": "sliced",
+          "visualAssetId": "TOP008",
+          "techniqueId": null,
+          "placement": {
+            "x": 0.68,
+            "y": 0.38,
+            "rotationDeg": 0,
+            "scale": 0.82,
+            "locked": false
+          }
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "servingTemperature": "hot",
+      "expectedPrototypeEvaluation": {
+        "rulesVersion": "cooking-prototype-0.1.0",
+        "flavor": {
+          "sweet": 12,
+          "salty": 0,
+          "sour": 0,
+          "bitter": 0,
+          "umami": 53.75,
+          "aroma": 36.5,
+          "fat": 6
+        },
+        "scores": {
+          "taste": 77,
+          "texture": 85,
+          "visual": 76,
+          "novelty": 35,
+          "regionalIdentity": 40,
+          "costEfficiency": 77
+        },
+        "totalIngredientCostCoins": 50,
+        "topDiagnostic": {
+          "axis": "salty",
+          "direction": "low"
+        }
+      }
+    },
+    {
+      "id": "recipe.prototype.sea_breeze",
+      "version": 1,
+      "style": "ramen",
+      "nameKey": "proto.recipe.sea_breeze",
+      "requiresCompleted": [
+        "AW002",
+        "HA001"
+      ],
+      "notesJa": "下処理済みタコと甘火ロースト玉ねぎ、少量の塩。",
+      "vesselId": "vessel.indigo_bowl",
+      "brothId": "broth.clear_chicken",
+      "broth": {
+        "sourceItems": [
+          {
+            "ingredientId": "ingredient.chicken_bones",
+            "quantityGrams": 100,
+            "techniqueId": "tech.clear_stock"
+          }
+        ],
+        "volumeMl": 350,
+        "visualAssetId": "BRO001"
+      },
+      "tareId": null,
+      "aromaOilId": null,
+      "noodlesId": "ingredient.noodles",
+      "noodles": {
+        "ingredientId": "ingredient.noodles",
+        "quantityGrams": 120,
+        "visualAssetId": "NDL001"
+      },
+      "seasonings": [
+        {
+          "ingredientId": "ingredient.salt",
+          "quantityGrams": 0.9,
+          "techniqueId": "tech.salt_balance"
+        }
+      ],
+      "slots": [
+        {
+          "slotId": 0,
+          "ingredientId": "ingredient.onion",
+          "quantityGrams": 20,
+          "portion": 0.5,
+          "variantState": "roasted",
+          "visualAssetId": "TOP002",
+          "techniqueId": "tech.roast_onion",
+          "placement": {
+            "x": 0.35,
+            "y": 0.44,
+            "rotationDeg": -12,
+            "scale": 0.92,
+            "locked": false
+          }
+        },
+        {
+          "slotId": 1,
+          "ingredientId": "ingredient.octopus",
+          "quantityGrams": 30,
+          "portion": 1,
+          "variantState": "supplier_preboiled",
+          "visualAssetId": "TOP005",
+          "techniqueId": null,
+          "placement": {
+            "x": 0.65,
+            "y": 0.57,
+            "rotationDeg": 8,
+            "scale": 1.07,
+            "locked": false
+          }
+        },
+        {
+          "slotId": 2,
+          "ingredientId": "ingredient.scallion",
+          "quantityGrams": 5,
+          "portion": 0.25,
+          "variantState": "sliced",
+          "visualAssetId": "TOP008",
+          "techniqueId": null,
+          "placement": {
+            "x": 0.56,
+            "y": 0.31,
+            "rotationDeg": 0,
+            "scale": 0.78,
+            "locked": false
+          }
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "servingTemperature": "hot",
+      "expectedPrototypeEvaluation": {
+        "rulesVersion": "cooking-prototype-0.1.0",
+        "flavor": {
+          "sweet": 9.25,
+          "salty": 13.5,
+          "sour": 0,
+          "bitter": 0,
+          "umami": 67.25,
+          "aroma": 38,
+          "fat": 6
+        },
+        "scores": {
+          "taste": 87,
+          "texture": 89,
+          "visual": 84,
+          "novelty": 45,
+          "regionalIdentity": 60,
+          "costEfficiency": 62
+        },
+        "totalIngredientCostCoins": 84,
+        "topDiagnostic": {
+          "axis": "umami",
+          "direction": "high"
+        }
+      }
+    }
+  ]
+}

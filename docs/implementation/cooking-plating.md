@@ -93,3 +93,7 @@ RecipeDraftを保存する際に、器ID、slotted ingredient data、placement[x
 ## 料理画面の視覚エフェクト
 
 操作・調理技法・12具材盛付け・試食の演出トリガー、時間、状態確定順序、フォールバックは [CFX001〜CFX024の仕様](../effects/ramen-cooking-effects.md) を参照。見た目のアニメーションは調理スコアや保存状態を変更しない。
+
+## 料理3例の数値フィクスチャと技法選択UI
+
+[料理プロトタイプの計算契約](cooking-prototype-contract.md)と[操作仕様](../game-design/cooking-interactions.md)を参照。[examples.prototype.json](../../data/recipes/examples.prototype.json)は12枠配列・配置と味評価の期待値を持つ。COOK02/COOK03は**自前の計算結果で期待値と一致**させること（フィクスチャの値を返すだけの実装は禁止）。味スコア68/77/87は暫定値。

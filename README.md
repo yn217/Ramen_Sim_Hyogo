@@ -50,3 +50,7 @@
 不足していた**12システム**（タイトル/チュートリアル/仕入れ/正式数値/画面UI/クエスト/研究ノート/接客/BGM・SE/バランス検証/アセットパイプライン/ビルド・配布）を [設計仕様](docs/implementation/gaps/README.md) に登録。コード設計台帳は**42→54モジュール**へ更新し、[Codex引継ぎ](docs/implementation/codex-handoff.md)も用意。**設計のみでコードは未実装**。
 
 実装タスクは [GitHub Issue #2](https://github.com/yn217/Ramen_Sim_Hyogo/issues/2) を起点に12件へ分割。[エンジン選定ADR-001](https://github.com/yn217/Ramen_Sim_Hyogo/issues/15)は未決定のため、CodexのUI/エンジン実装前に確認する。
+
+## 料理プロトタイプ用データ（設計フィクスチャ）
+
+[技法選択と盛り付けの操作仕様](docs/game-design/cooking-interactions.md) / [料理3例](docs/game-design/recipe-examples.md) / [6食材・3技法と検証式](docs/implementation/cooking-prototype-contract.md) / [序章からの操作導線](docs/game-design/first-15-minutes.md)。仮ルールで味スコア68→77→87、原価45→50→84 coinを期待する。**試作数値で、ゲームコード・完成画像は未制作。**

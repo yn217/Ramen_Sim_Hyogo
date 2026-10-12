@@ -60,3 +60,7 @@ UIフレームワークの採用を決め打ちしないでください。
 ## GitHub Issueナビゲーション
 
 [実装親Issue #2](https://github.com/yn217/Ramen_Sim_Hyogo/issues/2)、[技術選定のADR-001 #15](https://github.com/yn217/Ramen_Sim_Hyogo/issues/15)、および [新12モジュールの子Issue #3〜#14](gaps/README.md) を利用。各子Issueの実装範囲と受入条件を1PRに対応付ける。
+
+## 料理プロトタイプ実装の初期ケース
+
+[料理操作仕様](../game-design/cooking-interactions.md)と[数値契約](cooking-prototype-contract.md)を読み、6食材・3技法・料理3例の**評価計算と12枠の実操作**を優先して実装する。[期待値テスト](../../data/tests/cooking-prototype-cases.json)の結果をハードコードせず、独立のCOOK03評価関数で計算。未解放の食材/技法と試食時の一度だけの在庫消費もテストする。

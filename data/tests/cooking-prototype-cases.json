@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "status": "expected_outputs_only_not_executed",
+  "rulesVersion": "cooking-prototype-0.1.0",
+  "testCases": [
+    {
+      "id": "score_clear_chicken",
+      "kind": "exact_score",
+      "recipeId": "recipe.prototype.clear_chicken",
+      "expectedScores": {
+        "taste": 68,
+        "texture": 77,
+        "visual": 68,
+        "novelty": 20,
+        "regionalIdentity": 20,
+        "costEfficiency": 80
+      },
+      "expectedFlavor": {
+        "sweet": 1.2,
+        "salty": 0,
+        "sour": 0,
+        "bitter": 0,
+        "umami": 47,
+        "aroma": 27.8,
+        "fat": 6
+      },
+      "expectedCostCoins": 45
+    },
+    {
+      "id": "score_roasted_onion",
+      "kind": "exact_score",
+      "recipeId": "recipe.prototype.roasted_onion",
+      "expectedScores": {
+        "taste": 77,
+        "texture": 85,
+        "visual": 76,
+        "novelty": 35,
+        "regionalIdentity": 40,
+        "costEfficiency": 77
+      },
+      "expectedFlavor": {
+        "sweet": 12,
+        "salty": 0,
+        "sour": 0,
+        "bitter": 0,
+        "umami": 53.75,
+        "aroma": 36.5,
+        "fat": 6
+      },
+      "expectedCostCoins": 50
+    },
+    {
+      "id": "score_sea_breeze",
+      "kind": "exact_score",
+      "recipeId": "recipe.prototype.sea_breeze",
+      "expectedScores": {
+        "taste": 87,
+        "texture": 89,
+        "visual": 84,
+        "novelty": 45,
+        "regionalIdentity": 60,
+        "costEfficiency": 62
+      },
+      "expectedFlavor": {
+        "sweet": 9.25,
+        "salty": 13.5,
+        "sour": 0,
+        "bitter": 0,
+        "umami": 67.25,
+        "aroma": 38,
+        "fat": 6
+      },
+      "expectedCostCoins": 84
+    },
+    {
+      "id": "reject_thirteenth",
+      "kind": "invalid_action",
+      "expected": "state_unchanged"
+    },
+    {
+      "id": "locked_roast_before_AW001",
+      "kind": "invalid_action",
+      "expected": "no_technique_application"
+    },
+    {
+      "id": "reject_nan_quantity",
+      "kind": "invalid_action",
+      "expected": "state_unchanged"
+    },
+    {
+      "id": "deterministic_scores",
+      "kind": "invariant",
+      "expected": "same_recipe_rules_and_catalog_same_scores"
+    },
+    {
+      "id": "animations_do_not_change_scores",
+      "kind": "invariant",
+      "expected": "CFX_playback_does_not_affect_domain_score"
+    },
+    {
+      "id": "inventory_only_on_confirm",
+      "kind": "invariant",
+      "expected": "preview_does_not_consume"
+    },
+    {
+      "id": "preserve_locked_placement",
+      "kind": "invariant",
+      "expected": "auto_arrange_keeps_locked_transform"
+    }
+  ]
+}

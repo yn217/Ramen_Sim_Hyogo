@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "rulesVersion": "cooking-prototype-0.1.0",
+  "status": "draft_balancing_values",
+  "limits": {
+    "toppingSlots": 12,
+    "scoreMin": 0,
+    "scoreMax": 100
+  },
+  "units": {
+    "mass": "g",
+    "broth": "ml",
+    "currency": "coin"
+  },
+  "axes": [
+    "sweet",
+    "salty",
+    "sour",
+    "bitter",
+    "umami",
+    "aroma",
+    "fat"
+  ],
+  "flavorComputation": "For broth ingredient sources, seasonings and occupied topping slots, sum (baseFlavor + optional technique.flavorDeltaPerReference) * (quantityGrams/referenceQuantityGrams); noodles excluded from soup-flavor aggregation. Do not round during accumulation.",
+  "tasteFormula": "clampRound(baseTaste - weightedManhattanDistance(flavor,idealFlavor,weights) - sum(excessPenalty) - toppingOverQuantityPenalty,0,100)",
+  "baseTaste": 95,
+  "idealFlavor": {
+    "sweet": 10,
+    "salty": 16,
+    "sour": 0,
+    "bitter": 0,
+    "umami": 60,
+    "aroma": 40,
+    "fat": 10
+  },
+  "distanceWeights": {
+    "sweet": 0.35,
+    "salty": 0.75,
+    "sour": 0.35,
+    "bitter": 0.35,
+    "umami": 0.5,
+    "aroma": 0.4,
+    "fat": 0.25
+  },
+  "excessPenalty": [
+    {
+      "axis": "sweet",
+      "above": 20,
+      "rate": 0.8
+    },
+    {
+      "axis": "salty",
+      "above": 24,
+      "rate": 2
+    },
+    {
+      "axis": "fat",
+      "above": 24,
+      "rate": 0.6
+    },
+    {
+      "axis": "umami",
+      "above": 90,
+      "rate": 0.15
+    }
+  ],
+  "toppingOverQuantityPenalty": {
+    "thresholdMultipleOfReference": 2,
+    "pointsPerExtraMultiple": 5
+  },
+  "otherScoreFormulas": {
+    "texture": "clampRound(65 + 4*occupiedToppingCount + 8*hasNoodles + 4*hasRoastedOnion)",
+    "visual": "clampRound(60+8*occupiedToppingCount) minus valid placement collision penalties (fixtures assume none)",
+    "novelty": "clampRound(20+10*specialToppingCount+5*hasRoastedOnion)",
+    "regionalIdentity": "clampRound(20+20*regionalToppingCount)",
+    "costEfficiency": "clampRound(100 - round(totalCostCoins*0.45))"
+  },
+  "costFormula": "Each ingredient line cost = ceil(costCoinsPerReference * quantityGrams/referenceQuantityGrams); total is sum across brothSources, noodles, seasonings, topping slots.",
+  "rounding": "Use full floating precision before final score. clampRound uses Math.min(100,Math.max(0,Math.round(value))); display flavor axes rounded to four decimals. Version changes require fixture review.",
+  "diagnostics": "Rank weighted deviations; use highest. Show axis and high/low direction from actual computed result.",
+  "designRules": [
+    "Taste never includes novelty as a bonus",
+    "Preview never consumes inventory",
+    "Salt balance technique does not give free taste bonus",
+    "Recipe and rulesVersion determine result; animation does not",
+    "Prepared octopus is sourced already boiled"
+  ]
+}

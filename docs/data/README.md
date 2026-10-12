@@ -19,3 +19,12 @@
 - [仮の食材報酬ID](../../data/ingredients/story-unlock-ingredients.json) と [技法報酬ID](../../data/techniques/story-unlock-techniques.json) — 料理数値は未定義
 - [ストーリー仕様](../story/README.md) — 物語全体、ゲームへの組み込み条件
 - [日本語セリフ](../../locales/ja/story.json) / [英語セリフ](../../locales/en/story.json)
+
+## 調理プロトタイプの具体的なJSON
+
+- [食材6件](../../data/ingredients/catalog.prototype.json) / [技法3件](../../data/techniques/catalog.prototype.json) / [評価ルール](../../data/balance/cooking-prototype-rules.json)
+- [完成料理3例](../../data/recipes/examples.prototype.json) / [器](../../data/dishes/vessels.prototype.json) / [加工差分](../../data/dishes/components.prototype.json)
+- [期待値テスト10件](../../data/tests/cooking-prototype-cases.json) / [計算契約](../implementation/cooking-prototype-contract.md)
+- [日本語UI](../../locales/ja/cooking-prototype.json) / [英語UI](../../locales/en/cooking-prototype.json)
+
+**試作用の設計データ**。画像やコードの実装を意味しない。
