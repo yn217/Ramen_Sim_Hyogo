@@ -12,12 +12,24 @@ export interface ShopOffer {
 }
 
 export interface PurchaseRequest { transactionId: string; offerId: string; quantity: number }
+export interface PurchaseQuote {
+  offerId: string;
+  ingredientId: string;
+  ownedQuantity: number;
+  stock: number | null;
+  unitPrice: number;
+  quantity: number;
+  totalCost: number | null;
+  available: boolean;
+  reasonKey?: string;
+}
 export type PurchaseResult =
   | { ok: true; receipt: { transactionId: string; cost: number; items: { id: string; quantity: number }[] } }
   | { ok: false; reason: "insufficient_funds" | "out_of_stock" | "locked" | "invalid_quantity" | "conflict" };
 
 export interface ProcurementService {
   offers(vendorId: string, state: GameState): ShopOffer[];
+  quote(offerId: string, quantity: number, state: GameState): PurchaseQuote | undefined;
   purchase(state: GameState, request: PurchaseRequest): { state: GameState; result: PurchaseResult };
 }
 
@@ -43,6 +55,31 @@ export class CatalogProcurementService implements ProcurementService {
 
   private isAvailable(offer: IngredientOffer, state: GameState): boolean {
     return offer.available !== false && (!offer.requiresUnlock || this.isUnlocked(offer, state));
+  }
+
+  quote(offerId: string, quantity: number, state: GameState): PurchaseQuote | undefined {
+    const offer = state.catalog.offers[offerId];
+    if (!offer) return undefined;
+    const stock = state.shopStocks && Object.hasOwn(state.shopStocks, offerId) ? state.shopStocks[offerId]! : (offer.stock ?? null);
+    const totalCost = Number.isSafeInteger(quantity) && quantity > 0 && Number.isSafeInteger(offer.unitPrice) && offer.unitPrice >= 0 && Number.isSafeInteger(offer.unitPrice * quantity)
+      ? offer.unitPrice * quantity
+      : null;
+    let reasonKey: string | undefined;
+    if (totalCost === null) reasonKey = "trade.purchase.invalid_amount";
+    else if (!this.isAvailable(offer, state)) reasonKey = offer.reasonKey ?? "trade.offer.locked";
+    else if (stock !== null && (!Number.isSafeInteger(stock) || stock < quantity)) reasonKey = "trade.purchase.out_of_stock";
+    else if (state.inventory.money < totalCost) reasonKey = "trade.purchase.insufficient_funds";
+    return {
+      offerId,
+      ingredientId: offer.ingredientId,
+      ownedQuantity: state.inventory.quantities[offer.ingredientId] ?? 0,
+      stock,
+      unitPrice: offer.unitPrice,
+      quantity,
+      totalCost,
+      available: reasonKey === undefined,
+      ...(reasonKey ? { reasonKey } : {}),
+    };
   }
 
   purchase(state: GameState, request: PurchaseRequest): { state: GameState; result: PurchaseResult } {

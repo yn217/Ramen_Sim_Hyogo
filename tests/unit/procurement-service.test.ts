@@ -24,6 +24,22 @@ it("lists vendor offers and atomically returns a receipt while decrementing fini
   expect(initial.catalog.offers.onion?.stock).toBe(4);
 });
 
+it("quotes owned quantity, finite stock, total and failure reasons without mutating the game", () => {
+  const service = new CatalogProcurementService();
+  const initial = game();
+  initial.inventory.quantities["ingredient.onion"] = 2;
+  expect(service.quote("onion", 2, initial)).toMatchObject({
+    offerId: "onion", ingredientId: "ingredient.onion", ownedQuantity: 2, stock: 4,
+    unitPrice: 3, quantity: 2, totalCost: 6, available: true,
+  });
+  expect(service.quote("onion", 5, initial)).toMatchObject({ available: false, reasonKey: "trade.purchase.out_of_stock" });
+  expect(service.quote("onion", 4, { ...initial, inventory: { ...initial.inventory, money: 1 } })).toMatchObject({ available: false, reasonKey: "trade.purchase.insufficient_funds", totalCost: 12 });
+  expect(service.quote("onion", Number.NaN, initial)).toMatchObject({ available: false, reasonKey: "trade.purchase.invalid_amount", totalCost: null });
+  expect(service.quote("missing", 1, initial)).toBeUndefined();
+  expect(initial.shopStocks?.onion).toBe(4);
+  expect(initial.inventory.money).toBe(10);
+});
+
 it.each([
   [{ stock: 1 }, 2, "out_of_stock"],
   [{ available: false }, 1, "locked"],

@@ -102,6 +102,9 @@ multi-client coordination and all remaining TRADE01 acceptance criteria remain o
 Finite stock is stored separately from catalog definitions and initialized for new and
 legacy saves. The single GameSession owner commits returned command state, so a second
 purchase is checked against the first committed stock. Validation: `npm run typecheck`,
-16 focused tests across procurement/command replay/game session,
-session, `npm run data:check` (24 JSON files, 4 locale pairs, 54 module dependencies),
+25 focused tests across procurement, command replay, GameSession and EventEngine,
+`npm run data:check` (24 JSON files, 4 locale pairs, 54 module dependencies),
 and `git diff --check` passed. Performance was not measured; this is pure domain logic.
+The service also exposes a non-mutating quote with owned quantity, current stock, unit
+price, total, availability and localization reason key. Tests cover stock, funds, invalid
+amount and no-mutation behavior.
