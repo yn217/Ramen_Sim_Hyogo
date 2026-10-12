@@ -86,6 +86,19 @@ export class EffectPolicy {
   /** Marks a one-shot playback as finished but keeps its line identity to prevent language-switch replay. */
   complete(requestId: string): boolean { return this.active.delete(requestId); }
 
+  /** Cancels one request and releases its line identity so an explicit replay may be requested. */
+  cancelRequest(requestId: string): boolean {
+    const effect = this.active.get(requestId);
+    if (!effect) return false;
+    this.active.delete(requestId);
+    if (effect.dedupeKey && this.seenLineEffects.get(effect.dedupeKey)?.requestId === requestId) {
+      this.seenLineEffects.delete(effect.dedupeKey);
+    }
+    return true;
+  }
+
+  isActive(requestId: string): boolean { return this.active.has(requestId); }
+
   cancelTarget(targetId: string): string[] {
     const cancelled: string[] = [];
     for (const [requestId, effect] of this.active) {

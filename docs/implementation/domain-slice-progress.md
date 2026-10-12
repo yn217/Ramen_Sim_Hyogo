@@ -239,16 +239,16 @@ caller-supplied monotonic time for `play_once` and `loop`, holds the final once-
 supports cancellation and reduced-motion only when a reviewed static frame index is
 provided, and owns no timers or game state. Five focused tests cover frame selection,
 loops, reduced motion, cancellation, and invalid timing. This is a timing core only;
-atlas/frame loading, reduced-motion frame authoring, rendering, dialogue/session
-cancellation wiring, and performance measurements remain pending.
+atlas/frame loading, reduced-motion frame authoring, actual rendering, DialogueRunner event
+wiring, and performance measurements remain pending.
 
 FX03 now has an engine-independent `EffectPolicy` for one primary effect per target,
 strictly-higher-priority replacement, optional concurrent overlay effects, same-line
 deduplication across localization refreshes, target/session cancellation, and reduced-motion
 presentation updates. Decisions explicitly declare that effects do not block pointer input.
 Six focused tests cover arbitration, isolation, idempotent presentation, cancellation, and
-invalid requests. It does not own renderer handles or visual static-frame selection; the UI
-controller must apply returned cancellation IDs and use the reviewed fallback frame.
+invalid requests. It does not own renderer handles or visual static-frame selection; the
+engine-neutral EmotionEffectController applies its decisions using injected ports.
 
 FX02 now has an engine-independent `AnchorResolver` that maps normalized local markers onto
 caller-supplied, already-scaled sprite bounds. It follows movement/scale, mirrors screen x
@@ -256,3 +256,13 @@ while preserving character-local left/right meaning, resolves eye corners as two
 and applies offsets in local space. Four focused tests cover these transforms and malformed
 inputs. Asset marker authoring, viewport/render integration, other character poses, and
 visual verification remain pending; no final anchor values or performance result is claimed.
+
+DIA03 now has an engine-neutral `EmotionEffectController` composing FX01/FX02/FX03. It
+loads assets through an AbortSignal port, checks active request identity after async load
+before presentation, binds/stops renderer handles, cancels by target/session, re-resolves
+anchors dynamically, switches active playback to/from authored reduced-motion frames, and
+passes a `blocksPointer:false` contract to the surface. Eight interaction tests cover late
+load cancellation, stronger-effect replacement, same-line dedupe/retry, dynamic anchors,
+motion preference changes, pointer non-interference, and loader failure recovery. Actual
+manifest-backed asset loading/static-frame selection, DialogueRunner integration, browser
+rendering, and performance/reduced-motion visual validation remain pending.
