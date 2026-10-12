@@ -192,3 +192,13 @@
 .zoom-body { overflow: auto; display: grid; place-items: start center; padding: calc(var(--u) * 8); }
 .zoom-stage { --zoom: 1; }
 .zoom-stage .dish-canvas { width: calc(var(--u) * 640 * var(--zoom)); max-width: none; pointer-events: none; }
+
+/* Bowl selection panel. */
+.bowl-select { width: min(94vw, calc(var(--u) * 1000)); }
+.bowl-grid { list-style: none; margin: 0; padding: calc(var(--u) * 12) calc(var(--u) * 18) calc(var(--u) * 18); display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 12); overflow: auto; }
+.bowl-card { width: 100%; display: grid; gap: calc(var(--u) * 4); justify-items: center; padding: calc(var(--u) * 8); border-radius: calc(var(--u) * 10); border: 2px solid rgba(138, 90, 43, 0.5); background: rgba(255, 250, 236, 0.9); color: inherit; font: inherit; font-size: calc(var(--u) * 17); cursor: pointer; }
+.bowl-card.current { border-color: #c8892a; outline: 2px solid #c8892a; }
+.bowl-card:disabled { cursor: not-allowed; opacity: 0.6; filter: grayscale(0.5); }
+.bowl-preview { width: 100%; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
+.bowl-preview img { width: 100%; height: 100%; object-fit: contain; }
+.bowl-card small { min-height: 1.2em; }

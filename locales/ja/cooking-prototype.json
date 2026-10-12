@@ -226,5 +226,20 @@
   "proto.zoom.levels": "拡大率",
   "proto.reset.button": "盛り付け位置を初期配置へ戻す",
   "proto.reset.confirm": "盛り付け位置を初期配置へ戻します。具材は削除されません(固定した具材は動きません)。よろしいですか？",
-  "proto.reset.done": "盛り付け位置を初期配置へ戻しました。「元に戻す」で取り消せます。"
+  "proto.reset.done": "盛り付け位置を初期配置へ戻しました。「元に戻す」で取り消せます。",
+  "proto.bowl.title": "どんぶりを選ぶ",
+  "proto.bowl.close": "閉じる",
+  "proto.bowl.preparing": "画像調整中",
+  "proto.bowl.current": "使用中",
+  "proto.bowl.open": "どんぶり変更",
+  "proto.bowl.name.bwl001": "藍色の伝統ラーメン鉢",
+  "proto.bowl.name.bwl002": "白磁ラーメン鉢",
+  "proto.bowl.name.bwl003": "黒釉ラーメン鉢",
+  "proto.bowl.name.bwl004": "フレンチ風浅皿",
+  "proto.bowl.name.bwl005": "フレンチ平皿",
+  "proto.bowl.name.bwl006": "ワンプレート皿",
+  "proto.bowl.name.bwl007": "つけ麺セット",
+  "proto.bowl.name.bwl008": "丹波焼モチーフ器",
+  "proto.bowl.name.bwl009": "彩色木製トレイ",
+  "proto.bowl.name.bwl010": "小皿・薬味"
 }

@@ -8,6 +8,7 @@ import storyEn from "../../../locales/en/story.json" with { type: "json" };
 import titleJa from "../../../locales/ja/title.json" with { type: "json" };
 import titleEn from "../../../locales/en/title.json" with { type: "json" };
 import assetManifest from "../../../data/assets/asset-manifest.json" with { type: "json" };
+import vesselSource from "../../../data/dishes/vessels.prototype.json" with { type: "json" };
 import { PrototypeCookingSession } from "../../core/application/prototype-cooking-session.js";
 import { PrototypePlatingDrag } from "../../core/application/prototype-plating-drag.js";
 import type { EvaluationResult, PrototypeRecipe, RecipeSlot, TechniqueTarget } from "../../systems/cooking/prototype/index.js";
@@ -28,6 +29,8 @@ import { BrowserAudioPlaybackPort } from "../../systems/audio/browser-audio-port
 import { createManifestAvailability } from "../../systems/audio/audio-catalog.js";
 import { StoryKitchenPanel } from "../skin/map/StoryKitchenPanel.js";
 import { differsFromInitialArrangement, resetToInitialArrangement } from "../../systems/cooking/prototype/initial-arrangement.js";
+import { BowlSelectPanel } from "./BowlSelectPanel.js";
+import { bowlOptions, vesselIdForSelection, type BowlOption } from "./bowl-registry.js";
 import { BowlZoomModal, type ZoomLevel } from "./BowlZoomModal.js";
 import { describeKitchenHud, type KitchenHudSource } from "./kitchen-hud-view-model.js";
 import { describeAutoTasteComment } from "./taste-memo-view-model.js";
@@ -79,6 +82,7 @@ const dictionaries = {
 };
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
+const bowlPreviewUrls = import.meta.glob("../../../assets/food/bowls/*/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const foodImageUrls = import.meta.glob("../../../assets/food/**/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyMapImages = import.meta.glob(["../../../assets/backgrounds/harbor-kitchen-20261012.png", "../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyMapBackground = Object.entries(storyMapImages).find(([path]) => path.endsWith("harbor-kitchen-20261012.png"))?.[1];
@@ -714,6 +718,19 @@ export function CookingWorkbenchScreen() {
 
   const activeRecipe = snapshot?.recipe;
   const currentRecipeAlreadyTasted = Boolean(activeRecipe && snapshot?.tastingHistory.some((entry) => entry.recipeFingerprint === JSON.stringify(activeRecipe)));
+  const [bowlPanelOpen, setBowlPanelOpen] = useState(false);
+  const closeBowlPanel = useCallback(() => setBowlPanelOpen(false), []);
+  const selectBowl = useCallback((option: BowlOption) => {
+    const session = sessionRef.current;
+    const vesselId = vesselIdForSelection(option);
+    if (!session || vesselId === null) return; // unsupported bowls never touch the recipe
+    setBowlPanelOpen(false);
+    if (session.snapshot.recipe.vesselId === vesselId) return;
+    try {
+      session.setRecipe({ ...session.snapshot.recipe, vesselId });
+      persistAndRefresh(session);
+    } catch { setNotice(text("proto.play.error.generic")); }
+  }, [persistAndRefresh, text]);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<ZoomLevel>(100);
   const closeZoom = useCallback(() => setZoomOpen(false), []);
@@ -963,7 +980,7 @@ export function CookingWorkbenchScreen() {
           </div>}
         </section>
         <div className="ks-bowlbar" role="group" aria-label={text("proto.play.bowl")}>
-          <SpriteButton role="button.preview" variant="swapVessel" width={72} disabled ariaLabel={text("proto.ui.vessel_change_unavailable")} />
+          <SpriteButton role="button.preview" variant="swapVessel" width={72} onPress={() => setBowlPanelOpen(true)} ariaLabel={text("proto.bowl.open")} />
           <SpriteButton role="button.preview" variant="sparkle" width={72} disabled={!activeRecipe.slots.some((slot) => slot && !slot.placement.locked)} onPress={autoArrangeNow} ariaLabel={text("proto.cooking.action.auto_arrange")} />
           <SpriteButton role="button.preview" variant="refresh" width={72} disabled={!differsFromInitialArrangement(activeRecipe, prototypeRecipes.find((candidate) => candidate.id === activeRecipe.id))} onPress={resetPlacementNow} ariaLabel={text("proto.reset.button")} />
           <SpriteButton role="button.preview" variant="inspect" width={72} onPress={() => setZoomOpen(true)} ariaLabel={text("proto.zoom.open")} />
@@ -972,6 +989,10 @@ export function CookingWorkbenchScreen() {
             <button className="secondary-button" onClick={() => applyHistory("redo")} disabled={snapshot.redoRecipes.length === 0}>{text("proto.play.redo")}</button>
           </div>
         </div>
+        {bowlPanelOpen ? <BowlSelectPanel title={text("proto.bowl.title")} closeLabel={text("proto.bowl.close")} preparingLabel={text("proto.bowl.preparing")} currentLabel={text("proto.bowl.current")}
+          options={bowlOptions(vesselSource.vessels, activeRecipe.vesselId)} name={text}
+          previewUrl={(assetId, file) => Object.entries(bowlPreviewUrls).find(([path]) => path.endsWith(`/${assetId.toLowerCase()}/${file}`))?.[1]}
+          onSelect={selectBowl} onClose={closeBowlPanel} /> : null}
         {zoomOpen && activeRecipe ? <BowlZoomModal title={text("proto.zoom.title")} closeLabel={text("proto.zoom.close")} zoomLabel={text("proto.zoom.levels")} zoom={zoomLevel} onZoom={setZoomLevel} onClose={closeZoom}>
           <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
             <PlatingCanvasBoundary key={zoomLevel} recipe={activeRecipe} selectedSlotId={null} vesselMask={prototypeVesselMask} vesselLabel={text("proto.zoom.title")}
