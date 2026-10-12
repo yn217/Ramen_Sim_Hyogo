@@ -25,6 +25,14 @@ import { Hud } from "../hud/Hud.js";
 import { TopMenuTabs } from "../hud/TopMenuTabs.js";
 import { SpriteButton } from "../primitives.js";
 import { createHudTranslate } from "../hud/strings.js";
+import { StoryKitchenPanel } from "../map/StoryKitchenPanel.js";
+import { GameSessionStoryProgressPort } from "../../screens/game-session-story-progress-port.js";
+import { StoryMapSession, type StoryMapSessionEvent } from "../../screens/story-map-session.js";
+import type { RegionalSeasonData } from "../../../systems/map/regional-seasons.js";
+import { loadContestDefinitions } from "../../../systems/economy/contest-data.js";
+import contestData from "../../../../data/contests/contests.json" with { type: "json" };
+import seasonData from "../../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
+import { prototypeCatalog, prototypeRecipes, prototypeRules } from "../../cooking/prototype-data.js";
 import "./cooking-preview.css";
 
 const storyImgs = import.meta.glob(["../../../../assets/backgrounds/bg001.png", "../../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
@@ -112,6 +120,26 @@ function FiveMapPreview({ lang }: { lang: PreviewLang }) {
     objectiveFacts={{ completedRecipeExperiments: (params.get("recipeDone") ?? "").split(",").filter(Boolean), completedContestEntries: (params.get("contestDone") ?? "").split(",").filter(Boolean) }} />;
 }
 
+/** Story kitchen over the real story GameSession save (localStorage). `seed=prologue` plays PRO001/PRO002 for real. */
+function StoryKitchenPreview({ lang }: { lang: PreviewLang }) {
+  const dict = (lang === "ja" ? storyJa : storyEn) as Record<string, string>;
+  const [port] = useState(() => {
+    const story = new GameSessionStoryProgressPort();
+    const loaded = story.load();
+    if (loaded.status === "empty" && params.get("seed") === "prologue") {
+      const session = new StoryMapSession((storyEvents as unknown as { events: StoryMapSessionEvent[] }).events, (regionData as unknown as { regions: { id: string }[] }).regions, story, { gameDay: 1, initialMoney: story.money });
+      session.playEvent("PRO001");
+      session.playEvent("PRO002");
+    }
+    return story;
+  });
+  const [, setTick] = useState(0);
+  const contests = useMemo(() => loadContestDefinitions(contestData), []);
+  const completed = () => port.completedEventIds;
+  return <StoryKitchenPanel port={port} catalogue={prototypeCatalog} rules={prototypeRules} startingRecipe={prototypeRecipes[0]!} contests={contests}
+    calendar={(seasonData as unknown as RegionalSeasonData).calendar} completedEventIds={completed} lang={lang} text={(key) => dict[key] ?? key} onChanged={() => setTick((v) => v + 1)} />;
+}
+
 function MapPreview({ lang }: { lang: PreviewLang }) {
   const ja = lang === "ja";
   return (
@@ -128,7 +156,7 @@ function App() {
   const screen = params.get("screen") ?? "cooking";
   return (
     <>
-      {screen === "fivemap" ? <FiveMapPreview lang={lang} /> : screen === "journal" ? <JournalPreview lang={lang} /> : screen === "quests" ? <QuestPreview lang={lang} /> : screen === "story" ? <StoryPreview lang={lang} /> : screen === "map" ? <MapPreview lang={lang} /> : screen === "title" ? <TitlePreview lang={lang} setLang={setLang} /> : <CookingScreenPreview lang={lang} />}
+      {screen === "storykitchen" ? <StoryKitchenPreview lang={lang} /> : screen === "fivemap" ? <FiveMapPreview lang={lang} /> : screen === "journal" ? <JournalPreview lang={lang} /> : screen === "quests" ? <QuestPreview lang={lang} /> : screen === "story" ? <StoryPreview lang={lang} /> : screen === "map" ? <MapPreview lang={lang} /> : screen === "title" ? <TitlePreview lang={lang} setLang={setLang} /> : <CookingScreenPreview lang={lang} />}
       <div className="cp-toolbar"><button type="button" onClick={() => setLang(lang === "ja" ? "en" : "ja")}>{lang === "ja" ? "EN" : "JA"}</button></div>
     </>
   );

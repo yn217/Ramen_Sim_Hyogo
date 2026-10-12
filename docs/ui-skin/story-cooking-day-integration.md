@@ -54,7 +54,7 @@ with an empty kitchen; the earlier standalone kitchen slot was never released, s
 
 Uses only the existing commands, each on a trial copy that is saved before it counts:
 - `port.buyPacks(catalogue, { ingredientId, quantity, transactionId })`: `BUY_INGREDIENTS` against offers generated from the
-  numeric catalogue (price per pack = `costCoinsPerReference`, unlimited shop stock, only story-unlocked ingredients; no vendor
+  numeric catalogue (price per pack = `costCoinsPerReference`, unlimited shop stock, only ingredients whose catalogue unlock event is completed; no vendor
   prices were invented, `buildStoryOffers` is the single place to replace with real vendor data). Same transaction id twice =
   one charge; locked / too expensive / failed save = nothing changes.
 - `port.rescuePacks(catalogue, packsRequired(startingRecipe, catalogue))`: `BASIC_STOCK_RESTOCK`, once per game day, untradeable,

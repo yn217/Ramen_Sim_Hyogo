@@ -42,6 +42,7 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
   constructor(private readonly options: GameSessionStoryProgressPortOptions = {}) {}
 
   get money(): number { return this.session?.snapshot.inventory.money ?? this.options.initialMoney ?? STORY_INITIAL_MONEY; }
+  get completedEventIds(): string[] { return [...(this.session?.snapshot.storyProgress?.completedEventIds ?? [])]; }
   get gameDay(): number { return this.session?.snapshot.gameDay ?? 1; }
 
   load(): ReturnType<StoryProgressPort["load"]> {
