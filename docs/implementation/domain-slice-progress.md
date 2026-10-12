@@ -249,3 +249,10 @@ presentation updates. Decisions explicitly declare that effects do not block poi
 Six focused tests cover arbitration, isolation, idempotent presentation, cancellation, and
 invalid requests. It does not own renderer handles or visual static-frame selection; the UI
 controller must apply returned cancellation IDs and use the reviewed fallback frame.
+
+FX02 now has an engine-independent `AnchorResolver` that maps normalized local markers onto
+caller-supplied, already-scaled sprite bounds. It follows movement/scale, mirrors screen x
+while preserving character-local left/right meaning, resolves eye corners as two points,
+and applies offsets in local space. Four focused tests cover these transforms and malformed
+inputs. Asset marker authoring, viewport/render integration, other character poses, and
+visual verification remain pending; no final anchor values or performance result is claimed.
