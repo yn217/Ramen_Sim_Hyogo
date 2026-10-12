@@ -144,6 +144,15 @@ select, input { min-height: 38px; border: 1px solid var(--line); border-radius: 
 .evaluation-actions { display: flex; gap: 7px; margin-top: 10px; }
 .evaluation-actions button { flex: 1; }
 .improve-hint { margin: 9px 0 0; color: #55715f; font-size: 10px; }
+.tasting-history { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e6dfd2; }
+.tasting-history h3 { margin: 0 0 7px; color: #55584f; font-size: 11px; }
+.tasting-history ol { display: grid; gap: 6px; max-height: 180px; overflow: auto; margin: 0; padding: 0 4px 0 22px; }
+.tasting-history li { padding: 5px 4px; color: #65675e; font-size: 10px; }
+.tasting-history li > span { font-weight: 700; }
+.tasting-history li > strong { margin-left: 8px; color: #65705f; }
+.tasting-history li > strong.score-improved { color: #33774d; }
+.tasting-history li > strong.score-decreased { color: #a44c3b; }
+.tasting-history li > small { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; line-height: 1.4; }
 .notice-area { min-height: 32px; padding: 0 4px; color: #785d33; font-size: 11px; line-height: 1.5; }
 .history-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .history-actions button { min-width: 92px; min-height: 34px; padding-block: 6px; }

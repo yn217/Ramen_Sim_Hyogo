@@ -23,11 +23,25 @@ export interface Recipe {
   appliedTechniques: Record<number, TechniqueId>;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export function validateRecipe(recipe: Recipe): void {
-  if (recipe.toppings.length !== 12) throw new Error("topping_slots_must_be_exactly_12");
-  for (const slot of Object.keys(recipe.appliedTechniques)) {
+  if (!recipe || !Array.isArray(recipe.toppings) || recipe.toppings.length !== 12) throw new Error("topping_slots_must_be_exactly_12");
+  for (let index = 0; index < 12; index++) {
+    const topping = recipe.toppings[index];
+    if (!(index in recipe.toppings) || (topping !== null && (typeof topping !== "string" || topping.length === 0))) {
+      throw new Error(`invalid_ingredient_reference:${index}`);
+    }
+  }
+  if (!isRecord(recipe.appliedTechniques)) throw new Error("invalid_applied_techniques");
+  for (const [slot, techniqueId] of Object.entries(recipe.appliedTechniques)) {
+    if (!/^(0|[1-9]\d*)$/.test(slot)) throw new Error("technique_slot_invalid");
     const index = Number(slot);
     if (!Number.isInteger(index) || index < 0 || index >= 12) throw new Error("technique_slot_out_of_range");
+    if (typeof techniqueId !== "string" || techniqueId.length === 0) throw new Error(`invalid_technique_reference:${slot}`);
+    if (recipe.toppings[index] === null) throw new Error(`technique_without_topping:${slot}`);
   }
 }
 
@@ -58,6 +72,8 @@ export function addTopping(recipe: Recipe, slot: number, ingredientId: Ingredien
 export function applyTechnique(recipe: Recipe, slot: number, technique: Technique, ingredient: Ingredient): Recipe {
   validateRecipe(recipe);
   if (!Number.isInteger(slot) || slot < 0 || slot >= 12) throw new Error("technique_slot_out_of_range");
+  if (!technique || typeof technique.id !== "string" || technique.id.length === 0) throw new Error("invalid_technique_reference");
+  if (!ingredient || typeof ingredient.id !== "string" || ingredient.id.length === 0) throw new Error("invalid_ingredient_reference");
   if (recipe.toppings[slot] !== ingredient.id) throw new Error("ingredient_not_in_slot");
   if (!ingredient.compatibleTechniques.includes(technique.id)) throw new Error("technique_not_compatible");
   return { ...recipe, appliedTechniques: { ...recipe.appliedTechniques, [slot]: technique.id } };
@@ -72,10 +88,16 @@ export function evaluateRecipe(recipe: Recipe, ingredients: Record<string, Ingre
     if (!id) continue;
     const ingredient = ingredients[id];
     if (!ingredient) throw new Error(`unknown_ingredient:${id}`);
+    if (ingredient.id !== id) throw new Error(`ingredient_reference_mismatch:${id}`);
     const base = ingredient.flavor;
     const techniqueId = recipe.appliedTechniques[slot];
-    const delta = techniqueId ? techniques[techniqueId]?.flavorDelta : undefined;
-    if (techniqueId && !delta) throw new Error(`unknown_technique:${techniqueId}`);
+    const technique = techniqueId ? techniques[techniqueId] : undefined;
+    if (techniqueId) {
+      if (!technique) throw new Error(`unknown_technique:${techniqueId}`);
+      if (technique.id !== techniqueId) throw new Error(`technique_reference_mismatch:${techniqueId}`);
+      if (!ingredient.compatibleTechniques.includes(techniqueId)) throw new Error(`technique_not_compatible:${techniqueId}:${id}`);
+    }
+    const delta = technique?.flavorDelta;
     totals.umami += base.umami + (delta?.umami ?? 0);
     totals.salt += base.salt + (delta?.salt ?? 0);
     totals.aroma += base.aroma + (delta?.aroma ?? 0);

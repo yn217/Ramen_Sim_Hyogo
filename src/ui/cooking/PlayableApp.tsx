@@ -62,7 +62,6 @@ export function PlayableApp() {
   const settingsServiceRef = useRef<SettingsService | null>(null);
   const settingsReturnScreenRef = useRef<Screen>("title");
   const dragBridgeRef = useRef<PrototypePlatingDrag | null>(null);
-  const lastTastedRevisionRef = useRef<number>(-1);
   const inventory = snapshot?.inventory.quantitiesGrams;
 
   const text = useCallback((key: string) => {
@@ -146,7 +145,6 @@ export function PlayableApp() {
   const installSession = useCallback((session: PrototypeCookingSession) => {
     sessionRef.current = session;
     dragBridgeRef.current = new PrototypePlatingDrag(session);
-    lastTastedRevisionRef.current = session.snapshot.lastEvaluation ? session.snapshot.revision : -1;
     setSnapshot(session.snapshot);
     setSelectedSlotId(null);
     setScreen("kitchen");
@@ -336,22 +334,20 @@ export function PlayableApp() {
   const tasteNow = useCallback(() => {
     const session = sessionRef.current;
     if (!session) return;
-    const currentRevision = session.snapshot.revision;
-    if (lastTastedRevisionRef.current === currentRevision) return;
+    const currentRecipeFingerprint = JSON.stringify(session.snapshot.recipe);
+    if (session.snapshot.tastingHistory.some((entry) => entry.recipeFingerprint === currentRecipeFingerprint)) return;
     try {
       const preview = session.preview();
       if (!preview.inventory.sufficient) {
         setNotice(`${text("proto.play.error.insufficient")} ${Object.entries(preview.inventory.missing).map(([id, grams]) => `${ingredientName(id, text)}: ${grams}g`).join(", ")}`);
         return;
       }
-      lastTastedRevisionRef.current = currentRevision;
-      const requestId = `browser-taste-${currentRevision}-${crypto.randomUUID()}`;
+      const requestId = `browser-taste-${session.snapshot.revision}-${crypto.randomUUID()}`;
       session.confirmTasting(requestId);
       const diagnosticKey = session.tastingFeedback().diagnosticTextKey;
       persistAndRefresh(session);
       setNotice(`${text("proto.play.confirmed")}${diagnosticKey ? ` ${text(diagnosticKey)}` : ""}`);
     } catch (error) {
-      lastTastedRevisionRef.current = -1;
       const code = error instanceof Error ? error.message : "tasting_failed";
       setNotice(code.startsWith("insufficient_inventory") ? text("proto.play.error.insufficient") : text("proto.play.error.generic"));
     }
@@ -398,6 +394,7 @@ export function PlayableApp() {
   }, [persistAndRefresh, selectedSlotId, text]);
 
   const activeRecipe = snapshot?.recipe;
+  const currentRecipeAlreadyTasted = Boolean(activeRecipe && snapshot?.tastingHistory.some((entry) => entry.recipeFingerprint === JSON.stringify(activeRecipe)));
   let previewEvaluation: EvaluationResult | undefined;
   if (sessionRef.current && snapshot) {
     try { previewEvaluation = sessionRef.current.preview().evaluation; } catch { previewEvaluation = snapshot.lastEvaluation; }
@@ -668,10 +665,29 @@ export function PlayableApp() {
             </div>
             <div className="cost-row"><span>{text("proto.play.total_cost")}</span><strong>{previewEvaluation?.totalIngredientCostCoins ?? "—"} coin</strong></div>
             <div className="evaluation-actions">
-              <button className="primary-button" onClick={tasteNow} disabled={!previewEvaluation || snapshot.lastEvaluation !== undefined}>{text("proto.play.taste")}</button>
+              <button className="primary-button" onClick={tasteNow} disabled={!previewEvaluation || currentRecipeAlreadyTasted}>{text("proto.play.taste")}</button>
               <button className="secondary-button" onClick={() => persistAndRefresh()}>{text("proto.play.save")}</button>
             </div>
             {snapshot.lastEvaluation && <p className="improve-hint">{text("proto.play.improve")}</p>}
+            {snapshot.tastingHistory.length > 0 && (
+              <section className="tasting-history" aria-label={text("proto.play.history_title")}>
+                <h3>{text("proto.play.history_title")}</h3>
+                <ol>
+                  {snapshot.tastingHistory.slice().reverse().map((entry, reverseIndex) => {
+                    const prior = snapshot.tastingHistory[snapshot.tastingHistory.length - reverseIndex - 2];
+                    const change = prior ? entry.evaluation.scores.taste - prior.evaluation.scores.taste : null;
+                    return (
+                      <li key={entry.transactionId}>
+                        <span>{entry.recipeRevision}: {text("proto.play.axes.taste")} {entry.evaluation.scores.taste}</span>
+                        {change !== null && <strong className={change > 0 ? "score-improved" : change < 0 ? "score-decreased" : ""}>{change > 0 ? "+" : ""}{change}</strong>}
+                        {entry.changesFromPrevious.length > 0 && <small>{entry.changesFromPrevious.map(formatRecipeChange).map((key) => text(`proto.play.change.${key}`)).join(" · ")}</small>}
+                        {entry.changesFromPrevious.length === 0 && prior && <small>{text("proto.play.no_recipe_changes")}</small>}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            )}
           </section>
           <div className="notice-area" role="status" aria-live="polite">{notice}</div>
           <div className="history-actions">
@@ -682,6 +698,12 @@ export function PlayableApp() {
       </div>
     </main>
   );
+}
+
+function formatRecipeChange(change: string): string {
+  if (change.startsWith("slot:")) return `topping_${Number(change.slice(5)) + 1}`;
+  if (change === "vesselId") return "vessel";
+  return change;
 }
 
 function ingredientName(ingredientId: string, text: (key: string) => string): string {

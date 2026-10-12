@@ -43,3 +43,17 @@ it("rejects malformed recipes and unknown techniques", () => {
   const recipe = { ...addTopping(emptyRecipe(), 0, "onion"), appliedTechniques: { 0: "unknown" } };
   expect(() => evaluateRecipe(recipe, ingredients, techniques)).toThrow("unknown_technique:unknown");
 });
+
+it("rejects invalid technique references instead of silently ignoring them", () => {
+  const recipe = addTopping(emptyRecipe(), 0, "onion");
+  expect(() => evaluateRecipe({ ...recipe, appliedTechniques: { "00": "roast" } } as Recipe, ingredients, techniques)).toThrow("technique_slot_invalid");
+  expect(() => evaluateRecipe({ ...recipe, appliedTechniques: { 1: "roast" } }, ingredients, techniques)).toThrow("technique_without_topping:1");
+  expect(() => evaluateRecipe({ ...recipe, appliedTechniques: { 0: "roast" } }, { ...ingredients, onion: { ...ingredients.onion!, id: "different" } }, techniques)).toThrow("ingredient_reference_mismatch:onion");
+});
+
+it("rejects a known technique that the actual ingredient cannot use", () => {
+  const recipe = { ...addTopping(emptyRecipe(), 0, "onion"), appliedTechniques: { 0: "roast" } };
+  const incompatibleTechniques = { roast: { id: "roast", flavorDelta: { aroma: 2 } } };
+  const incompatibleIngredients = { onion: { ...ingredients.onion!, compatibleTechniques: [] } };
+  expect(() => evaluateRecipe(recipe, incompatibleIngredients, incompatibleTechniques)).toThrow("technique_not_compatible:roast:onion");
+});
