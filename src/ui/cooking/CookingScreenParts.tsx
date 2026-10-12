@@ -97,6 +97,3 @@ export function RegisterForSaleButton({ label }: { label: string }) {
   return <GameButton disabled>{label}</GameButton>;
 }
 
-export function PalettePager({ children }: { children: ReactNode }) {
-  return <div className="palette-pager">{children}</div>;
-}

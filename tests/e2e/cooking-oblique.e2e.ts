@@ -16,15 +16,15 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await expect(canvas).toBeVisible();
   await expect(page.locator(".character-panel img")).toBeVisible();
   await expect(page.locator(".top-game-nav")).toBeVisible();
-  await expect(page.locator(".ingredient-card")).toHaveCount(3);
-  await expect(page.locator(".ingredient-card.skin-ingredient-card > .skin-img")).toHaveCount(3);
+  await expect(page.locator(".ingredient-card")).toHaveCount(6); // category "all": every catalogue ingredient, one page
+  await expect(page.locator(".ingredient-card.skin-ingredient-card > .skin-img")).toHaveCount(6);
   await expect(page.locator(".slot-frame-art")).toHaveCount(12);
   await expect(page.locator(".dialogue-skin")).toBeVisible();
   await expect(page.locator(".dialogue-skin")).toHaveCSS("border-image-source", /url\(/);
   await expect(page.locator(".top-game-nav .coin-display > .skin-img")).toBeVisible();
   await expect(page.locator(".slot-tile")).toHaveCount(12);
   await expect(page.locator(".top-game-nav nav .skin-sprite-button")).toHaveCount(4);
-  const toppingTab = page.getByRole("tab", { name: "具材スロット" });
+  const toppingTab = page.getByRole("tab", { name: "具材", exact: true });
   const seasoningTab = page.getByRole("tab", { name: "タレ・調味料" });
   await seasoningTab.click();
   await expect(seasoningTab).toHaveAttribute("aria-selected", "true");

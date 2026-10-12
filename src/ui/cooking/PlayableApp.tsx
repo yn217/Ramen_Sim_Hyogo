@@ -33,6 +33,8 @@ import storyContestData from "../../../data/contests/contests.json" with { type:
 import storySeasonData from "../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
 import type { RegionalSeasonData } from "../../systems/map/regional-seasons.js";
 import { getSlotGridDestination } from "./slot-grid-navigation.js";
+import { IngredientPalette, type PaletteCardView } from "./IngredientPalette.js";
+import { paletteItems, type PaletteCategoryId } from "./palette-view-model.js";
 import { CookingTabs, type CookingTabId } from "../skin/cooking/CookingTabs.js";
 import { BowlInfoPanel, BowlStage, CharacterSidebar, FlavorMemoPanel, GamePanelFrame, GameTopNav, IngredientCardGrid, RecipeSummaryPanel, UsedIngredientGrid } from "./CookingScreenParts.js";
 import { NineSliceFrame, SpriteButton } from "../skin/primitives.js";
@@ -114,7 +116,8 @@ export function CookingWorkbenchScreen() {
   const [snapshot, setSnapshot] = useState<PrototypeCookingSnapshot | null>(null);
   const [selectedRecipeId, setSelectedRecipeId] = useState(prototypeRecipes[0]!.id);
   const [selectedIngredientId, setSelectedIngredientId] = useState("ingredient.scallion");
-  const [paletteCategory, setPaletteCategory] = useState<"topping" | "seasoning">("topping");
+  const [paletteCategory, setPaletteCategory] = useState<PaletteCategoryId>("all");
+  const [palettePage, setPalettePage] = useState(1);
   const [addQuantity, setAddQuantity] = useState(8);
   const [selectedSeasoningId, setSelectedSeasoningId] = useState("ingredient.salt");
   const [seasoningQuantity, setSeasoningQuantity] = useState(1);
@@ -835,6 +838,19 @@ export function CookingWorkbenchScreen() {
 
   const selectedSlot: RecipeSlot | null = selectedSlotId === null ? null : activeRecipe.slots[selectedSlotId] ?? null;
   const occupiedSlots = activeRecipe.slots.filter(Boolean).length;
+  const paletteCards: PaletteCardView[] = paletteItems(prototypeCatalog, paletteCategory).map((item) => {
+    const imageSrc = visualAssetUrl(item.visualAssetId);
+    const amount = snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory?.[item.id] ?? 0)}g`;
+    // The catalogue category decides the command: toppings take a slot, soup/noodle replace the base, seasoning adds a line.
+    const byCategory: Record<string, Pick<PaletteCardView, "selected" | "locked" | "draggable" | "onSelect">> = {
+      topping: { selected: selectedIngredientId === item.id, locked: occupiedSlots >= 12, draggable: true, onSelect: () => { setSelectedIngredientId(item.id); addToppingNow(item.id); } },
+      seasoning: { selected: selectedSeasoningId === item.id, locked: false, draggable: false, onSelect: () => { setSelectedSeasoningId(item.id); addSeasoningNow(item.id); } },
+      broth_source: { selected: activeRecipe.broth.sourceItems[0]?.ingredientId === item.id, locked: false, draggable: false, onSelect: () => changeBrothIngredient(item.id) },
+      noodle: { selected: activeRecipe.noodles.ingredientId === item.id, locked: false, draggable: false, onSelect: () => changeNoodleIngredient(item.id) },
+    };
+    const behaviour = byCategory[item.category] ?? { selected: false, locked: true, draggable: false, onSelect: () => undefined };
+    return { id: item.id, name: ingredientName(item.id, text), ...(imageSrc ? { imageSrc } : {}), amount, ...behaviour };
+  });
   const tutorialHintKey = snapshot.lastEvaluation
     ? "proto.play.help.improve"
     : occupiedSlots > 0
@@ -870,19 +886,20 @@ export function CookingWorkbenchScreen() {
         </div>
         <CharacterSidebar label={text("proto.ui.koharu_panel")} name={text("proto.ui.koharu_name")} portrait="/assets/characters/portraits/ch001/CH001_base_standing.png">{text(tutorialHintKey)}</CharacterSidebar>
         <GamePanelFrame className="ingredient-panel ks-palette" id="toppings-panel">
-            <div className="panel-title-row"><h2>{text("proto.play.toppings")}</h2><span>{text("proto.ui.palette_hint")}</span></div>
-            <div className="ingredient-category-tabs" role="tablist" aria-label={text("proto.play.select_ingredient")}>
-              <button type="button" role="tab" aria-selected={paletteCategory === "topping"} onClick={() => { setPaletteCategory("topping"); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}>{text("proto.play.toppings")}</button>
-              <button type="button" role="tab" aria-selected={paletteCategory === "seasoning"} onClick={() => { setPaletteCategory("seasoning"); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}>{text("proto.play.seasonings")}</button>
-            </div>
-            <IngredientCardGrid><div className="ingredient-card-grid" role="group" aria-label={text("proto.play.select_ingredient")}>
-              {prototypeCatalog.ingredients.filter((item) => item.category === paletteCategory).map((item) => <SkinIngredientCard key={item.id} id={item.id} name={ingredientName(item.id, text)} {...(visualAssetUrl(item.visualAssetId) ? { imageSrc: visualAssetUrl(item.visualAssetId)! } : {})} amount={snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`} width={122} draggable={paletteCategory === "topping"} selected={paletteCategory === "topping" ? selectedIngredientId === item.id : selectedSeasoningId === item.id} locked={paletteCategory === "topping" && occupiedSlots >= 12} t={skinText} onSelect={() => {
-                if (paletteCategory === "topping") { setSelectedIngredientId(item.id); addToppingNow(item.id); }
-                else { setSelectedSeasoningId(item.id); addSeasoningNow(item.id); }
-              }} />)}
-            </div></IngredientCardGrid>
-            {paletteCategory === "topping" ? <label className="palette-quantity">{text("proto.play.quantity")}<input aria-label={text("proto.play.quantity")} type="number" min="1" step="1" value={addQuantity} onChange={(event) => setAddQuantity(Number(event.target.value))} /></label> : <label className="palette-quantity">{text("proto.play.quantity")}<input aria-label={text("proto.play.quantity")} type="number" min="0.1" max="5" step="0.1" value={seasoningQuantity} onChange={(event) => setSeasoningQuantity(Number(event.target.value))} /></label>}
-            {paletteCategory === "seasoning" && activeRecipe.seasonings.map((line, index) => <div className="seasoning-line" key={`${line.ingredientId}-${index}`}><span>{ingredientName(line.ingredientId, text)}</span><input aria-label={`${ingredientName(line.ingredientId, text)} ${text("proto.play.quantity")}`} type="number" min="0.1" max="5" step="0.1" value={line.quantityGrams} onChange={(event) => changeSeasoningQuantity(index, Number(event.target.value))} />{prototypeCatalog.techniques.filter((technique) => technique.allowedIngredientIds.includes(line.ingredientId)).map((technique) => <button key={technique.id} className="secondary-button" onClick={() => applyTechnique({ kind: "seasoning", index }, technique.id)} disabled={line.techniqueId === technique.id}>{techniqueName(technique.id, text)}</button>)}<button className="danger-button" onClick={() => removeSeasoning(index)}>{text("proto.play.remove_seasoning")}</button></div>)}
+            <div className="panel-title-row"><h2>{text("proto.play.select_ingredient")}</h2><span>{text("proto.ui.palette_hint")}</span></div>
+            <IngredientPalette
+              category={paletteCategory}
+              onCategory={(id) => { setPaletteCategory(id); setPalettePage(1); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}
+              page={palettePage}
+              onPage={setPalettePage}
+              cards={paletteCards}
+              skinText={skinText}
+              labels={{ categories: { all: text("proto.palette.all"), soup: text("proto.palette.soup"), noodle: text("proto.palette.noodle"), seasoning: text("proto.palette.seasoning"), topping: text("proto.palette.topping"), aroma: text("proto.palette.aroma") }, notReady: text("proto.palette.not_ready"), ariaLabel: text("proto.play.select_ingredient"), prev: text("proto.palette.prev"), next: text("proto.palette.next"), selectIngredient: text("proto.play.select_ingredient") }}
+            >
+            {(paletteCategory === "topping" || paletteCategory === "all") && <label className="palette-quantity">{text("proto.play.quantity")}<input aria-label={text("proto.play.quantity")} type="number" min="1" step="1" value={addQuantity} onChange={(event) => setAddQuantity(Number(event.target.value))} /></label>}
+            {(paletteCategory === "seasoning" || paletteCategory === "all") && <label className="palette-quantity">{text("proto.play.seasoning_quantity")}<input aria-label={text("proto.play.seasoning_quantity")} type="number" min="0.1" max="5" step="0.1" value={seasoningQuantity} onChange={(event) => setSeasoningQuantity(Number(event.target.value))} /></label>}
+            {(paletteCategory === "seasoning" || paletteCategory === "all") && activeRecipe.seasonings.map((line, index) => <div className="seasoning-line" key={`${line.ingredientId}-${index}`}><span>{ingredientName(line.ingredientId, text)}</span><input aria-label={`${ingredientName(line.ingredientId, text)} ${text("proto.play.quantity")}`} type="number" min="0.1" max="5" step="0.1" value={line.quantityGrams} onChange={(event) => changeSeasoningQuantity(index, Number(event.target.value))} />{prototypeCatalog.techniques.filter((technique) => technique.allowedIngredientIds.includes(line.ingredientId)).map((technique) => <button key={technique.id} className="secondary-button" onClick={() => applyTechnique({ kind: "seasoning", index }, technique.id)} disabled={line.techniqueId === technique.id}>{techniqueName(technique.id, text)}</button>)}<button className="danger-button" onClick={() => removeSeasoning(index)}>{text("proto.play.remove_seasoning")}</button></div>)}
+            </IngredientPalette>
         </GamePanelFrame>
         <section className="dish-column ks-bowl" id="recipe-panel" aria-label={text("proto.play.kitchen")}>
           <BowlStage><Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
