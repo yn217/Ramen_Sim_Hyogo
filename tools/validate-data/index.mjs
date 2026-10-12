@@ -37,14 +37,17 @@ for (const module of registry?.modules ?? []) for (const dependency of module.de
 }
 
 let arrangementSummary;
+let balanceCoverageSummary;
 try {
   execFileSync(process.execPath, ["node_modules/typescript/bin/tsc", "--project", "tsconfig.json", "--outDir", "dist"], { cwd: root, stdio: "pipe" });
   const { validatePrototypeData } = await import("../validate-prototype-data.mjs");
   const { validateArrangementData } = await import("../validate-arrangement-data.mjs");
+  const { validateBalanceData } = await import("../validate-balance-data.mjs");
   validatePrototypeData();
   arrangementSummary = validateArrangementData();
+  balanceCoverageSummary = validateBalanceData();
 }
 catch (error) { failures.push(error.message); }
 
 if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
-console.log(`Validated ${jsonFiles.length} data JSON files, ${jaFiles.length} locale pairs, ${registry?.modules?.length ?? 0} module dependencies, and ${arrangementSummary.templates} draft arrangement templates across ${arrangementSummary.vessels} vessels.`);
+console.log(`Validated ${jsonFiles.length} data JSON files, ${jaFiles.length} locale pairs, ${registry?.modules?.length ?? 0} module dependencies, ${arrangementSummary.templates} draft arrangement templates across ${arrangementSummary.vessels} vessels, and BAL01 story-seed coverage (${balanceCoverageSummary.ingredientsCovered}/${balanceCoverageSummary.ingredientsTotal} ingredients, ${balanceCoverageSummary.techniquesCovered}/${balanceCoverageSummary.techniquesTotal} techniques; ${balanceCoverageSummary.unresolved} planned entries unresolved).`);

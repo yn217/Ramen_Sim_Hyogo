@@ -392,3 +392,11 @@ the storage check fails, protecting existing saves. Focused tasting/catalog/titl
 pass (15 tests), as do `npm run typecheck`, `npm run data:check` (26 JSON files, 4 locale
 pairs, 54 dependencies, two draft templates), and `git diff --check`. No renderer,
 end-to-end UI, or performance measurement was available/performed; ADR-001 remains pending.
+
+The BAL01 seed/catalog comparison is now part of `npm run data:check` through
+`tools/validate-balance-data.mjs`. Current known coverage is reported explicitly (6/13
+ingredients and 3/12 techniques); the 16 missing narrative entries remain visible as
+planned gaps instead of being fabricated or making the prototype validator unusable.
+Duplicate IDs and conflicting image references remain hard validation failures. The
+catalog contract suite (4 tests), `npm run data:check`, typecheck and `git diff --check`
+pass. No runtime/performance measurement was applicable to this data-validation slice.
