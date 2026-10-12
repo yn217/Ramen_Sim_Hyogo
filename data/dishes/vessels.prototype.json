@@ -17,7 +17,7 @@
         },
         "radii": {
           "x": 0.4,
-          "y": 0.34
+          "y": 0.58
         }
       },
       "liquidSurfaceMask": {
@@ -32,7 +32,7 @@
         }
       },
       "frontOcclusionMaskAssetId": null,
-      "note": "BWL011 is the oblique visual prototype; placement and liquid ellipses remain temporary geometry."
+      "note": "BWL011 is the oblique visual prototype; placement and liquid ellipses remain temporary geometry tuned for bowl-oblique-v6."
     }
   ]
 }
