@@ -64,6 +64,7 @@ export async function auditManifest({ manifestPath, repositoryRoot }) {
     if (asset?.releaseAllowed === false) releaseBlockers.push("manifest_release_prohibited");
     else if (asset?.releaseAllowed !== true) releaseBlockers.push("manifest_release_not_explicit");
     if (asset?.licenseStatus != null && asset.licenseStatus !== "approved") releaseBlockers.push("license_not_approved");
+    if (asset?.placeholder === true) releaseBlockers.push("placeholder_not_release_ready");
     const eligible = releaseBlockers.length === 0 && issues.length === 0;
     const entry = {
       index,
