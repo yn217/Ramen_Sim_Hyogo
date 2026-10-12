@@ -1,0 +1,466 @@
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import cookingJa from "../../../locales/ja/cooking-prototype.json" with { type: "json" };
+import cookingEn from "../../../locales/en/cooking-prototype.json" with { type: "json" };
+import uiJa from "../../../locales/ja/ui.json" with { type: "json" };
+import uiEn from "../../../locales/en/ui.json" with { type: "json" };
+import storyJa from "../../../locales/ja/story.json" with { type: "json" };
+import storyEn from "../../../locales/en/story.json" with { type: "json" };
+import { PrototypeCookingSession } from "../../core/application/prototype-cooking-session.js";
+import { PrototypePlatingDrag } from "../../core/application/prototype-plating-drag.js";
+import type { EvaluationResult, PrototypeRecipe, RecipeSlot, TechniqueTarget } from "../../systems/cooking/prototype/index.js";
+import { LocalStoragePrototypeCookingSavePort } from "../../systems/save/local-storage-prototype-save.js";
+import { MemoryPrototypeCookingSavePort, type PrototypeCookingSavePort } from "../../systems/save/prototype-cooking-save.js";
+import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
+import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
+import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
+import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
+import {
+  getRecipeNameKey,
+  prototypeCatalog,
+  prototypeIngredientSeeds,
+  prototypeRecipes,
+  prototypeRules,
+  prototypeStartingInventory,
+  prototypeUnlockedEvents,
+  prototypeVesselMask,
+} from "./prototype-data.js";
+
+type Locale = "ja" | "en";
+type Screen = "title" | "kitchen";
+type SaveAvailability = { exists: boolean; valid: boolean; error?: string };
+
+const SAVE_SLOT = "browser-prototype";
+const dictionaries = {
+  ja: { ...uiJa, ...storyJa, ...cookingJa },
+  en: { ...uiEn, ...storyEn, ...cookingEn },
+};
+const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
+const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
+
+export function PlayableApp() {
+  const [locale, setLocale] = useState<Locale>("ja");
+  const [screen, setScreen] = useState<Screen>("title");
+  const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
+  const [persistentStorage, setPersistentStorage] = useState(false);
+  const [saveAvailability, setSaveAvailability] = useState<SaveAvailability>({ exists: false, valid: false });
+  const [snapshot, setSnapshot] = useState<PrototypeCookingSnapshot | null>(null);
+  const [selectedRecipeId, setSelectedRecipeId] = useState(prototypeRecipes[0]!.id);
+  const [selectedIngredientId, setSelectedIngredientId] = useState("ingredient.scallion");
+  const [addQuantity, setAddQuantity] = useState(8);
+  const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
+  const [notice, setNotice] = useState("");
+  const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
+  const sessionRef = useRef<PrototypeCookingSession | null>(null);
+  const dragBridgeRef = useRef<PrototypePlatingDrag | null>(null);
+  const lastTastedRevisionRef = useRef<number>(-1);
+  const inventory = snapshot?.inventory.quantitiesGrams;
+
+  const text = useCallback((key: string) => {
+    const value = (dictionaries[locale] as Record<string, unknown>)[key];
+    return typeof value === "string" ? value : key;
+  }, [locale]);
+
+  useEffect(() => {
+    try {
+      setSavePort(new LocalStoragePrototypeCookingSavePort());
+      setPersistentStorage(true);
+    } catch {
+      setSavePort(new MemoryPrototypeCookingSavePort());
+      setSaveState("failed");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!savePort) return;
+    try {
+      const record = savePort.read(SAVE_SLOT);
+      if (!record) {
+        setSaveAvailability({ exists: false, valid: false });
+        return;
+      }
+      PrototypeCookingSession.load(savePort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeUnlockedEvents);
+      setSaveAvailability({ exists: true, valid: true });
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "save_load_failed";
+      const storageFailure = code.startsWith("save_storage_");
+      setSaveAvailability({ exists: !storageFailure, valid: false, error: code });
+    }
+  }, [savePort]);
+
+  const persistAndRefresh = useCallback((session = sessionRef.current) => {
+    if (!session) return;
+    setSnapshot(session.snapshot);
+    try {
+      if (!savePort) throw new Error("save_storage_unavailable");
+      session.save(savePort, SAVE_SLOT);
+      setSaveAvailability({ exists: true, valid: true });
+      setSaveState(persistentStorage ? "saved" : "failed");
+      setNotice(persistentStorage ? text("proto.play.save_ok") : text("proto.play.save_failed"));
+    } catch {
+      setSaveState("failed");
+      setNotice(text("proto.play.save_failed"));
+    }
+  }, [persistentStorage, savePort, text]);
+
+  const installSession = useCallback((session: PrototypeCookingSession) => {
+    sessionRef.current = session;
+    dragBridgeRef.current = new PrototypePlatingDrag(session);
+    lastTastedRevisionRef.current = session.snapshot.lastEvaluation ? session.snapshot.revision : -1;
+    setSnapshot(session.snapshot);
+    setSelectedSlotId(null);
+    setScreen("kitchen");
+    setSaveState("idle");
+    persistAndRefresh(session);
+  }, [persistAndRefresh]);
+
+  const startNewGame = useCallback(() => {
+    if (!savePort) return;
+    if (saveAvailability.exists && !window.confirm(text("proto.play.overwrite_confirm"))) return;
+    const recipe = prototypeRecipes.find((item) => item.id === selectedRecipeId) ?? prototypeRecipes[0]!;
+    try {
+      installSession(new PrototypeCookingSession(recipe, prototypeStartingInventory, prototypeCatalog, prototypeRules, prototypeUnlockedEvents));
+      setNotice(persistentStorage ? text("proto.play.notice") : `${text("proto.play.notice")} ${text("proto.play.save_failed")}`);
+    } catch {
+      setNotice(text("proto.play.error.generic"));
+    }
+  }, [installSession, persistentStorage, saveAvailability.exists, savePort, selectedRecipeId, text]);
+
+  const continueGame = useCallback(() => {
+    if (!savePort || !saveAvailability.valid) {
+      setNotice(text("proto.play.save_missing"));
+      return;
+    }
+    try {
+      installSession(PrototypeCookingSession.load(savePort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeUnlockedEvents));
+      setNotice("");
+    } catch {
+      setSaveAvailability({ exists: true, valid: false, error: "save_invalid" });
+      setNotice(text("proto.play.save_corrupt"));
+    }
+  }, [installSession, saveAvailability.valid, savePort, text]);
+
+  const updateRecipe = useCallback((recipe: PrototypeRecipe) => {
+    try {
+      const session = sessionRef.current;
+      if (!session) return;
+      const next = session.setRecipe(recipe);
+      setSelectedRecipeId(next.recipe.id);
+      setSelectedSlotId(null);
+      persistAndRefresh(session);
+      setNotice("");
+    } catch {
+      setNotice(text("proto.play.error.generic"));
+    }
+  }, [persistAndRefresh, text]);
+
+  const addToppingNow = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    try {
+      const occupied = session.snapshot.recipe.slots.filter(Boolean).length;
+      const angle = occupied * 2.399963229728653;
+      const placement = {
+        x: 0.5 + Math.cos(angle) * 0.18,
+        y: 0.5 + Math.sin(angle) * 0.15,
+      };
+      const next = session.addTopping(selectedIngredientId, Number(addQuantity), placement);
+      const addedSlot = next.recipe.slots.find((slot) => slot?.ingredientId === selectedIngredientId && slot.placement.x === placement.x && slot.placement.y === placement.y);
+      setSelectedSlotId(addedSlot?.slotId ?? null);
+      persistAndRefresh(session);
+      setNotice("");
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "operation_failed";
+      setNotice(code === "topping_slots_full" ? text("proto.play.error.slots_full") : code.includes("locked") ? text("proto.play.error.locked") : text("proto.play.error.generic"));
+    }
+  }, [addQuantity, persistAndRefresh, selectedIngredientId, text]);
+
+  const removeSelectedTopping = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session || selectedSlotId === null) return;
+    try {
+      session.removeTopping(selectedSlotId);
+      setSelectedSlotId(null);
+      persistAndRefresh(session);
+      setNotice("");
+    } catch {
+      setNotice(text("proto.play.error.generic"));
+    }
+  }, [persistAndRefresh, selectedSlotId, text]);
+
+  const roastSelected = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session || selectedSlotId === null) return;
+    const slot = session.snapshot.recipe.slots[selectedSlotId];
+    if (slot?.ingredientId !== "ingredient.onion") {
+      setNotice(text("proto.play.error.choose_onion"));
+      return;
+    }
+    try {
+      session.applyTechnique({ kind: "topping", slotId: selectedSlotId } satisfies TechniqueTarget, "tech.roast_onion");
+      persistAndRefresh(session);
+      setNotice(text("proto.cooking.dialogue.onion"));
+    } catch {
+      setNotice(text("proto.play.error.locked"));
+    }
+  }, [persistAndRefresh, selectedSlotId, text]);
+
+  const changeToppingQuantity = useCallback((slotId: number, quantity: number) => {
+    const session = sessionRef.current;
+    if (!session || !Number.isFinite(quantity) || quantity <= 0) return;
+    try {
+      session.setToppingQuantity(slotId, quantity);
+      persistAndRefresh(session);
+      setNotice("");
+    } catch {
+      setNotice(text("proto.play.error.generic"));
+    }
+  }, [persistAndRefresh, text]);
+
+  const applyHistory = useCallback((direction: "undo" | "redo") => {
+    const session = sessionRef.current;
+    if (!session) return;
+    direction === "undo" ? session.undo() : session.redo();
+    persistAndRefresh(session);
+    setNotice("");
+  }, [persistAndRefresh]);
+
+  const tasteNow = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const currentRevision = session.snapshot.revision;
+    if (lastTastedRevisionRef.current === currentRevision) return;
+    try {
+      const preview = session.preview();
+      if (!preview.inventory.sufficient) {
+        setNotice(`${text("proto.play.error.insufficient")} ${Object.entries(preview.inventory.missing).map(([id, grams]) => `${ingredientName(id, text)}: ${grams}g`).join(", ")}`);
+        return;
+      }
+      lastTastedRevisionRef.current = currentRevision;
+      const requestId = `browser-taste-${currentRevision}-${crypto.randomUUID()}`;
+      session.confirmTasting(requestId);
+      const diagnosticKey = session.tastingFeedback().diagnosticTextKey;
+      persistAndRefresh(session);
+      setNotice(`${text("proto.play.confirmed")}${diagnosticKey ? ` ${text(diagnosticKey)}` : ""}`);
+    } catch (error) {
+      lastTastedRevisionRef.current = -1;
+      const code = error instanceof Error ? error.message : "tasting_failed";
+      setNotice(code.startsWith("insufficient_inventory") ? text("proto.play.error.insufficient") : text("proto.play.error.generic"));
+    }
+  }, [persistAndRefresh, text]);
+
+  const handleDragStart = useCallback((slotId: number, point: Point2, viewport: ViewportRect) => {
+    const result = dragBridgeRef.current?.begin(slotId, point, viewport);
+    if (!result?.accepted) {
+      setSelectedSlotId(slotId);
+      return false;
+    }
+    return true;
+  }, []);
+
+  const handleDragMove = useCallback((point: Point2) => {
+    const bridge = dragBridgeRef.current;
+    if (!bridge) throw new Error("plating_drag_unavailable");
+    return bridge.move(point, prototypeVesselMask);
+  }, []);
+
+  const handleDragEnd = useCallback((): PlatingDragRelease => {
+    const bridge = dragBridgeRef.current;
+    if (!bridge) throw new Error("plating_drag_unavailable");
+    const result = bridge.release(prototypeVesselMask);
+    if (result.accepted && result.changed) persistAndRefresh();
+    if (!result.accepted) setNotice(text("proto.play.error.outside"));
+    else if (result.changed) setNotice("");
+    return result;
+  }, [persistAndRefresh, text]);
+
+  const handleDragCancel = useCallback(() => {
+    dragBridgeRef.current?.cancel();
+  }, []);
+
+  const activeRecipe = snapshot?.recipe;
+  let previewEvaluation: EvaluationResult | undefined;
+  if (sessionRef.current && snapshot) {
+    try { previewEvaluation = sessionRef.current.preview().evaluation; } catch { previewEvaluation = snapshot.lastEvaluation; }
+  }
+
+  if (screen === "title") {
+    return (
+      <main className="title-screen">
+        <header className="topbar">
+          <span className="brand-mark" aria-hidden="true">麺</span>
+          <span>{text("proto.play.title")}</span>
+          <label className="language-picker">
+            <span className="sr-only">Language</span>
+            <select aria-label="Language" value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
+              <option value="ja">日本語</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+        </header>
+        <section className="title-card">
+          <div className="title-art" aria-hidden="true">
+            <span className="title-art-bowl" />
+            <span className="title-art-soup" />
+            <span className="title-art-noodles" />
+            <span className="title-art-topping topping-one" />
+            <span className="title-art-topping topping-two" />
+            <span className="title-art-topping topping-three" />
+          </div>
+          <div className="title-copy">
+            <p className="eyebrow">PLAYABLE PROTOTYPE · PHASE 2</p>
+            <h1>{text("proto.play.title")}</h1>
+            <p className="title-subtitle">{text("proto.play.subtitle")}</p>
+            <p className="prototype-notice">{text("proto.play.notice")}</p>
+            <label className="field-label" htmlFor="recipe-choice">{text("proto.play.choose_recipe")}</label>
+            <select id="recipe-choice" value={selectedRecipeId} onChange={(event) => setSelectedRecipeId(event.target.value)}>
+              {prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}
+            </select>
+            <div className="title-actions">
+              <button className="primary-button" onClick={startNewGame} disabled={!savePort}>{text("proto.play.new_game")}</button>
+              <button className="secondary-button" onClick={continueGame} disabled={!saveAvailability.valid}>{text("proto.play.continue")}</button>
+            </div>
+            {saveAvailability.exists && !saveAvailability.valid && <p className="inline-warning">{text("proto.play.save_corrupt")}</p>}
+            {notice && <p className="inline-notice">{notice}</p>}
+          </div>
+        </section>
+        <footer className="title-footer">{text("proto.cooking.notice.provisional")}</footer>
+      </main>
+    );
+  }
+
+  if (!snapshot || !activeRecipe || !inventory) return <main className="loading-screen">{text("proto.play.error.generic")}</main>;
+
+  const selectedSlot: RecipeSlot | null = selectedSlotId === null ? null : activeRecipe.slots[selectedSlotId] ?? null;
+  const occupiedSlots = activeRecipe.slots.filter(Boolean).length;
+
+  return (
+    <main className="kitchen-screen">
+      <header className="topbar">
+        <button className="text-button" onClick={() => setScreen("title")}>← {text("proto.play.back_title")}</button>
+        <div className="screen-heading">
+          <span className="eyebrow">{text("proto.play.kitchen")}</span>
+          <strong>{text(getRecipeNameKey(activeRecipe.id))}</strong>
+        </div>
+        <div className="header-actions">
+          <select aria-label="Language" value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
+            <option value="ja">日本語</option><option value="en">English</option>
+          </select>
+          <span className={`save-indicator ${saveState}`}>{saveState === "saved" ? "●" : saveState === "failed" ? "!" : "○"}</span>
+        </div>
+      </header>
+
+      <div className="kitchen-layout">
+        <section className="dish-column" aria-label={text("proto.play.kitchen")}>
+          <div className="dish-heading">
+            <div>
+              <p className="eyebrow">{text("proto.play.recipe")}</p>
+              <select value={activeRecipe.id} onChange={(event) => {
+                const recipe = prototypeRecipes.find((candidate) => candidate.id === event.target.value);
+                if (recipe) updateRecipe(recipe);
+              }}>
+                {prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}
+              </select>
+            </div>
+            <span className="slot-counter">{occupiedSlots} / 12</span>
+          </div>
+          <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
+            <PlatingCanvasBoundary
+              recipe={activeRecipe}
+              selectedSlotId={selectedSlotId}
+              vesselMask={prototypeVesselMask}
+              vesselLabel={text("proto.play.bowl")}
+              onDragStart={handleDragStart}
+              onDragMove={handleDragMove}
+              onDragEnd={handleDragEnd}
+              onDragCancel={handleDragCancel}
+              onSelectSlot={setSelectedSlotId}
+            />
+          </Suspense>
+          <p className="canvas-hint">{text("proto.play.drag_hint")}</p>
+          <div className="dish-components">
+            <div><span>{text("proto.play.bowl")}</span><strong>{text("proto.play.vessel.indigo")}</strong></div>
+            <div><span>{text("proto.play.broth")}</span><strong>{componentName(activeRecipe.broth.sourceItems[0]?.ingredientId ?? "", text)}</strong></div>
+            <div><span>{text("proto.play.noodles")}</span><strong>{ingredientName(activeRecipe.noodles.ingredientId, text)} · {activeRecipe.noodles.quantityGrams}g</strong></div>
+          </div>
+        </section>
+
+        <aside className="control-column">
+          <section className="panel ingredient-panel">
+            <div className="panel-title-row"><h2>{text("proto.play.toppings")}</h2><span>{occupiedSlots} / 12</span></div>
+            <div className="slot-grid" aria-label={text("proto.play.toppings")}>
+              {activeRecipe.slots.map((slot, index) => (
+                <button key={index} className={`slot-tile ${slot ? "occupied" : "empty"} ${selectedSlotId === index ? "selected" : ""}`} onClick={() => setSelectedSlotId(index)} aria-pressed={selectedSlotId === index}>
+                  <span className="slot-number">{String(index + 1).padStart(2, "0")}</span>
+                  <span>{slot ? ingredientName(slot.ingredientId, text) : text("proto.play.empty")}</span>
+                </button>
+              ))}
+            </div>
+            <label className="field-label" htmlFor="ingredient-choice">{text("proto.play.select_ingredient")}</label>
+            <div className="add-row">
+              <select id="ingredient-choice" value={selectedIngredientId} onChange={(event) => setSelectedIngredientId(event.target.value)}>
+                {prototypeCatalog.ingredients.filter((item) => item.category === "topping").map((item) => <option key={item.id} value={item.id}>{ingredientName(item.id, text)}</option>)}
+              </select>
+              <input aria-label={text("proto.play.quantity")} type="number" min="1" step="1" value={addQuantity} onChange={(event) => setAddQuantity(Number(event.target.value))} />
+              <button className="primary-button compact-button" onClick={addToppingNow} disabled={occupiedSlots >= 12}>{text("proto.play.add_topping")}</button>
+            </div>
+            {selectedSlot && <div className="selected-slot-tools">
+              <div className="quantity-field">
+                <label className="field-label" htmlFor="selected-quantity">{text("proto.play.quantity")}</label>
+                <input id="selected-quantity" type="number" min="1" step="1" value={selectedSlot.quantityGrams} onChange={(event) => changeToppingQuantity(selectedSlot.slotId, Number(event.target.value))} />
+              </div>
+              <div className="selected-actions">
+                <button className="secondary-button" onClick={roastSelected} disabled={selectedSlot.ingredientId !== "ingredient.onion" || selectedSlot.variantState === "roasted"}>{text("proto.play.roast")}</button>
+                <button className="danger-button" onClick={removeSelectedTopping}>{text("proto.play.remove_topping")}</button>
+              </div>
+            </div>}
+          </section>
+
+          <section className="panel inventory-panel">
+            <div className="panel-title-row"><h2>{text("proto.play.inventory")}</h2><span>{text("proto.play.preview")}</span></div>
+            <div className="inventory-list">
+              {prototypeCatalog.ingredients.map((item) => <div className="inventory-item" key={item.id}>
+                <span>{ingredientName(item.id, text)}</span>
+                <strong>{formatQuantity(inventory[item.id] ?? 0)}g</strong>
+              </div>)}
+            </div>
+          </section>
+
+          <section className="panel evaluation-panel">
+            <div className="panel-title-row"><h2>{text("proto.play.score")}</h2><span className={snapshot.lastEvaluation ? "confirmed-tag" : "preview-tag"}>{snapshot.lastEvaluation ? text("proto.play.tasted") : text("proto.play.preview")}</span></div>
+            <div className="score-grid">
+              {scoreAxes.map((axis) => <div className="score-cell" key={axis}>
+                <span>{text(`proto.play.axes.${axis}`)}</span>
+                <strong>{previewEvaluation?.scores[axis] ?? "—"}</strong>
+                <i><b style={{ width: `${previewEvaluation?.scores[axis] ?? 0}%` }} /></i>
+              </div>)}
+            </div>
+            <div className="cost-row"><span>{text("proto.play.total_cost")}</span><strong>{previewEvaluation?.totalIngredientCostCoins ?? "—"} coin</strong></div>
+            <div className="evaluation-actions">
+              <button className="primary-button" onClick={tasteNow} disabled={!previewEvaluation || snapshot.lastEvaluation !== undefined}>{text("proto.play.taste")}</button>
+              <button className="secondary-button" onClick={() => persistAndRefresh()}>{text("proto.play.save")}</button>
+            </div>
+            {snapshot.lastEvaluation && <p className="improve-hint">{text("proto.play.improve")}</p>}
+          </section>
+          <div className="notice-area" role="status" aria-live="polite">{notice}</div>
+          <div className="history-actions">
+            <button className="secondary-button" onClick={() => applyHistory("undo")} disabled={snapshot.undoRecipes.length === 0}>{text("proto.play.undo")}</button>
+            <button className="secondary-button" onClick={() => applyHistory("redo")} disabled={snapshot.redoRecipes.length === 0}>{text("proto.play.redo")}</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+}
+
+function ingredientName(ingredientId: string, text: (key: string) => string): string {
+  const seed = prototypeIngredientSeeds.find((item) => item.id === ingredientId);
+  return seed ? text(seed.nameKey) : ingredientId;
+}
+
+function componentName(ingredientId: string, text: (key: string) => string): string {
+  return ingredientId ? ingredientName(ingredientId, text) : "—";
+}
+
+function formatQuantity(quantity: number): string {
+  return Number.isInteger(quantity) ? String(quantity) : quantity.toFixed(1);
+}

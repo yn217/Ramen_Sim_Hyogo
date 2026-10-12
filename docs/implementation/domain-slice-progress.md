@@ -1,6 +1,6 @@
 # Domain implementation slice — 2026-10-12
 
-Related issues: #2, #5, #6, #8, #9, #16. ADR-001 (#15) remains pending.
+Related issues: #2, #5, #6, #8, #9, #16. ADR-001 (#15) is accepted; browser playtest issue #19 is in progress.
 
 Implemented code includes command-driven purchase/tasting, persisted tasting history,
 recipe editor Undo/Redo restoration, atomic event rewards and persisted occurrence keys,
@@ -18,9 +18,8 @@ tasting consumption. This remains a separate prototype contract; it does not con
 the older count-based GameSession inventory. Animation and UI timing are not inputs.
 
 The prototype session can also save and restore its full draft, gram inventory, tasting
-result/history, revision and applied transaction IDs through an injected save port. The
-current memory adapter proves the contract only; browser/disk persistence remains
-unimplemented. Prototype schema 1 saves migrate to schema 2 with an empty history while
+result/history, revision and applied transaction IDs through an injected save port.
+Prototype schema 1 saves migrate to schema 2 with an empty history while
 preserving consumed inventory and transaction IDs. Saves with a different cooking rules
 version are rejected rather than silently re-evaluated.
 
@@ -69,7 +68,8 @@ Known limitations:
   GameSession recipe and inventory. Do not silently convert grams to units.
 - Legacy cooking-domain test expects 97 but its legacy formula returns 61; this failed
   check is retained, not skipped or rewritten. The new prototype fixtures pass.
-- Save adapters are memory-only; actual disk/browser persistence is still absent.
+- The domain supports injected SavePort implementations. The playable browser prototype
+  now includes a localStorage adapter; durable cross-device/cloud saves remain absent.
 - The journal currently projects unlocked ingredient/technique knowledge, saved recipe
   revisions and actual tasting diagnostics as read-only entries, with kind/query filtering.
   Locked knowledge uses one generic localization key and omits descriptions/tags; search
@@ -85,7 +85,12 @@ Known limitations:
   the journal exposes region and knowledge discovery days from those saved facts.
 - Event context is supplied by the caller; full dialogue/objective orchestration and
   calendar-authoritative seasonal availability remain to implement.
-- GUI, renderer, actual dragging, visual tests and performance measurement are pending.
+- Browser prototype UI now connects the mass-based cooking session, six-axis preview,
+  12 topping slots, single-press onion roasting, tasting/improvement, Undo/Redo and save/load.
+  PixiJS draws geometric bowl/soup/noodle/topping placeholders; real artwork remains absent.
+- Manual browser operation verified start, add topping, roast, taste, Undo/Redo, JA/EN,
+  save/reload/continue. Actual pointer drag, all-12 fill/13th rejection, screen-resize behavior,
+  accessibility review and performance measurement remain unverified.
 - Button behavior is contract-tested at the domain/session level only; pointer/touch/Enter,
   disabled-reason presentation, animation skip/cancel and concurrent UI input need a GUI.
 - Review is deferred at the user's request. No modules or assets are marked complete.
@@ -383,15 +388,15 @@ mask, geometry, auto-arrangement and drag suites pass (39 tests); typecheck and 
 validation above also pass. Visual output and rendering performance remain unverified
 pending ADR-001.
 
-The follow-up domain hardening closes three data/flow gaps without selecting an engine:
+The follow-up domain hardening closes three data/flow gaps:
 COOK04 now resolves all 14 high/low combinations across the seven prototype flavor axes
 to JA/EN feedback keys; BAL01 compares story unlock seeds against the numeric catalog and
 reports missing IDs, duplicate IDs, and visual-asset mismatches without inventing balance
 entries; SYS01 reports save-slot enumeration failure and refuses to start a new game when
 the storage check fails, protecting existing saves. Focused tasting/catalog/title tests
 pass (15 tests), as do `npm run typecheck`, `npm run data:check` (26 JSON files, 4 locale
-pairs, 54 dependencies, two draft templates), and `git diff --check`. No renderer,
-end-to-end UI, or performance measurement was available/performed; ADR-001 remains pending.
+pairs, 54 dependencies, two draft templates), and `git diff --check`. A browser renderer is now
+available in the separate #19 prototype; no performance measurement was performed.
 
 The BAL01 seed/catalog comparison is now part of `npm run data:check` through
 `tools/validate-balance-data.mjs`. Current known coverage is reported explicitly (6/13

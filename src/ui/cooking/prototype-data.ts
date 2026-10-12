@@ -1,0 +1,46 @@
+import ingredientSource from "../../../data/ingredients/catalog.prototype.json" with { type: "json" };
+import techniqueSource from "../../../data/techniques/catalog.prototype.json" with { type: "json" };
+import rulesSource from "../../../data/balance/cooking-prototype-rules.json" with { type: "json" };
+import recipeSource from "../../../data/recipes/examples.prototype.json" with { type: "json" };
+import vesselSource from "../../../data/dishes/vessels.prototype.json" with { type: "json" };
+import ingredientSeeds from "../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
+import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../systems/cooking/prototype/index.js";
+import type { EllipseMask } from "../../systems/plating/geometry/ellipse-mask.js";
+
+export const prototypeCatalog = createPrototypeCatalog(ingredientSource, techniqueSource);
+export const prototypeRules = rulesSource as PrototypeRules;
+export const prototypeRecipes = recipeSource.recipes.map((recipe) => ({
+  ...recipe,
+  slots: [...recipe.slots],
+})) as PrototypeRecipe[];
+export const prototypeRecipeDocument = recipeSource;
+export const prototypeIngredientSeeds = ingredientSeeds.items;
+export const prototypeVessel = vesselSource.vessels[0]!;
+export const prototypeVesselMask: EllipseMask = {
+  center: prototypeVessel.placementMask.center,
+  radii: prototypeVessel.placementMask.radii,
+};
+
+// The browser slice is a content preview, so its three fixture recipes are explicitly unlocked.
+export const prototypeUnlockedEvents = new Set([
+  "PRO001", "PRO002", "AW001", "AW002", "HA001",
+]);
+
+export const prototypeStartingInventory = {
+  "ingredient.chicken_bones": 300,
+  "ingredient.noodles": 360,
+  "ingredient.scallion": 40,
+  "ingredient.onion": 60,
+  "ingredient.octopus": 30,
+  "ingredient.salt": 2,
+};
+
+const recipeNameKeys: Readonly<Record<string, string>> = {
+  "recipe.prototype.clear_chicken": "proto.recipe.clear_chicken",
+  "recipe.prototype.roasted_onion": "proto.recipe.roasted_onion",
+  "recipe.prototype.sea_breeze": "proto.recipe.sea_breeze",
+};
+
+export function getRecipeNameKey(recipeId: string): string {
+  return recipeNameKeys[recipeId] ?? recipeId;
+}
