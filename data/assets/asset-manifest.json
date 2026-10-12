@@ -234,6 +234,8 @@
       ],
       "licenseStatus": "unverified",
       "releaseAllowed": false,
+      "rightsPending": true,
+      "deliveryNote": "ローカルにドラフト画像あり。第三者キャラクターの許諾未確認のため、公開・ゲーム組み込み不可。",
       "characterId": "zunko",
       "replacesGenericNpc": true
     },
@@ -253,6 +255,8 @@
       ],
       "licenseStatus": "unverified",
       "releaseAllowed": false,
+      "rightsPending": true,
+      "deliveryNote": "ローカルにドラフト画像あり。第三者キャラクターの許諾未確認のため、公開・ゲーム組み込み不可。",
       "characterId": "zunko",
       "replacesGenericNpc": true
     },
@@ -272,6 +276,8 @@
       ],
       "licenseStatus": "unverified",
       "releaseAllowed": false,
+      "rightsPending": true,
+      "deliveryNote": "実キャラクター画像は未納品。権利保留の汎用プレースホルダーのみ。許諾確認後に制作する。",
       "characterId": "one",
       "replacesGenericNpc": true
     },
@@ -291,6 +297,8 @@
       ],
       "licenseStatus": "unverified",
       "releaseAllowed": false,
+      "rightsPending": true,
+      "deliveryNote": "ローカルにドラフト画像あり。第三者キャラクターの許諾未確認のため、公開・ゲーム組み込み不可。",
       "characterId": "akari",
       "replacesGenericNpc": true
     },
@@ -310,6 +318,8 @@
       ],
       "licenseStatus": "unverified",
       "releaseAllowed": false,
+      "rightsPending": true,
+      "deliveryNote": "実キャラクター画像は未納品。権利保留の汎用プレースホルダーのみ。許諾確認後に制作する。",
       "characterId": "kiritan",
       "replacesGenericNpc": true
     },
@@ -329,6 +339,8 @@
       ],
       "licenseStatus": "unverified",
       "releaseAllowed": false,
+      "rightsPending": true,
+      "deliveryNote": "ローカルにドラフト画像あり。第三者キャラクターの許諾未確認のため、公開・ゲーム組み込み不可。",
       "characterId": "yukari",
       "replacesGenericNpc": true
     },
@@ -3883,6 +3895,8 @@
       "name_ja": "ONE・表情セット",
       "licenseStatus": "unverified",
       "releaseAllowed": false,
+      "rightsPending": true,
+      "deliveryNote": "実キャラクター画像は未納品。権利保留の汎用プレースホルダーのみ。許諾確認後に制作する。",
       "characterId": "one",
       "replacesGenericNpc": true
     },
@@ -3902,6 +3916,8 @@
       "name_ja": "紲星あかり・表情セット",
       "licenseStatus": "unverified",
       "releaseAllowed": false,
+      "rightsPending": true,
+      "deliveryNote": "ローカルにドラフト画像あり。第三者キャラクターの許諾未確認のため、公開・ゲーム組み込み不可。",
       "characterId": "akari",
       "replacesGenericNpc": true
     },
@@ -3921,6 +3937,8 @@
       "name_ja": "東北きりたん・表情セット",
       "licenseStatus": "unverified",
       "releaseAllowed": false,
+      "rightsPending": true,
+      "deliveryNote": "実キャラクター画像は未納品。権利保留の汎用プレースホルダーのみ。許諾確認後に制作する。",
       "characterId": "kiritan",
       "replacesGenericNpc": true
     },
@@ -3940,6 +3958,8 @@
       "name_ja": "結月ゆかり・表情セット",
       "licenseStatus": "unverified",
       "releaseAllowed": false,
+      "rightsPending": true,
+      "deliveryNote": "ローカルにドラフト画像あり。第三者キャラクターの許諾未確認のため、公開・ゲーム組み込み不可。",
       "characterId": "yukari",
       "replacesGenericNpc": true
     },
