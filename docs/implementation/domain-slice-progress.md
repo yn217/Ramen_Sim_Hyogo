@@ -382,3 +382,13 @@ renderer contract, not a renderer or asset loader. The combined render-plan/proj
 mask, geometry, auto-arrangement and drag suites pass (39 tests); typecheck and data
 validation above also pass. Visual output and rendering performance remain unverified
 pending ADR-001.
+
+The follow-up domain hardening closes three data/flow gaps without selecting an engine:
+COOK04 now resolves all 14 high/low combinations across the seven prototype flavor axes
+to JA/EN feedback keys; BAL01 compares story unlock seeds against the numeric catalog and
+reports missing IDs, duplicate IDs, and visual-asset mismatches without inventing balance
+entries; SYS01 reports save-slot enumeration failure and refuses to start a new game when
+the storage check fails, protecting existing saves. Focused tasting/catalog/title tests
+pass (15 tests), as do `npm run typecheck`, `npm run data:check` (26 JSON files, 4 locale
+pairs, 54 dependencies, two draft templates), and `git diff --check`. No renderer,
+end-to-end UI, or performance measurement was available/performed; ADR-001 remains pending.
