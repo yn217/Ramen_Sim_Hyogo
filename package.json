@@ -10,7 +10,8 @@
     "build:domain": "tsc",
     "demo:cooking": "npm run build:domain && node dist/src/headless/cooking-demo.js",
     "data:check": "node tools/validate-data/index.mjs",
-    "assets:check": "node tools/assets/audit-manifest.mjs --manifest data/assets/asset-manifest.json --root ."
+    "assets:check": "node tools/assets/audit-manifest.mjs --manifest data/assets/asset-manifest.json --root .",
+    "effects:check": "node tools/assets/validate-expression-effects.mjs --effects data/assets/expression-effects-manifest.json --assets data/assets/asset-manifest.json --root ."
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

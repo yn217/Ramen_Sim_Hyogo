@@ -218,5 +218,18 @@ completion is separate and requires its declared committed command/event/UI fact
 newly applied GameCommands, successful RecipeCommands, and committed story events are
 observed. Pending facts are saved in `GameState.tutorialProgress`, consumed when a step is
 completed, and restored after load; skippability and dependency cycles are validated.
-The tutorial prompts, actual localized step catalog, UI presentation/highlighting, and
-full PRO001→cooking→map progression content still need to be authored/connected.
+An explicitly `draft_content` localized prototype catalog now covers PRO001, soup choice,
+one topping, tasting, and a region visit. The matching JA/EN keys and GameSession region
+visit fact are tested. It does not yet cover PRO002 dialogue, technique learning, the
+improvement retry, PRO003 narrative/region unlock, or tutorial UI/highlighting. Initial
+stock safety is also not configured, so this is not a complete or soft-lock-proof tutorial.
+
+ASSET03 now has read-only manifest auditing for duplicate IDs, malformed statuses, unsafe
+or missing deliverable paths, and physical file listing; it never mutates status. A
+separate EFX validator checks the 24 declared effect IDs against the canonical asset
+manifest, animation timing/frame metadata, attachment anchors, reduced-motion fallback,
+and existing expected PNG frame headers/dimensions/alpha. Its CLI and focused fixture tests
+are implemented. Current EFX manifest metadata passes, but 324 expected frame files are
+missing from this checkout; atlas generation, frame alignment/loop visual review, alpha
+fringe checks, cooking before/after and mask validation, packaging, and performance reports
+remain unimplemented. No asset is approved or release-ready based on these checks.
