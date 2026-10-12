@@ -51,6 +51,52 @@ it("edits broth source, broth volume, and noodles independently with history and
   expect(loaded.snapshot.recipe.noodles).toEqual(edited.noodles);
 });
 
+it("edits broth, noodles, and seasonings through category-safe atomic APIs", () => {
+  const unlocked = new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]);
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked);
+
+  session.setBrothSourceIngredient(0, "ingredient.chicken_bones");
+  session.setNoodleIngredient("ingredient.noodles");
+  session.addSeasoning("ingredient.salt", 1.5);
+  expect(session.addSeasoning("ingredient.salt", 2).recipe.seasonings).toHaveLength(1);
+  expect(session.setSeasoningQuantity(0, 2).recipe.seasonings[0]).toEqual({ ingredientId: "ingredient.salt", quantityGrams: 2, techniqueId: "" });
+  session.removeSeasoning(0);
+  expect(session.snapshot.recipe.seasonings).toEqual([]);
+
+  const beforeInvalidEdit = session.snapshot;
+  expect(() => session.setNoodleIngredient("ingredient.salt")).toThrow("ingredient_not_noodle");
+  expect(() => session.addSeasoning("ingredient.salt", 5.1)).toThrow("invalid_quantity");
+  expect(() => session.setSeasoningQuantity(0, 1)).toThrow("seasoning_index_out_of_range");
+  expect(session.snapshot).toEqual(beforeInvalidEdit);
+});
+
+it("rejects duplicate seasoning additions over the 5g total atomically", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002", "HA001"]));
+  session.addSeasoning("ingredient.salt", 3);
+  const before = session.snapshot;
+
+  expect(() => session.addSeasoning("ingredient.salt", 2.1)).toThrow("invalid_quantity");
+  expect(session.snapshot).toEqual(before);
+});
+
+it("clears an incompatible applied technique when replacing a component", () => {
+  const unlocked = new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]);
+  const alternateCatalogue = structuredClone(catalogue);
+  alternateCatalogue.ingredients.push({
+    id: "ingredient.pork_bones",
+    category: "broth_source",
+    referenceQuantityGrams: 100,
+    costCoinsPerReference: 14,
+    baseFlavor: { sweet: 0, salty: 0, sour: 0, bitter: 0, umami: 20, aroma: 12, fat: 10 },
+    visualAssetId: "ING007",
+    unlockEventId: "PRO001",
+  });
+  const session = new PrototypeCookingSession(recipes[0]!, stock, alternateCatalogue, rules, unlocked);
+
+  const edited = session.setBrothSourceIngredient(0, "ingredient.pork_bones");
+  expect(edited.recipe.broth.sourceItems[0]).toMatchObject({ ingredientId: "ingredient.pork_bones", techniqueId: "" });
+});
+
 it("plays preview then confirms a tasting with exactly one gram-based inventory deduction", () => {
   const session = new PrototypeCookingSession(recipes[2]!, stock, catalogue, rules, new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]));
   const before = session.snapshot;
