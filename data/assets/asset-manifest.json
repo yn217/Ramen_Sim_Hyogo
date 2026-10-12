@@ -4260,6 +4260,62 @@
       "prompt_en": "Fine noodle nest rendered from the same elevated three-quarter oblique camera as BWL015, shaped to fit inside the bowl. Prototype angle-alignment variant requiring visual review.",
       "releaseAllowed": false,
       "depends_on": ["NDL001", "BWL015"]
+    },
+    {
+      "id": "NDL007",
+      "group": "broths-noodles-oils",
+      "name_ja": "中太麺・v5基準斜め上視点",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/noodles/ndl002-oblique-v5.png",
+      "format": "PNG RGBA; shallow elevated oblique noodle nest matching BWL015",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/broths-noodles-oils.md#ndl002",
+      "prompt_en": "Medium-thick noodle nest rendered from the same elevated three-quarter oblique camera as BWL015. Prototype angle-alignment variant requiring visual review.",
+      "releaseAllowed": false,
+      "depends_on": ["NDL002", "BWL015"]
+    },
+    {
+      "id": "NDL008",
+      "group": "broths-noodles-oils",
+      "name_ja": "平打ち麺・v5基準斜め上視点",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/noodles/ndl003-oblique-v5.png",
+      "format": "PNG RGBA; shallow elevated oblique noodle nest matching BWL015",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/broths-noodles-oils.md#ndl003",
+      "prompt_en": "Flat noodle nest rendered from the same elevated three-quarter oblique camera as BWL015. Prototype angle-alignment variant requiring visual review.",
+      "releaseAllowed": false,
+      "depends_on": ["NDL003", "BWL015"]
+    },
+    {
+      "id": "NDL009",
+      "group": "broths-noodles-oils",
+      "name_ja": "縮れ麺・v5基準斜め上視点",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodles/ndl004-oblique-v5.png",
+      "format": "PNG RGBA; shallow elevated oblique noodle nest matching BWL014",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/broths-noodles-oils.md#ndl004",
+      "prompt_en": "Curly noodle nest rendered from the same elevated three-quarter oblique camera as BWL014. Prototype angle-alignment variant requiring visual review.",
+      "releaseAllowed": false,
+      "depends_on": ["NDL004", "BWL014"]
+    },
+    {
+      "id": "NDL010",
+      "group": "broths-noodles-oils",
+      "name_ja": "全粒粉麺・v5基準斜め上視点",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodles/ndl005-oblique-v5.png",
+      "format": "PNG RGBA; shallow elevated oblique noodle nest matching BWL014",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/broths-noodles-oils.md#ndl005",
+      "prompt_en": "Wholegrain noodle nest rendered from the same elevated three-quarter oblique camera as BWL014. Prototype angle-alignment variant requiring visual review.",
+      "releaseAllowed": false,
+      "depends_on": ["NDL005", "BWL014"]
     }
   ]
 }
