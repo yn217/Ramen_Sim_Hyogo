@@ -22,6 +22,27 @@ describe("story map session: commands", () => {
     expect(b.state().visitedRegions!["region.aoko"]!.firstVisitedGameDay).toBe(3);
   });
 
+  it("starts a new campaign from a valid save and persists the reset", () => {
+    const storage = memory();
+    const existing = session(createLocalStoragePort(storage), 3, { initialMoney: 250 });
+    existing.playEvent("PRO001");
+    existing.visit("region.aoko");
+
+    expect(existing.startNewGame()).toEqual({ ok: true });
+    expect(existing.state()).toMatchObject({ completedEventIds: [], unlockedIngredientIds: [], visitedRegions: {}, money: 250 });
+    expect(session(createLocalStoragePort(storage)).state()).toMatchObject({ completedEventIds: [], visitedRegions: {}, money: 250 });
+  });
+
+  it("keeps the current campaign when the new-game reset fails", () => {
+    const base = createLocalStoragePort(memory());
+    const port: StoryProgressPort = { ...base, reset: () => ({ ok: false, reason: "quota_exceeded" }) };
+    const s = session(port);
+    s.playEvent("PRO001");
+    expect(s.startNewGame()).toEqual({ ok: false, reason: "quota_exceeded" });
+    expect(s.state().completedEventIds).toEqual(["PRO001"]);
+    expect(s.status).toBe("ready");
+  });
+
   it("completes events through the engine: prerequisites enforced, rewards granted once", () => {
     const s = session(createLocalStoragePort(memory()), 2);
     expect(s.playEvent("PRO002").reason).toBe("requirements_not_met");
@@ -111,11 +132,32 @@ describe("story map session: corrupt saves", () => {
     expect(checkStoredStoryState(null)).toEqual({ reason: "not_an_object" });
     expect(checkStoredStoryState({ schemaVersion: 1 })).toEqual({ reason: "missing_state" });
     expect(checkStoredStoryState({ schemaVersion: 1, state: { completedEventIds: [1], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 0 } })).toEqual({ reason: "invalid_lists" });
+    expect(checkStoredStoryState({ schemaVersion: 1, state: { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: -1 } })).toEqual({ reason: "invalid_money" });
+    expect(checkStoredStoryState({ schemaVersion: 1, state: { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 1.5 } })).toEqual({ reason: "invalid_money" });
     expect(checkStoredStoryState({ schemaVersion: 1, state: { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 0, visitedRegions: { x: { firstVisitedGameDay: 0.5, visitIds: [] } } } })).toEqual({ reason: "invalid_visits" });
   });
 
   it("an empty store is a normal first run, not corruption", () => {
     expect(session(createLocalStoragePort(memory())).status).toBe("ready");
+  });
+
+  it("uses the owning GameSession wallet for first-run and recovered progress", () => {
+    const firstRun = new StoryMapSession(events, regions, createLocalStoragePort(memory()), { initialMoney: 100 });
+    expect(firstRun.state().money).toBe(100);
+    const storage = memory();
+    storage.setItem(STORY_MAP_SAVE_KEY, "{bad");
+    const recovered = new StoryMapSession(events, regions, createLocalStoragePort(storage), { initialMoney: 100 });
+    expect(recovered.startFresh()).toEqual({ ok: true });
+    expect(recovered.state().money).toBe(100);
+  });
+
+  it("reports a failed quarantine without crashing or replacing corrupt data", () => {
+    const errors: string[] = [];
+    const port: StoryProgressPort = { load: () => ({ status: "corrupt", reason: "bad" }), save: () => ({ ok: false, reason: "should_not_write" }), quarantine: () => { throw new Error("backup_failed"); } };
+    const s = session(port, 1, { onSaveError: (reason: string) => errors.push(reason) });
+    expect(s.startFresh()).toEqual({ ok: false, reason: "backup_failed" });
+    expect(s.status).toBe("corrupt");
+    expect(errors).toEqual(["backup_failed"]);
   });
 });
 

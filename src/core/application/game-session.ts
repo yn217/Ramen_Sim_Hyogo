@@ -3,7 +3,7 @@ import type { GameState, CommandResult } from "../state/types.js";
 import { RecipeEditor, type RecipeCommand, type RecipeEditorState } from "../../systems/cooking/recipes/recipe-editor.js";
 import { RecipeHistory } from "../../systems/cooking/history/recipe-history.js";
 import { loadGame, saveGame, type SavePort, type SaveRecord } from "../../systems/save/save.js";
-import { EventEngine, type GameEvent, type EventContext, type EventResult } from "../../systems/events/event-engine.js";
+import { EventEngine, type EventState, type GameEvent, type EventContext, type EventResult } from "../../systems/events/event-engine.js";
 import { ExplorationService, type RegionVisitResult } from "../../systems/map/exploration-service.js";
 import type { BasicStockRestockService } from "../../systems/trade/basic-stock-restock.js";
 import { TutorialService, type TutorialStep, type TutorialServiceOptions } from "../../systems/tutorial/tutorial-service.js";
@@ -35,6 +35,26 @@ export class GameSession {
       this.persistTutorialProgress();
     }
     return result;
+  }
+
+  /** Persist map-owned EventState and its wallet in one SavePort write; memory changes only after the write succeeds. */
+  commitStoryProgress(progress: EventState, slotId: string): { ok: true } | { ok: false; reason: string } {
+    if (!slotId.trim()) return { ok: false, reason: "save_slot_required" };
+    if (!Number.isSafeInteger(progress.money) || progress.money < 0) return { ok: false, reason: "invalid_story_money" };
+    const { money, ...storyProgress } = structuredClone(progress);
+    const next: GameState = {
+      ...this.state,
+      inventory: { ...this.state.inventory, money },
+      storyProgress,
+    };
+    try {
+      saveGame(this.savePort, slotId, next);
+    } catch (error) {
+      return { ok: false, reason: error instanceof Error ? error.message : "save_write_failed" };
+    }
+    this.state = next;
+    this.persistedFingerprint = JSON.stringify(next);
+    return { ok: true };
   }
 
   visitRegion(regionId: string, visitId: string): RegionVisitResult {

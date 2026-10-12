@@ -12,6 +12,7 @@ import { PrototypeCookingSession } from "../../core/application/prototype-cookin
 import { PrototypePlatingDrag } from "../../core/application/prototype-plating-drag.js";
 import type { EvaluationResult, PrototypeRecipe, RecipeSlot, TechniqueTarget } from "../../systems/cooking/prototype/index.js";
 import { LocalStoragePrototypeCookingSavePort } from "../../systems/save/local-storage-prototype-save.js";
+import { createGameSessionStoryProgressPort, STORY_INITIAL_MONEY } from "../screens/game-session-story-progress-port.js";
 import { MemoryPrototypeCookingSavePort, type PrototypeCookingSavePort } from "../../systems/save/prototype-cooking-save.js";
 import { DEFAULT_SETTINGS, SettingsService, WebStorageSettingsPort, type UserSettings } from "../../systems/shell/settings-service.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
@@ -32,6 +33,8 @@ import { IngredientCard as SkinIngredientCard } from "../skin/cooking/Ingredient
 import { ToppingSlotGrid12 } from "../skin/cooking/ToppingSlotGrid12.js";
 import { createT as createSkinCookingText } from "../skin/cooking/strings.js";
 import { SkinImage } from "../skin/primitives.js";
+import { StoryMapController } from "../skin/map/StoryMapController.js";
+import type { StoryProgress } from "../screens/story-map-session.js";
 import { getRole, statePart } from "../skin/skin-data.js";
 import {
   getRecipeNameKey,
@@ -49,7 +52,7 @@ import {
 import { bowlOpeningViewport } from "./plating-canvas-geometry.js";
 
 type Locale = "ja" | "en";
-type Screen = "title" | "kitchen" | "settings";
+type Screen = "title" | "kitchen" | "settings" | "story-entry" | "story-map";
 type SaveAvailability = { exists: boolean; valid: boolean; error?: string; storageUnavailable?: boolean };
 
 const SAVE_SLOT = "browser-prototype";
@@ -60,6 +63,9 @@ const dictionaries = {
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
 const foodImageUrls = import.meta.glob("../../../assets/food/**/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const storyMapImages = import.meta.glob(["../../../assets/backgrounds/harbor-kitchen-20261012.png", "../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const storyMapBackground = Object.entries(storyMapImages).find(([path]) => path.endsWith("harbor-kitchen-20261012.png"))?.[1];
+const storyMapPortrait = Object.entries(storyMapImages).find(([path]) => path.includes("CH001_base_standing.png"))?.[1];
 const manifestAudioAssets = (assetManifest.assets as { id: string; group: string; status: string; deliverable: string; releaseAllowed?: boolean; licenseStatus?: string; placeholder?: boolean }[]).filter((asset) => asset.group === "audio");
 const toppingSlotSkin = getRole("slot.topping", "stateSprite");
 
@@ -74,6 +80,10 @@ export function CookingWorkbenchScreen() {
   const locale = settings.locale;
   const skinText = useMemo(() => createSkinCookingText(locale), [locale]);
   const [screen, setScreen] = useState<Screen>("title");
+  const storyPort = useMemo(() => createGameSessionStoryProgressPort(), []);
+  const [storySave, setStorySave] = useState<{ exists: boolean; valid: boolean }>({ exists: false, valid: false });
+  const [storyProgress, setStoryProgress] = useState<StoryProgress | null>(null);
+  const [startNewStory, setStartNewStory] = useState(false);
   const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
   const [recoveryPort, setRecoveryPort] = useState<LocalStoragePrototypeCookingSavePort | null>(null);
   const [storageReady, setStorageReady] = useState(false);
@@ -252,6 +262,28 @@ export function CookingWorkbenchScreen() {
 
   const hasResumableDraft = Boolean(sessionRef.current && snapshot && saveState === "failed");
   const canContinueFree = saveAvailability.valid || hasResumableDraft;
+
+  useEffect(() => {
+    const loaded = storyPort.load();
+    setStorySave({ exists: loaded.status !== "empty", valid: loaded.status === "ok" });
+    setStoryProgress(loaded.status === "ok" ? loaded.state : null);
+  }, [storyPort]);
+
+  const openStoryMode = useCallback(() => {
+    setStartNewStory(false);
+    setScreen(storySave.valid ? "story-entry" : "story-map");
+  }, [storySave.valid]);
+
+  const continueStory = useCallback(() => {
+    setStartNewStory(false);
+    setScreen("story-map");
+  }, []);
+
+  const beginNewStory = useCallback(() => {
+    if (!window.confirm(text("proto.play.overwrite_confirm"))) return;
+    setStartNewStory(true);
+    setScreen("story-map");
+  }, [text]);
 
   const persistAndRefresh = useCallback((session = sessionRef.current): boolean => {
     if (!session) return false;
@@ -675,6 +707,40 @@ export function CookingWorkbenchScreen() {
     );
   }
 
+  if (screen === "story-entry") {
+    return (
+      <main className="story-entry-screen" data-reduced-motion={settings.reducedMotion}>
+        <section className="story-entry-panel" aria-labelledby="story-entry-title">
+          <p className="eyebrow">{text("proto.play.story_mode")}</p>
+          <h1 id="story-entry-title">{text("proto.play.story_entry_title")}</h1>
+          <p>{text("proto.play.story_entry_help")}</p>
+          <div className="story-entry-actions">
+            <button className="primary-button" type="button" onClick={continueStory}>{text("proto.play.story_resume")}</button>
+            <button className="secondary-button" type="button" onClick={beginNewStory}>{text("proto.play.story_new_game")}</button>
+            <button className="text-button" type="button" onClick={() => setScreen("title")}>{text("proto.play.back_title")}</button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (screen === "story-map") {
+    return <StoryMapController
+      port={storyPort}
+      lang={locale}
+      gameDay={1}
+      money={startNewStory ? STORY_INITIAL_MONEY : storyProgress?.money ?? storyPort.money}
+      startNewStory={startNewStory}
+      {...(storyMapBackground ? { backgroundSrc: storyMapBackground } : {})}
+      {...(storyMapPortrait ? { portraitSrc: storyMapPortrait } : {})}
+      onChange={(progress) => {
+        setStoryProgress(progress);
+        setStorySave({ exists: true, valid: true });
+      }}
+      onBack={() => { setStartNewStory(false); setScreen("title"); }}
+    />;
+  }
+
   if (screen === "title") {
     return (
       <TitleScreenLayout>
@@ -685,7 +751,13 @@ export function CookingWorkbenchScreen() {
             <div className="title-center-column">
               <TitleLogoBlock text={text} />
               <ModeSelectionArea>
-                <StoryModeCard action={{ label: "つづきから", disabled: true }} progress={<SaveProgressBadge label="ストーリー準備中" detail={text("proto.play.story_mode_status")} />} />
+                <StoryModeCard action={{
+                  label: text(storySave.valid ? "proto.play.story_choose" : storySave.exists ? "proto.play.story_check_save" : "proto.play.story_start"),
+                  onClick: openStoryMode,
+                }} progress={<SaveProgressBadge
+                  label={text(storySave.valid ? "proto.play.story_saved" : storySave.exists ? "proto.play.story_save_needs_check" : "proto.play.story_no_save")}
+                  detail={storySave.valid ? `${Object.keys(storyProgress?.visitedRegions ?? {}).length} / 5` : text("proto.play.story_map_intro")}
+                />} />
                 <FreeCookingModeCard action={{ label: titleActionPending ? text("proto.play.loading") : canContinueFree ? text("proto.play.continue") : text("proto.play.free_mode"), onClick: canContinueFree ? continueGame : startNewGame, disabled: Boolean(!savePort || titleActionPending || saveAvailability.storageUnavailable), tone: "primary" }} />
               </ModeSelectionArea>
               <div className="title-recipe-choice"><label htmlFor="recipe-choice">{text("proto.play.choose_recipe")}</label><select id="recipe-choice" value={selectedRecipeId} onChange={(event) => setSelectedRecipeId(event.target.value)}>{prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}</select></div>

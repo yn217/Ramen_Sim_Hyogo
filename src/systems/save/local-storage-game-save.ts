@@ -62,12 +62,23 @@ export class LocalStorageGameSavePort implements SavePort {
     writeText(this.storage, key(GAME_PREFIX, slotId), text);
   }
 
+  quarantine(slotId: string): void {
+    const storageKey = key(GAME_PREFIX, slotId);
+    const text = readText(this.storage, storageKey);
+    if (text !== undefined) {
+      let backupKey = `${storageKey}.corrupt`;
+      let suffix = 1;
+      while (this.storage.getItem(backupKey) !== null) backupKey = `${storageKey}.corrupt.${suffix++}`;
+      writeText(this.storage, backupKey, text);
+    }
+  }
+
   listSlots(): string[] {
     const slots: string[] = [];
     try {
       for (let i = 0; i < this.storage.length; i++) {
         const k = this.storage.key(i);
-        if (k?.startsWith(GAME_PREFIX)) slots.push(decodeURIComponent(k.slice(GAME_PREFIX.length)));
+        if (k?.startsWith(GAME_PREFIX) && !/\.corrupt(?:\.\d+)?$/.test(k.slice(GAME_PREFIX.length))) slots.push(decodeURIComponent(k.slice(GAME_PREFIX.length)));
       }
     } catch {
       throw new Error("save_storage_read_failed");
