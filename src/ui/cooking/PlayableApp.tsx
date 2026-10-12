@@ -156,11 +156,13 @@ export function CookingWorkbenchScreen() {
 
   const openSettings = useCallback((from: Screen) => {
     settingsReturnScreenRef.current = from;
+    audioServiceRef.current?.play("sfx.button_confirm", { ownerScene: from === "kitchen" ? "cooking" : "title" });
     setScreen("settings");
     setNotice("");
   }, []);
 
   const closeSettings = useCallback(() => {
+    audioServiceRef.current?.play("sfx.button_cancel", { ownerScene: settingsReturnScreenRef.current === "kitchen" ? "cooking" : "title" });
     setScreen(settingsReturnScreenRef.current);
     setNotice("");
   }, []);
@@ -641,8 +643,8 @@ export function CookingWorkbenchScreen() {
         <GamePanelFrame className="ingredient-panel" id="toppings-panel">
             <div className="panel-title-row"><h2>{text("proto.play.toppings")}</h2><span>{text("proto.ui.palette_hint")}</span></div>
             <div className="ingredient-category-tabs" role="tablist" aria-label={text("proto.play.select_ingredient")}>
-              <button type="button" role="tab" aria-selected={paletteCategory === "topping"} onClick={() => setPaletteCategory("topping")}>{text("proto.play.toppings")}</button>
-              <button type="button" role="tab" aria-selected={paletteCategory === "seasoning"} onClick={() => setPaletteCategory("seasoning")}>{text("proto.play.seasonings")}</button>
+              <button type="button" role="tab" aria-selected={paletteCategory === "topping"} onClick={() => { setPaletteCategory("topping"); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}>{text("proto.play.toppings")}</button>
+              <button type="button" role="tab" aria-selected={paletteCategory === "seasoning"} onClick={() => { setPaletteCategory("seasoning"); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}>{text("proto.play.seasonings")}</button>
             </div>
             <IngredientCardGrid><div className="ingredient-card-grid" role="group" aria-label={text("proto.play.select_ingredient")}>
               {prototypeCatalog.ingredients.filter((item) => item.category === paletteCategory).map((item) => <SkinIngredientCard key={item.id} id={item.id} name={ingredientName(item.id, text)} {...(visualAssetUrl(item.visualAssetId) ? { imageSrc: visualAssetUrl(item.visualAssetId)! } : {})} amount={snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`} width={100} selected={paletteCategory === "topping" ? selectedIngredientId === item.id : selectedSeasoningId === item.id} locked={paletteCategory === "topping" && occupiedSlots >= 12} t={skinText} onSelect={() => {

@@ -19,6 +19,12 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await expect(page.locator(".top-game-nav .coin-display > .skin-img")).toBeVisible();
   await expect(page.locator(".slot-tile")).toHaveCount(12);
   await expect(page.locator(".top-game-nav nav .skin-sprite-button")).toHaveCount(4);
+  const toppingTab = page.getByRole("tab", { name: "具材スロット" });
+  const seasoningTab = page.getByRole("tab", { name: "タレ・調味料" });
+  await seasoningTab.click();
+  await expect(seasoningTab).toHaveAttribute("aria-selected", "true");
+  await toppingTab.click();
+  await expect(toppingTab).toHaveAttribute("aria-selected", "true");
   const columns = await page.evaluate(() => [".character-panel", ".ingredient-panel", ".dish-column", ".control-column"].map((selector) => document.querySelector(selector)!.getBoundingClientRect().x));
   expect(columns[0]).toBeLessThan(columns[1]!);
   expect(columns[1]).toBeLessThan(columns[2]!);
