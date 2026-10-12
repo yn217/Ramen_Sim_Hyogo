@@ -54,7 +54,7 @@ export function ToppingSlotGrid12({ slots, selectedIndex = null, onSelect, t, sl
             key={index}
             ref={(el) => { refs.current[index] = el; }}
             type="button"
-            className="skin-slot"
+            className={`slot-tile skin-slot ${slot?.id ? "occupied" : "empty"} ${selected ? "selected" : ""}`}
             style={{ position: "relative", padding: 0, border: 0, background: "none", cursor: disabled ? "not-allowed" : "pointer" }}
             tabIndex={index === focusIndex ? 0 : -1}
             aria-disabled={disabled ? true : undefined}
@@ -72,6 +72,7 @@ export function ToppingSlotGrid12({ slots, selectedIndex = null, onSelect, t, sl
                 <img src={slot.imageSrc} alt="" draggable={false} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
               </span>
             ) : null}
+            <span className="skin-slot-label" aria-hidden="true">{slot?.name ?? "+"}</span>
           </button>
         );
       })}

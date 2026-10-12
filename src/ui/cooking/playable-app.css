@@ -430,6 +430,43 @@ select, input { min-height: 38px; border: 1px solid var(--line); border-radius: 
 .seasoning-line { grid-template-columns: minmax(50px,1fr) 60px; }
 .seasoning-line button { grid-column: auto; min-height: 31px; padding: 4px 6px; }
 .seasoning-line button:last-child { grid-column: 1 / -1; }
+
+/* Real draft skin assets from Claude's UI skin pipeline, now wired into the playable screen. */
+.kitchen-screen .decorative-panel { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.game-panel-skin { min-height: 100%; }
+.game-panel-skin > .skin-nine-content { padding: 10px 13px; }
+.cooking-stages { gap: 3px; border: 0; background: transparent; box-shadow: none; overflow: visible; }
+.cooking-stages a.game-tab-skin { position: relative; min-width: 0; min-height: 0; padding: 2px 5px; border: 0; color: #fff8e8; background: transparent; text-shadow: 0 1px 3px #3c2110; }
+.cooking-stages a.game-tab-skin > .skin-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.cooking-stages a.game-tab-skin > span { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.cooking-stages a.game-tab-skin + a { border-left: 0; }
+.cooking-stages a.game-tab-skin:hover, .cooking-stages a.game-tab-skin:focus-visible, .cooking-stages a.game-tab-skin.stage-active { color: #fff8e8; background: transparent; }
+.top-game-nav { width: max-content; max-width: 100%; justify-content: center; }
+.top-game-nav > nav { flex: 0 1 auto; min-width: 0; }
+.top-game-nav .coin-display { position: relative; width: calc(var(--u) * 170); min-width: 92px; min-height: 0; flex: 0 0 auto; margin-left: 0; padding: 0; border: 0; background: transparent; }
+.top-game-nav .coin-display > .skin-img { width: 100%; height: calc(var(--u) * 60); object-fit: fill; }
+.top-game-nav .coin-display > span { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 8px; color: #fff2d8; font-size: 10px; font-weight: 700; text-shadow: 0 1px 2px #321c0e; }
+.dialogue-bubble { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.dialogue-skin > .skin-nine-content { padding: 10px 15px; }
+.dialogue-skin strong { color: #9a4535; }
+.dialogue-skin p { margin: 4px 0 0; }
+.ingredient-panel > .game-panel-skin > .skin-nine-content { padding: 14px 12px; }
+.ingredient-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 6px; }
+.ingredient-card.skin-ingredient-card { position: relative; min-height: 0; padding: 0; border: 0; border-radius: 0; color: var(--skin-text); background: transparent; box-shadow: none; }
+.skin-ingredient-stock { position: absolute; top: 18%; left: 18%; padding: 1px 4px; border-radius: 8px; color: #7b4426; background: rgba(255, 246, 222, .86); font-size: 9px; font-weight: 700; pointer-events: none; }
+.slot-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 8px 0; }
+.slot-grid .slot-tile { position: relative; display: flex; min-width: 0; min-height: 0; aspect-ratio: 1; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0; overflow: hidden; border: 0; border-radius: 0; background: transparent; outline-offset: 1px; }
+.slot-frame-art { position: absolute; inset: 0; width: 100%; height: 100% !important; object-fit: fill; }
+.slot-food-art { position: absolute; z-index: 1; top: 10%; left: 18%; width: 64%; height: 60%; object-fit: contain; pointer-events: none; }
+.slot-grid .slot-number { position: absolute; z-index: 2; top: 4%; left: 7%; font-size: 7px; pointer-events: none; }
+.slot-grid .slot-name { position: absolute; z-index: 2; inset: auto 2% 2%; overflow: hidden; color: #563b24; font-size: 7px; line-height: 1.1; text-align: center; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.slot-grid .slot-tile.empty .slot-name { font-size: 13px; }
+@media (max-width: 700px) {
+  .ingredient-card.skin-ingredient-card { width: min(100%, calc(var(--u) * 150)) !important; }
+  .slot-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .top-game-nav { width: 100%; }
+  .top-game-nav > nav { flex-wrap: wrap; justify-content: center; }
+}
 @media (max-width: 1200px) {
   .kitchen-layout { grid-template-columns: minmax(190px,.7fr) minmax(420px,1.6fr) minmax(270px,.95fr); }
   .character-panel { grid-column: 1; grid-row: 1; min-height: 320px; }

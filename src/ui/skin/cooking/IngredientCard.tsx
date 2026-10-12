@@ -14,19 +14,21 @@ export interface IngredientCardProps {
   t: TFn;
   /** Design-pixel width at 1920x1080. */
   width?: number;
+  amount?: string;
+  className?: string;
 }
 
 // Window and name-plate areas measured on ui007 (459x568).
 const WINDOW = { x: 108, y: 132, w: 242, h: 232 };
 const PLATE = { x: 78, y: 428, w: 316, h: 66 };
 
-export function IngredientCard({ id, name, imageSrc, selected, locked, onSelect, t, width = 230 }: IngredientCardProps) {
+export function IngredientCard({ id, name, imageSrc, selected, locked, onSelect, t, width = 230, amount, className }: IngredientCardProps) {
   const def = getRole("card.ingredient", "stateSprite") as StateSpriteRole;
   const state = locked ? "locked" : selected ? "selected" : "normal";
   return (
     <button
       type="button"
-      className={`skin-ingredient-card ${locked ? "is-locked" : ""}`}
+      className={`ingredient-card skin-ingredient-card ${locked ? "is-locked" : ""} ${className ?? ""}`}
       style={{ position: "relative", display: "inline-block", padding: 0, border: 0, background: "none", width: designWidth(width), cursor: locked ? "not-allowed" : "pointer" }}
       disabled={locked}
       aria-disabled={locked ? true : undefined}
@@ -43,6 +45,7 @@ export function IngredientCard({ id, name, imageSrc, selected, locked, onSelect,
       <span style={{ ...rectStyle(PLATE, def.size), display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", fontWeight: 700, color: "var(--skin-text)", fontSize: `calc(var(--u) * ${Math.max(14, width * 0.085)})` }}>
         {locked ? t("cooking.ingredient.locked") : name}
       </span>
+      {amount ? <small className="skin-ingredient-stock">{amount}</small> : null}
     </button>
   );
 }

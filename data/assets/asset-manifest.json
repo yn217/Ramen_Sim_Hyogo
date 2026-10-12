@@ -4192,6 +4192,20 @@
       "depends_on": ["TOP009", "BWL015"]
     },
     {
+      "id": "TOP029",
+      "group": "toppings",
+      "name_ja": "焼き玉ねぎ・v5基準斜め上視点",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/toppings/top002-oblique-v5.png",
+      "format": "PNG RGBA; elevated three-quarter oblique view matching BWL014",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/prepared-food.md#top002",
+      "prompt_en": "Roasted onion wedge topping rendered from the same elevated three-quarter oblique camera as BWL014. Prototype angle-alignment variant requiring visual review.",
+      "releaseAllowed": false,
+      "depends_on": ["TOP002", "BWL014"]
+    },
+    {
       "id": "ING031",
       "group": "ingredients",
       "name_ja": "淡路モチーフ玉ねぎ・v5基準斜め上視点",

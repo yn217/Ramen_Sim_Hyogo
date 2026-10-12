@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import cookingJa from "../../../locales/ja/cooking-prototype.json" with { type: "json" };
 import cookingEn from "../../../locales/en/cooking-prototype.json" with { type: "json" };
 import uiJa from "../../../locales/ja/ui.json" with { type: "json" };
@@ -17,8 +17,13 @@ import type { ViewportRect } from "../../systems/plating/geometry/coordinate-tra
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { PlacementNudgeDirection } from "../../systems/plating/interaction/keyboard-nudge.js";
 import { getSlotGridDestination } from "./slot-grid-navigation.js";
-import { AutoPlatingButton, BowlInfoPanel, BowlStage, CharacterSidebar, CookingStepTabs, CookingWorkbenchLayout, FlavorMemoPanel, GamePanelFrame, GameTopNav, IngredientCard, IngredientCardGrid, PrimaryActionBar, RecipeInspectorPanel, RecipeSummaryPanel, RegisterForSaleButton, ResetPlatingButton, SaveButton, StatBar, TasteButton, TasteStatList, UsedIngredientGrid } from "./CookingScreenParts.js";
+import { AutoPlatingButton, BowlInfoPanel, BowlStage, CharacterSidebar, CookingStepTabs, CookingWorkbenchLayout, FlavorMemoPanel, GamePanelFrame, GameTopNav, IngredientCardGrid, PrimaryActionBar, RecipeInspectorPanel, RecipeSummaryPanel, RegisterForSaleButton, ResetPlatingButton, SaveButton, StatBar, TasteButton, TasteStatList, UsedIngredientGrid } from "./CookingScreenParts.js";
 import { FreeCookingModeCard, GameButton, ModeSelectionArea, SaveProgressBadge, StoryModeCard, TitleFooterMenu, TitleHeroCharacter, TitleLogoBlock, TitleScreenLayout } from "../title/TitleScreenComponents.js";
+import { IngredientCard as SkinIngredientCard } from "../skin/cooking/IngredientCard.js";
+import { ToppingSlotGrid12 } from "../skin/cooking/ToppingSlotGrid12.js";
+import { createT as createSkinCookingText } from "../skin/cooking/strings.js";
+import { SkinImage } from "../skin/primitives.js";
+import { getRole, statePart } from "../skin/skin-data.js";
 import {
   getRecipeNameKey,
   prototypeCatalog,
@@ -41,10 +46,19 @@ const dictionaries = {
 };
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
+const foodImageUrls = import.meta.glob("../../../assets/food/**/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const toppingSlotSkin = getRole("slot.topping", "stateSprite");
+
+function visualAssetUrl(assetId: string | undefined): string | undefined {
+  if (!assetId) return undefined;
+  const suffix = `/${assetId.toLowerCase()}.png`;
+  return Object.entries(foodImageUrls).find(([path]) => path.toLowerCase().endsWith(suffix))?.[1];
+}
 
 export function CookingWorkbenchScreen() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const locale = settings.locale;
+  const skinText = useMemo(() => createSkinCookingText(locale), [locale]);
   const [screen, setScreen] = useState<Screen>("title");
   const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
   const [persistentStorage, setPersistentStorage] = useState(false);
@@ -568,21 +582,21 @@ export function CookingWorkbenchScreen() {
           </div>
         </GamePanelFrame>
 
-        <section className="panel ingredient-panel" id="toppings-panel">
+        <GamePanelFrame className="ingredient-panel" id="toppings-panel">
             <div className="panel-title-row"><h2>{text("proto.play.toppings")}</h2><span>{text("proto.ui.palette_hint")}</span></div>
             <div className="ingredient-category-tabs" role="tablist" aria-label={text("proto.play.select_ingredient")}>
               <button type="button" role="tab" aria-selected={paletteCategory === "topping"} onClick={() => setPaletteCategory("topping")}>{text("proto.play.toppings")}</button>
               <button type="button" role="tab" aria-selected={paletteCategory === "seasoning"} onClick={() => setPaletteCategory("seasoning")}>{text("proto.play.seasonings")}</button>
             </div>
             <IngredientCardGrid><div className="ingredient-card-grid" role="group" aria-label={text("proto.play.select_ingredient")}>
-              {prototypeCatalog.ingredients.filter((item) => item.category === paletteCategory).map((item) => <IngredientCard key={item.id} name={ingredientName(item.id, text)} amount={snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`} selected={paletteCategory === "topping" ? selectedIngredientId === item.id : selectedSeasoningId === item.id} disabled={paletteCategory === "topping" && occupiedSlots >= 12} onClick={() => {
+              {prototypeCatalog.ingredients.filter((item) => item.category === paletteCategory).map((item) => <SkinIngredientCard key={item.id} id={item.id} name={ingredientName(item.id, text)} {...(visualAssetUrl(item.visualAssetId) ? { imageSrc: visualAssetUrl(item.visualAssetId)! } : {})} amount={snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`} width={100} selected={paletteCategory === "topping" ? selectedIngredientId === item.id : selectedSeasoningId === item.id} locked={paletteCategory === "topping" && occupiedSlots >= 12} t={skinText} onSelect={() => {
                 if (paletteCategory === "topping") { setSelectedIngredientId(item.id); addToppingNow(item.id); }
                 else { setSelectedSeasoningId(item.id); addSeasoningNow(item.id); }
-              }} icon={item.id.toLowerCase().includes("octopus") ? "🐙" : item.id.toLowerCase().includes("onion") ? "🧅" : item.id.toLowerCase().includes("salt") ? "🧂" : "✿"} />)}
+              }} />)}
             </div></IngredientCardGrid>
             {paletteCategory === "topping" ? <label className="palette-quantity">{text("proto.play.quantity")}<input aria-label={text("proto.play.quantity")} type="number" min="1" step="1" value={addQuantity} onChange={(event) => setAddQuantity(Number(event.target.value))} /></label> : <label className="palette-quantity">{text("proto.play.quantity")}<input aria-label={text("proto.play.quantity")} type="number" min="0.1" max="5" step="0.1" value={seasoningQuantity} onChange={(event) => setSeasoningQuantity(Number(event.target.value))} /></label>}
             {paletteCategory === "seasoning" && activeRecipe.seasonings.map((line, index) => <div className="seasoning-line" key={`${line.ingredientId}-${index}`}><span>{ingredientName(line.ingredientId, text)}</span><input aria-label={`${ingredientName(line.ingredientId, text)} ${text("proto.play.quantity")}`} type="number" min="0.1" max="5" step="0.1" value={line.quantityGrams} onChange={(event) => changeSeasoningQuantity(index, Number(event.target.value))} />{prototypeCatalog.techniques.filter((technique) => technique.allowedIngredientIds.includes(line.ingredientId)).map((technique) => <button key={technique.id} className="secondary-button" onClick={() => applyTechnique({ kind: "seasoning", index }, technique.id)} disabled={line.techniqueId === technique.id}>{techniqueName(technique.id, text)}</button>)}<button className="danger-button" onClick={() => removeSeasoning(index)}>{text("proto.play.remove_seasoning")}</button></div>)}
-        </section>
+        </GamePanelFrame>
 
         <RecipeInspectorPanel label={text("proto.play.score")}>
             {selectedSlot && <div className="selected-slot-tools">
@@ -625,7 +639,9 @@ export function CookingWorkbenchScreen() {
               event.preventDefault(); buttons[destination]?.focus(); setSelectedSlotId(destination);
             }}>
               {activeRecipe.slots.map((slot, index) => <button key={index} className={`slot-tile ${slot ? "occupied" : "empty"} ${selectedSlotId === index ? "selected" : ""}`} onClick={() => setSelectedSlotId(index)} aria-pressed={selectedSlotId === index}>
-                <span className="slot-number">{String(index + 1).padStart(2, "0")}</span><span>{slot ? ingredientName(slot.ingredientId, text) : "+"}</span>
+                <SkinImage className="slot-frame-art" partId={statePart(toppingSlotSkin, "slot", selectedSlotId === index ? "selected" : "empty")} />
+                {slot && prototypeCatalog.ingredients.find((item) => item.id === slot.ingredientId)?.visualAssetId && <img className="slot-food-art" src={visualAssetUrl(prototypeCatalog.ingredients.find((item) => item.id === slot.ingredientId)?.visualAssetId)} alt="" />}
+                <span className="slot-number">{String(index + 1).padStart(2, "0")}</span><span className="slot-name">{slot ? ingredientName(slot.ingredientId, text) : "+"}</span>
               </button>)}
             </div></UsedIngredientGrid>
             <div className="cost-row"><span>{text("proto.play.total_cost")}</span><strong>{previewEvaluation?.totalIngredientCostCoins ?? "—"} coin</strong></div>
