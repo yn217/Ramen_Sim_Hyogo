@@ -5,7 +5,37 @@ import { TitleScreen } from "../title/TitleScreen.js";
 import { makeTitleT, type TitleLocale } from "../title/strings.js";
 import type { PreviewLang } from "./preview-strings.js";
 import { EventBanner, RegionInfoPanel } from "../map/FixedPanels.js";
+import { DialogueBox } from "../hud/DialogueBox.js";
+import { Hud } from "../hud/Hud.js";
+import { SpriteButton } from "../primitives.js";
+import { createHudTranslate } from "../hud/strings.js";
 import "./cooking-preview.css";
+
+const storyImgs = import.meta.glob(["../../../../assets/backgrounds/bg001.png", "../../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const storyBg = Object.entries(storyImgs).find(([k]) => k.endsWith("bg001.png"))?.[1];
+const storyPortrait = Object.entries(storyImgs).find(([k]) => k.includes("ch001"))?.[1];
+const px = (n: number) => `calc(var(--u) * ${n})`;
+
+/** Story/dialogue composition after the second mockup: date + top menu + money, portrait, name tab, text box, skip. */
+function StoryPreview({ lang }: { lang: PreviewLang }) {
+  const ht = createHudTranslate(lang);
+  const ja = lang === "ja";
+  return (
+    <div style={{ position: "relative", width: px(1920), height: px(1080), overflow: "hidden", background: "#2a1c12" }}>
+      {storyBg ? <img src={storyBg} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+      {storyPortrait ? <img src={storyPortrait} alt="" style={{ position: "absolute", left: px(40), top: px(60), width: px(760) }} /> : null}
+      <div style={{ position: "absolute", left: px(40), top: px(24) }}><Hud day={12} phase="morning" money={12340} t={ht} plateWidth={330} /></div>
+      <div style={{ position: "absolute", left: px(1010), top: px(14), display: "flex", gap: px(6) }}>
+        {(["map", "cooking", "shop", "festival"] as const).map((v) => <SpriteButton key={v} role="tab.topMenu" variant={v} width={162} ariaLabel={v} />)}
+      </div>
+      <div style={{ position: "absolute", left: px(410), top: px(800) }}>
+        <DialogueBox speaker={ja ? "六花" : "Rikka"} t={ht} width={1280} height={230}
+          text={ja ? "今日は潮凪諸島の玉ねぎと白塩海岸のタコで、新しいラーメンを作ってみよう！" : "Today let's make a new ramen with Shionagi onions and Shirashio octopus!"} />
+      </div>
+    </div>
+  );
+}
+
 
 const params = new URLSearchParams(location.search);
 
@@ -38,7 +68,7 @@ function App() {
   const screen = params.get("screen") ?? "cooking";
   return (
     <>
-      {screen === "map" ? <MapPreview lang={lang} /> : screen === "title" ? <TitlePreview lang={lang} setLang={setLang} /> : <CookingScreenPreview lang={lang} />}
+      {screen === "story" ? <StoryPreview lang={lang} /> : screen === "map" ? <MapPreview lang={lang} /> : screen === "title" ? <TitlePreview lang={lang} setLang={setLang} /> : <CookingScreenPreview lang={lang} />}
       <div className="cp-toolbar"><button type="button" onClick={() => setLang(lang === "ja" ? "en" : "ja")}>{lang === "ja" ? "EN" : "JA"}</button></div>
     </>
   );

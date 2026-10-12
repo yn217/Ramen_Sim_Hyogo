@@ -12,6 +12,8 @@ export interface DialogueBoxProps {
   t: HudTranslate;
   /** Design-pixel width at 1920x1080. */
   width?: number;
+  /** Design-pixel height of the window; defaults to the sheet aspect (tall). 9-slice, so any height is safe. */
+  height?: number;
   autoActive?: boolean;
   skipActive?: boolean;
   onAdvance?: () => void;
@@ -23,7 +25,7 @@ export interface DialogueBoxProps {
 }
 
 /** Conversation window (UI001 9-slice) + name plate (UI002 9-slice) + skip/auto/log (UI003). No portrait is drawn. */
-export function DialogueBox({ speaker, text, choices, t, width = 1500, autoActive, skipActive, onAdvance, onChoose, onSkip, onAuto, onLog, className }: DialogueBoxProps) {
+export function DialogueBox({ speaker, text, choices, t, width = 1500, height, autoActive, skipActive, onAdvance, onChoose, onSkip, onAuto, onLog, className }: DialogueBoxProps) {
   const dialogue = getRole("window.dialogue", "nineSlice");
   const plate = getRole("window.namePlate", "nineSlice");
   const scale = width / dialogue.size[0];
@@ -43,10 +45,10 @@ export function DialogueBox({ speaker, text, choices, t, width = 1500, autoActiv
     return () => el.removeEventListener("keydown", onKey);
   }, [hasChoices, onAdvance]);
   const u = (n: number): string => `calc(var(--u) * ${n})`;
-  const fontPx = Math.max(16, width * 0.0165);
+  const fontPx = Math.max(16, width * 0.02);
   return (
     <div ref={rootRef} className={`skin-dialogue ${className ?? ""}`} data-role="window.dialogue" tabIndex={0} role="group" aria-label={speaker ?? t("dialogue.next")} style={{ position: "relative", width: u(width), outline: "none" }}>
-      <NineSliceFrame role="window.dialogue" scale={scale} width="100%" height={dialogue.size[1] * scale}>
+      <NineSliceFrame role="window.dialogue" scale={scale} width="100%" height={height ?? dialogue.size[1] * scale}>
         <div className="skin-dialogue-body" style={{ fontSize: u(fontPx), lineHeight: 1.6 }} aria-live="polite">
           <p className="skin-dialogue-text" style={{ margin: 0 }}>{text}</p>
           {hasChoices ? (
