@@ -2,18 +2,21 @@ import { evaluateRecipe } from "../../systems/cooking/domain.js";
 import { consumeRecipe } from "../../systems/ingredients/inventory.js";
 import { CatalogProcurementService } from "../../systems/trade/procurement-service.js";
 import type { BasicStockRestockService } from "../../systems/trade/basic-stock-restock.js";
+import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
+import { fromShopView, toShopView } from "./shop-operations.js";
 import type { GameState, CommandResult, DomainEvent } from "./types.js";
 
 export type GameCommand =
   | { type: "BUY_INGREDIENTS"; transactionId: string; offerId: string; quantity: number }
   | { type: "BASIC_STOCK_RESTOCK"; transactionId: string }
-  | { type: "CONFIRM_TASTING"; transactionId: string; recipeId: string; recipeRevision: number; improvementReasonKey?: string };
+  | { type: "CONFIRM_TASTING"; transactionId: string; recipeId: string; recipeRevision: number; improvementReasonKey?: string }
+  | { type: "COMMIT_SERVICE_DAY"; transactionId: string; menuRevision: number; seed: string };
 
 const clone = (state: GameState): GameState => structuredClone(state);
 const failure = (code: string): CommandResult => ({ ok: false, code, events: [] });
 const procurement = new CatalogProcurementService();
 
-export function dispatch(state: GameState, command: GameCommand, restock?: BasicStockRestockService): { state: GameState; result: CommandResult } {
+export function dispatch(state: GameState, command: GameCommand, restock?: BasicStockRestockService, service?: ShopSimulation): { state: GameState; result: CommandResult } {
   const key = command.transactionId;
   if (!key.trim()) return { state, result: failure("invalid_transaction_id") };
   const previous = state.appliedCommands[key];
@@ -52,6 +55,29 @@ export function dispatch(state: GameState, command: GameCommand, restock?: Basic
         items: Object.entries(outcome.result.quantities).filter(([, quantity]) => quantity > 0).map(([ingredientId, quantity]) => ({ ingredientId, quantity })),
       };
       result = { ok: true, code: alreadyApplied ? "already_applied" : "applied", transactionId: key, events: event ? [event] : [] };
+    } else if (command.type === "COMMIT_SERVICE_DAY") {
+      if (!service) return { state, result: failure("service_simulation_unavailable") };
+      if (!command.seed.trim()) return { state, result: failure("invalid_service_seed") };
+      if (!Number.isSafeInteger(command.menuRevision) || command.menuRevision < 0) return { state, result: failure("invalid_menu_revision") };
+      // Money and stock are read from and written back to inventory only (see shop-operations.ts).
+      // Any throw leaves `state` untouched because `next` is discarded on the catch path.
+      const view = toShopView(state);
+      const plan = service.planDay({ gameDay: state.gameDay, menuRevision: command.menuRevision, seed: command.seed, state: view });
+      const outcome = service.commit(view, plan);
+      if (outcome.code === "already_applied") {
+        result = { ok: true, code: "already_applied", transactionId: key, events: [] };
+      } else {
+        Object.assign(next, fromShopView(state, outcome.state));
+        const event: DomainEvent = {
+          type: "ServiceDayCommitted",
+          transactionId: key,
+          gameDay: state.gameDay,
+          revenue: outcome.record.revenue,
+          servedCount: outcome.record.servedCount,
+          unservedCount: outcome.record.unservedCount,
+        };
+        result = { ok: true, code: "applied", transactionId: key, events: [event] };
+      }
     } else {
       if (command.recipeRevision !== state.recipeRevision) return { state, result: failure("recipe_revision_mismatch") };
       next.inventory = consumeRecipe(state.inventory, key, state.recipe);

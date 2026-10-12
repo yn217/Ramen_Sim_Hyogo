@@ -4,6 +4,7 @@ import type { RecipeEditorState } from "../../systems/cooking/recipes/recipe-edi
 import type { RecipeHistoryEntry } from "../../systems/cooking/history/recipe-history.js";
 import type { EventState } from "../../systems/events/event-engine.js";
 import type { TutorialProgress } from "../../systems/tutorial/tutorial-service.js";
+import type { ShopOperationsState } from "./shop-operations.js";
 
 export interface GameState {
   schemaVersion: number;
@@ -24,6 +25,8 @@ export interface GameState {
   recipeEditorState?: RecipeEditorState;
   storyProgress?: Omit<EventState, "money">;
   tutorialProgress?: TutorialProgress;
+  /** Fame, reputation and served-day ledger; money and stock stay in inventory. Omitted in legacy saves. */
+  shopOperations?: ShopOperationsState;
 }
 
 export type CommandResult =
@@ -33,4 +36,5 @@ export type CommandResult =
 export type DomainEvent =
   | { type: "IngredientPurchased"; transactionId: string; ingredientId: string; quantity: number }
   | { type: "BasicStockRestocked"; transactionId: string; gameDay: number; items: { ingredientId: string; quantity: number }[] }
-  | { type: "RecipeTasted"; transactionId: string; recipeId: string; scoreId: string };
+  | { type: "RecipeTasted"; transactionId: string; recipeId: string; scoreId: string }
+  | { type: "ServiceDayCommitted"; transactionId: string; gameDay: number; revenue: number; servedCount: number; unservedCount: number };

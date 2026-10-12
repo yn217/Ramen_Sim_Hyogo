@@ -7,12 +7,13 @@ import { EventEngine, type GameEvent, type EventContext, type EventResult } from
 import { ExplorationService, type RegionVisitResult } from "../../systems/map/exploration-service.js";
 import type { BasicStockRestockService } from "../../systems/trade/basic-stock-restock.js";
 import { TutorialService, type TutorialStep, type TutorialServiceOptions } from "../../systems/tutorial/tutorial-service.js";
+import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
 
 export class GameSession {
   private editor: RecipeEditor;
   private persistedFingerprint: string;
 
-  constructor(private state: GameState, private readonly savePort: SavePort, private readonly exploration?: ExplorationService, private readonly restock?: BasicStockRestockService, private readonly tutorial?: TutorialService) {
+  constructor(private state: GameState, private readonly savePort: SavePort, private readonly exploration?: ExplorationService, private readonly restock?: BasicStockRestockService, private readonly tutorial?: TutorialService, private readonly shopSimulation?: ShopSimulation) {
     this.editor = state.recipeEditorState ? GameSession.restoreEditor(state.recipeEditorState) : new RecipeEditor(state.recipe);
     this.state = { ...state, recipe: this.editor.state.recipe, recipeEditorState: this.editor.state };
     if (tutorial) this.syncTutorialProgress(tutorial.restoreProgress(state.tutorialProgress ?? tutorial.serialize()));
@@ -63,7 +64,7 @@ export class GameSession {
   }
 
   dispatch(command: GameCommand): CommandResult {
-    const dispatched = dispatch(this.state, command, this.restock);
+    const dispatched = dispatch(this.state, command, this.restock, this.shopSimulation);
     if (dispatched.result.ok) {
       this.state = dispatched.state;
       this.state = { ...this.state, recipeEditorState: this.editor.state };
@@ -122,9 +123,9 @@ export class GameSession {
     return record;
   }
 
-  static load(savePort: SavePort, slotId = "slot-1", exploration?: ExplorationService, restock?: BasicStockRestockService, tutorial?: TutorialService): GameSession {
+  static load(savePort: SavePort, slotId = "slot-1", exploration?: ExplorationService, restock?: BasicStockRestockService, tutorial?: TutorialService, shopSimulation?: ShopSimulation): GameSession {
     const state = loadGame(savePort, slotId, 1);
     if (!state) throw new Error("save_not_found");
-    return new GameSession(state, savePort, exploration, restock, tutorial);
+    return new GameSession(state, savePort, exploration, restock, tutorial, shopSimulation);
   }
 }
