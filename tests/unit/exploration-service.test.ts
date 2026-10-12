@@ -22,6 +22,14 @@ it("visits all five regions in any order and preserves the first visit day", () 
   expect(repeat.state.visitedRegions?.["region.suishin"]?.visitIds).toEqual(["visit-0", "visit-again"]);
 });
 
+it("does not replay one visit command into a different region", () => {
+  const service = new ExplorationService(regions);
+  const first = service.visit(progress(), "region.aoko", "visit-once", 2);
+  const replay = service.visit(first.state, "region.shionagi", "visit-once", 3);
+  expect(replay).toMatchObject({ applied: false, reason: "already_applied", state: first.state });
+  expect(replay.state.visitedRegions?.["region.shionagi"]).toBeUndefined();
+});
+
 it("is idempotent for a repeated visit ID and rejects invalid region or day atomically", () => {
   const service = new ExplorationService(regions);
   const initial = progress();

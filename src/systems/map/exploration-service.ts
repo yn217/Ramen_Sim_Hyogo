@@ -26,7 +26,9 @@ export class ExplorationService {
     if (!this.regionIds.has(regionId)) return { applied: false, reason: "unknown_region", state: cloneProgress(progress) };
     const visitedRegions = cloneVisits(progress.visitedRegions ?? {});
     const previous = visitedRegions[regionId];
-    if (previous?.visitIds.includes(visitId)) return { applied: false, reason: "already_applied", state: { ...cloneProgress(progress), visitedRegions } };
+    if (Object.values(visitedRegions).some((record) => record.visitIds.includes(visitId))) {
+      return { applied: false, reason: "already_applied", state: { ...cloneProgress(progress), visitedRegions } };
+    }
     const record: RegionVisitRecord = previous
       ? { firstVisitedGameDay: previous.firstVisitedGameDay, visitIds: [...previous.visitIds, visitId] }
       : { firstVisitedGameDay: gameDay, visitIds: [visitId] };
