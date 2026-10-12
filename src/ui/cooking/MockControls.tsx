@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 /**
  * Mockup-style controls drawn with CSS and inline SVG (no bitmap, no baked text): round preview buttons, action buttons and
@@ -33,5 +33,26 @@ export function FlatGauge({ label, value, valueText, tone }: { label: string; va
       <span className="flat-gauge-track"><span className="flat-gauge-fill" style={{ width: `${pct}%` }} /></span>
       <span className="flat-gauge-value">{valueText}</span>
     </div>
+  );
+}
+
+/** Flat mockup-style ingredient card (CSS only). Same behaviour and attributes as the skin card: select, drag source, locked. */
+export function MockIngredientCard({ id, name, imageSrc, selected, locked, onSelect, lockedLabel, amount, draggable = false }: { id: string; name: string; imageSrc?: string; selected?: boolean; locked?: boolean; onSelect?: (id: string) => void; lockedLabel: string; amount?: string; draggable?: boolean }) {
+  const dragged = useRef(false);
+  return (
+    <button type="button" className={`ingredient-card mock-card${locked ? " is-locked" : ""}`} disabled={locked} aria-disabled={locked ? true : undefined} aria-pressed={locked ? undefined : !!selected}
+      aria-label={locked ? `${name} (${lockedLabel})` : name} data-state={locked ? "locked" : selected ? "selected" : "normal"} data-ingredient-id={id} draggable={draggable && !locked}
+      onDragStart={(event) => {
+        if (locked || !draggable) { event.preventDefault(); return; }
+        dragged.current = true;
+        event.dataTransfer.setData("application/x-ramen-ingredient", id);
+        event.dataTransfer.effectAllowed = "copy";
+      }}
+      onDragEnd={() => { window.setTimeout(() => { dragged.current = false; }, 0); }}
+      onClick={() => { if (dragged.current) { dragged.current = false; return; } if (!locked) onSelect?.(id); }}>
+      <span className="mock-card-image">{imageSrc ? <img src={imageSrc} alt="" draggable={false} /> : <span data-missing-ingredient-image={id}>{name}</span>}</span>
+      <span className="mock-card-name">{locked ? lockedLabel : name}</span>
+      {amount ? <small className="mock-card-stock">{amount}</small> : null}
+    </button>
   );
 }

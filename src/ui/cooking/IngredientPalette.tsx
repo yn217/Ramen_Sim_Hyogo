@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { CategoryChips } from "../skin/cooking/CategoryChips.js";
-import { IngredientCard } from "../skin/cooking/IngredientCard.js";
+import { MockIngredientCard } from "./MockControls.js";
 import type { TFn } from "../skin/cooking/strings.js";
 import { PALETTE_CATEGORIES, paginate, type PaletteCategoryId } from "./palette-view-model.js";
 
@@ -49,7 +49,7 @@ ${labels.notReady}`]));
       <div className="ingredient-palette-panel">
         <div className="ingredient-card-grid" role="group" aria-label={labels.selectIngredient}>
           {view.items.map((card) => (
-            <IngredientCard key={card.id} id={card.id} name={card.name} {...(card.imageSrc ? { imageSrc: card.imageSrc } : {})} amount={card.amount} width={122} draggable={card.draggable} selected={card.selected} locked={card.locked} t={skinText} onSelect={card.onSelect} />
+            <MockIngredientCard key={card.id} id={card.id} name={card.name} {...(card.imageSrc ? { imageSrc: card.imageSrc } : {})} amount={card.amount} draggable={card.draggable} selected={card.selected} locked={card.locked} lockedLabel={skinText("cooking.ingredient.locked")} onSelect={card.onSelect} />
           ))}
         </div>
       </div>

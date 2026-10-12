@@ -250,3 +250,18 @@
 .flat-gauge[data-tone="purple"] { --gauge: #8e55c7; }
 .flat-gauge[data-tone="green"] { --gauge: #4fa74a; }
 .flat-gauge-value { text-align: right; }
+
+/* Flat ingredient cards and slot tiles. */
+.mock-card { position: relative; display: grid; grid-template-rows: 1fr auto; width: calc(var(--u) * 118); aspect-ratio: 0.82; padding: calc(var(--u) * 6); gap: calc(var(--u) * 4); border-radius: calc(var(--u) * 12); border: calc(var(--u) * 3) solid #8a5a2d; background: #f6ead0; color: #3a2410; font: inherit; cursor: pointer; }
+.mock-card[data-state="selected"] { border-color: #e29a2b; background: #fbe3a6; box-shadow: 0 0 0 calc(var(--u) * 3) #e29a2b; }
+.mock-card[data-state="locked"] { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.6); }
+.mock-card:focus-visible { outline: calc(var(--u) * 3) solid #3b86d6; outline-offset: calc(var(--u) * 2); }
+.mock-card-image { display: grid; place-items: center; min-height: 0; overflow: hidden; border-radius: calc(var(--u) * 8); background: rgba(255, 255, 255, 0.55); }
+.mock-card-image img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.mock-card-name { font-size: calc(var(--u) * 15); font-weight: 700; line-height: 1.1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mock-card-stock { position: absolute; top: calc(var(--u) * 6); left: calc(var(--u) * 6); padding: 0 calc(var(--u) * 6); border-radius: calc(var(--u) * 8); background: #2a2119; color: #f2c466; font-size: calc(var(--u) * 14); font-weight: 700; }
+.slot-grid .slot-tile { border: calc(var(--u) * 2) solid #b88c52 !important; border-radius: calc(var(--u) * 10) !important; background: rgba(255, 248, 230, 0.8) !important; }
+.slot-grid .slot-tile.selected { border-color: #e29a2b !important; background: #fbe3a6 !important; box-shadow: 0 0 0 calc(var(--u) * 2) #e29a2b; }
+.slot-grid .slot-tile.empty { border-style: dashed !important; }
+.slot-grid .slot-tile .slot-frame-art { display: none; }
+.slot-grid .slot-tile .slot-food-art { left: 14%; width: 72%; }
