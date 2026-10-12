@@ -28,14 +28,55 @@ export interface QuestView {
   status: "locked" | "available" | "active" | "complete";
 }
 
+const QUEST_TYPES = new Set<QuestDefinition["type"]>(["main", "regional", "cooking", "festival", "daily"]);
+
 export class QuestService {
   constructor(private readonly definitions: readonly QuestDefinition[]) {
-    const ids = new Set(definitions.map((quest) => quest.id));
-    if (ids.size !== definitions.length) throw new Error("duplicate_quest_id");
+    if (!Array.isArray(definitions)) throw new Error("invalid_quest_catalog");
+    const ids = new Set<string>();
     for (const quest of definitions) {
-      if (quest.conditions.length === 0) throw new Error("quest_without_conditions");
-      for (const id of quest.prerequisiteIds) if (!ids.has(id)) throw new Error("unknown_quest_prerequisite");
-      for (const condition of quest.conditions) if (condition.kind === "recipeAction" && (!Number.isSafeInteger(condition.requiredCount) || condition.requiredCount < 1)) throw new Error("invalid_quest_target");
+      if (!quest || !isNonEmptyId(quest.id) || !isNonEmptyId(quest.titleKey) || !isNonEmptyId(quest.descriptionKey)) throw new Error("invalid_quest_definition");
+      if (!QUEST_TYPES.has(quest.type)) throw new Error("invalid_quest_type");
+      if (ids.has(quest.id)) throw new Error("duplicate_quest_id");
+      ids.add(quest.id);
+    }
+    for (const quest of definitions) {
+      if (!Array.isArray(quest.conditions) || quest.conditions.length === 0) throw new Error("quest_without_conditions");
+      if (!Array.isArray(quest.prerequisiteIds)) throw new Error("invalid_quest_prerequisites");
+      const prerequisites = new Set<string>();
+      for (const id of quest.prerequisiteIds) {
+        if (!isNonEmptyId(id) || prerequisites.has(id)) throw new Error("invalid_quest_prerequisites");
+        if (id === quest.id) throw new Error("quest_dependency_cycle");
+        if (!ids.has(id)) throw new Error("unknown_quest_prerequisite");
+        prerequisites.add(id);
+      }
+      const conditions = new Set<string>();
+      for (const condition of quest.conditions) {
+        if (!condition || typeof condition !== "object") throw new Error("invalid_quest_condition");
+        let key: string;
+        switch (condition.kind) {
+          case "eventComplete":
+            if (!isNonEmptyId(condition.eventId)) throw new Error("invalid_quest_condition");
+            key = `${condition.kind}:${condition.eventId}`;
+            break;
+          case "regionVisit":
+            if (!isNonEmptyId(condition.regionId)) throw new Error("invalid_quest_condition");
+            key = `${condition.kind}:${condition.regionId}`;
+            break;
+          case "contestSubmitted":
+            if (!isNonEmptyId(condition.contestId)) throw new Error("invalid_quest_condition");
+            key = `${condition.kind}:${condition.contestId}`;
+            break;
+          case "recipeAction":
+            if (!Number.isSafeInteger(condition.requiredCount) || condition.requiredCount < 1 || (condition.techniqueId !== undefined && !isNonEmptyId(condition.techniqueId))) throw new Error("invalid_quest_target");
+            key = `${condition.kind}:${condition.techniqueId ?? "*"}`;
+            break;
+          default:
+            throw new Error("invalid_quest_condition");
+        }
+        if (conditions.has(key)) throw new Error("duplicate_quest_condition");
+        conditions.add(key);
+      }
     }
     const visiting = new Set<string>();
     const visited = new Set<string>();
@@ -78,4 +119,8 @@ export class QuestService {
     if (questId !== null && !this.definitions.some((quest) => quest.id === questId)) throw new Error("unknown_quest_id");
     return questId;
   }
+}
+
+function isNonEmptyId(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.trim() === value;
 }

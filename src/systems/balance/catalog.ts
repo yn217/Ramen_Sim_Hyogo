@@ -33,14 +33,69 @@ export function validateStoryUnlockCoverage(catalog: BalanceCatalog, seeds: Stor
   return issues;
 }
 
+const flavorKeys: readonly (keyof Flavor)[] = ["sweet", "salty", "sour", "bitter", "umami", "aroma", "fat"];
+const units: readonly Unit[] = ["g", "ml", "piece"];
+const techniqueKinds: readonly TechniqueStep["kind"][] = ["add", "multiply"];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isStringArray(value: unknown, allowEmpty: boolean): value is string[] {
+  return Array.isArray(value) && (allowEmpty || value.length > 0) && value.every(isNonEmptyString);
+}
+
+function isFlavor(value: unknown): value is Flavor {
+  if (!isRecord(value) || flavorKeys.some((key) => !Object.hasOwn(value, key))) return false;
+  return flavorKeys.every((key) => {
+    const amount = value[key];
+    return typeof amount === "number" && Number.isFinite(amount) && amount >= 0 && amount <= 100;
+  });
+}
+
 function assertCatalog(value: unknown): asserts value is BalanceCatalog {
-  const catalog = value as BalanceCatalog;
-  if (!catalog || catalog.limits?.toppingSlots !== 12) throw new Error("Invalid BAL01 limits");
-  for (const item of Object.values(catalog.ingredients ?? {})) {
-    if (item.costPerUnit < 0 || !Number.isFinite(item.costPerUnit) || !item.imageId || item.status !== "draft") throw new Error("Invalid BAL01 ingredient");
-    for (const n of Object.values(item.baseFlavor)) if (!Number.isFinite(n) || n < 0 || n > 100) throw new Error("Invalid BAL01 flavor");
+  if (!isRecord(value)
+    || !isNonEmptyString(value.rulesVersion)
+    || !isRecord(value.ingredients)
+    || !isRecord(value.techniques)
+    || !isRecord(value.limits)) throw new Error("Invalid BAL01 catalog");
+
+  if (value.limits.toppingSlots !== 12 || value.limits.scoreMin !== 0 || value.limits.scoreMax !== 100) {
+    throw new Error("Invalid BAL01 limits");
   }
-  for (const technique of Object.values(catalog.techniques ?? {})) for (const step of technique.steps) if (!["add", "multiply"].includes(step.kind) || !Number.isFinite(step.value)) throw new Error("Invalid BAL01 technique step");
+
+  for (const item of Object.values(value.ingredients)) {
+    if (!isRecord(item)
+      || !units.includes(item.unit as Unit)
+      || !isFlavor(item.baseFlavor)
+      || typeof item.costPerUnit !== "number"
+      || !Number.isSafeInteger(item.costPerUnit)
+      || item.costPerUnit < 0
+      || !isNonEmptyString(item.regionId)
+      || !isStringArray(item.tags, true)
+      || !isNonEmptyString(item.imageId)
+      || item.status !== "draft") throw new Error("Invalid BAL01 ingredient");
+  }
+
+  for (const technique of Object.values(value.techniques)) {
+    if (!isRecord(technique)
+      || !isStringArray(technique.allowedTags, false)
+      || !Array.isArray(technique.steps)
+      || technique.steps.length === 0
+      || technique.status !== "draft") throw new Error("Invalid BAL01 technique");
+
+    for (const step of technique.steps) {
+      if (!isRecord(step)
+        || !techniqueKinds.includes(step.kind as TechniqueStep["kind"])
+        || !flavorKeys.includes(step.target as keyof Flavor)
+        || typeof step.value !== "number"
+        || !Number.isFinite(step.value)) throw new Error("Invalid BAL01 technique step");
+    }
+  }
 }
 
 export class BalanceLoader {
