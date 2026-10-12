@@ -70,9 +70,12 @@ Known limitations:
 - Legacy cooking-domain test expects 97 but its legacy formula returns 61; this failed
   check is retained, not skipped or rewritten. The new prototype fixtures pass.
 - Save adapters are memory-only; actual disk/browser persistence is still absent.
-- The journal currently compares saved prototype tastings; its domain session can restore
-  a saved tasting as an editable draft without changing history or consuming stock.
-  Unlockable ingredient/technique/region encyclopedia, search, notes, and retry UI remain.
+- The journal currently projects unlocked ingredient/technique knowledge, saved recipe
+  revisions and actual tasting diagnostics as read-only entries, with kind/query filtering.
+  Locked knowledge uses one generic localization key and omits descriptions/tags; search
+  does not match hidden IDs or text. Prototype tasting comparison and retry-draft operations
+  are also implemented. Per-item discovery dates, region visit facts, annotations, route-to-
+  shop/map navigation and UI remain unimplemented; no dates are inferred from current day.
 - Event context is supplied by the caller; full dialogue/objective orchestration and
   calendar-authoritative seasonal availability remain to implement.
 - GUI, renderer, actual dragging, visual tests and performance measurement are pending.
