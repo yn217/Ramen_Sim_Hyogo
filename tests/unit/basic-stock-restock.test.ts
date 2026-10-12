@@ -54,6 +54,14 @@ it("decrements non-tradeable rescue quantities when a recipe consumes the suppli
   expect(service.apply({ ...restocked, inventory }, 2).result).toMatchObject({ ok: true, code: "restocked" });
 });
 
+it("does not alter a malformed inventory during tasting consumption", () => {
+  const state = newGame().inventory;
+  state.quantities.soup = Number.NaN;
+  const before = structuredClone(state);
+  expect(() => consumeRecipe(state, "bad-inventory-taste", recipe)).toThrow("invalid_inventory:soup");
+  expect(state).toEqual(before);
+});
+
 it("routes the daily recovery through GameCommand and preserves the result across save/load", () => {
   const port = new MemorySavePort();
   const service = new BasicStockRestockService(policy);

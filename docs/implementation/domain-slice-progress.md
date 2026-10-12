@@ -129,3 +129,6 @@ nonpositive and unsafe quantities before service construction. Rescue Command re
 blank idempotency tokens. Latest verification: 4 focused suites/32 tests, typecheck,
 data check and diff check passed. No production recovery quantities are committed pending
 BAL01 balance data.
+Recipe consumption also rejects malformed inventory quantities or inconsistent
+non-tradeable tags before decrementing. Latest verification after this guard: 4 focused
+suites/33 tests, typecheck, data check and diff check passed.

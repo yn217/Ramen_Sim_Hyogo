@@ -54,7 +54,12 @@ export function consumeRecipe(state: InventoryState, transactionId: string, reci
     return state;
   }
   const required = ingredientIds.reduce<Record<string, number>>((counts, id) => ({ ...counts, [id]: (counts[id] ?? 0) + 1 }), {});
-  for (const [id, count] of Object.entries(required)) if ((state.quantities[id] ?? 0) < count) throw new Error(`insufficient_inventory:${id}`);
+  for (const [id, count] of Object.entries(required)) {
+    const owned = state.quantities[id] ?? 0;
+    const nonTradeable = state.nonTradeableQuantities?.[id] ?? 0;
+    if (!Number.isSafeInteger(owned) || owned < 0 || !Number.isSafeInteger(nonTradeable) || nonTradeable < 0 || nonTradeable > owned) throw new Error(`invalid_inventory:${id}`);
+    if (owned < count) throw new Error(`insufficient_inventory:${id}`);
+  }
   const next = clone(state);
   for (const [id, count] of Object.entries(required)) {
     next.quantities[id] = (next.quantities[id] ?? 0) - count;
