@@ -37,4 +37,10 @@ describe("prototype data references", () => {
     data.techniques.techniques[0].interactionMode = "manual_minigame";
     expect(() => validatePrototypeData(data)).toThrow(/interactionMode.*single_press/);
   });
+
+  it("rejects stale expected evaluation values instead of accepting fixture drift", () => {
+    const data = fixture();
+    data.recipes.recipes[0].expectedPrototypeEvaluation.scores.taste += 1;
+    expect(() => validatePrototypeData(data)).toThrow(/expectedPrototypeEvaluation.*does not match the computed evaluation/);
+  });
 });

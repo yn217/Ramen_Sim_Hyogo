@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { createPrototypeCatalog, evaluateRecipe } from "../dist/src/systems/cooking/prototype/index.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (relativePath) => JSON.parse(readFileSync(`${root}/${relativePath}`, "utf8"));
@@ -33,6 +34,12 @@ export function validatePrototypeData(data = defaultData()) {
   const eventIds = ids(data.events?.events);
   const brothIds = ids(data.components?.broths);
   const axes = data.rules?.axes ?? [];
+  let catalogue;
+  try {
+    catalogue = createPrototypeCatalog(data.ingredients, data.techniques);
+  } catch (error) {
+    fail("catalogue", error instanceof Error ? error.message : String(error));
+  }
   const checkRef = (value, set, path, kind) => {
     if (typeof value !== "string" || !set.has(value)) fail(path, `unknown ${kind} '${value}'`);
   };
@@ -105,6 +112,14 @@ export function validatePrototypeData(data = defaultData()) {
     }
     for (const eventId of recipe.requiresCompleted ?? []) checkRef(eventId, eventIds, `${path}.requiresCompleted`, "event");
     if (!recipe.expectedPrototypeEvaluation) fail(`${path}.expectedPrototypeEvaluation`, "is required");
+    else if (catalogue && data.rules) {
+      try {
+        const actual = evaluateRecipe(recipe, catalogue, data.rules);
+        if (JSON.stringify(actual) !== JSON.stringify(recipe.expectedPrototypeEvaluation)) fail(`${path}.expectedPrototypeEvaluation`, "does not match the computed evaluation");
+      } catch (error) {
+        fail(`${path}.expectedPrototypeEvaluation`, `could not be computed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
   }
   for (const [i, testCase] of (data.cases?.testCases ?? []).entries()) if (testCase.recipeId && !recipeList.some((recipe) => recipe.id === testCase.recipeId)) fail(`testCases[${i}].recipeId`, "unknown recipe");
   if (errors.length) throw new Error(`Prototype data validation failed (${errors.length}):\n${errors.join("\n")}`);
