@@ -133,6 +133,7 @@
   "proto.play.save_state.failed": "保存に失敗しました。",
   "proto.play.save_missing": "続きの保存データはありません。",
   "proto.play.save_corrupt": "保存データを読み込めません。新規開始で置き換えることができます。",
+  "proto.play.save_rules_mismatch": "この保存データは別の料理ルール版で作られています。元データは保持されています。対応する版へ戻すか、新規開始時に確認して置き換えてください。",
   "proto.play.save_storage_unavailable": "保存領域を確認できません。既存データを保護するため、新規開始を停止しました。",
   "proto.play.overwrite_confirm": "保存データを置き換えて新しく始めますか？",
   "proto.play.error.slots_full": "具材は12個までです。空きスロットを作ってください。",

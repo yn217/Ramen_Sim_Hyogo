@@ -133,6 +133,7 @@
   "proto.play.save_state.failed": "Saving failed.",
   "proto.play.save_missing": "No saved game is available to continue.",
   "proto.play.save_corrupt": "The save cannot be loaded. Starting a new game can replace it.",
+  "proto.play.save_rules_mismatch": "This save was created with a different cooking-rules version. The original data is preserved. Return to a compatible version, or replace it after confirmation when starting a new game.",
   "proto.play.save_storage_unavailable": "Save storage could not be checked. New game is disabled to protect existing data.",
   "proto.play.overwrite_confirm": "Replace the saved game and start a new one?",
   "proto.play.error.slots_full": "You can use up to 12 toppings. Remove one to make room.",

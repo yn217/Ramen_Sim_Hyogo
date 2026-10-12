@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Application, Container, Graphics, type FederatedPointerEvent } from "pixi.js";
+import { Application, Container, Graphics, Sprite, type FederatedPointerEvent } from "pixi.js";
 import type { PrototypeRecipe, RecipeSlot } from "../../systems/cooking/prototype/index.js";
 import type { DragPlacement } from "../../systems/plating/interaction/pointer-drag.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
@@ -54,7 +54,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       const point = { x: native.clientX, y: native.clientY };
       const placement = callbacksRef.current.onDragMove(point);
       const graphic = toppingsRef.current.get(drag.slotId);
-      if (graphic) graphic.position.set(placement.x * app.screen.width, placement.y * app.screen.height);
+      if (graphic) graphic.position.set(placement.x * app.screen.width, app.screen.height * 0.5 + (placement.y - 0.5) * app.screen.height / 0.78);
     };
 
     const finishDrag = (event: FederatedPointerEvent) => {
@@ -187,22 +187,23 @@ function drawDish(
   const size = Math.min(width, height);
   const cx = width / 2;
   const cy = height / 2;
-  const rx = size * 0.41;
-  const ry = size * 0.38;
+  const rx = size * 0.42;
+  const ry = size * 0.29;
   const toppingGraphics = new Map<number, Graphics>();
   const origins = new Map<number, Point2>();
 
   const bowl = new Container();
-  const bowlShape = new Graphics()
-    .ellipse(cx, cy, rx, ry)
-    .fill({ color: 0x293f5a })
-    .stroke({ color: 0x1d3049, width: Math.max(3, size * 0.018) });
-  bowl.addChild(bowlShape);
+  const bowlArt = Sprite.from(new URL("../../../assets/food/bowls/bwl001/bowl-20261012.png", import.meta.url).href);
+  bowlArt.anchor.set(0.5);
+  bowlArt.width = size * 1.04;
+  bowlArt.height = size * 0.8;
+  bowlArt.position.set(cx, cy);
+  bowl.addChild(bowlArt);
   app.stage.addChild(bowl);
 
   const soup = new Container();
   soup.addChild(new Graphics()
-    .ellipse(cx, cy + size * 0.015, rx * 0.86, ry * 0.82)
+    .ellipse(cx, cy - size * 0.045, rx * 0.78, ry * 0.64)
     .fill({ color: 0xf2d49b })
     .stroke({ color: 0xe4bc79, width: Math.max(2, size * 0.008) }));
   app.stage.addChild(soup);
@@ -250,6 +251,8 @@ function drawDish(
     toppingGraphics.set(slot.slotId, topping);
     origins.set(slot.slotId, { x: slot.placement.x, y: slot.placement.y });
   }
+  toppingLayer.scale.y = 0.78;
+  toppingLayer.position.y = cy * (1 - toppingLayer.scale.y);
   app.stage.addChild(toppingLayer);
 
   const frontRim = new Container();
@@ -264,7 +267,7 @@ function drawDish(
       const ring = new Graphics()
         .ellipse(0, 0, size * 0.06 * selected.placement.scale, size * 0.052 * selected.placement.scale)
         .stroke({ color: 0xf8f1df, width: Math.max(2, size * 0.007) });
-      ring.position.set(selected.placement.x * width, selected.placement.y * height);
+      ring.position.set(selected.placement.x * width, cy + (selected.placement.y - 0.5) * height * 0.78);
       app.stage.addChild(ring);
     }
   }

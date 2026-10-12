@@ -190,3 +190,133 @@ select, input { min-height: 38px; border: 1px solid var(--line); border-radius: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Harbor recipe-workbench skin; game state stays in the existing controls. */
+.kitchen-screen {
+  min-height: 100vh;
+  padding: 0 clamp(12px, 2vw, 34px) 28px;
+  color: #34271f;
+  background: linear-gradient(180deg, rgba(51, 39, 29, .12), rgba(67, 47, 30, .32)),
+    url("/assets/backgrounds/harbor-kitchen-20261012.png") center 42% / cover fixed;
+}
+.kitchen-screen .topbar {
+  min-height: 70px;
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 7px 16px;
+  color: #fff8e9;
+  border: 1px solid rgba(91, 60, 35, .8);
+  border-top: 0;
+  border-radius: 0 0 16px 16px;
+  background: linear-gradient(180deg, rgba(54, 39, 28, .94), rgba(89, 61, 39, .93));
+  box-shadow: 0 6px 18px rgba(37, 25, 16, .35), inset 0 1px rgba(255,255,255,.2);
+}
+.kitchen-brand { display: flex; align-items: center; gap: 10px; min-width: 210px; }
+.kitchen-brand > div { display: grid; gap: 2px; }
+.kitchen-brand strong { font-family: Georgia, "Noto Serif JP", serif; font-size: 14px; }
+.kitchen-brand small { color: #e8c999; font-size: 10px; }
+.brand-seal { display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid #dfb96e; border-radius: 50%; color: #f5d58e; font-family: serif; font-size: 19px; }
+.kitchen-screen .text-button { color: #f3dfbd; }
+.kitchen-screen .screen-heading { display: none; }
+.header-actions { gap: 11px; }
+.header-actions select { border-color: #c9a774; color: #fff8e9; background: #59432f; }
+.save-indicator { color: #e4d4b5; }
+.save-indicator.saved { color: #a8d88f; }
+.cooking-stages {
+  display: flex;
+  justify-content: center;
+  max-width: 920px;
+  margin: 12px auto 0;
+  overflow: hidden;
+  border: 1px solid #a27b4f;
+  border-radius: 13px;
+  background: linear-gradient(#fff5df, #e8d5b5);
+  box-shadow: 0 4px 14px rgba(45, 30, 18, .3);
+}
+.cooking-stages a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 6px 10px; color: #644a31; font-size: 12px; font-weight: 700; text-align: center; text-decoration: none; }
+.cooking-stages a + a { border-left: 1px solid #c4a77f; }
+.cooking-stages i { font-style: normal; font-size: 16px; }
+.cooking-stages a:hover, .cooking-stages a:focus-visible { color: #fff9ec; background: linear-gradient(#b74e3e, #863327); text-shadow: 0 1px #63251c; }
+.cooking-stages .stage-active { color: #fff9ec; background: linear-gradient(#b74e3e, #863327); text-shadow: 0 1px #63251c; }
+#recipe-panel, #broth-component, #toppings-panel, #evaluation-panel { scroll-margin-top: 16px; }
+.kitchen-layout {
+  width: min(100%, 1740px);
+  grid-template-columns: minmax(240px, .78fr) minmax(430px, 1.55fr) minmax(280px, .9fr);
+  align-items: start;
+  gap: 12px;
+  margin-top: 14px;
+}
+.dish-column, .panel {
+  border: 1px solid #ac875d;
+  border-radius: 14px;
+  background: rgba(255, 248, 231, .94);
+  box-shadow: 0 8px 25px rgba(47, 31, 17, .27), inset 0 0 0 2px rgba(255,255,255,.45);
+}
+.dish-column { grid-column: 2; grid-row: 1 / span 4; padding: 15px; }
+.control-column { display: contents; }
+.control-column > .ingredient-panel { grid-column: 1; grid-row: 1; }
+.control-column > .seasoning-panel { grid-column: 1; grid-row: 2; }
+.control-column > .inventory-panel { grid-column: 1; grid-row: 3; }
+.control-column > .evaluation-panel { grid-column: 3; grid-row: 1 / span 3; }
+.control-column > .notice-area, .control-column > .history-actions { grid-column: 3; }
+.dish-heading select { border-color: #bd9c72; background: #fffaf0; }
+.slot-counter { color: #634826; background: #ead7b5; }
+.dish-canvas {
+  width: min(100%, 700px);
+  margin: 12px auto 5px;
+  border: 1px solid rgba(160, 124, 78, .42);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(250, 231, 190, .72), rgba(166, 119, 67, .22) 72%, transparent 73%);
+  touch-action: none;
+}
+.dish-canvas canvas { touch-action: none; }
+.dish-components div { background: rgba(237, 222, 195, .78); }
+.panel { padding: 13px; }
+.panel h2 { color: #543b28; }
+.slot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.slot-tile { min-height: 55px; flex-direction: column; justify-content: center; gap: 2px; padding: 5px 3px; border-color: #d0b58f; background: rgba(255, 252, 244, .8); }
+.slot-tile.occupied { border-color: #c3a274; background: #f3e5c9; }
+.slot-tile.selected { outline-color: #bc7848; }
+.slot-number { font-size: 8px; }
+.slot-tile span:last-child { max-width: 100%; font-size: 9px; }
+.panel .primary-button { background: #a84535; }
+.panel .primary-button:hover:not(:disabled) { background: #873528; }
+.panel .secondary-button { color: #583e27; border-color: #c7aa7d; background: #f2e6cf; }
+.panel .secondary-button:hover:not(:disabled) { background: #e8d4b1; }
+.panel .danger-button { color: #874034; border-color: #d7b4a2; background: #fff4e9; }
+.score-cell i { height: 7px; background: #ddcfb5; }
+.score-cell i b { background: linear-gradient(90deg, #db9060, #aa4b3b); }
+.cost-row { border-color: #d5c09e; }
+.evaluation-actions .primary-button { background: #a84535; }
+.notice-area { color: #684c30; }
+
+@media (max-width: 1100px) {
+  .kitchen-layout { grid-template-columns: minmax(220px, .8fr) minmax(360px, 1.25fr); }
+  .dish-column { grid-column: 2; grid-row: 1 / span 5; }
+  .control-column > .ingredient-panel { grid-column: 1; grid-row: 1; }
+  .control-column > .seasoning-panel { grid-column: 1; grid-row: 2; }
+  .control-column > .inventory-panel { grid-column: 1; grid-row: 3; }
+  .control-column > .evaluation-panel, .control-column > .notice-area, .control-column > .history-actions { grid-column: 1; }
+  .control-column > .evaluation-panel { grid-row: 4; }
+  .control-column > .notice-area { grid-row: 5; }
+  .control-column > .history-actions { grid-row: 6; }
+}
+@media (max-width: 700px) {
+  .kitchen-screen { background-attachment: scroll; }
+  .kitchen-brand { min-width: 0; }
+  .kitchen-brand strong { font-size: 11px; }
+  .brand-seal { width: 32px; height: 32px; }
+  .back-button { display: none; }
+  .cooking-stages { margin-top: 8px; }
+  .cooking-stages a { min-height: 40px; gap: 4px; padding: 4px 2px; font-size: 9px; }
+  .cooking-stages i { font-size: 12px; }
+  .kitchen-layout { grid-template-columns: minmax(0, 1fr); }
+  .dish-column { grid-column: 1; grid-row: 1; }
+  .control-column > .ingredient-panel { grid-column: 1; grid-row: 2; }
+  .control-column > .seasoning-panel { grid-column: 1; grid-row: 3; }
+  .control-column > .inventory-panel { grid-column: 1; grid-row: 4; }
+  .control-column > .evaluation-panel { grid-column: 1; grid-row: 5; }
+  .control-column > .notice-area { grid-column: 1; grid-row: 6; }
+  .control-column > .history-actions { grid-column: 1; grid-row: 7; }
+  .dish-canvas { width: min(100%, 520px); }
+}

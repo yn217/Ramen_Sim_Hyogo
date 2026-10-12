@@ -180,9 +180,10 @@ export function PlayableApp() {
     try {
       installSession(PrototypeCookingSession.load(savePort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeFreeUnlockedEvents, "unlimited"));
       setNotice("");
-    } catch {
-      setSaveAvailability({ exists: true, valid: false, error: "save_invalid" });
-      setNotice(text("proto.play.save_corrupt"));
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "save_load_failed";
+      setSaveAvailability({ exists: true, valid: false, error: code });
+      setNotice(text(code === "save_rules_version_mismatch" ? "proto.play.save_rules_mismatch" : "proto.play.save_corrupt"));
     } finally {
       titleActionLockRef.current = false;
       setTitleActionPending(false);
@@ -476,7 +477,7 @@ export function PlayableApp() {
             </div>
             <p id="story-mode-status" className="mode-status">{text("proto.play.story_mode_status")}</p>
             {saveAvailability.storageUnavailable && <p className="inline-warning">{text("proto.play.save_storage_unavailable")}</p>}
-            {saveAvailability.exists && !saveAvailability.valid && !saveAvailability.storageUnavailable && <p className="inline-warning">{text("proto.play.save_corrupt")}</p>}
+            {saveAvailability.exists && !saveAvailability.valid && !saveAvailability.storageUnavailable && <p className="inline-warning">{text(saveAvailability.error === "save_rules_version_mismatch" ? "proto.play.save_rules_mismatch" : "proto.play.save_corrupt")}</p>}
             {notice && <p className="inline-notice">{notice}</p>}
           </div>
         </section>
@@ -498,7 +499,11 @@ export function PlayableApp() {
   return (
     <main className="kitchen-screen" data-reduced-motion={settings.reducedMotion}>
       <header className="topbar">
-        <button className="text-button" onClick={() => setScreen("title")}>← {text("proto.play.back_title")}</button>
+        <div className="kitchen-brand">
+          <span className="brand-seal" aria-hidden="true">湯</span>
+          <div><strong>{text("proto.play.title")}</strong><small>{text("proto.play.kitchen")}</small></div>
+        </div>
+        <button className="text-button back-button" onClick={() => setScreen("title")}>← {text("proto.play.back_title")}</button>
         <div className="screen-heading">
           <span className="eyebrow">{text("proto.play.kitchen")}</span>
           <strong>{text(getRecipeNameKey(activeRecipe.id))}</strong>
@@ -514,8 +519,15 @@ export function PlayableApp() {
         </div>
       </header>
 
+      <nav className="cooking-stages" aria-label={text("proto.play.kitchen")}>
+        <a className="stage-active" href="#recipe-panel"><i aria-hidden="true">◉</i>{text("proto.play.recipe")}</a>
+        <a href="#broth-component"><i aria-hidden="true">♨</i>{text("proto.play.broth")}</a>
+        <a href="#toppings-panel"><i aria-hidden="true">✣</i>{text("proto.play.toppings")}</a>
+        <a href="#evaluation-panel"><i aria-hidden="true">✧</i>{text("proto.play.score")}</a>
+      </nav>
+
       <div className="kitchen-layout">
-        <section className="dish-column" aria-label={text("proto.play.kitchen")}>
+        <section className="dish-column" id="recipe-panel" aria-label={text("proto.play.kitchen")}>
           <div className="dish-heading">
             <div>
               <p className="eyebrow">{text("proto.play.recipe")}</p>
@@ -547,7 +559,7 @@ export function PlayableApp() {
           </div>}
           <div className="dish-components">
             <div><span>{text("proto.play.bowl")}</span><strong>{text("proto.play.vessel.indigo")}</strong></div>
-            <div className="component-editor">
+            <div className="component-editor" id="broth-component">
               <span>{text("proto.play.broth")}</span>
               <select aria-label={text("proto.play.broth_ingredient")} value={activeRecipe.broth.sourceItems[0]?.ingredientId ?? ""} onChange={(event) => changeBrothIngredient(event.target.value)}>
                 {prototypeCatalog.ingredients.filter((item) => item.category === "broth_source").map((item) => <option key={item.id} value={item.id}>{ingredientName(item.id, text)}</option>)}
@@ -571,7 +583,7 @@ export function PlayableApp() {
         </section>
 
         <aside className="control-column">
-          <section className="panel ingredient-panel">
+          <section className="panel ingredient-panel" id="toppings-panel">
             <div className="panel-title-row"><h2>{text("proto.play.toppings")}</h2><span>{occupiedSlots} / 12</span></div>
             <div className="slot-grid" role="group" aria-label={text("proto.play.toppings")} onKeyDown={(event) => {
               const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(".slot-tile"));
@@ -654,7 +666,7 @@ export function PlayableApp() {
             </div>
           </section>
 
-          <section className="panel evaluation-panel">
+          <section className="panel evaluation-panel" id="evaluation-panel">
             <div className="panel-title-row"><h2>{text("proto.play.score")}</h2><span className={snapshot.lastEvaluation ? "confirmed-tag" : "preview-tag"}>{snapshot.lastEvaluation ? text("proto.play.tasted") : text("proto.play.preview")}</span></div>
             <div className="score-grid">
               {scoreAxes.map((axis) => <div className="score-cell" key={axis}>
