@@ -223,5 +223,8 @@
   "proto.zoom.open": "拡大表示",
   "proto.zoom.title": "どんぶりの拡大表示(見るだけ)",
   "proto.zoom.close": "閉じる",
-  "proto.zoom.levels": "拡大率"
+  "proto.zoom.levels": "拡大率",
+  "proto.reset.button": "盛り付け位置を初期配置へ戻す",
+  "proto.reset.confirm": "盛り付け位置を初期配置へ戻します。具材は削除されません(固定した具材は動きません)。よろしいですか？",
+  "proto.reset.done": "盛り付け位置を初期配置へ戻しました。「元に戻す」で取り消せます。"
 }

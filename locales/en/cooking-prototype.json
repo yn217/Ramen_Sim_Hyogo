@@ -223,5 +223,8 @@
   "proto.zoom.open": "Enlarge",
   "proto.zoom.title": "Bowl close-up (view only)",
   "proto.zoom.close": "Close",
-  "proto.zoom.levels": "Zoom"
+  "proto.zoom.levels": "Zoom",
+  "proto.reset.button": "Return plating to initial layout",
+  "proto.reset.confirm": "Return topping positions to the initial layout? No toppings are removed (locked toppings stay put).",
+  "proto.reset.done": "Plating returned to the initial layout. Use Undo to revert."
 }

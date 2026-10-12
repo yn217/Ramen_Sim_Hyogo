@@ -27,6 +27,7 @@ import { AudioService } from "../../systems/audio/audio-service.js";
 import { BrowserAudioPlaybackPort } from "../../systems/audio/browser-audio-port.js";
 import { createManifestAvailability } from "../../systems/audio/audio-catalog.js";
 import { StoryKitchenPanel } from "../skin/map/StoryKitchenPanel.js";
+import { differsFromInitialArrangement, resetToInitialArrangement } from "../../systems/cooking/prototype/initial-arrangement.js";
 import { BowlZoomModal, type ZoomLevel } from "./BowlZoomModal.js";
 import { describeKitchenHud, type KitchenHudSource } from "./kitchen-hud-view-model.js";
 import { describeAutoTasteComment } from "./taste-memo-view-model.js";
@@ -591,6 +592,22 @@ export function CookingWorkbenchScreen() {
     }
   }, [persistAndRefresh, text]);
 
+  const resetPlacementNow = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const recipe = session.snapshot.recipe;
+    const base = prototypeRecipes.find((candidate) => candidate.id === recipe.id);
+    if (!differsFromInitialArrangement(recipe, base)) return;
+    if (!window.confirm(text("proto.reset.confirm"))) return;
+    try {
+      session.setRecipe(resetToInitialArrangement(recipe, base));
+      if (!persistAndRefresh(session)) return;
+      setNotice(text("proto.reset.done"));
+    } catch {
+      setNotice(text("proto.play.error.generic"));
+    }
+  }, [persistAndRefresh, text]);
+
   const removeSelectedTopping = useCallback(() => {
     const session = sessionRef.current;
     if (!session || selectedSlotId === null) return;
@@ -948,7 +965,7 @@ export function CookingWorkbenchScreen() {
         <div className="ks-bowlbar" role="group" aria-label={text("proto.play.bowl")}>
           <SpriteButton role="button.preview" variant="swapVessel" width={72} disabled ariaLabel={text("proto.ui.vessel_change_unavailable")} />
           <SpriteButton role="button.preview" variant="sparkle" width={72} disabled={!activeRecipe.slots.some((slot) => slot && !slot.placement.locked)} onPress={autoArrangeNow} ariaLabel={text("proto.cooking.action.auto_arrange")} />
-          <SpriteButton role="button.preview" variant="refresh" width={72} disabled ariaLabel={text("proto.ui.undo_plating")} />
+          <SpriteButton role="button.preview" variant="refresh" width={72} disabled={!differsFromInitialArrangement(activeRecipe, prototypeRecipes.find((candidate) => candidate.id === activeRecipe.id))} onPress={resetPlacementNow} ariaLabel={text("proto.reset.button")} />
           <SpriteButton role="button.preview" variant="inspect" width={72} onPress={() => setZoomOpen(true)} ariaLabel={text("proto.zoom.open")} />
           <div className="history-actions">
             <button className="secondary-button" onClick={() => applyHistory("undo")} disabled={snapshot.undoRecipes.length === 0}>{text("proto.play.undo")}</button>
