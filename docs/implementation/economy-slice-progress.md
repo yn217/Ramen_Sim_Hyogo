@@ -38,7 +38,13 @@ No registry `status` was changed: none of these has independent review, an integ
    pins this as deliberate (protects slot-1) but it conflicts with "never soft-lock". The owner chose safety-first: an unreadable slot list never lets a new game overwrite a possible save. The existing test stays
    as the specification; the player-facing message for this case should be a clear, retryable storage error.
 2. A minimal Playwright E2E needs a new dev dependency and a browser download; not added without approval.
-3. Wiring the shop/result screens and `AppBootstrap` into `PlayableApp.tsx` / `index.html` is left to the parallel Codex work.
+3. Wiring the shop/result screens into `PlayableApp.tsx` is **not a plain wiring job**. `PlayableApp` runs on
+   `PrototypeCookingSession` (gram inventory, prototype save). The shop, `COMMIT_SERVICE_DAY`, `CLOSE_DAY` and the
+   economy save run on the count-based `GameSession`/`GameState` inventory. `docs/implementation/technology.md` forbids
+   silently mixing the two. Needs an owner decision: (a) convert the shop to gram stock (portion-based requirements are
+   already ceil-rounded in `shop-bootstrap.ts`), (b) convert the prototype session to the count-based inventory, or
+   (c) keep the shop as the separate `shop-preview.html` page until one inventory model is chosen.
+   `AppBootstrap` is also not wired to `index.html`/`main.tsx` (no concrete DataPort/createCatalog yet).
 
 ## Resolved / open findings
 
