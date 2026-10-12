@@ -1,0 +1,249 @@
+/*
+ * Shop and day-result screens. Colors are tokens on :root so light and dark
+ * schemes share the same layout. Motion is limited to the reduced-motion
+ * fallback below; there is no decorative animation.
+ */
+:root {
+  --shop-bg: #fbf7f0;
+  --shop-panel: #ffffff;
+  --shop-ink: #2b2118;
+  --shop-muted: #6b5e52;
+  --shop-accent: #a33b1f;
+  --shop-line: #e5dccf;
+  --shop-warn: #8a5a00;
+  --shop-error: #9b1c1c;
+  --shop-focus: #1d5fd1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --shop-bg: #1d1915;
+    --shop-panel: #2a241f;
+    --shop-ink: #f3ebe0;
+    --shop-muted: #b9ab9b;
+    --shop-accent: #f08a66;
+    --shop-line: #3f362e;
+    --shop-warn: #f2c46d;
+    --shop-error: #ff9b9b;
+    --shop-focus: #8fb8ff;
+  }
+}
+
+:root[data-theme="dark"] {
+  --shop-bg: #1d1915;
+  --shop-panel: #2a241f;
+  --shop-ink: #f3ebe0;
+  --shop-muted: #b9ab9b;
+  --shop-accent: #f08a66;
+  --shop-line: #3f362e;
+  --shop-warn: #f2c46d;
+  --shop-error: #ff9b9b;
+  --shop-focus: #8fb8ff;
+}
+
+.shop-screen {
+  box-sizing: border-box;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 16px;
+  color: var(--shop-ink);
+  background: var(--shop-bg);
+  font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  line-height: 1.6;
+}
+
+.shop-screen *,
+.shop-screen *::before,
+.shop-screen *::after {
+  box-sizing: border-box;
+}
+
+.shop-screen__header {
+  margin-bottom: 12px;
+}
+
+.shop-screen__title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.shop-screen__day,
+.shop-screen__sub,
+.shop-screen__hint,
+.shop-screen__loading {
+  color: var(--shop-muted);
+  margin: 4px 0;
+}
+
+.shop-screen__panel,
+.shop-screen__day-result {
+  background: var(--shop-panel);
+  border: 1px solid var(--shop-line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 12px 0;
+}
+
+.shop-screen__heading {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  color: var(--shop-accent);
+}
+
+.shop-screen__stats,
+.shop-screen__menu-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.shop-screen__stats--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.shop-screen__stats div,
+.shop-screen__menu-figures div {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.shop-screen__stats dt,
+.shop-screen__menu-figures dt {
+  color: var(--shop-muted);
+}
+
+.shop-screen__stats dd,
+.shop-screen__menu-figures dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.shop-screen__menu,
+.shop-screen__notices,
+.shop-screen__warnings,
+.shop-screen__ingredients,
+.shop-screen__counts,
+.shop-screen__reactions,
+.shop-screen__action-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shop-screen__menu-row {
+  padding: 8px 0;
+  border-top: 1px solid var(--shop-line);
+}
+
+.shop-screen__menu-row:first-child {
+  border-top: 0;
+}
+
+.shop-screen__menu-name {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.shop-screen__menu-row--soldout .shop-screen__menu-name {
+  color: var(--shop-muted);
+}
+
+.shop-screen__warnings li,
+.shop-screen__notice--warning,
+.shop-screen__ingredient--short {
+  color: var(--shop-warn);
+}
+
+.shop-screen__notice--error,
+.shop-screen__error,
+.shop-screen__failure {
+  color: var(--shop-error);
+}
+
+.shop-screen__status,
+.shop-screen__forecast-label,
+.shop-screen__total {
+  margin: 4px 0;
+  font-weight: 600;
+}
+
+.shop-screen__notices {
+  margin: 8px 0;
+}
+
+.shop-screen__notice {
+  margin: 4px 0;
+}
+
+.shop-screen__counts li,
+.shop-screen__reactions li,
+.shop-screen__ingredients li {
+  padding: 2px 0;
+}
+
+.shop-screen__actions {
+  margin-top: 16px;
+}
+
+.shop-screen__action-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.shop-screen__action-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shop-screen__button {
+  min-height: 44px;
+  min-width: 140px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: 2px solid var(--shop-accent);
+  background: var(--shop-accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shop-screen__button--secondary {
+  background: transparent;
+  color: var(--shop-accent);
+}
+
+.shop-screen__button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.shop-screen__button:focus-visible,
+.shop-screen button:focus-visible {
+  outline: 3px solid var(--shop-focus);
+  outline-offset: 2px;
+}
+
+.shop-screen__error {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.shop-screen__empty {
+  color: var(--shop-muted);
+  margin: 4px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-screen,
+  .shop-screen * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
