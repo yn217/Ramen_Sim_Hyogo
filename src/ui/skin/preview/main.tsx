@@ -9,6 +9,14 @@ import { buildQuestLogViewModel, type StoryEventLike } from "../../screens/quest
 import storyEvents from "../../../../data/events/story-events.json" with { type: "json" };
 import storyJa from "../../../../locales/ja/story.json" with { type: "json" };
 import storyEn from "../../../../locales/en/story.json" with { type: "json" };
+import { Journal } from "../map/Journal.js";
+import { buildJournalViewModel } from "../../screens/journal-view-model.js";
+import { JournalService, type JournalKind } from "../../../systems/journal/journal-service.js";
+import ingredientCatalog from "../../../../data/ingredients/catalog.prototype.json" with { type: "json" };
+import techniqueCatalog from "../../../../data/techniques/catalog.prototype.json" with { type: "json" };
+import regionData from "../../../../data/regions/story-regions.json" with { type: "json" };
+import uiJa from "../../../../locales/ja/ui.json" with { type: "json" };
+import uiEn from "../../../../locales/en/ui.json" with { type: "json" };
 import { EventBanner, RegionInfoPanel } from "../map/FixedPanels.js";
 import { DialogueBox } from "../hud/DialogueBox.js";
 import { Hud } from "../hud/Hud.js";
@@ -73,6 +81,24 @@ function QuestPreview({ lang }: { lang: PreviewLang }) {
   );
 }
 
+function JournalPreview({ lang }: { lang: PreviewLang }) {
+  const dict = { ...((lang === "ja" ? uiJa : uiEn) as Record<string, string>), ...((lang === "ja" ? storyJa : storyEn) as Record<string, string>) };
+  const [kind, setKind] = useState<JournalKind | "all">("all");
+  const ingredients = ((ingredientCatalog as unknown as { ingredients: { id: string }[] }).ingredients).map((i) => ({ id: i.id, nameKey: `story.item.${i.id.replace("ingredient.", "ingredient.")}`, tags: [] as string[] }));
+  const techniques = ((techniqueCatalog as unknown as { techniques: { id: string }[] }).techniques).map((x) => ({ id: x.id, nameKey: `story.technique.${x.id}`, tags: [] as string[] }));
+  const regions = (regionData as { regions: { id: string; nameKey: string }[] }).regions.map((r) => ({ id: r.id, nameKey: r.nameKey }));
+  const service = new JournalService({ ingredients, techniques, regions });
+  const state = { gameDay: 5, catalog: { offers: {} }, recipeHistory: [], storyProgress: { unlockedIngredientIds: ingredients.slice(0, 3).map((i) => i.id), unlockedTechniqueIds: techniques.slice(0, 1).map((x) => x.id), visitedRegions: { [regions[0]!.id]: { firstVisitedGameDay: 1 } }, ingredientUnlockGameDays: { [ingredients[0]!.id]: 2 }, techniqueUnlockGameDays: {} } } as never;
+  const vm = buildJournalViewModel(service.list(state, kind === "all" ? {} : { kind }), (k) => dict[k] ?? k, kind);
+  const ja = lang === "ja";
+  return (
+    <div style={{ background: "#2a1a0e", width: px(1920), height: px(1080), display: "grid", placeItems: "center", overflow: "hidden" }}>
+      <Journal vm={vm} width={1000} selectedKind={kind} onSelectKind={setKind}
+        labels={ja ? { title: "研究ノート", all: "すべて", kinds: { recipe: "レシピ", ingredient: "食材", technique: "技法", region: "地域", tip: "ヒント" }, day: "{day}日目に発見" } : { title: "Research notes", all: "All", kinds: { recipe: "Recipes", ingredient: "Ingredients", technique: "Techniques", region: "Regions", tip: "Tips" }, day: "Found on day {day}" }} />
+    </div>
+  );
+}
+
 function MapPreview({ lang }: { lang: PreviewLang }) {
   const ja = lang === "ja";
   return (
@@ -89,7 +115,7 @@ function App() {
   const screen = params.get("screen") ?? "cooking";
   return (
     <>
-      {screen === "quests" ? <QuestPreview lang={lang} /> : screen === "story" ? <StoryPreview lang={lang} /> : screen === "map" ? <MapPreview lang={lang} /> : screen === "title" ? <TitlePreview lang={lang} setLang={setLang} /> : <CookingScreenPreview lang={lang} />}
+      {screen === "journal" ? <JournalPreview lang={lang} /> : screen === "quests" ? <QuestPreview lang={lang} /> : screen === "story" ? <StoryPreview lang={lang} /> : screen === "map" ? <MapPreview lang={lang} /> : screen === "title" ? <TitlePreview lang={lang} setLang={setLang} /> : <CookingScreenPreview lang={lang} />}
       <div className="cp-toolbar"><button type="button" onClick={() => setLang(lang === "ja" ? "en" : "ja")}>{lang === "ja" ? "EN" : "JA"}</button></div>
     </>
   );
