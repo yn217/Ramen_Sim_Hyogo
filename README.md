@@ -40,3 +40,7 @@
 ## メインストーリー・イベント
 
 港のラーメン店で小春が新メニュー作りを始め、五国の食材と料理人を訪ねる**明るい食の冒険**。ドジをしても前向きに研究し直す主人公像、五国を順不同で探索できる進行、料理祭と大会結果の3分岐を [ストーリー仕様](docs/story/README.md) に登録しました。[36イベントの条件・報酬](data/events/story-events.json)、[会話グラフ](data/dialogues/story-dialogues.json)、[日本語](locales/ja/story.json)・[英語](locales/en/story.json)もあります。シナリオ設計でありプレイ可能なコードは未実装です。
+
+## ラーメン制作画面エフェクト仕様
+
+食材のドラッグ・投入、調理状態の変化、12スロット自動盛付け、試食評価に関する **CFX001〜CFX024** を [仕様](docs/effects/README.md) / [機械可読JSON](data/effects/ramen-cooking-effects.json) として登録。既存の共通FX・キャラクター感情EFXとは別のランタイム演出IDで管理。**設計のみ、実装は未完了です。**

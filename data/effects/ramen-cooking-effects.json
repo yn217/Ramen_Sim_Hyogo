@@ -1,0 +1,541 @@
+{
+  "schemaVersion": 1,
+  "project": "Ramen Sim Hyogo",
+  "status": "design_only",
+  "kind": "cooking_screen_effects",
+  "note": "These are effect definitions. Most CFX effects are runtime animations rather than separately generated image assets. IDs distinct from FX and EFX.",
+  "categories": [
+    {
+      "id": "interaction",
+      "name_ja": "食材選択・操作"
+    },
+    {
+      "id": "cooking",
+      "name_ja": "調理技法・見た目変化"
+    },
+    {
+      "id": "plating",
+      "name_ja": "盛り付け"
+    },
+    {
+      "id": "tasting",
+      "name_ja": "試食・評価・完成"
+    }
+  ],
+  "effects": [
+    {
+      "id": "CFX001",
+      "name_ja": "食材ドラッグ",
+      "category": "interaction",
+      "priority": "P0",
+      "status": "planned",
+      "description": "ドラッグ中に食材を数px持ち上げ、柔らかい影を加える。 pointerdownで即座に反応。",
+      "trigger": "drag_start",
+      "renderTarget": "ingredient_sprite",
+      "implementation": "programmatic",
+      "assetType": "none",
+      "animation": {
+        "playback": "loop",
+        "duration_seconds": 0.12,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": []
+    },
+    {
+      "id": "CFX002",
+      "name_ja": "スロット投入",
+      "category": "interaction",
+      "priority": "P0",
+      "status": "planned",
+      "description": "正しいスロットへ収まる時に0.9→1.06→1.0倍の小さな弾み。",
+      "trigger": "drop_valid",
+      "renderTarget": "slot",
+      "implementation": "programmatic",
+      "assetType": "none",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.2,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": [
+        "FX003"
+      ]
+    },
+    {
+      "id": "CFX003",
+      "name_ja": "配置不可",
+      "category": "interaction",
+      "priority": "P0",
+      "status": "planned",
+      "description": "枠を控えめに左右へ揺らし警告輪郭を一瞬表示。原因は短いテキストも表示。",
+      "trigger": "drop_invalid",
+      "renderTarget": "slot",
+      "implementation": "programmatic",
+      "assetType": "none",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.25,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": []
+    },
+    {
+      "id": "CFX004",
+      "name_ja": "分量調整",
+      "category": "interaction",
+      "priority": "P1",
+      "status": "planned",
+      "description": "変更値の目盛り/数値のみアニメ、値自体を遅延させない。",
+      "trigger": "portion_changed",
+      "renderTarget": "portion_control",
+      "implementation": "ui_animation",
+      "assetType": "none",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.2,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": []
+    },
+    {
+      "id": "CFX005",
+      "name_ja": "スープ注ぎ",
+      "category": "cooking",
+      "priority": "P0",
+      "status": "planned",
+      "description": "スープ表面マスク内で液面が上昇し、注ぎ口の小さな流線と波紋が広がる。",
+      "trigger": "broth_pour_confirmed",
+      "renderTarget": "dish_surface",
+      "implementation": "shader_plus_sprite",
+      "assetType": "liquid_flow_optional",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.6,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": [
+        "FX002"
+      ]
+    },
+    {
+      "id": "CFX006",
+      "name_ja": "沸騰・気泡",
+      "category": "cooking",
+      "priority": "P0",
+      "status": "planned",
+      "description": "火加減で気泡径と発生数が変わる。容器からはみ出さず、泡は装飾であり温度計算と分離。",
+      "trigger": "heat_active",
+      "renderTarget": "pan_surface",
+      "implementation": "particle",
+      "assetType": "procedural_bubbles",
+      "animation": {
+        "playback": "loop",
+        "duration_seconds": 1.2,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": []
+    },
+    {
+      "id": "CFX007",
+      "name_ja": "ロースト",
+      "category": "cooking",
+      "priority": "P0",
+      "status": "planned",
+      "description": "調理前の玉ねぎ画像から黄金色のロースト差分に変化。色調だけでなく状態画像を確定。",
+      "trigger": "technique_roast_complete",
+      "renderTarget": "ingredient_surface",
+      "implementation": "state_transition",
+      "assetType": "prepared_ingredient_variant",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.7,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": "preparation state + before/after assets",
+      "existingAssetReuse": [
+        "TOP002"
+      ]
+    },
+    {
+      "id": "CFX008",
+      "name_ja": "コンフィ",
+      "category": "cooking",
+      "priority": "P1",
+      "status": "planned",
+      "description": "低温油の穏やかな揺れと小気泡。完成後はタコのコンフィ画像へ切替。",
+      "trigger": "technique_confit_active",
+      "renderTarget": "pan_surface",
+      "implementation": "shader_plus_particle",
+      "assetType": "oil_overlay",
+      "animation": {
+        "playback": "loop",
+        "duration_seconds": 1.2,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": [
+        "TOP006"
+      ]
+    },
+    {
+      "id": "CFX009",
+      "name_ja": "ソテー",
+      "category": "cooking",
+      "priority": "P1",
+      "status": "planned",
+      "description": "控えめな油跳ねと焼き色アニメ。完成後は食材差分を適用。",
+      "trigger": "technique_saute_complete",
+      "renderTarget": "pan_surface",
+      "implementation": "sprite_plus_state_change",
+      "assetType": "oil_splatter_optional",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.6,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": "preparation state + before/after assets",
+      "existingAssetReuse": [
+        "TOP021"
+      ]
+    },
+    {
+      "id": "CFX010",
+      "name_ja": "刻む",
+      "category": "cooking",
+      "priority": "P1",
+      "status": "planned",
+      "description": "包丁が2〜3回動き、刻み後の具材画像に切り替える。安全な調理動作。",
+      "trigger": "technique_chop_confirmed",
+      "renderTarget": "cutting_board",
+      "implementation": "sprite_sequence",
+      "assetType": "tool_frames",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.9,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": []
+    },
+    {
+      "id": "CFX011",
+      "name_ja": "ピューレ化",
+      "category": "cooking",
+      "priority": "P0",
+      "status": "planned",
+      "description": "食材の粒を滑らかに集約し、生成済みピューレ素材へ移行。",
+      "trigger": "technique_puree_complete",
+      "renderTarget": "ingredient_surface",
+      "implementation": "mask_morph_plus_state_change",
+      "assetType": "prepared_ingredient_variant",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.75,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": "preparation state + before/after assets",
+      "existingAssetReuse": [
+        "TOP003",
+        "TOP018"
+      ]
+    },
+    {
+      "id": "CFX012",
+      "name_ja": "乳化",
+      "category": "cooking",
+      "priority": "P0",
+      "status": "planned",
+      "description": "液面に穏やかな渦と白濁の遷移を表現。透明→白濁スープを最終状態にする。",
+      "trigger": "technique_emulsify_complete",
+      "renderTarget": "dish_surface",
+      "implementation": "shader",
+      "assetType": "broth_variants",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.9,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": "preparation state + before/after assets",
+      "existingAssetReuse": [
+        "BRO001",
+        "BRO002"
+      ]
+    },
+    {
+      "id": "CFX013",
+      "name_ja": "香味油",
+      "category": "cooking",
+      "priority": "P0",
+      "status": "planned",
+      "description": "スープの液面上を色付き油の粒と筋が広がる。器の液面マスク内でクリップ。",
+      "trigger": "aroma_oil_added",
+      "renderTarget": "dish_surface",
+      "implementation": "shader_plus_overlay",
+      "assetType": "oils_existing",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.65,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": [
+        "OIL001",
+        "OIL003",
+        "OIL004"
+      ]
+    },
+    {
+      "id": "CFX014",
+      "name_ja": "麺を上げる",
+      "category": "cooking",
+      "priority": "P1",
+      "status": "planned",
+      "description": "箸や湯切り道具とともに麺が上がり、水滴が数個落下。麺は最終位置へ。",
+      "trigger": "noodles_lifted",
+      "renderTarget": "pot_or_dish",
+      "implementation": "sprite_sequence",
+      "assetType": "noodle_lift_frames",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.95,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": [
+        "NDL001"
+      ]
+    },
+    {
+      "id": "CFX015",
+      "name_ja": "配置可能領域",
+      "category": "plating",
+      "priority": "P0",
+      "status": "planned",
+      "description": "器の有効領域を半透明ガイドで示し、編集中以外は表示しない。",
+      "trigger": "plating_edit_enter",
+      "renderTarget": "vessel_mask",
+      "implementation": "vector_overlay",
+      "assetType": "bowl_mask_existing",
+      "animation": {
+        "playback": "persistent",
+        "duration_seconds": 0,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": [
+        "BWL001"
+      ]
+    },
+    {
+      "id": "CFX016",
+      "name_ja": "具材選択輪郭",
+      "category": "plating",
+      "priority": "P0",
+      "status": "planned",
+      "description": "選択具材のアルファ境界に輪郭を付ける。12個すべてを同時強調しない。",
+      "trigger": "topping_selected",
+      "renderTarget": "selected_topping",
+      "implementation": "programmatic",
+      "assetType": "none",
+      "animation": {
+        "playback": "persistent",
+        "duration_seconds": 0,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": []
+    },
+    {
+      "id": "CFX017",
+      "name_ja": "自動盛り付け",
+      "category": "plating",
+      "priority": "P0",
+      "status": "planned",
+      "description": "確定した目標位置へ各具材を滑らかに補間。ユーザー操作時はキャンセルして即時反応。ロック位置を変更しない。",
+      "trigger": "auto_arrange_committed",
+      "renderTarget": "topping_transforms",
+      "implementation": "programmatic",
+      "assetType": "none",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.4,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": []
+    },
+    {
+      "id": "CFX018",
+      "name_ja": "器変更",
+      "category": "plating",
+      "priority": "P0",
+      "status": "planned",
+      "description": "器が変わり、必要な場合のみ配置を再計算して補間。元の12スロット内容は維持。",
+      "trigger": "vessel_changed",
+      "renderTarget": "dish_composite",
+      "implementation": "programmatic",
+      "assetType": "bowl_variants_existing",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.45,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": [
+        "BWL001",
+        "BWL002"
+      ]
+    },
+    {
+      "id": "CFX019",
+      "name_ja": "Undo/Redo",
+      "category": "plating",
+      "priority": "P1",
+      "status": "planned",
+      "description": "操作前後の位置を短く補間。データ状態はコマンド確定時に復元。",
+      "trigger": "plating_history_navigation",
+      "renderTarget": "selected_topping",
+      "implementation": "programmatic",
+      "assetType": "none",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.2,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": []
+    },
+    {
+      "id": "CFX020",
+      "name_ja": "試食開始",
+      "category": "tasting",
+      "priority": "P1",
+      "status": "planned",
+      "description": "スプーンの小さな動きと試食画面への注意誘導。表示結果の計算と同期する。",
+      "trigger": "taste_requested",
+      "renderTarget": "dish_preview",
+      "implementation": "ui_animation",
+      "assetType": "spoon_sprite_optional",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.45,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": []
+    },
+    {
+      "id": "CFX021",
+      "name_ja": "評価ゲージ",
+      "category": "tasting",
+      "priority": "P0",
+      "status": "planned",
+      "description": "味・香り・コクなどのゲージが確定した数値まで伸びる。値は表示より前に確定。",
+      "trigger": "taste_result_ready",
+      "renderTarget": "score_panel",
+      "implementation": "ui_animation",
+      "assetType": "stat_bar_existing",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.65,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": [
+        "UI009"
+      ]
+    },
+    {
+      "id": "CFX022",
+      "name_ja": "味の分析",
+      "category": "tasting",
+      "priority": "P0",
+      "status": "planned",
+      "description": "長所と改善点を順に強調。評価計算を演出中にやり直さない。",
+      "trigger": "taste_result_ready",
+      "renderTarget": "diagnostics_panel",
+      "implementation": "ui_animation",
+      "assetType": "none",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.75,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": []
+    },
+    {
+      "id": "CFX023",
+      "name_ja": "試食コメント",
+      "category": "tasting",
+      "priority": "P0",
+      "status": "planned",
+      "description": "感想が軽くスライドして現れる。ローカライズ文字列は描画時に入れる。",
+      "trigger": "feedback_ready",
+      "renderTarget": "comment_panel",
+      "implementation": "ui_animation",
+      "assetType": "comment_card_existing",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.3,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": [
+        "UI021"
+      ]
+    },
+    {
+      "id": "CFX024",
+      "name_ja": "レシピ完成",
+      "category": "tasting",
+      "priority": "P0",
+      "status": "planned",
+      "description": "レシピ名パネルと控えめな金色のきらめき。確定前には発火しない。",
+      "trigger": "recipe_confirmed",
+      "renderTarget": "completion_panel",
+      "implementation": "ui_animation",
+      "assetType": "completion_fx_existing",
+      "animation": {
+        "playback": "once",
+        "duration_seconds": 0.95,
+        "skipToFinalStateOnReducedMotion": true,
+        "ignorePointerEvents": true
+      },
+      "requiredData": null,
+      "existingAssetReuse": [
+        "FX004",
+        "UI021"
+      ]
+    }
+  ]
+}
