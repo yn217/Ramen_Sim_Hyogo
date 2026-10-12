@@ -3,9 +3,13 @@ import techniqueSource from "../../../data/techniques/catalog.prototype.json" wi
 import rulesSource from "../../../data/balance/cooking-prototype-rules.json" with { type: "json" };
 import recipeSource from "../../../data/recipes/examples.prototype.json" with { type: "json" };
 import vesselSource from "../../../data/dishes/vessels.prototype.json" with { type: "json" };
+import arrangementSource from "../../../data/dishes/auto-layouts.prototype.json" with { type: "json" };
+import footprintSource from "../../../data/dishes/ingredient-footprints.prototype.json" with { type: "json" };
 import ingredientSeeds from "../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../systems/cooking/prototype/index.js";
 import type { EllipseMask } from "../../systems/plating/geometry/ellipse-mask.js";
+import { loadArrangementTemplateCatalog } from "../../systems/plating/auto/template-catalog.js";
+import { loadPrototypeFootprintCatalog, toPrototypePlatingFootprints } from "../../systems/plating/geometry/prototype-footprint-catalog.js";
 
 export const prototypeCatalog = createPrototypeCatalog(ingredientSource, techniqueSource);
 export const prototypeRules = rulesSource as PrototypeRules;
@@ -20,6 +24,11 @@ export const prototypeVesselMask: EllipseMask = {
   center: prototypeVessel.placementMask.center,
   radii: prototypeVessel.placementMask.radii,
 };
+export const prototypeArrangementCatalog = loadArrangementTemplateCatalog(arrangementSource, {
+  [prototypeVessel.id]: prototypeVessel.placementMask,
+});
+export const prototypeFootprintCatalog = loadPrototypeFootprintCatalog(footprintSource);
+export const prototypeArrangementFootprints = toPrototypePlatingFootprints(prototypeFootprintCatalog);
 
 // The browser slice is a content preview, so its three fixture recipes are explicitly unlocked.
 export const prototypeUnlockedEvents = new Set([

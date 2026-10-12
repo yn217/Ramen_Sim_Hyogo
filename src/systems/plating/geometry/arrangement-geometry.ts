@@ -48,7 +48,8 @@ export function measureArrangementGeometry(
   for (const slot of slots) {
     if (!slot) continue;
     const placement = placements[slot.slotId];
-    const footprint = footprints[slot.ingredientId];
+    const variantFootprintKey = `${slot.ingredientId}:${slot.variantState}`;
+    const footprint = footprints[variantFootprintKey] ?? footprints[slot.ingredientId];
     if (!placement || !footprint || ![placement.x, placement.y, placement.rotationDeg, placement.scale, footprint.width, footprint.height].every(Number.isFinite) ||
       placement.scale <= 0 || footprint.width <= 0 || footprint.height <= 0) throw new Error(`invalid_arrangement_footprint:${slot.slotId}`);
     const anchorX = footprint.anchorX ?? 0.5;

@@ -18,27 +18,36 @@ export interface AudioCue {
 }
 
 export const AUDIO_CUES: readonly AudioCue[] = [
-  // BGM. title / mountain / festival / results have no mapped asset yet (silent).
-  { id: "bgm.title", kind: "bgm", assetId: null, bus: "bgm", priority: 5, loop: true },
+  // Scene/event BGM mappings follow the asset manifest's authored purpose. Unmapped scenes stay silent.
+  { id: "bgm.title", kind: "bgm", assetId: "BGM001", bus: "bgm", priority: 5, loop: true },
   { id: "bgm.map", kind: "bgm", assetId: "BGM003", bus: "bgm", priority: 5, loop: true },
   { id: "bgm.cooking", kind: "bgm", assetId: "BGM002", bus: "bgm", priority: 5, loop: true },
   { id: "bgm.harbor", kind: "bgm", assetId: "BGM001", bus: "bgm", priority: 5, loop: true },
+  { id: "bgm.tasting", kind: "bgm", assetId: "BGM004", bus: "bgm", priority: 6, loop: true },
+  { id: "bgm.contest", kind: "bgm", assetId: "BGM005", bus: "bgm", priority: 7, loop: true },
+  { id: "bgm.story_event", kind: "bgm", assetId: "BGM006", bus: "bgm", priority: 7, loop: true },
   { id: "bgm.mountain", kind: "bgm", assetId: null, bus: "bgm", priority: 5, loop: true },
   { id: "bgm.festival", kind: "bgm", assetId: null, bus: "bgm", priority: 5, loop: true },
   { id: "bgm.results", kind: "bgm", assetId: null, bus: "bgm", priority: 5, loop: true },
 
-  // SE. Ambiguous mappings are listed in the audio report; unmapped ones stay silent.
+  // SEs map only to assets whose authored purpose matches the cue. Unmapped cues are silent.
   { id: "sfx.button_confirm", kind: "sfx", assetId: "SFX001", bus: "sfx", priority: 5, cooldownMs: 80 },
   { id: "sfx.button_cancel", kind: "sfx", assetId: "SFX002", bus: "sfx", priority: 5, cooldownMs: 80 },
-  { id: "sfx.ingredient_pick", kind: "sfx", assetId: null, bus: "sfx", priority: 4, cooldownMs: 80 },
+  { id: "sfx.tab_switch", kind: "sfx", assetId: "SFX003", bus: "sfx", priority: 3, cooldownMs: 100 },
   { id: "sfx.slot_drop", kind: "sfx", assetId: "SFX004", bus: "sfx", priority: 6, cooldownMs: 120 },
-  // CFX006 boiling: looping, so it needs a stop token and a concurrency cap (enforced by the service).
+  { id: "sfx.broth_pour", kind: "sfx", assetId: "SFX005", bus: "sfx", priority: 4, cooldownMs: 180 },
+  { id: "sfx.noodle_boil", kind: "sfx", assetId: "SFX006", bus: "sfx", priority: 3, cooldownMs: 250 },
+  { id: "sfx.chop", kind: "sfx", assetId: "SFX007", bus: "sfx", priority: 3, cooldownMs: 150 },
   { id: "sfx.pot_bubble", kind: "sfx", assetId: null, bus: "sfx", priority: 2, cooldownMs: 0, loop: true },
   { id: "sfx.roast", kind: "sfx", assetId: null, bus: "sfx", priority: 4, cooldownMs: 120 },
   { id: "sfx.oil_swirl", kind: "sfx", assetId: null, bus: "sfx", priority: 3, cooldownMs: 120 },
-  { id: "sfx.taste", kind: "sfx", assetId: "SFX009", bus: "sfx", priority: 6, cooldownMs: 300 },
   { id: "sfx.recipe_complete", kind: "sfx", assetId: "SFX008", bus: "sfx", priority: 8, cooldownMs: 500 },
-  { id: "sfx.alert", kind: "sfx", assetId: "SFX012", bus: "sfx", priority: 7, cooldownMs: 400 },
+  { id: "sfx.taste", kind: "sfx", assetId: "SFX009", bus: "sfx", priority: 6, cooldownMs: 300 },
+  { id: "sfx.ingredient_unlock", kind: "sfx", assetId: "SFX010", bus: "sfx", priority: 7, cooldownMs: 400 },
+  { id: "sfx.contest_award", kind: "sfx", assetId: "SFX011", bus: "sfx", priority: 8, cooldownMs: 500 },
+  { id: "sfx.low_score", kind: "sfx", assetId: "SFX012", bus: "sfx", priority: 7, cooldownMs: 400 },
+  { id: "sfx.ingredient_pick", kind: "sfx", assetId: null, bus: "sfx", priority: 4, cooldownMs: 80 },
+  { id: "sfx.alert", kind: "sfx", assetId: null, bus: "sfx", priority: 7, cooldownMs: 400 },
 ];
 
 export interface ManifestAssetLike {

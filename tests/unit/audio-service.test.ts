@@ -12,6 +12,8 @@ interface Started {
   readonly request: PlaybackRequest;
   gains: number[];
   stopped: number;
+  ended?: () => void;
+  failed?: () => void;
 }
 
 class FakePort implements AudioPlaybackPort {
@@ -27,6 +29,8 @@ class FakePort implements AudioPlaybackPort {
     return {
       setGain: (gain: number) => { record.gains.push(gain); },
       stop: () => { record.stopped += 1; },
+      setOnEnded: (listener: () => void) => { record.ended = listener; },
+      setOnFailure: (listener: () => void) => { record.failed = listener; },
     };
   }
   /** Tracks that were started and never stopped. */
@@ -65,6 +69,15 @@ describe("BGM transitions", () => {
     service.transitionBgm("bgm.a", 500);
     service.transitionBgm("bgm.a", 500);
     expect(port.started.filter((s) => s.request.assetId === "BGM_A")).toHaveLength(1);
+  });
+
+  it("retries the current BGM after an asynchronous browser start failure", () => {
+    const { service, port } = makeService();
+    service.transitionBgm("bgm.a", 0);
+    port.started[0]?.failed?.();
+    service.transitionBgm("bgm.a", 0);
+    expect(port.started.filter((s) => s.request.assetId === "BGM_A")).toHaveLength(2);
+    expect(service.snapshot().bgm?.cueId).toBe("bgm.a");
   });
 
   it("never keeps two songs at full volume after the crossfade ends", () => {
@@ -224,6 +237,17 @@ describe("failure tolerance and background", () => {
     expect(bgm?.gains.at(-1)).toBe(1);
     service.play("sfx.drop");
     expect(service.snapshot().activeSfx).toEqual(["sfx.drop"]);
+  });
+});
+
+describe("one-shot lifecycle", () => {
+  it("releases a sound effect when its playback naturally ends", () => {
+    const { service, port } = makeService();
+    service.play("sfx.drop");
+    expect(service.snapshot().activeSfx).toEqual(["sfx.drop"]);
+    port.started[0]?.ended?.();
+    expect(service.snapshot().activeSfx).toEqual([]);
+    expect(port.started[0]?.stopped).toBe(1);
   });
 });
 

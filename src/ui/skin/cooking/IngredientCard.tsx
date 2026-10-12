@@ -1,3 +1,4 @@
+import { useRef, type DragEvent } from "react";
 import { getRole, statePart, type StateSpriteRole } from "../skin-data.js";
 import { SkinImage, designWidth, rectStyle } from "../primitives.js";
 import type { TFn } from "./strings.js";
@@ -16,13 +17,15 @@ export interface IngredientCardProps {
   width?: number;
   amount?: string;
   className?: string;
+  draggable?: boolean;
 }
 
 // Window and name-plate areas measured on ui007 (459x568).
 const WINDOW = { x: 108, y: 132, w: 242, h: 232 };
 const PLATE = { x: 78, y: 428, w: 316, h: 66 };
 
-export function IngredientCard({ id, name, imageSrc, selected, locked, onSelect, t, width = 230, amount, className }: IngredientCardProps) {
+export function IngredientCard({ id, name, imageSrc, selected, locked, onSelect, t, width = 230, amount, className, draggable = false }: IngredientCardProps) {
+  const dragged = useRef(false);
   const def = getRole("card.ingredient", "stateSprite") as StateSpriteRole;
   const state = locked ? "locked" : selected ? "selected" : "normal";
   return (
@@ -36,7 +39,20 @@ export function IngredientCard({ id, name, imageSrc, selected, locked, onSelect,
       aria-label={locked ? `${name} (${t("cooking.ingredient.locked")})` : name}
       data-state={state}
       data-ingredient-id={id}
-      onClick={() => { if (!locked) onSelect?.(id); }}
+      draggable={draggable && !locked}
+      onDragStart={(event) => {
+        if (locked || !draggable) { event.preventDefault(); return; }
+        dragged.current = true;
+        event.dataTransfer.setData("application/x-ramen-ingredient", id);
+        event.dataTransfer.effectAllowed = "copy";
+      }}
+      onDragEnd={() => {
+        window.setTimeout(() => { dragged.current = false; }, 0);
+      }}
+      onClick={() => {
+        if (dragged.current) { dragged.current = false; return; }
+        if (!locked) onSelect?.(id);
+      }}
     >
       <SkinImage partId={statePart(def, "card", state)} />
       <span style={{ ...rectStyle(WINDOW, def.size), display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", opacity: locked ? 0.45 : 1 }}>
