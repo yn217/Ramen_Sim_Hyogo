@@ -221,3 +221,15 @@ describe("story rewards summary", () => {
     expect(describeStoryRewards(s.state(), s.state())).toEqual({ ingredientIds: [], techniqueIds: [], moneyDelta: 0 });
   });
 });
+
+import { recordObjectiveFact } from "../../src/ui/screens/story-map-session.js";
+describe("recordObjectiveFact", () => {
+  it("adds once, never mutates, and keeps the other list", () => {
+    const base = { completedRecipeExperiments: [] as string[], completedContestEntries: ["c1"] };
+    const a = recordObjectiveFact(base, "recipe_experiment", "t1");
+    expect(a.completedRecipeExperiments).toEqual(["t1"]);
+    expect(a.completedContestEntries).toEqual(["c1"]);
+    expect(base.completedRecipeExperiments).toEqual([]);
+    expect(recordObjectiveFact(a, "recipe_experiment", "t1")).toBe(a);
+  });
+});

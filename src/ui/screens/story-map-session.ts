@@ -246,3 +246,12 @@ export function describeStoryRewards(before: StoryProgress, after: StoryProgress
     moneyDelta: after.money - before.money,
   };
 }
+
+/**
+ * Immutable, idempotent way for the shell to record a finished cooking experiment or contest entry
+ * (call it from the real cooking/contest result, never from the map). Re-recording returns the same object.
+ */
+export function recordObjectiveFact(facts: StoryObjectiveFacts, kind: "recipe_experiment" | "contest_entry", id: string): StoryObjectiveFacts {
+  const key = kind === "recipe_experiment" ? "completedRecipeExperiments" : "completedContestEntries";
+  return facts[key].includes(id) ? facts : { ...facts, [key]: [...facts[key], id] };
+}
