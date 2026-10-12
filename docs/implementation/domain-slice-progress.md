@@ -233,3 +233,11 @@ are implemented. Current EFX manifest metadata passes, but 324 expected frame fi
 missing from this checkout; atlas generation, frame alignment/loop visual review, alpha
 fringe checks, cooking before/after and mask validation, packaging, and performance reports
 remain unimplemented. No asset is approved or release-ready based on these checks.
+
+FX01 now has a renderer-independent `SpriteSequencePlayer`: it samples frame indices from
+caller-supplied monotonic time for `play_once` and `loop`, holds the final once-frame,
+supports cancellation and reduced-motion only when a reviewed static frame index is
+provided, and owns no timers or game state. Five focused tests cover frame selection,
+loops, reduced motion, cancellation, and invalid timing. This is a timing core only;
+atlas/frame loading, reduced-motion frame authoring, rendering, dialogue/session
+cancellation wiring, and performance measurements remain pending.
