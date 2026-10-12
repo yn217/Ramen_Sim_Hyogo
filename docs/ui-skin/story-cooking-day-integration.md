@@ -42,9 +42,9 @@ Stacked on PR #25 (`GameSessionStoryProgressPort`). Nothing here edits `Playable
 1. **Grams vs pieces.** `PrototypeCookingSession` counts grams, the story `GameSession` inventory counts pieces and there is no
    conversion spec. The story kitchen runs with the `"unlimited"` policy (same as free mode) and does not draw down story
    stock (`STORY_COOKING_INVENTORY_BOUNDARY`). Tasting is idempotent per transaction id.
-2. **Early-story starter recipe.** `data/recipes/examples.prototype.json`'s first recipe uses ingredients unlocked later than
-   PRO001/PRO002, so a brand-new story kitchen cannot taste it yet. A starter recipe that uses only early unlocks has to be
-   authored (data), or the kitchen must start from an empty recipe.
+2. **When the kitchen can open.** The first example recipe (`recipe.prototype.clear_chicken`) needs only PRO001 and PRO002, so the
+   story kitchen opens and tastes it once the prologue events are complete (verified in `story-cooking-session.test.ts`).
+   Before that, `StoryCookingSession.open` returns `ingredient_locked:*`; the shell should not offer the kitchen yet.
 3. **Contest definition data** (weights, tiers, rules version) for `contest.five_land`.
 4. **Entry screens.** Opening the kitchen from `onRequestObjective` and returning to the map, and the "end day" button, live in
    `PlayableApp.tsx` (Codex).

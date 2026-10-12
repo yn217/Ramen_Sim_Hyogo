@@ -124,9 +124,9 @@ describe("story event + story kitchen together", () => {
     const story: StoryMapSession = new StoryMapSession((eventFile as { events: StoryMapSessionEvent[] }).events, (regionFile as { regions: { id: string }[] }).regions,
       createLocalStoragePort({ getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => void storage.set(k, v) }),
       { gameDay: 1, objectiveFacts: () => kitchen?.objectiveFacts() ?? { completedRecipeExperiments: [], completedContestEntries: [] } });
-    kitchen = open(deps(port, ALL_UNLOCKED, { completedEventIds: () => [...story.state().completedEventIds, ...ALL_UNLOCKED] })); // the example recipe uses later unlocks; an early-story starter recipe is still to be authored
     story.playEvent("PRO001");
     story.playEvent("PRO002");
+    kitchen = open(deps(port, ALL_UNLOCKED, { completedEventIds: () => story.state().completedEventIds }));
 
     expect(story.playEvent("COOK005")).toMatchObject({ applied: false, reason: "objective_not_met" });
     kitchen.preview();
