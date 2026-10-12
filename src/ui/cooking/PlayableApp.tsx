@@ -672,6 +672,25 @@ export function PlayableApp() {
               <button className="secondary-button" onClick={() => persistAndRefresh()}>{text("proto.play.save")}</button>
             </div>
             {snapshot.lastEvaluation && <p className="improve-hint">{text("proto.play.improve")}</p>}
+            {snapshot.tastingHistory.length > 0 && (
+              <section className="tasting-history" aria-label={text("proto.play.history_title")}>
+                <h3>{text("proto.play.history_title")}</h3>
+                <ol>
+                  {snapshot.tastingHistory.slice().reverse().map((entry, reverseIndex) => {
+                    const prior = snapshot.tastingHistory[snapshot.tastingHistory.length - reverseIndex - 2];
+                    const change = prior ? entry.evaluation.scores.taste - prior.evaluation.scores.taste : null;
+                    return (
+                      <li key={entry.transactionId}>
+                        <span>{entry.recipeRevision}: {text("proto.play.axes.taste")} {entry.evaluation.scores.taste}</span>
+                        {change !== null && <strong className={change > 0 ? "score-improved" : change < 0 ? "score-decreased" : ""}>{change > 0 ? "+" : ""}{change}</strong>}
+                        {entry.changesFromPrevious.length > 0 && <small>{entry.changesFromPrevious.map(formatRecipeChange).map((key) => text(`proto.play.change.${key}`)).join(" · ")}</small>}
+                        {entry.changesFromPrevious.length === 0 && prior && <small>{text("proto.play.no_recipe_changes")}</small>}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            )}
           </section>
           <div className="notice-area" role="status" aria-live="polite">{notice}</div>
           <div className="history-actions">
@@ -682,6 +701,12 @@ export function PlayableApp() {
       </div>
     </main>
   );
+}
+
+function formatRecipeChange(change: string): string {
+  if (change.startsWith("slot:")) return `topping_${Number(change.slice(5)) + 1}`;
+  if (change === "vesselId") return "vessel";
+  return change;
 }
 
 function ingredientName(ingredientId: string, text: (key: string) => string): string {
