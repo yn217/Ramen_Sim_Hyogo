@@ -362,10 +362,19 @@ grids. Auto-arrangement template validation and geometry scoring accept either s
 pointer release rejects transparent raster cells and suggests an occupied cell. A separate
 alpha-aware hit test inverse-transforms pointer positions through sprite rotation/scale so
 transparent sprite pixels do not count as hits. Footprints accept explicit normalized
-anchorX/Y metadata, defaulting to center only when omitted; no production anchors or real
+anchorX/Y metadata, defaulting to center only when omitted; a source-pixel-to-normalized
+adapter validates image dimensions instead of guessing them. No production anchors or real
 bowl mask have been authored. Focused mask, drag, geometry and auto-arrangement suites pass
-(29 tests), as does typecheck. Geometry samples
+(30 tests), as does typecheck. Geometry samples
 each rotated sprite's complete transformed bounds, including cells beyond the normalized
 canvas, so off-canvas pixels count as vessel spill; a 16,777,216-sample guard bounds work.
 `npm run data:check` passed (26 JSON files, 4 locale pairs, 54 dependencies and two draft
 templates); visual validation remains pending.
+
+An engine-neutral `buildPlatingRenderPlan` now emits the documented bowl/soup/noodle/
+ingredient/garnish/front-rim/effect/gizmo order using asset IDs only. Toppings sort by
+normalized y then slot ID; effects/garnishes retain catalog order, and gizmos appear only
+when a nonempty slot is selected. This supplies a renderer contract, not a renderer or
+asset loader. The combined render-plan, mask, geometry, auto-arrangement and drag suites
+pass (35 tests); typecheck and data validation above also pass. Visual output and rendering
+performance remain unverified pending ADR-001.

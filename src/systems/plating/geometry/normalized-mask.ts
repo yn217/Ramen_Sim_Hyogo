@@ -19,6 +19,21 @@ export interface NormalizedSpriteFootprint {
   anchorY?: number;
 }
 
+export interface SourceImageAnchor {
+  sourceWidth: number;
+  sourceHeight: number;
+  anchorX: number;
+  anchorY: number;
+}
+
+/** Converts asset-manifest pixel anchors into normalized image-space fractions. */
+export function normalizeImageAnchor(anchor: SourceImageAnchor): Pick<NormalizedSpriteFootprint, "anchorX" | "anchorY"> {
+  if (!anchor || ![anchor.sourceWidth, anchor.sourceHeight].every(Number.isSafeInteger) || anchor.sourceWidth <= 0 || anchor.sourceHeight <= 0 ||
+      ![anchor.anchorX, anchor.anchorY].every(Number.isFinite) || anchor.anchorX < 0 || anchor.anchorX > anchor.sourceWidth ||
+      anchor.anchorY < 0 || anchor.anchorY > anchor.sourceHeight) throw new Error("invalid_source_image_anchor");
+  return { anchorX: anchor.anchorX / anchor.sourceWidth, anchorY: anchor.anchorY / anchor.sourceHeight };
+}
+
 /** Validates the mask once and returns a low-allocation predicate for raster loops. */
 export function createNormalizedMaskPointTester(mask: NormalizedPlatingMask): (x: number, y: number) => boolean {
   if (isBitmapMask(mask)) {
