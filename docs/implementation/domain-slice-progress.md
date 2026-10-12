@@ -120,6 +120,12 @@ quantities non-tradeable, and consumes those tags along with recipe tasting cons
 `BASIC_STOCK_RESTOCK` routes through GameSession/Command and preserves state through the
 save port. A test demonstrates zero money/zero stock -> recovery supply -> successful
 tasting -> save/load/replay. BAL01 recovery quantities and production wiring/UI remain
-unconfigured. Focused validation: 4 suites/24 tests, typecheck, data check and diff check
+unconfigured. Focused validation at initial implementation: 4 suites/24 tests, typecheck,
+data check and diff check
 passed. No sale path exists yet; non-tradeable quantities are tracked for future sale
 validation, not claimed as fully enforced against a not-yet-implemented sale command.
+The policy now has a versioned unknown-JSON loader that rejects empty, fractional,
+nonpositive and unsafe quantities before service construction. Rescue Command rejects
+blank idempotency tokens. Latest verification: 4 focused suites/32 tests, typecheck,
+data check and diff check passed. No production recovery quantities are committed pending
+BAL01 balance data.

@@ -15,6 +15,7 @@ const procurement = new CatalogProcurementService();
 
 export function dispatch(state: GameState, command: GameCommand, restock?: BasicStockRestockService): { state: GameState; result: CommandResult } {
   const key = command.transactionId;
+  if (!key.trim()) return { state, result: failure("invalid_transaction_id") };
   const previous = state.appliedCommands[key];
   const fingerprint = JSON.stringify(command);
   if (previous) {

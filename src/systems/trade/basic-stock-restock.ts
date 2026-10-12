@@ -2,8 +2,22 @@ import type { IngredientId } from "../cooking/domain.js";
 import type { GameState } from "../../core/state/types.js";
 
 export interface BasicStockRestockPolicy {
+  schemaVersion: 1;
   /** Minimum quantities needed to produce one configured recovery recipe; values come from BAL01. */
   requiredRecipeQuantities: Readonly<Record<IngredientId, number>>;
+}
+
+export function loadBasicStockRestockPolicy(source: unknown): BasicStockRestockPolicy {
+  if (!source || typeof source !== "object" || Array.isArray(source)) throw new Error("invalid_restock_policy");
+  const value = source as Partial<BasicStockRestockPolicy>;
+  if (value.schemaVersion !== 1 || !value.requiredRecipeQuantities || typeof value.requiredRecipeQuantities !== "object" || Array.isArray(value.requiredRecipeQuantities)) {
+    throw new Error("invalid_restock_policy");
+  }
+  const entries = Object.entries(value.requiredRecipeQuantities);
+  if (entries.length === 0 || entries.some(([id, quantity]) => !id || !Number.isSafeInteger(quantity) || (quantity ?? 0) <= 0)) {
+    throw new Error("invalid_restock_policy");
+  }
+  return { schemaVersion: 1, requiredRecipeQuantities: Object.fromEntries(entries) as Record<IngredientId, number> };
 }
 
 export type RestockResult =
@@ -12,14 +26,12 @@ export type RestockResult =
 
 /** Policy-driven, once-per-day rescue supply; it never grants money or tradeable stock. */
 export class BasicStockRestockService {
-  constructor(private readonly policy: BasicStockRestockPolicy) {}
+  private readonly policy: BasicStockRestockPolicy;
+  constructor(policy: unknown) { this.policy = loadBasicStockRestockPolicy(policy); }
 
   apply(state: GameState, gameDay: number): { state: GameState; result: RestockResult } {
     if (!Number.isSafeInteger(gameDay) || gameDay < 1) return { state, result: { ok: false, code: "invalid_game_day" } };
     const requirements = Object.entries(this.policy.requiredRecipeQuantities);
-    if (requirements.length === 0 || requirements.some(([id, quantity]) => !id || !Number.isSafeInteger(quantity) || quantity <= 0)) {
-      return { state, result: { ok: false, code: "invalid_policy" } };
-    }
     const dailyKey = `basic-stock-restock:${gameDay}`;
     const prior = state.inventory.appliedTransactions[dailyKey];
     if (prior) {

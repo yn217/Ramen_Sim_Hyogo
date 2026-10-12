@@ -1,11 +1,12 @@
 import { expect, it } from "vitest";
 import { GameSession } from "../../src/core/application/game-session.js";
+import { dispatch } from "../../src/core/state/commands.js";
 import { consumeRecipe } from "../../src/systems/ingredients/inventory.js";
-import { BasicStockRestockService } from "../../src/systems/trade/basic-stock-restock.js";
+import { BasicStockRestockService, loadBasicStockRestockPolicy } from "../../src/systems/trade/basic-stock-restock.js";
 import { createNewGame } from "../../src/systems/shell/title-menu.js";
 import { MemorySavePort } from "../../src/systems/save/save.js";
 
-const policy = { requiredRecipeQuantities: { soup: 1, noodles: 1, tare: 1 } };
+const policy = { schemaVersion: 1 as const, requiredRecipeQuantities: { soup: 1, noodles: 1, tare: 1 } };
 const newGame = () => createNewGame({ offers: {}, ingredients: {}, techniques: {} }, 0);
 const recipe = { soup: "soup", noodles: "noodles", tare: "tare", toppings: Array.from({ length: 12 }, () => null), appliedTechniques: {} };
 
@@ -25,14 +26,23 @@ it("restocks only actual recipe deficits, marks supply non-tradeable, and caps a
   expect(initial.inventory.quantities).toEqual({});
 });
 
-it("does not restock when requirements are met and rejects malformed policy without mutation", () => {
+it("does not restock when requirements are met", () => {
   const service = new BasicStockRestockService(policy);
   const initial = newGame();
   initial.inventory.quantities = { soup: 1, noodles: 1, tare: 1 };
   expect(service.apply(initial, 1).result).toMatchObject({ ok: true, code: "not_needed" });
-  const before = structuredClone(initial);
-  expect(new BasicStockRestockService({ requiredRecipeQuantities: { soup: 0 } }).apply(initial, 1).result).toEqual({ ok: false, code: "invalid_policy" });
-  expect(initial).toEqual(before);
+});
+
+it.each([
+  null,
+  {},
+  { schemaVersion: 2, requiredRecipeQuantities: { soup: 1 } },
+  { schemaVersion: 1, requiredRecipeQuantities: {} },
+  { schemaVersion: 1, requiredRecipeQuantities: { soup: 0 } },
+  { schemaVersion: 1, requiredRecipeQuantities: { soup: 1.5 } },
+  { schemaVersion: 1, requiredRecipeQuantities: { soup: Number.MAX_SAFE_INTEGER + 1 } },
+])("rejects malformed external rescue policy %#", (source) => {
+  expect(() => loadBasicStockRestockPolicy(source)).toThrow("invalid_restock_policy");
 });
 
 it("decrements non-tradeable rescue quantities when a recipe consumes the supplied stock", () => {
@@ -60,4 +70,12 @@ it("routes the daily recovery through GameCommand and preserves the result acros
   const loaded = GameSession.load(port, "slot-1", undefined, service);
   expect(loaded.snapshot.inventory.nonTradeableQuantities).toEqual(session.snapshot.inventory.nonTradeableQuantities);
   expect(loaded.dispatch({ type: "BASIC_STOCK_RESTOCK", transactionId: "recovery-retry" })).toMatchObject({ ok: true, code: "already_applied", events: [] });
+});
+
+it("rejects empty command idempotency keys without applying rescue", () => {
+  const state = newGame();
+  const result = dispatch(state, { type: "BASIC_STOCK_RESTOCK", transactionId: " " }, new BasicStockRestockService(policy));
+  expect(result.result).toEqual({ ok: false, code: "invalid_transaction_id", events: [] });
+  expect(result.state).toBe(state);
+  expect(state.inventory.quantities).toEqual({});
 });
