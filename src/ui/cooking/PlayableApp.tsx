@@ -5,6 +5,8 @@ import uiJa from "../../../locales/ja/ui.json" with { type: "json" };
 import uiEn from "../../../locales/en/ui.json" with { type: "json" };
 import storyJa from "../../../locales/ja/story.json" with { type: "json" };
 import storyEn from "../../../locales/en/story.json" with { type: "json" };
+import titleJa from "../../../locales/ja/title.json" with { type: "json" };
+import titleEn from "../../../locales/en/title.json" with { type: "json" };
 import { PrototypeCookingSession } from "../../core/application/prototype-cooking-session.js";
 import { PrototypePlatingDrag } from "../../core/application/prototype-plating-drag.js";
 import type { EvaluationResult, PrototypeRecipe, RecipeSlot, TechniqueTarget } from "../../systems/cooking/prototype/index.js";
@@ -44,8 +46,8 @@ type SaveAvailability = { exists: boolean; valid: boolean; error?: string; stora
 
 const SAVE_SLOT = "browser-prototype";
 const dictionaries = {
-  ja: { ...uiJa, ...storyJa, ...cookingJa },
-  en: { ...uiEn, ...storyEn, ...cookingEn },
+  ja: { ...uiJa, ...storyJa, ...cookingJa, ...titleJa },
+  en: { ...uiEn, ...storyEn, ...cookingEn, ...titleEn },
 };
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
@@ -66,6 +68,7 @@ export function CookingWorkbenchScreen() {
   const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
   const [persistentStorage, setPersistentStorage] = useState(false);
   const [saveAvailability, setSaveAvailability] = useState<SaveAvailability>({ exists: false, valid: false });
+  const [showLeaveDialog, setShowLeaveDialog] = useState(false);
   const [titleActionPending, setTitleActionPending] = useState(false);
   const [snapshot, setSnapshot] = useState<PrototypeCookingSnapshot | null>(null);
   const [selectedRecipeId, setSelectedRecipeId] = useState(prototypeRecipes[0]!.id);
@@ -147,20 +150,62 @@ export function CookingWorkbenchScreen() {
     }
   }, [savePort]);
 
-  const persistAndRefresh = useCallback((session = sessionRef.current) => {
-    if (!session) return;
+  useEffect(() => {
+    if (saveState !== "failed" || !sessionRef.current) return;
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [saveState]);
+
+  const hasResumableDraft = Boolean(sessionRef.current && snapshot && saveState === "failed");
+  const canContinueFree = saveAvailability.valid || hasResumableDraft;
+
+  const persistAndRefresh = useCallback((session = sessionRef.current): boolean => {
+    if (!session) return false;
     setSnapshot(session.snapshot);
     try {
       if (!savePort) throw new Error("save_storage_unavailable");
       session.save(savePort, SAVE_SLOT);
+      if (!persistentStorage) {
+        setSaveAvailability({ exists: false, valid: false });
+        setSaveState("failed");
+        setNotice(text("proto.play.save_failed"));
+        return false;
+      }
       setSaveAvailability({ exists: true, valid: true });
-      setSaveState(persistentStorage ? "saved" : "failed");
-      setNotice(persistentStorage ? text("proto.play.save_ok") : text("proto.play.save_failed"));
+      setSaveState("saved");
+      setNotice(text("proto.play.save_ok"));
+      return true;
     } catch {
       setSaveState("failed");
       setNotice(text("proto.play.save_failed"));
+      return false;
     }
   }, [persistentStorage, savePort, text]);
+
+  const returnToTitle = useCallback(() => {
+    if (saveState === "failed" && sessionRef.current) setShowLeaveDialog(true);
+    else setScreen("title");
+  }, [saveState]);
+
+  const saveAndReturnToTitle = useCallback(() => {
+    if (!persistAndRefresh()) return;
+    setShowLeaveDialog(false);
+    setScreen("title");
+  }, [persistAndRefresh]);
+
+  const discardAndReturnToTitle = useCallback(() => {
+    sessionRef.current = null;
+    dragBridgeRef.current = null;
+    setSnapshot(null);
+    setSelectedSlotId(null);
+    setShowLeaveDialog(false);
+    setSaveState("idle");
+    setScreen("title");
+  }, []);
 
   const installSession = useCallback((session: PrototypeCookingSession) => {
     sessionRef.current = session;
@@ -191,6 +236,13 @@ export function CookingWorkbenchScreen() {
 
   const continueGame = useCallback(() => {
     if (titleActionLockRef.current) return;
+    if (sessionRef.current && saveState === "failed") {
+      setSnapshot(sessionRef.current.snapshot);
+      setShowLeaveDialog(false);
+      setScreen("kitchen");
+      setNotice(text("proto.play.save_failed"));
+      return;
+    }
     if (!savePort || !saveAvailability.valid) {
       setNotice(text("proto.play.save_missing"));
       return;
@@ -208,7 +260,7 @@ export function CookingWorkbenchScreen() {
       titleActionLockRef.current = false;
       setTitleActionPending(false);
     }
-  }, [installSession, saveAvailability.valid, savePort, text, titleActionPending]);
+  }, [installSession, saveAvailability.valid, savePort, saveState, text, titleActionPending]);
 
   const updateRecipe = useCallback((recipe: PrototypeRecipe) => {
     try {
@@ -387,8 +439,8 @@ export function CookingWorkbenchScreen() {
       const requestId = `browser-taste-${session.snapshot.revision}-${crypto.randomUUID()}`;
       session.confirmTasting(requestId);
       const diagnosticKey = session.tastingFeedback().diagnosticTextKey;
-      persistAndRefresh(session);
-      setNotice(`${text("proto.play.confirmed")}${diagnosticKey ? ` ${text(diagnosticKey)}` : ""}`);
+      const persisted = persistAndRefresh(session);
+      setNotice(persisted ? `${text("proto.play.confirmed")}${diagnosticKey ? ` ${text(diagnosticKey)}` : ""}` : text("proto.play.save_failed"));
     } catch (error) {
       const code = error instanceof Error ? error.message : "tasting_failed";
       setNotice(code.startsWith("insufficient_inventory") ? text("proto.play.error.insufficient") : text("proto.play.error.generic"));
@@ -489,7 +541,7 @@ export function CookingWorkbenchScreen() {
               <TitleLogoBlock text={text} />
               <ModeSelectionArea>
                 <StoryModeCard action={{ label: "つづきから", disabled: true }} progress={<SaveProgressBadge label="ストーリー準備中" detail={text("proto.play.story_mode_status")} />} />
-                <FreeCookingModeCard action={{ label: titleActionPending ? text("proto.play.loading") : saveAvailability.valid ? text("proto.play.continue") : text("proto.play.free_mode"), onClick: saveAvailability.valid ? continueGame : startNewGame, disabled: Boolean(!savePort || titleActionPending || saveAvailability.storageUnavailable), tone: "primary" }} />
+                <FreeCookingModeCard action={{ label: titleActionPending ? text("proto.play.loading") : canContinueFree ? text("proto.play.continue") : text("proto.play.free_mode"), onClick: canContinueFree ? continueGame : startNewGame, disabled: Boolean(!savePort || titleActionPending || saveAvailability.storageUnavailable), tone: "primary" }} />
               </ModeSelectionArea>
               <div className="title-recipe-choice"><label htmlFor="recipe-choice">{text("proto.play.choose_recipe")}</label><select id="recipe-choice" value={selectedRecipeId} onChange={(event) => setSelectedRecipeId(event.target.value)}>{prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}</select></div>
               {saveAvailability.storageUnavailable && <p className="inline-warning">{text("proto.play.save_storage_unavailable")}</p>}
@@ -521,7 +573,7 @@ export function CookingWorkbenchScreen() {
           <span className="brand-seal" aria-hidden="true">湯</span>
           <div><strong>{text("proto.play.title")}</strong><small>{text("proto.play.kitchen")}</small></div>
         </div>
-        <button className="text-button back-button" onClick={() => setScreen("title")}>← {text("proto.play.back_title")}</button>
+        <button className="text-button back-button" onClick={returnToTitle}>← {text("proto.play.back_title")}</button>
         <div className="screen-heading">
           <span className="eyebrow">{text("proto.play.kitchen")}</span>
           <strong>{text(getRecipeNameKey(activeRecipe.id))}</strong>
@@ -703,6 +755,17 @@ export function CookingWorkbenchScreen() {
           </div>
         </RecipeInspectorPanel>
       </CookingWorkbenchLayout>
+      {showLeaveDialog && <div className="save-confirm-backdrop">
+        <section className="save-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="leave-unsaved-title" onKeyDown={(event) => { if (event.key === "Escape") setShowLeaveDialog(false); }}>
+          <h2 id="leave-unsaved-title">{text("title.confirm.leave_unsaved")}</h2>
+          <p>{text("title.error.write_failed")}</p>
+          <div className="save-confirm-actions">
+            <button className="primary-button" type="button" onClick={saveAndReturnToTitle}>{text("title.confirm.save_and_leave")}</button>
+            <button className="secondary-button" type="button" onClick={discardAndReturnToTitle}>{text("title.confirm.discard_and_leave")}</button>
+            <button className="text-button" type="button" autoFocus onClick={() => setShowLeaveDialog(false)}>{text("title.common.cancel")}</button>
+          </div>
+        </section>
+      </div>}
     </main>
   );
 }
