@@ -35,3 +35,20 @@ Ingredient names in the preview are guessed from the art (ING004–005, 012+ unn
 ## Integrating into `PlayableApp.tsx` (Codex)
 Import components from `src/ui/skin/**`; feed them view-models (no domain imports inside). Keep the Pixi canvas in the centre box;
 overlays use `pointer-events: none` except their controls. Technique/taste buttons call the existing single-press commands.
+
+## Mapping onto Codex's `src/ui/cooking/CookingScreenParts.tsx` (class-based, no skin art)
+Same names exist in both; the skin versions are image-backed. Suggested swap, component by component (props differ — adapt in the caller):
+
+| Codex part | Skin replacement |
+| --- | --- |
+| `TopGameNav` | `hud/TopMenuTabs` (+ `hud/Hud` for date/money plates) |
+| `CookingStepTabs`, `GameTab` | `cooking/CookingTabs` |
+| `IngredientCard`, `IngredientPalettePanel` | `cooking/IngredientCard` inside `NineSliceFrame role="window.dialogue"` |
+| `StatBar` / `TasteStatList` | `hud/StatusGauge` |
+| `UsedIngredientGrid` | `cooking/ToppingSlotGrid12` (exactly 12) |
+| `TasteButton`, `SaveButton`, `RegisterForSaleButton`, `PrimaryActionBar` | `cooking/ActionBar` / `SpriteButton role="button.action"` |
+| `AutoPlatingButton`, `ResetPlatingButton` | `SpriteButton role="button.preview"` (`sparkle`, `refresh`) |
+| `DialogueBubble`, `CharacterPanel` | `hud/DialogueBox` |
+| `DecorativePanelFrame`, `RecipeSummaryPanel`, `BowlInfoPanel`, `FlavorMemoPanel` | `NineSliceFrame` (`window.dialogue` / `window.namePlate`) |
+| `RamenPreviewStage` | keep (Pixi canvas, Codex-owned) |
+Reference composition: `src/ui/skin/preview/CookingScreenPreview.tsx`. Swapping is intentionally left to Codex to avoid conflicts in `PlayableApp.tsx`.
