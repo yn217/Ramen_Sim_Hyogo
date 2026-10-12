@@ -405,3 +405,13 @@ planned gaps instead of being fabricated or making the prototype validator unusa
 Duplicate IDs and conflicting image references remain hard validation failures. The
 catalog contract suite (4 tests), `npm run data:check`, typecheck and `git diff --check`
 pass. No runtime/performance measurement was applicable to this data-validation slice.
+
+SYS01 browser settings UI now uses the existing engine-neutral `SettingsService` and
+`WebStorageSettingsPort`, keeping locale, BGM/SE volume, reduced-motion, and input-help
+preferences separate from the cooking progress SavePort. Settings can be opened from the
+title or kitchen and returns to the originating screen without replacing the active cooking
+session. JA/EN copy is localized. Validation: settings/save/cooking focused suites (3 files,
+28 tests), `npm run typecheck`, `npm run data:check`, `npm run build`, and `git diff --check`
+passed. Manual browser operation of the new settings screen and persistence across restart
+remain unverified; volume values are persisted preferences only and are not connected to an
+audio playback system. SYS01 acceptance and Issue #3 remain open.
