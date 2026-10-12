@@ -69,25 +69,28 @@ describe("ASSET03 read-only manifest audit", () => {
     await writeFile(path.join(root, "approved.png"), "fixture");
     await writeFile(path.join(root, "unverified-license.png"), "fixture");
     await writeFile(path.join(root, "missing-permission.png"), "fixture");
+    await writeFile(path.join(root, "placeholder-approved.png"), "fixture");
     await putManifest(manifestPath, [
       { id: "PLACEHOLDER", status: "planned", deliverable: "placeholder.png", releaseAllowed: false, licenseStatus: "unverified" },
       { id: "READY", status: "approved", deliverable: "approved.png", releaseAllowed: true },
       { id: "LICENSE", status: "approved", deliverable: "unverified-license.png", releaseAllowed: true, licenseStatus: "unverified" },
       { id: "PERMISSION", status: "approved", deliverable: "missing-permission.png" },
+      { id: "DECLARED_PLACEHOLDER", status: "approved", deliverable: "placeholder-approved.png", releaseAllowed: true, placeholder: true },
     ]);
 
     const report = await auditManifest({ manifestPath, repositoryRoot: root });
-    expect(report.assets.map((asset) => asset.releaseEligible)).toEqual([false, true, false, false]);
+    expect(report.assets.map((asset) => asset.releaseEligible)).toEqual([false, true, false, false, false]);
     expect(report.assets[0]?.releaseBlockers).toEqual(expect.arrayContaining([
       "status_not_release_ready", "manifest_release_prohibited", "license_not_approved",
     ]));
     expect(report.assets[2]?.releaseBlockers).toContain("license_not_approved");
     expect(report.assets[3]?.releaseBlockers).toContain("manifest_release_not_explicit");
+    expect(report.assets[4]?.releaseBlockers).toContain("placeholder_not_release_ready");
 
     const result = spawnSync(process.execPath, [
       path.resolve("tools/assets/audit-manifest.mjs"), "--manifest", manifestPath, "--root", root, "--release",
     ], { cwd: process.cwd(), encoding: "utf8" });
     expect(result.status).toBe(1);
-    expect(JSON.parse(result.stdout).assets.map((asset: { releaseEligible: boolean }) => asset.releaseEligible)).toEqual([false, true, false, false]);
+    expect(JSON.parse(result.stdout).assets.map((asset: { releaseEligible: boolean }) => asset.releaseEligible)).toEqual([false, true, false, false, false]);
   });
 });
