@@ -155,5 +155,19 @@
   "proto.play.settings_saved_separately": "設定はゲームの進行データとは別に、このブラウザーへ保存されます。",
   "proto.play.settings_load_failed": "保存された設定を読み込めません。値を変更すると新しい設定で置き換えられます。",
   "proto.play.settings_storage_failed": "設定用ストレージを利用できません。変更は保存されない場合があります。",
-  "proto.play.settings_save_failed": "設定を保存できませんでした。ブラウザーの保存先を確認してください。"
+  "proto.play.settings_save_failed": "設定を保存できませんでした。ブラウザーの保存先を確認してください。",
+  "proto.ui.game_navigation": "ゲームメニュー",
+  "proto.ui.nav.cooking": "料理",
+  "proto.ui.nav.map": "マップ",
+  "proto.ui.nav.shop": "お店",
+  "proto.ui.nav.events": "イベント",
+  "proto.ui.currency_unavailable": "所持金 — G",
+  "proto.ui.step.cooking": "調理",
+  "proto.ui.step.plating": "盛り付け",
+  "proto.ui.koharu_panel": "小春のアドバイス",
+  "proto.ui.koharu_name": "小春",
+  "proto.ui.palette_hint": "食材を選ぶ",
+  "proto.ui.used_ingredients": "使用食材",
+  "proto.ui.undo_plating": "リセット（準備中）",
+  "proto.ui.sale_unavailable": "販売登録（準備中）"
 }
