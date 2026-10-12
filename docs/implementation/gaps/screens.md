@@ -56,3 +56,7 @@ interface ScreenController {
 ## 通常調理とミニゲームのUI境界
 
 料理画面の技法ボタンは押下1回で即時コマンド確定。追加の温度・タイマー・タイミングゲージ・調理ミニゲームのサブ画面を挟まない。今後独立ミニゲームが必要になっても[別仕様](../../game-design/minigames.md)に従い別シーンとして実装し、料理画面の技法の必須操作にはしない。
+
+## 技術選定（2026-10-12 採用）
+
+PCブラウザ / Vite + TypeScript + React (DOM UI) + PixiJS (器・スープ・麺・具材の2D描画) を正式採用。Reactが画面・ボタン・12枠・試食スコア/会話を管理し、PixiJSはCanvas内のスプライトを描画する。画面ごとに不透明でない全面DOMレイヤーを作ってクリックを奪わない。ゲーム状態はPR #17のドメインを通して更新し、Canvas側に在庫/採点の第2の真実源を置かない。[ADR-001](../technology.md)。最初の実画面の受入先は[Issue #19](https://github.com/yn217/Ramen_Sim_Hyogo/issues/19)。
