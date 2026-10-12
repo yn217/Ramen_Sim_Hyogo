@@ -132,3 +132,9 @@ BAL01 balance data.
 Recipe consumption also rejects malformed inventory quantities or inconsistent
 non-tradeable tags before decrementing. Latest verification after this guard: 4 focused
 suites/33 tests, typecheck, data check and diff check passed.
+Added an application-layer `GameSessionFactory` to compose new/continued title actions
+with a single validated optional restock policy and shared save/exploration dependencies.
+No production policy is silently enabled; absent configuration returns the explicit
+`restock_policy_unavailable` command result. Factory tests cover new game, continue,
+daily duplicate prevention, missing policy and invalid policy. Verification: 4 focused
+suites/25 tests and typecheck passed.
