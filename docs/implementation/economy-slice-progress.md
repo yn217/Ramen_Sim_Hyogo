@@ -28,6 +28,7 @@ Run: `npx tsc --noEmit && npx vitest run --exclude "dist/**"` (`dist/` holds sta
 | BUILD01, ASSET03 | `tools/build-release/*`, `tools/assets-pipeline/*` | `build-release-check`, `assets-pipeline-check`; current ledger correctly reports **blocked** |
 | SCREEN01 (shop / day result) | `src/ui/screens/*`, `src/ui/shop/*`, `shop-preview.html` | VM/SSR tests + a real-browser run of one full day (2026-10-12) |
 | GameState wiring | `COMMIT_SERVICE_DAY`, `ADVANCE_PHASE`, `CLOSE_DAY` in `src/core/state` | `service-day-command`, `day-phase-command`, `day-close-command` tests |
+| QA02 (shop slice) / E2E | `tests/e2e/*.e2e.ts`, `playwright.config.ts` | `npm run test:e2e`: 2 flow tests + 12 pixel baselines (1280x720, 1920x1080, 1024x576 x ja/en x shop/result) + 375px overflow check; baselines are **win32-only** (regenerate per OS with `--update-snapshots`); not in CI yet |
 | Saves | `economy-save.ts` (schema 2, no money copy), `local-storage-game-save.ts` | `economy-save`, `local-storage-game-save` tests |
 
 No registry `status` was changed: none of these has independent review, an integrated UI, or a browser E2E yet.
