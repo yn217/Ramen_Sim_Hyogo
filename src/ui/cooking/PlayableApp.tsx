@@ -45,8 +45,8 @@ import { IngredientPalette, type PaletteCardView } from "./IngredientPalette.js"
 import { paletteItems, type PaletteCategoryId } from "./palette-view-model.js";
 import { StepTabs } from "./StepTabs.js";
 import { BowlInfoPanel, BowlStage, CharacterSidebar, FlavorMemoPanel, GamePanelFrame, GameTopNav, MockFrame, IngredientCardGrid, RecipeSummaryPanel, UsedIngredientGrid } from "./CookingScreenParts.js";
-import { NineSliceFrame, SpriteButton } from "../skin/primitives.js";
-import { StatusGauge } from "../skin/hud/StatusGauge.js";
+import { NineSliceFrame } from "../skin/primitives.js";
+import { FlatGauge, MockActionButton, MockRoundButton } from "./MockControls.js";
 import "./kitchen-stage.css";
 import { FreeCookingModeCard, GameButton, ModeSelectionArea, SaveProgressBadge, StoryModeCard, TitleFooterMenu, TitleHeroCharacter, TitleLogoBlock, TitleScreenLayout } from "../title/TitleScreenComponents.js";
 import { IngredientCard as SkinIngredientCard } from "../skin/cooking/IngredientCard.js";
@@ -976,10 +976,10 @@ export function CookingWorkbenchScreen() {
           </div>}
         </section>
         <div className="ks-bowlbar" role="group" aria-label={text("proto.play.bowl")}>
-          <SpriteButton role="button.preview" variant="swapVessel" width={72} onPress={() => setBowlPanelOpen(true)} ariaLabel={text("proto.bowl.open")} />
-          <SpriteButton role="button.preview" variant="sparkle" width={72} disabled={!activeRecipe.slots.some((slot) => slot && !slot.placement.locked)} onPress={autoArrangeNow} ariaLabel={text("proto.cooking.action.auto_arrange")} />
-          <SpriteButton role="button.preview" variant="refresh" width={72} disabled={!differsFromInitialArrangement(activeRecipe, prototypeRecipes.find((candidate) => candidate.id === activeRecipe.id))} onPress={resetPlacementNow} ariaLabel={text("proto.reset.button")} />
-          <SpriteButton role="button.preview" variant="inspect" width={72} onPress={() => setZoomOpen(true)} ariaLabel={text("proto.zoom.open")} />
+          <MockRoundButton icon="swapVessel" onPress={() => setBowlPanelOpen(true)} ariaLabel={text("proto.bowl.open")} />
+          <MockRoundButton icon="sparkle" disabled={!activeRecipe.slots.some((slot) => slot && !slot.placement.locked)} onPress={autoArrangeNow} ariaLabel={text("proto.cooking.action.auto_arrange")} />
+          <MockRoundButton icon="refresh" disabled={!differsFromInitialArrangement(activeRecipe, prototypeRecipes.find((candidate) => candidate.id === activeRecipe.id))} onPress={resetPlacementNow} ariaLabel={text("proto.reset.button")} />
+          <MockRoundButton icon="inspect" onPress={() => setZoomOpen(true)} ariaLabel={text("proto.zoom.open")} />
           <div className="history-actions">
             <button className="secondary-button" onClick={() => applyHistory("undo")} disabled={snapshot.undoRecipes.length === 0}>{text("proto.play.undo")}</button>
             <button className="secondary-button" onClick={() => applyHistory("redo")} disabled={snapshot.redoRecipes.length === 0}>{text("proto.play.redo")}</button>
@@ -1015,7 +1015,7 @@ export function CookingWorkbenchScreen() {
               <section className="ks-section" id="ks-sec-tasting">
             <div className="panel-title-row"><h2>{text("proto.play.score")}</h2><span className={snapshot.lastEvaluation ? "confirmed-tag" : "preview-tag"}>{snapshot.lastEvaluation ? text("proto.play.tasted") : text("proto.play.preview")}</span></div>
             <div className="ks-gauges" role="group" aria-label={text("proto.play.score")}>
-              {scoreAxes.map((axis, index) => <StatusGauge key={axis} color={(["red", "amber", "blue", "purple", "green", "amber"] as const)[index]!} value={(previewEvaluation?.scores[axis] ?? 0) / 100} labelKey={`proto.play.axes.${axis}`} t={text} width={290} valueText={String(previewEvaluation?.scores[axis] ?? "—")} />)}
+              {scoreAxes.map((axis, index) => <FlatGauge key={axis} tone={(["red", "amber", "blue", "purple", "green", "amber"] as const)[index]!} value={(previewEvaluation?.scores[axis] ?? 0) / 100} label={text(`proto.play.axes.${axis}`)} valueText={String(previewEvaluation?.scores[axis] ?? "—")} />)}
             </div>
             <div className="cost-row"><span>{text("proto.play.total_cost")}</span><strong>{previewEvaluation?.totalIngredientCostCoins ?? "—"} coin</strong></div>
             {snapshot.lastEvaluation && <p className="improve-hint">{text("proto.play.improve")}</p>}
@@ -1121,9 +1121,9 @@ export function CookingWorkbenchScreen() {
           </GamePanelFrame>
         </aside>
         <div className="ks-actions" data-role="kitchen.actions">
-          <SpriteButton role="button.action" variant="taste" width={160} label={text("proto.play.taste")} disabled={!previewEvaluation || currentRecipeAlreadyTasted} onPress={() => { tasteNow(); jumpTo("tasting", KITCHEN_STEP_SECTION.tasting); }} className="kitchen-taste" />
-          <SpriteButton role="button.action" variant="save" width={160} label={text("proto.play.save")} onPress={saveNow} className="kitchen-save" />
-          <SpriteButton role="button.action" variant="confirm" width={180} label={text("proto.ui.sale_short")} ariaLabel={text("proto.ui.sale_unavailable")} disabled />
+          <MockActionButton tone="taste" label={text("proto.play.taste")} disabled={!previewEvaluation || currentRecipeAlreadyTasted} onPress={() => { tasteNow(); jumpTo("tasting", KITCHEN_STEP_SECTION.tasting); }} className="kitchen-taste" />
+          <MockActionButton tone="save" label={text("proto.play.save")} onPress={saveNow} className="kitchen-save" />
+          <MockActionButton tone="sale" label={text("proto.ui.sale_short")} ariaLabel={text("proto.ui.sale_unavailable")} disabled />
         </div>
       </div>
       {showLeaveDialog && <div className="save-confirm-backdrop">

@@ -24,4 +24,6 @@ Branch `claude/cooking-ui-spec2`. Screenshots (real browser, Playwright, 1920x10
 
 Remade as provisional, code-drawn or script-generated art (none approved as final): step tab plates, parchment panel / plate / dark pill frames (`assets/ui-parts/frames/`, `scripts/generate_mockup_frames.py`), category chips (flat CSS pills), top nav (dark pill bar with text buttons; icons are emoji glyphs), money / free-cooking plate, zoom and bowl-select modal frames.
 
-Still the old skin art: the four round preview buttons under the bowl (`button.preview`) and the action buttons (taste / save / sale), the status gauges, ingredient cards.
+Also remade (CSS / inline SVG in `MockControls.tsx`): round preview buttons, taste / save / sale buttons, status gauges (flat bars).
+
+Still the old skin art: the ingredient cards (`IngredientCard`) and the slot tiles.

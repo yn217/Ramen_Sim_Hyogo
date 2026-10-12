@@ -228,3 +228,25 @@
 .zoom-dialog.mock-panel { width: min(94vw, calc(var(--u) * 1100)); }
 .zoom-dialog.bowl-select.mock-panel { width: min(94vw, calc(var(--u) * 1000)); }
 .zoom-dialog.mock-panel > .zoom-header, .zoom-dialog.mock-panel > .zoom-body, .zoom-dialog.mock-panel > .bowl-grid { min-width: 0; }
+
+/* Mockup-style controls (CSS / inline SVG). */
+.mock-round { width: calc(var(--u) * 64); height: calc(var(--u) * 64); display: grid; place-items: center; padding: 0; border-radius: 50%; border: calc(var(--u) * 3) solid #c9993f; background: #2a2119; color: #f2c466; cursor: pointer; }
+.mock-round:hover:not(:disabled) { background: #3d2f22; }
+.mock-round:disabled { opacity: 0.45; cursor: not-allowed; }
+.mock-round:focus-visible, .mock-action:focus-visible { outline: calc(var(--u) * 3) solid #fff; outline-offset: calc(var(--u) * 2); }
+.mock-action { min-width: calc(var(--u) * 150); height: calc(var(--u) * 64); padding: 0 calc(var(--u) * 22); border-radius: calc(var(--u) * 999); border: calc(var(--u) * 3) solid #c9993f; font: inherit; font-size: calc(var(--u) * 24); font-weight: 800; cursor: pointer; color: #fff7e8; }
+.mock-action-taste { background: #b02a1c; }
+.mock-action-save { background: #8a4a14; }
+.mock-action-sale { background: #4a4038; border-color: #8a7a68; }
+.mock-action:hover:not(:disabled) { filter: brightness(1.12); }
+.mock-action:disabled { opacity: 0.5; cursor: not-allowed; }
+.ks-gauges { gap: calc(var(--u) * 6); justify-items: stretch; }
+.flat-gauge { display: grid; grid-template-columns: calc(var(--u) * 96) 1fr calc(var(--u) * 44); align-items: center; gap: calc(var(--u) * 10); font-size: calc(var(--u) * 19); font-weight: 700; color: #3a2410; }
+.flat-gauge-track { height: calc(var(--u) * 16); border-radius: calc(var(--u) * 999); background: #3a2a1a; border: calc(var(--u) * 2) solid #8a5a2d; overflow: hidden; }
+.flat-gauge-fill { display: block; height: 100%; border-radius: inherit; background: var(--gauge, #c8892a); }
+.flat-gauge[data-tone="red"] { --gauge: #d8412f; }
+.flat-gauge[data-tone="amber"] { --gauge: #e5a02a; }
+.flat-gauge[data-tone="blue"] { --gauge: #3b86d6; }
+.flat-gauge[data-tone="purple"] { --gauge: #8e55c7; }
+.flat-gauge[data-tone="green"] { --gauge: #4fa74a; }
+.flat-gauge-value { text-align: right; }
