@@ -4316,6 +4316,20 @@
       "prompt_en": "Wholegrain noodle nest rendered from the same elevated three-quarter oblique camera as BWL014. Prototype angle-alignment variant requiring visual review.",
       "releaseAllowed": false,
       "depends_on": ["NDL005", "BWL014"]
+    },
+    {
+      "id": "BRO009",
+      "group": "broths-noodles-oils",
+      "name_ja": "澄んだ黄金だし・v5基準斜め上視点",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/broths/bro001-oblique-v5.png",
+      "format": "PNG RGBA; shallow elevated oblique broth surface matching BWL014",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/broths-noodles-oils.md#bro001",
+      "prompt_en": "Clear golden broth surface rendered from the same elevated three-quarter oblique camera as BWL014. Prototype angle-alignment variant requiring visual review.",
+      "releaseAllowed": false,
+      "depends_on": ["BRO001", "BWL014"]
     }
   ]
 }
