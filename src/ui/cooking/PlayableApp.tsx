@@ -33,8 +33,6 @@ import { BowlSelectPanel } from "./BowlSelectPanel.js";
 import { bowlOptions, vesselIdForSelection, type BowlOption } from "./bowl-registry.js";
 import { BowlZoomModal, type ZoomLevel } from "./BowlZoomModal.js";
 import { describeKitchenHud, type KitchenHudSource } from "./kitchen-hud-view-model.js";
-import { describeAutoTasteComment } from "./taste-memo-view-model.js";
-import { RECIPE_MEMO_MAX_LENGTH } from "../../systems/cooking/prototype/session-state.js";
 import { readStoryObjectiveFacts } from "../screens/story-cooking-session.js";
 import { loadContestDefinitions } from "../../systems/economy/contest-data.js";
 import storyContestData from "../../../data/contests/contests.json" with { type: "json" };
@@ -730,18 +728,7 @@ export function CookingWorkbenchScreen() {
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<ZoomLevel>(100);
   const closeZoom = useCallback(() => setZoomOpen(false), []);
-  const [memoDraft, setMemoDraft] = useState<{ recipeId: string; text: string } | null>(null);
-  const storedMemo = snapshot?.recipeMemos?.[snapshot.recipe.id] ?? "";
-  const memoText = memoDraft && memoDraft.recipeId === snapshot?.recipe.id ? memoDraft.text : storedMemo;
-  const saveNow = useCallback(() => {
-    const session = sessionRef.current;
-    if (!session) return;
-    try {
-      if (memoDraft && memoDraft.recipeId === session.snapshot.recipe.id) session.setRecipeMemo(memoDraft.recipeId, memoDraft.text.slice(0, RECIPE_MEMO_MAX_LENGTH));
-    } catch { /* A rejected memo leaves the previous one in place. */ }
-    persistAndRefresh(session);
-    setMemoDraft(null);
-  }, [memoDraft, persistAndRefresh]);
+  const saveNow = useCallback(() => { persistAndRefresh(); }, [persistAndRefresh]);
   let previewEvaluation: EvaluationResult | undefined;
   if (sessionRef.current && snapshot) {
     try { previewEvaluation = sessionRef.current.preview().evaluation; } catch { previewEvaluation = snapshot.lastEvaluation; }
@@ -750,7 +737,6 @@ export function CookingWorkbenchScreen() {
   // The cooking screen is entered from free cooking today; the story branch reads the real story GameSession values.
   const hudSource: KitchenHudSource = { kind: "free" };
   const hud = describeKitchenHud(hudSource, text);
-  const autoComment = describeAutoTasteComment(previewEvaluation, snapshot?.tastingHistory ?? []);
 
   if (screen === "settings") {
     return (
@@ -1060,19 +1046,6 @@ export function CookingWorkbenchScreen() {
                 <button className="danger-button" onClick={removeSelectedTopping}>{text("proto.play.remove_topping")}</button>
               </div>
             </div>}
-              </section>
-              <section className="ks-section" id="ks-sec-memo">
-            <div className="taste-memo" data-role="taste-memo">
-              <strong>{text("proto.memo.auto_title")}</strong>
-              <p className="taste-memo-auto" data-role="taste-memo-auto">{autoComment.diagnosticTextKey || autoComment.trend ? (<>
-                {autoComment.trend ? <span data-trend={autoComment.trend}>{text(`proto.memo.trend_${autoComment.trend}`)}{autoComment.delta ? ` (${autoComment.delta > 0 ? "+" : ""}${autoComment.delta})` : ""} </span> : null}
-                {autoComment.diagnosticTextKey ? text(autoComment.diagnosticTextKey) : null}
-              </>) : text("proto.memo.auto_empty")}</p>
-              <label className="field-label" htmlFor="player-memo">{text("proto.memo.player_title")}</label>
-              <textarea id="player-memo" data-role="player-memo" maxLength={RECIPE_MEMO_MAX_LENGTH} rows={4} value={memoText} placeholder={text("proto.memo.placeholder")}
-                onChange={(event) => setMemoDraft({ recipeId: snapshot.recipe.id, text: event.target.value.slice(0, RECIPE_MEMO_MAX_LENGTH) })} />
-              <small className="taste-memo-count">{memoText.length} / {RECIPE_MEMO_MAX_LENGTH} · {memoText === storedMemo ? text("proto.memo.saved") : text("proto.memo.unsaved")}</small>
-            </div>
               </section>
               <section className="ks-section" id="ks-sec-cooking">
           <div className="dish-components">

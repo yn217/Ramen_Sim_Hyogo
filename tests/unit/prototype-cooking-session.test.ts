@@ -384,30 +384,3 @@ it("keeps free-mode tasting unlimited, idempotent, and distinct in its saved pol
   expect(loaded.preview().inventory.sufficient).toBe(true);
   expect(loaded.snapshot.inventory.quantitiesGrams).toEqual(before.quantitiesGrams);
 });
-
-it("stores a per-recipe player memo that survives save/load, never changes score or revision, and old saves load empty", () => {
-  const unlocked = new Set(["PRO001", "PRO002"]);
-  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked);
-  const before = session.preview().evaluation;
-  const revision = session.snapshot.revision;
-  session.setRecipeMemo(recipes[0]!.id, "もう少し塩を控える");
-  expect(session.snapshot.revision).toBe(revision);
-  expect(session.snapshot.undoRecipes).toHaveLength(0);
-  expect(session.preview().evaluation).toEqual(before);
-
-  const port = new MemoryPrototypeCookingSavePort();
-  session.save(port, "memo");
-  expect(PrototypeCookingSession.load(port, "memo", catalogue, rules, unlocked).snapshot.recipeMemos).toEqual({ [recipes[0]!.id]: "もう少し塩を控える" });
-
-  const legacy = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked);
-  legacy.save(port, "legacy");
-  expect(PrototypeCookingSession.load(port, "legacy", catalogue, rules, unlocked).snapshot.recipeMemos ?? {}).toEqual({});
-
-  expect(() => session.setRecipeMemo(recipes[0]!.id, "x".repeat(301))).toThrow("invalid_recipe_memo");
-  const record = port.read("memo")!;
-  (record.state as { recipeMemos?: Record<string, string> }).recipeMemos = { [recipes[0]!.id]: "y".repeat(301) };
-  port.write("corrupt", record);
-  expect(() => PrototypeCookingSession.load(port, "corrupt", catalogue, rules, unlocked)).toThrow("invalid_recipe_memo");
-  session.setRecipeMemo(recipes[0]!.id, "");
-  expect(session.snapshot.recipeMemos).toEqual({});
-});
