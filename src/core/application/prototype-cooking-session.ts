@@ -79,6 +79,7 @@ export class PrototypeCookingSession {
 
   applyTechnique(target: TechniqueTarget, techniqueId: string): PrototypeCookingSnapshot {
     const recipe = applyTechniqueToTarget(this.state.recipe, target, techniqueId, this.catalogue, this.unlockedEventIds);
+    if (JSON.stringify(recipe) === JSON.stringify(this.state.recipe)) return this.snapshot;
     return this.setRecipe(recipe);
   }
 

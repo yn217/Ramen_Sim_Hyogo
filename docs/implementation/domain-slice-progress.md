@@ -23,6 +23,11 @@ memory adapter proves the contract only; browser/disk persistence and migrations
 unimplemented. Saves with a different cooking rules version are rejected rather than
 silently re-evaluated.
 
+Prototype techniques now explicitly declare the agreed `single_press` interaction mode.
+Applying the same technique to the same target again leaves the recipe and revision
+unchanged, so a repeated press cannot commit a duplicate domain change. No timing,
+manual heat input, minigame mode, or animation state enters the evaluator/session API.
+
 Run from repository root:
 
 ```sh
@@ -33,15 +38,16 @@ npm run test:integration
 npx vitest run tests/unit/prototype-cooking.test.ts tests/unit/recipe-history.test.ts
 npx vitest run tests/unit/prototype-cooking-session.test.ts tests/unit/prototype-inventory.test.ts tests/unit/prototype-cooking.test.ts
 npx vitest run tests/unit/prototype-data-validation.test.ts
+npm run typecheck
 npm run demo:cooking
 ```
 
 Observed demo results: clear chicken 68 / 45 coin; roasted onion 77 / 50 coin;
-sea breeze 87 / 84 coin. Data check: 22 JSON files, 4 locale pairs, 54 module dependencies.
+sea breeze 87 / 84 coin. Data check: 23 JSON files, 4 locale pairs, 54 module dependencies.
 The data checker checks JSON syntax, locale key parity, module dependency existence and
 prototype recipe/catalog references against event and asset IDs (asset status remains
 unchanged). This is focused contract validation, not complete JSON Schema validation.
-Focused prototype verification: 4 test files, 12 tests passed; TypeScript typecheck passed.
+Focused prototype verification: 4 test files, 15 tests passed; TypeScript typecheck passed.
 
 Known limitations:
 
@@ -53,5 +59,7 @@ Known limitations:
 - Event context is supplied by the caller; full dialogue/objective orchestration and
   calendar-authoritative seasonal availability remain to implement.
 - GUI, renderer, actual dragging, visual tests and performance measurement are pending.
+- Button behavior is contract-tested at the domain/session level only; pointer/touch/Enter,
+  disabled-reason presentation, animation skip/cancel and concurrent UI input need a GUI.
 - Review is deferred at the user's request. No modules or assets are marked complete.
 - Existing local artwork is excluded from this code change.

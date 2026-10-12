@@ -51,3 +51,33 @@ it("rejects saves produced under a different cooking rules version", () => {
   session.save(port, "slot-a");
   expect(() => PrototypeCookingSession.load(port, "slot-a", catalogue, { ...rules, rulesVersion: "future-rules" }, new Set())).toThrow("save_rules_version_mismatch");
 });
+
+it("applies a cooking technique on one press and makes a repeated press a no-op", () => {
+  const edited = structuredClone(recipes[2]!);
+  const onion = edited.slots[0]!;
+  onion.techniqueId = null;
+  onion.variantState = "sliced";
+  onion.visualAssetId = "TOP001";
+  const session = new PrototypeCookingSession(edited, stock, catalogue, rules, new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]));
+
+  const committed = session.applyTechnique({ kind: "topping", slotId: 0 }, "tech.roast_onion");
+  expect(committed.recipe.slots[0]?.variantState).toBe("roasted");
+  expect(committed.recipe.slots[0]?.visualAssetId).toBe("TOP002");
+  expect(committed.revision).toBe(1);
+
+  const rapidSecondPress = session.applyTechnique({ kind: "topping", slotId: 0 }, "tech.roast_onion");
+  expect(rapidSecondPress).toEqual(committed);
+  expect(rapidSecondPress.revision).toBe(1);
+});
+
+it("implements the checked-in direct technique button behavior without manual inputs", () => {
+  const contract = JSON.parse(readFileSync("data/tests/cooking-button-contracts.json", "utf8"));
+  const techniqueRules = JSON.parse(readFileSync("data/techniques/catalog.prototype.json", "utf8")).techniques;
+  const roast = contract.testCases.find((testCase: { id: string }) => testCase.id === "roast_single_press");
+  const noManualStep = contract.testCases.find((testCase: { id: string }) => testCase.id === "roast_no_manual_step");
+
+  expect(techniqueRules.every((rule: { interactionMode: string }) => rule.interactionMode === "single_press")).toBe(true);
+  expect(roast.expected.commandCount).toBe(1);
+  expect(roast.expected.manualInputs).toEqual([]);
+  expect(noManualStep.expected.requiresMiniGame).toBe(false);
+});

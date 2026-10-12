@@ -54,6 +54,7 @@ export function validatePrototypeData(data = defaultData()) {
   }
   for (const [i, technique] of techniqueList.entries()) {
     const path = `techniques[${i}]`;
+    if (technique.interactionMode !== "single_press") fail(`${path}.interactionMode`, "must be single_press for the current cooking prototype");
     checkRef(technique.unlockEventId, eventIds, `${path}.unlockEventId`, "event");
     checkAsset(technique.visualAssetId, `${path}.visualAssetId`);
     for (const id of technique.allowedIngredientIds ?? []) checkRef(id, ingredientIds, `${path}.allowedIngredientIds`, "ingredient");

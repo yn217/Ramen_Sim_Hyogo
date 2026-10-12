@@ -31,4 +31,10 @@ describe("prototype data references", () => {
     expect(() => validatePrototypeData(data)).toThrow(/slots.*12 entries/);
     expect(() => validatePrototypeData(data)).toThrow(/unknown ingredient 'ingredient\.missing'/);
   });
+
+  it("rejects manual cooking input modes in the initial prototype", () => {
+    const data = fixture();
+    data.techniques.techniques[0].interactionMode = "manual_minigame";
+    expect(() => validatePrototypeData(data)).toThrow(/interactionMode.*single_press/);
+  });
 });

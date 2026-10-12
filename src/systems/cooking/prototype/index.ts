@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 export type FlavorAxis = "sweet" | "salty" | "sour" | "bitter" | "umami" | "aroma" | "fat";
 export type Flavor = Record<FlavorAxis, number>;
 export interface PrototypeIngredient { id: string; category: string; referenceQuantityGrams: number; costCoinsPerReference: number; baseFlavor: Flavor; visualAssetId: string; unlockEventId: string; tags?: string[]; }
-export interface TechniqueRule { id: string; allowedIngredientIds: string[]; flavorDeltaPerReference: Flavor; resultState: string; visualAssetId: string | null; unlockEventId?: string; }
+export interface TechniqueRule { id: string; allowedIngredientIds: string[]; flavorDeltaPerReference: Flavor; resultState: string; visualAssetId: string | null; unlockEventId?: string; interactionMode: "single_press"; }
 export interface PrototypeRecipe { id: string; rulesVersion?: string; style: "ramen"; broth: { sourceItems: Array<{ ingredientId: string; quantityGrams: number; techniqueId: string }>; volumeMl: number; visualAssetId: string }; noodles: { ingredientId: string; quantityGrams: number; visualAssetId: string }; seasonings: Array<{ ingredientId: string; quantityGrams: number; techniqueId: string }>; slots: Array<RecipeSlot | null>; vesselId: string; }
 export interface RecipeSlot { slotId: number; ingredientId: string; quantityGrams: number; portion: number; techniqueId: string | null; variantState: string; visualAssetId: string | null; placement: { x: number; y: number; rotationDeg: number; scale: number; locked: boolean }; }
 export interface PrototypeCatalogue { ingredients: PrototypeIngredient[]; techniques: TechniqueRule[]; }
@@ -16,7 +16,7 @@ export function loadPrototypeCatalog(ingredientsPath: string, techniquesPath: st
 const clamp = (n: number, min = 0, max = 100) => Math.min(max, Math.max(min, Math.round(n)));
 const emptyFlavor = (): Flavor => ({ sweet: 0, salty: 0, sour: 0, bitter: 0, umami: 0, aroma: 0, fat: 0 });
 function ingredient(c: PrototypeCatalogue, id: string) { const found = c.ingredients.find(x => x.id === id); if (!found) throw new Error(`unknown_ingredient:${id}`); return found; }
-function technique(c: PrototypeCatalogue, id: string) { const found = c.techniques.find(x => x.id === id); if (!found) throw new Error(`unknown_technique:${id}`); return found; }
+function technique(c: PrototypeCatalogue, id: string) { const found = c.techniques.find(x => x.id === id); if (!found) throw new Error(`unknown_technique:${id}`); if (found.interactionMode !== "single_press") throw new Error(`unsupported_technique_interaction:${id}`); return found; }
 function validateQuantity(q: number, max?: number) { if (!Number.isFinite(q) || q <= 0 || (max !== undefined && q > max)) throw new Error("invalid_quantity"); }
 function addLine(flavor: Flavor, item: PrototypeIngredient, quantity: number, tech: TechniqueRule | undefined) { const scale = quantity / item.referenceQuantityGrams; for (const axis of Object.keys(flavor) as FlavorAxis[]) flavor[axis] += (item.baseFlavor[axis] + (tech?.flavorDeltaPerReference[axis] ?? 0)) * scale; }
 export function validateRecipe(recipe: PrototypeRecipe, catalogue: PrototypeCatalogue, rules: PrototypeRules): void {
