@@ -4148,6 +4148,48 @@
       "prompt_en": "Sliced onion topping rendered from the same elevated three-quarter oblique camera as the approved v5 bowl. Transparent isolated game sprite; prototype angle-alignment variant requiring visual review.",
       "releaseAllowed": false,
       "depends_on": ["TOP001", "BWL015"]
+    },
+    {
+      "id": "TOP026",
+      "group": "toppings",
+      "name_ja": "タコ・v5基準斜め上視点",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/toppings/top005-oblique-v5.png",
+      "format": "PNG RGBA; elevated three-quarter oblique view matching BWL015",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/prepared-food.md#top005",
+      "prompt_en": "Octopus topping rendered from the same elevated three-quarter oblique camera as BWL015. Prototype angle-alignment variant requiring visual review.",
+      "releaseAllowed": false,
+      "depends_on": ["TOP005", "BWL015"]
+    },
+    {
+      "id": "TOP027",
+      "group": "toppings",
+      "name_ja": "青ねぎ・v5基準斜め上視点",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/toppings/top008-oblique-v5.png",
+      "format": "PNG RGBA; elevated three-quarter oblique view matching BWL015",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/prepared-food.md#top008",
+      "prompt_en": "Scallion topping rendered from the same elevated three-quarter oblique camera as BWL015. Prototype angle-alignment variant requiring visual review.",
+      "releaseAllowed": false,
+      "depends_on": ["TOP008", "BWL015"]
+    },
+    {
+      "id": "TOP028",
+      "group": "toppings",
+      "name_ja": "半熟味玉・v5基準斜め上視点",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/toppings/top009-oblique-v5.png",
+      "format": "PNG RGBA; elevated three-quarter oblique view matching BWL015",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/prepared-food.md#top009",
+      "prompt_en": "Halved soft-boiled egg topping rendered from the same elevated three-quarter oblique camera as BWL015. Prototype angle-alignment variant requiring visual review.",
+      "releaseAllowed": false,
+      "depends_on": ["TOP009", "BWL015"]
     }
   ]
 }
