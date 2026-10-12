@@ -1,0 +1,93 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { AUDIO_CUES, createManifestAvailability } from "../../src/systems/audio/audio-catalog.js";
+import { AudioMixer, normalizeVolume } from "../../src/systems/audio/audio-mixer.js";
+import { AudioService } from "../../src/systems/audio/audio-service.js";
+import { applyVolumesToUserSettings, volumesFromUserSettings } from "../../src/systems/audio/audio-settings.js";
+import { DEFAULT_SETTINGS } from "../../src/systems/shell/settings-service.js";
+
+const manifest = JSON.parse(readFileSync(new URL("../../data/assets/asset-manifest.json", import.meta.url), "utf8")) as {
+  assets: { id: string; status: string; group?: string }[];
+};
+
+describe("cue catalog against the real ASSET01 manifest", () => {
+  it("every mapped asset id exists in the manifest with an audio group", () => {
+    const audioIds = new Set(manifest.assets.filter((a) => a.group === "audio").map((a) => a.id));
+    for (const cue of AUDIO_CUES) {
+      if (cue.assetId === null) continue;
+      expect(audioIds.has(cue.assetId), cue.id).toBe(true);
+    }
+  });
+
+  it("cue ids are unique and bus matches kind", () => {
+    const ids = AUDIO_CUES.map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const cue of AUDIO_CUES) {
+      expect(cue.bus).toBe(cue.kind === "bgm" ? "bgm" : cue.kind);
+    }
+  });
+
+  it("with no audio asset approved, the whole catalog is silent and never throws", () => {
+    const isPlayable = createManifestAvailability(manifest.assets);
+    const calls: string[] = [];
+    const service = new AudioService({
+      port: { start: (r) => { calls.push(r.assetId); return { setGain: () => undefined, stop: () => undefined }; } },
+      clock: { now: () => 0 },
+      isPlayable,
+    });
+    for (const cue of AUDIO_CUES) {
+      if (cue.kind === "bgm") service.transitionBgm(cue.id, 0);
+      else service.play(cue.id);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it("the availability gate follows manifest status (approved/integrated only)", () => {
+    const isPlayable = createManifestAvailability([
+      { id: "A", status: "planned" },
+      { id: "B", status: "review" },
+      { id: "C", status: "approved" },
+      { id: "D", status: "integrated" },
+    ]);
+    expect([isPlayable("A"), isPlayable("B"), isPlayable("C"), isPlayable("D"), isPlayable("missing")]).toEqual([false, false, true, true, false]);
+  });
+});
+
+describe("mixer", () => {
+  it("normalizes finite values into 0..1 and rejects non-finite", () => {
+    expect(normalizeVolume(0.4)).toBe(0.4);
+    expect(normalizeVolume(2)).toBe(1);
+    expect(normalizeVolume(-2)).toBe(0);
+    expect(normalizeVolume(Number.POSITIVE_INFINITY)).toBeUndefined();
+    expect(normalizeVolume(Number.NaN)).toBeUndefined();
+  });
+
+  it("mute is separate from stored volume and effective gain is master x bus", () => {
+    const mixer = new AudioMixer({ master: 0.5, bgm: 0.8 });
+    expect(mixer.gainFor("bgm")).toBeCloseTo(0.4);
+    mixer.setMuted(true);
+    expect(mixer.gainFor("bgm")).toBe(0);
+    expect(mixer.snapshot()).toMatchObject({ master: 0.5, bgm: 0.8, muted: true });
+    mixer.setMuted(false);
+    expect(mixer.gainFor("bgm")).toBeCloseTo(0.4);
+  });
+
+  it("invalid initial values fall back to defaults", () => {
+    const mixer = new AudioMixer({ sfx: Number.NaN, voice: 0.3 });
+    expect(mixer.snapshot()).toMatchObject({ sfx: 1, voice: 0.3, master: 1, muted: false });
+  });
+});
+
+describe("volume persistence adapter over UserSettings", () => {
+  it("maps bgmVolume and seVolume and keeps other settings untouched", () => {
+    expect(volumesFromUserSettings({ bgmVolume: 0.3, seVolume: 0 })).toEqual({ bgm: 0.3, sfx: 0 });
+    const updated = applyVolumesToUserSettings(DEFAULT_SETTINGS, { bgm: 0.25, sfx: 0.6 });
+    expect(updated).toEqual({ ...DEFAULT_SETTINGS, bgmVolume: 0.25, seVolume: 0.6 });
+  });
+
+  it("invalid volumes keep the existing setting instead of corrupting it", () => {
+    const updated = applyVolumesToUserSettings(DEFAULT_SETTINGS, { bgm: Number.NaN, sfx: 0.5 });
+    expect(updated.bgmVolume).toBe(DEFAULT_SETTINGS.bgmVolume);
+    expect(updated.seVolume).toBe(0.5);
+  });
+});

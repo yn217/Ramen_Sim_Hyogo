@@ -1,0 +1,131 @@
+import { dispatch, type GameCommand } from "../state/commands.js";
+import type { GameState, CommandResult } from "../state/types.js";
+import { RecipeEditor, type RecipeCommand, type RecipeEditorState } from "../../systems/cooking/recipes/recipe-editor.js";
+import { RecipeHistory } from "../../systems/cooking/history/recipe-history.js";
+import { loadGame, saveGame, type SavePort, type SaveRecord } from "../../systems/save/save.js";
+import { EventEngine, type GameEvent, type EventContext, type EventResult } from "../../systems/events/event-engine.js";
+import { ExplorationService, type RegionVisitResult } from "../../systems/map/exploration-service.js";
+import type { BasicStockRestockService } from "../../systems/trade/basic-stock-restock.js";
+import { TutorialService, type TutorialStep, type TutorialServiceOptions } from "../../systems/tutorial/tutorial-service.js";
+import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
+
+export class GameSession {
+  private editor: RecipeEditor;
+  private persistedFingerprint: string;
+
+  constructor(private state: GameState, private readonly savePort: SavePort, private readonly exploration?: ExplorationService, private readonly restock?: BasicStockRestockService, private readonly tutorial?: TutorialService, private readonly shopSimulation?: ShopSimulation) {
+    this.editor = state.recipeEditorState ? GameSession.restoreEditor(state.recipeEditorState) : new RecipeEditor(state.recipe);
+    this.state = { ...state, recipe: this.editor.state.recipe, recipeEditorState: this.editor.state };
+    if (tutorial) this.syncTutorialProgress(tutorial.restoreProgress(state.tutorialProgress ?? tutorial.serialize()));
+    this.persistedFingerprint = JSON.stringify(this.state);
+  }
+
+  get snapshot(): GameState { return structuredClone(this.state); }
+  get recipeEditor(): RecipeEditor { return this.editor; }
+  get hasUnsavedChanges(): boolean { return JSON.stringify(this.state) !== this.persistedFingerprint; }
+
+  completeEvent(event: GameEvent, occurrenceId: string, context: EventContext = {}): EventResult {
+    const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
+    const engine = new EventEngine({ ...structuredClone(progress), money: this.state.inventory.money });
+    const result = engine.complete(event, occurrenceId, { ...context, gameDay: this.state.gameDay });
+    if (result.applied) {
+      const { money, ...storyProgress } = result.state;
+      this.state = { ...this.state, storyProgress: structuredClone(storyProgress), inventory: { ...this.state.inventory, money } };
+      this.tutorial?.onEventCompleted(event.id);
+      this.persistTutorialProgress();
+    }
+    return result;
+  }
+
+  visitRegion(regionId: string, visitId: string): RegionVisitResult {
+    if (!this.exploration) throw new Error("exploration_service_unavailable");
+    const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
+    const result = this.exploration.visit(progress, regionId, visitId, this.state.gameDay);
+    if (result.applied) {
+      this.state = { ...this.state, storyProgress: structuredClone(result.state) };
+      this.tutorial?.onEventCompleted("MAP_REGION_VISITED");
+      this.persistTutorialProgress();
+    }
+    return result;
+  }
+
+  private static restoreEditor(state: RecipeEditorState): RecipeEditor {
+    const editor = Object.create(RecipeEditor.prototype) as RecipeEditor;
+    Object.defineProperty(editor, "state", { value: structuredClone(state), enumerable: true });
+    return editor;
+  }
+
+  editRecipe(command: RecipeCommand): GameState {
+    this.editor = this.editor.execute(command);
+    this.state = { ...this.state, recipe: this.editor.state.recipe, recipeRevision: this.state.recipeRevision + 1, recipeEditorState: this.editor.state };
+    this.tutorial?.onCommandCommitted(command);
+    this.persistTutorialProgress();
+    return this.snapshot;
+  }
+
+  dispatch(command: GameCommand): CommandResult {
+    const dispatched = dispatch(this.state, command, this.restock, this.shopSimulation);
+    if (dispatched.result.ok) {
+      this.state = dispatched.state;
+      this.state = { ...this.state, recipeEditorState: this.editor.state };
+      if (dispatched.result.code === "applied") this.tutorial?.onCommandCommitted(command);
+      this.persistTutorialProgress();
+      if (dispatched.result.code === "applied" && dispatched.result.score) {
+        const history = new RecipeHistory(this.state.recipeHistory);
+        const entry = history.record({
+          recipeId: command.type === "CONFIRM_TASTING" ? command.recipeId : "draft",
+          name: command.type === "CONFIRM_TASTING" ? command.recipeId : "draft",
+          gameDay: this.state.gameDay,
+          recipe: this.state.recipe,
+          score: dispatched.result.score,
+          ...(command.type === "CONFIRM_TASTING" && command.improvementReasonKey ? { improvementReason: command.improvementReasonKey } : {}),
+        });
+        this.state = { ...this.state, recipeHistory: entry.list() };
+      }
+    }
+    return dispatched.result;
+  }
+
+  nextTutorialStep(): TutorialStep | null {
+    return this.tutorial?.next(this.state, this.state.tutorialProgress) ?? null;
+  }
+
+  completeTutorialStep(stepId: string): GameState {
+    if (!this.tutorial) throw new Error("tutorial_service_unavailable");
+    this.syncTutorialProgress(this.tutorial.complete(stepId, this.state, this.state.tutorialProgress));
+    return this.snapshot;
+  }
+
+  skipTutorialStep(stepId: string): GameState {
+    if (!this.tutorial) throw new Error("tutorial_service_unavailable");
+    this.syncTutorialProgress(this.tutorial.skip(stepId, this.state.tutorialProgress));
+    return this.snapshot;
+  }
+
+  confirmTutorialUi(key: string): GameState {
+    if (!this.tutorial) throw new Error("tutorial_service_unavailable");
+    this.tutorial.onUiConfirmed(key);
+    this.persistTutorialProgress();
+    return this.snapshot;
+  }
+
+  private persistTutorialProgress(): void {
+    if (this.tutorial) this.syncTutorialProgress(this.tutorial.serialize());
+  }
+
+  private syncTutorialProgress(progress: NonNullable<GameState["tutorialProgress"]>): void {
+    this.state = { ...this.state, tutorialProgress: structuredClone(progress) };
+  }
+
+  save(slotId = "slot-1", now?: Date): SaveRecord {
+    const record = saveGame(this.savePort, slotId, this.state, now);
+    this.persistedFingerprint = JSON.stringify(this.state);
+    return record;
+  }
+
+  static load(savePort: SavePort, slotId = "slot-1", exploration?: ExplorationService, restock?: BasicStockRestockService, tutorial?: TutorialService, shopSimulation?: ShopSimulation): GameSession {
+    const state = loadGame(savePort, slotId, 1);
+    if (!state) throw new Error("save_not_found");
+    return new GameSession(state, savePort, exploration, restock, tutorial, shopSimulation);
+  }
+}

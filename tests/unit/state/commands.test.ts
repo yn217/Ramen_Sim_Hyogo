@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { dispatch, type GameState } from "../../../src/core/state/index.js";
+import { emptyRecipe } from "../../../src/systems/cooking/domain.js";
+import { createInventory } from "../../../src/systems/ingredients/inventory.js";
+
+const state = (): GameState => ({ schemaVersion: 1, contentVersion: "test", gameDay: 1, inventory: { ...createInventory(100), quantities: { pork: 1 } }, recipe: { ...emptyRecipe(), toppings: ["pork", ...Array(11).fill(null)] }, recipeRevision: 1, catalog: { offers: { pork: { id: "pork", ingredientId: "pork", unitPrice: 10 } }, ingredients: {}, techniques: {} }, tasting: {}, appliedCommands: {} });
+
+describe("core state commands", () => {
+  it("applies a purchase once and returns the prior result on retry", () => {
+    const s = state();
+    const applied = dispatch(s, { type: "BUY_INGREDIENTS", transactionId: "tx-1", offerId: "pork", quantity: 2 });
+    const retry = dispatch(applied.state, { type: "BUY_INGREDIENTS", transactionId: "tx-1", offerId: "pork", quantity: 2 });
+    expect(applied.result.ok).toBe(true);
+    expect(applied.state.inventory.money).toBe(80);
+    expect(retry.result).toMatchObject({ ok: true, code: "already_applied" });
+    expect(retry.state.inventory.money).toBe(80);
+  });
+
+  it("does not mutate state when tasting cannot consume ingredients", () => {
+    const before = state(); before.inventory.quantities = {};
+    const result = dispatch(before, { type: "CONFIRM_TASTING", transactionId: "taste-1", recipeId: "r1", recipeRevision: 1 });
+    expect(result.result).toMatchObject({ ok: false, code: "insufficient_inventory:pork" });
+    expect(result.state).toEqual(before);
+  });
+});

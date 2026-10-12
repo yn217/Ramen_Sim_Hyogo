@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "status": "draft_content",
+  "steps": [
+    {
+      "id": "TUT01_PROLOGUE",
+      "version": 1,
+      "contextScene": "story",
+      "promptTextKey": "proto.tutorial.prologue",
+      "completion": { "type": "event_completed", "key": "PRO001" },
+      "highlightTarget": "dialogue.advance",
+      "skippable": true,
+      "prerequisites": []
+    },
+    {
+      "id": "TUT01_SELECT_SOUP",
+      "version": 1,
+      "contextScene": "cooking",
+      "promptTextKey": "proto.tutorial.select_soup",
+      "completion": { "type": "command_observed", "key": "SET_COMPONENT:soup" },
+      "highlightTarget": "cooking.component.soup",
+      "skippable": true,
+      "prerequisites": ["TUT01_PROLOGUE"]
+    },
+    {
+      "id": "TUT01_ADD_TOPPING",
+      "version": 1,
+      "contextScene": "cooking",
+      "promptTextKey": "proto.tutorial.add_topping",
+      "completion": { "type": "command_observed", "key": "ADD_TOPPING" },
+      "highlightTarget": "cooking.toppings",
+      "skippable": true,
+      "prerequisites": ["TUT01_SELECT_SOUP"]
+    },
+    {
+      "id": "TUT01_TASTE",
+      "version": 1,
+      "contextScene": "cooking",
+      "promptTextKey": "proto.tutorial.taste",
+      "completion": { "type": "command_observed", "key": "CONFIRM_TASTING" },
+      "highlightTarget": "cooking.taste",
+      "skippable": true,
+      "prerequisites": ["TUT01_ADD_TOPPING"]
+    },
+    {
+      "id": "TUT01_EXPLORE",
+      "version": 1,
+      "contextScene": "map",
+      "promptTextKey": "proto.tutorial.explore",
+      "completion": { "type": "event_completed", "key": "MAP_REGION_VISITED" },
+      "highlightTarget": "map.regions",
+      "skippable": true,
+      "prerequisites": ["TUT01_TASTE"]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "ramen-sim-hyogo-domain",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:integration": "vitest run tests/unit/game-session.test.ts tests/unit/command-replay.test.ts tests/unit/event-engine.test.ts tests/unit/quest-service.test.ts",
+    "test:fast": "npm run data:check && npm run typecheck && npm run test:integration",
+    "typecheck": "tsc --noEmit",
+    "build:domain": "tsc",
+    "demo:cooking": "npm run build:domain && node dist/src/headless/cooking-demo.js",
+    "balance:sim": "npm run build:domain && node tools/balance-sim/run.mjs",
+    "data:check": "node tools/validate-data/index.mjs",
+    "assets:check": "node tools/assets/audit-manifest.mjs --manifest data/assets/asset-manifest.json --root .",
+    "assets:report": "node tools/assets/report-manifest.mjs --manifest data/assets/asset-manifest.json --root . --format json",
+    "assets:release-check": "node tools/assets/audit-manifest.mjs --manifest data/assets/asset-manifest.json --root . --release",
+    "assets:mask": "npm run build:domain && node tools/assets/derive-alpha-mask.mjs",
+    "effects:check": "node tools/assets/validate-expression-effects.mjs --effects data/assets/expression-effects-manifest.json --assets data/assets/asset-manifest.json --root .",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.0",
+    "@types/node": "^22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "typescript": "^5.7.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.3"
+  },
+  "dependencies": {
+    "pixi.js": "8.22.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}

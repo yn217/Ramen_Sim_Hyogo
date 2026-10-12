@@ -1,0 +1,62 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
+import { loadArrangementTemplateCatalog } from "../../src/systems/plating/auto/template-catalog.js";
+import { runCookingScenario, type CookingScenarioDeps } from "../../src/systems/qa/index.js";
+
+const load = <T = any>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as T;
+
+function buildDeps(options: { vesselMaskRadius?: number } = {}): CookingScenarioDeps {
+  const ingredientsSource = load("../../data/ingredients/catalog.prototype.json");
+  const techniquesSource = load("../../data/techniques/catalog.prototype.json");
+  const catalogue = createPrototypeCatalog(ingredientsSource, techniquesSource);
+  const rules = load<PrototypeRules>("../../data/balance/cooking-prototype-rules.json");
+  const vessels = load("../../data/dishes/vessels.prototype.json");
+  const layouts = load("../../data/dishes/auto-layouts.prototype.json");
+  const vesselMask = vessels.vessels[0].placementMask;
+  const mask = options.vesselMaskRadius === undefined ? vesselMask : { ...vesselMask, radii: { x: options.vesselMaskRadius, y: options.vesselMaskRadius } };
+  const catalogueTemplates = loadArrangementTemplateCatalog(layouts, { [vessels.vessels[0].id]: vesselMask });
+  const example = load<{ recipes: PrototypeRecipe[] }>("../../data/recipes/examples.prototype.json").recipes[0]!;
+  const baseRecipe: PrototypeRecipe = { ...structuredClone(example), slots: Array.from({ length: 12 }, () => null) };
+  const toppingIds = catalogue.ingredients.filter((item) => item.category === "topping").map((item) => item.id);
+  const techniqueIds = catalogue.techniques.map((rule) => rule.id);
+  const inventoryGrams = Object.fromEntries(catalogue.ingredients.map((item) => [item.id, 1_000_000]));
+  return {
+    catalogue,
+    rules,
+    unlockedEventIds: new Set(load<{ events: Array<{ id: string }> }>("../../data/events/story-events.json").events.map((event) => event.id)),
+    baseRecipe,
+    inventoryGrams,
+    arrangement: { layoutVersion: layouts.layoutVersion, mask, templates: catalogueTemplates.vessels[vessels.vessels[0].id]! },
+    toppingIds,
+    techniqueIds,
+  };
+}
+
+describe("QA04 cooking and plating invariants (seeded property runs)", () => {
+  it("holds all invariants across 30 seeded 40-step sessions", () => {
+    const deps = buildDeps();
+    const results = Array.from({ length: 30 }, (_, seed) => runCookingScenario(seed + 1, deps, 40));
+    const violations = results.flatMap((result) => result.violations);
+    expect(violations).toEqual([]);
+    // The generator must actually exercise the interesting operations, not just no-ops.
+    const totals: Record<string, number> = {};
+    for (const result of results) for (const [name, count] of Object.entries(result.operationCounts)) totals[name] = (totals[name] ?? 0) + count;
+    for (const name of ["add", "arrange", "undo_redo", "invalid_add", "place", "lock"]) expect(totals[name] ?? 0, name).toBeGreaterThan(0);
+  });
+
+  it("is reproducible: the same seed yields the same final recipe and operation trace", () => {
+    const deps = buildDeps();
+    const first = runCookingScenario(7, deps, 40);
+    const second = runCookingScenario(7, deps, 40);
+    expect(second.finalFingerprint).toBe(first.finalFingerprint);
+    expect(second.operationCounts).toEqual(first.operationCounts);
+  });
+
+  it("detects a broken arrangement vessel rather than passing silently", () => {
+    // A vessel mask so small that no template fits: auto-arrange must fail, and the harness must report it.
+    const deps = buildDeps({ vesselMaskRadius: 0.0001 });
+    const result = runCookingScenario(3, deps, 40);
+    expect(result.violations.some((violation) => violation.property === "no_unexpected_exception" && /no_valid_auto_arrangement|invalid_auto_arrangement/.test(violation.detail))).toBe(true);
+  });
+});

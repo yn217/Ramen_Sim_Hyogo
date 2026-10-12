@@ -1,0 +1,43 @@
+import type { Ingredient, Recipe, Technique, TasteScore } from "../../systems/cooking/domain.js";
+import type { IngredientOffer, InventoryState } from "../../systems/ingredients/inventory.js";
+import type { RecipeEditorState } from "../../systems/cooking/recipes/recipe-editor.js";
+import type { RecipeHistoryEntry } from "../../systems/cooking/history/recipe-history.js";
+import type { EventState } from "../../systems/events/event-engine.js";
+import type { TutorialProgress } from "../../systems/tutorial/tutorial-service.js";
+import type { DayPhase } from "../../systems/day/game-calendar.js";
+import type { ShopOperationsState } from "./shop-operations.js";
+
+export interface GameState {
+  schemaVersion: number;
+  contentVersion: string;
+  gameDay: number;
+  inventory: InventoryState;
+  recipe: Recipe;
+  recipeRevision: number;
+  catalog: { offers: Record<string, IngredientOffer>; ingredients: Record<string, Ingredient>; techniques: Record<string, Technique> };
+  /** Mutable finite shop stock, separate from immutable offer definitions; omitted means legacy save. */
+  shopStocks?: Record<string, number | null>;
+  tasting: { lastScore?: TasteScore; lastRecipeRevision?: number };
+  appliedCommands: Record<string, CommandResult>;
+  commandInputs?: Record<string, string>;
+  /** Persisted cooking journal; optional for saves created before history was added. */
+  recipeHistory?: readonly RecipeHistoryEntry[];
+  /** Persisted editor stacks; view-only state is intentionally excluded. */
+  recipeEditorState?: RecipeEditorState;
+  storyProgress?: Omit<EventState, "money">;
+  tutorialProgress?: TutorialProgress;
+  /** Fame, reputation and served-day ledger; money and stock stay in inventory. Omitted in legacy saves. */
+  shopOperations?: ShopOperationsState;
+}
+
+export type CommandResult =
+  | { ok: true; code: "applied" | "already_applied"; transactionId?: string; events: DomainEvent[]; score?: TasteScore; receipt?: { transactionId: string; cost: number; items: { id: string; quantity: number }[] } }
+  | { ok: false; code: string; events: [] };
+
+export type DomainEvent =
+  | { type: "IngredientPurchased"; transactionId: string; ingredientId: string; quantity: number }
+  | { type: "BasicStockRestocked"; transactionId: string; gameDay: number; items: { ingredientId: string; quantity: number }[] }
+  | { type: "RecipeTasted"; transactionId: string; recipeId: string; scoreId: string }
+  | { type: "ServiceDayCommitted"; transactionId: string; gameDay: number; revenue: number; servedCount: number; unservedCount: number }
+  | { type: "DayClosed"; transactionId: string; gameDay: number; serviceStatus: "committed" | "none" }
+  | { type: "PhaseAdvanced"; transactionId: string; gameDay: number; from: DayPhase; to: DayPhase };

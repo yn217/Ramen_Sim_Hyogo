@@ -13,5 +13,15 @@
   "button.redo": "Redo",
   "dialogue.skip": "Skip",
   "dialogue.auto": "Auto",
-  "dialogue.history": "Dialogue Log"
+  "dialogue.history": "Dialogue Log",
+  "journal.undiscovered": "Not discovered yet",
+  "journal.tip.title": "Koharu's Note",
+  "journal.diagnostic.improve_umami": "Try finding a way to bring out more umami.",
+  "journal.diagnostic.improve_salt": "Try adjusting the salt balance.",
+  "journal.diagnostic.improve_aroma": "Try adding a little more aroma.",
+  "journal.diagnostic.improve_texture": "Try a different combination of textures.",
+  "journal.diagnostic.no_toppings": "Choose an ingredient and give it a try.",
+  "journal.link.region": "View region",
+  "journal.link.recipe": "View recipe history",
+  "journal.link.shop": "View shop"
 }

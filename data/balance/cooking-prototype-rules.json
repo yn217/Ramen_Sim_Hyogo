@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "cooking-prototype-0.1.0",
+  "rulesVersion": "cooking-prototype-0.2.0",
   "status": "draft_balancing_values",
   "limits": {
     "toppingSlots": 12,
@@ -22,8 +22,10 @@
     "fat"
   ],
   "flavorComputation": "For broth ingredient sources, seasonings and occupied topping slots, sum (baseFlavor + optional technique.flavorDeltaPerReference) * (quantityGrams/referenceQuantityGrams); noodles excluded from soup-flavor aggregation. Do not round during accumulation.",
+  "tasteFormulaNote": "0.2.0: when total penalty exceeds tasteSoftFloor.startDistance the taste decays as (baseTaste-startDistance)*exp(-(penalty-startDistance)/decayDistance) instead of hitting 0; penalties <= startDistance are unchanged so the three golden recipes keep 68/77/87.",
   "tasteFormula": "clampRound(baseTaste - weightedManhattanDistance(flavor,idealFlavor,weights) - sum(excessPenalty) - toppingOverQuantityPenalty,0,100)",
   "baseTaste": 95,
+  "tasteSoftFloor": { "startDistance": 60, "decayDistance": 40 },
   "idealFlavor": {
     "sweet": 10,
     "salty": 16,

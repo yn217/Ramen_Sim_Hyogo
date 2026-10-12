@@ -1,0 +1,18 @@
+:root { --u: min(calc(100vw / 1920), calc(100vh / 1080)); }
+html, body { margin: 0; background: #120b06; }
+body { display: grid; place-items: center; min-height: 100vh; font-family: "Yu Gothic", "Hiragino Sans", "Noto Sans JP", sans-serif; color: #4a2d17; }
+.cp-toolbar { position: fixed; right: 8px; bottom: 8px; z-index: 99; display: flex; gap: 6px; font-size: 12px; opacity: .85; }
+.cp-bubble-text { position: absolute; left: 18%; top: 30%; width: 70%; font-size: calc(var(--u) * 20); font-weight: 700; line-height: 1.35; color: #5a3517; }
+.cp-title-sign { display: grid; place-items: center; height: 100%; text-align: center; }
+.cp-title-sign strong { font-size: calc(var(--u) * 46); letter-spacing: .08em; }
+.cp-title-sign span { display: none; }
+.cp-ingredient-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); padding: calc(var(--u) * 6); }
+.cp-ingredient-cell { display: flex; flex-direction: column; align-items: center; }
+.cp-stock { font-size: calc(var(--u) * 20); font-weight: 700; }
+.cp-recipe { padding: calc(var(--u) * 8); }
+.cp-recipe h2 { margin: 0; font-size: calc(var(--u) * 28); }
+.cp-recipe p { margin: calc(var(--u) * 4) 0 calc(var(--u) * 10); font-size: calc(var(--u) * 20); }
+.cp-gauges { display: grid; gap: calc(var(--u) * 2); }
+.cp-used { display: flex; justify-content: space-between; font-size: calc(var(--u) * 24); font-weight: 700; margin: calc(var(--u) * 10) 0 calc(var(--u) * 4); }
+.cp-memo { margin-top: calc(var(--u) * 14); display: grid; gap: calc(var(--u) * 4); font-size: calc(var(--u) * 20); }
+.cp-memo span { opacity: .85; }

@@ -1,0 +1,10 @@
+{
+  "title.error.generic": "うまくいきませんでした。もう一度ためせます。",
+  "title.error.overwrite_confirmation_required": "このデータにはセーブがあります。上書きしてよいか確認してください。",
+  "title.error.save_slot_required": "セーブ枠を選んでください。",
+  "title.error.save_storage_unavailable": "保存領域を確認できません。既存データを守るため、新規開始を止めています。ブラウザの設定を確認して、もう一度ためしてください。",
+  "title.error.save_storage_write_failed": "保存できませんでした。空き容量を確認して、もう一度ためしてください。",
+  "title.error.save_unreadable": "このセーブは読み込めませんでした。ほかのセーブ枠を選ぶか、新しく始められます。",
+  "title.error.save_not_found": "セーブが見つかりませんでした。",
+  "title.error.save_version_mismatch": "このセーブは新しい（または古い）バージョンのものです。読み込めません。"
+}

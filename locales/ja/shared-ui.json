@@ -1,0 +1,12 @@
+{
+  "hud.aria_label": "ステータス",
+  "hud.date.label": "日付",
+  "hud.phase.label": "時間帯",
+  "dialogue.aria_label": "会話",
+  "dialogue.choices_aria_label": "選択肢",
+  "dialogue.next": "つぎへ",
+  "day.phase.explore": "おでかけ",
+  "day.phase.research": "研究",
+  "day.phase.service": "営業",
+  "day.phase.result": "結果"
+}

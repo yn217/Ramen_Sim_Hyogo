@@ -1,0 +1,11 @@
+{
+  "recipe.recipe.prototype.clear_chicken.name": "Harbor Clear Chicken Ramen",
+  "recipe.recipe.prototype.roasted_onion.name": "Shionagi Roasted Onion Ramen",
+  "recipe.recipe.prototype.sea_breeze.name": "Sea-Breeze Octopus and Onion Ramen",
+  "ingredient.ingredient.chicken_bones.name": "Chicken Bones",
+  "ingredient.ingredient.noodles.name": "Thin Noodles",
+  "ingredient.ingredient.scallion.name": "Scallion",
+  "ingredient.ingredient.onion.name": "Shionagi Onion",
+  "ingredient.ingredient.octopus.name": "Harbor Octopus",
+  "ingredient.ingredient.salt.name": "White Salt Sea Salt"
+}

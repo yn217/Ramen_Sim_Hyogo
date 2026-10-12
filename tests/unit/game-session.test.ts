@@ -1,0 +1,123 @@
+import { GameSession } from "../../src/core/application/game-session.js";
+import { createNewGame } from "../../src/systems/shell/title-menu.js";
+import { MemorySavePort } from "../../src/systems/save/save.js";
+import { ExplorationService } from "../../src/systems/map/exploration-service.js";
+
+const onion = { id: "onion", price: 2, flavor: { umami: 2, salt: 0, aroma: 3, texture: 2 }, compatibleTechniques: ["roast"] };
+const catalog = { offers: { onion: { id: "onion", ingredientId: "onion", unitPrice: 2 } }, ingredients: { onion }, techniques: {} };
+
+it("keeps tasting history and Undo/Redo through save and reload", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  session.dispatch({ type: "BUY_INGREDIENTS", transactionId: "buy", offerId: "onion", quantity: 1 });
+  session.editRecipe({ type: "ADD_TOPPING", slot: 0, ingredientId: "onion" });
+  const command = { type: "CONFIRM_TASTING" as const, transactionId: "taste", recipeId: "draft", recipeRevision: session.snapshot.recipeRevision };
+  expect(session.dispatch(command).ok).toBe(true);
+  session.dispatch(command);
+  expect(session.snapshot.recipeHistory).toHaveLength(1);
+  session.editRecipe({ type: "UNDO" });
+  session.save();
+  const loaded = GameSession.load(port);
+  loaded.editRecipe({ type: "REDO" });
+  expect(loaded.snapshot.recipe.toppings[0]).toBe("onion");
+  expect(loaded.snapshot.recipeHistory).toHaveLength(1);
+  expect(loaded.dispatch(command).code).toBe("already_applied");
+  expect(loaded.snapshot.inventory.quantities.onion).toBe(0);
+});
+
+it("persists event rewards atomically with the wallet and prevents duplicate rewards after load", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  const event = { id: "AW001", dialogueId: "dialogue.AW001", objective: { type: "dialogue_complete" as const }, rewards: [{ kind: "money" as const, amount: 5 }] };
+  expect(session.completeEvent(event, "once").reason).toBe("objective_not_met");
+  expect(session.snapshot.inventory.money).toBe(10);
+  expect(session.completeEvent(event, "once", { completedDialogues: ["dialogue.AW001"] }).applied).toBe(true);
+  session.save();
+  const loaded = GameSession.load(port);
+  expect(loaded.completeEvent(event, "once").reason).toBe("already_applied");
+  expect(loaded.snapshot.inventory.money).toBe(15);
+});
+
+it("connects edit, purchase, save and load without losing the draft", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  session.dispatch({ type: "BUY_INGREDIENTS", transactionId: "buy-1", offerId: "onion", quantity: 1 });
+  session.editRecipe({ type: "ADD_TOPPING", slot: 0, ingredientId: "onion" });
+  session.save("slot-1", new Date("2026-10-12T00:00:00.000Z"));
+  const loaded = GameSession.load(port);
+  expect(loaded.snapshot.recipe.toppings[0]).toBe("onion");
+  expect(loaded.snapshot.inventory.quantities.onion).toBe(1);
+});
+
+it("records an improved retasting as a comparable recipe revision and restores it after load", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  session.dispatch({ type: "BUY_INGREDIENTS", transactionId: "buy-two", offerId: "onion", quantity: 3 });
+  session.editRecipe({ type: "ADD_TOPPING", slot: 0, ingredientId: "onion" });
+  expect(session.dispatch({ type: "CONFIRM_TASTING", transactionId: "taste-before", recipeId: "ramen-1", recipeRevision: session.snapshot.recipeRevision }).ok).toBe(true);
+
+  session.editRecipe({ type: "ADD_TOPPING", slot: 1, ingredientId: "onion" });
+  expect(session.dispatch({
+    type: "CONFIRM_TASTING",
+    transactionId: "taste-after",
+    recipeId: "ramen-1",
+    recipeRevision: session.snapshot.recipeRevision,
+    improvementReasonKey: "proto.cooking.improvement.add_aroma",
+  }).ok).toBe(true);
+
+  const history = session.snapshot.recipeHistory ?? [];
+  const comparison = history.length === 2
+    ? history[1]!
+    : undefined;
+  expect(comparison?.changes).toEqual(["topping:1"]);
+  expect(comparison?.improvementReason).toBe("proto.cooking.improvement.add_aroma");
+  expect(comparison?.score).toBeDefined();
+  expect(comparison?.score?.total).toBeGreaterThan(history[0]!.score!.total);
+
+  session.save("history-slot");
+  const loaded = GameSession.load(port, "history-slot");
+  expect(loaded.snapshot.recipeHistory).toHaveLength(2);
+  expect(loaded.snapshot.recipeHistory?.[1]?.changes).toEqual(["topping:1"]);
+  expect(loaded.snapshot.recipeHistory?.[1]?.improvementReason).toBe("proto.cooking.improvement.add_aroma");
+});
+
+it("rejects an empty improvement localization key without consuming ingredients", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  session.dispatch({ type: "BUY_INGREDIENTS", transactionId: "buy-reason", offerId: "onion", quantity: 1 });
+  session.editRecipe({ type: "ADD_TOPPING", slot: 0, ingredientId: "onion" });
+  const before = session.snapshot;
+  const result = session.dispatch({ type: "CONFIRM_TASTING", transactionId: "taste-invalid-reason", recipeId: "ramen", recipeRevision: session.snapshot.recipeRevision, improvementReasonKey: " " });
+  expect(result).toEqual({ ok: false, code: "invalid_improvement_reason_key", events: [] });
+  expect(session.snapshot.inventory).toEqual(before.inventory);
+});
+
+it("does not change state when tasting fails", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  session.editRecipe({ type: "ADD_TOPPING", slot: 0, ingredientId: "onion" });
+  const before = session.snapshot;
+  const result = session.dispatch({ type: "CONFIRM_TASTING", transactionId: "taste-1", recipeId: "draft", recipeRevision: session.snapshot.recipeRevision });
+  expect(result).toEqual({ ok: false, code: "insufficient_inventory:onion", events: [] });
+  expect(session.snapshot.inventory).toEqual(before.inventory);
+});
+
+it("persists freely ordered region visits and first-unlock days through save/load", () => {
+  const port = new MemorySavePort();
+  const exploration = new ExplorationService(["region.aoko", "region.shionagi", "region.shirashio", "region.setsurei", "region.suishin"].map((id) => ({ id })));
+  const session = new GameSession(createNewGame(catalog, 10), port, exploration);
+  expect(session.visitRegion("region.suishin", "visit-sui").applied).toBe(true);
+  const visit = session.visitRegion("region.aoko", "visit-ao");
+  expect(visit.applied).toBe(true);
+  visit.state.visitedRegions!["region.aoko"]!.visitIds.push("external-mutation");
+  const reward = { id: "AWARD", rewards: [{ kind: "unlockIngredient" as const, id: "ingredient.onion" }] };
+  expect(session.completeEvent(reward, "award-once").applied).toBe(true);
+  expect(session.snapshot.storyProgress?.ingredientUnlockGameDays?.["ingredient.onion"]).toBe(1);
+  session.save("world-slot");
+  const loaded = GameSession.load(port, "world-slot", exploration);
+  expect(loaded.snapshot.storyProgress?.visitedRegions?.["region.suishin"]?.firstVisitedGameDay).toBe(1);
+  expect(loaded.snapshot.storyProgress?.visitedRegions?.["region.aoko"]?.firstVisitedGameDay).toBe(1);
+  expect(loaded.snapshot.storyProgress?.visitedRegions?.["region.aoko"]?.visitIds).toEqual(["visit-ao"]);
+  expect(loaded.snapshot.storyProgress?.ingredientUnlockGameDays?.["ingredient.onion"]).toBe(1);
+  expect(loaded.visitRegion("region.suishin", "visit-sui").reason).toBe("already_applied");
+});
