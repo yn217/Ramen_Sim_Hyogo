@@ -450,3 +450,12 @@ suites (2 files, 19 tests), `npm run data:check` (26 JSON files, 4 locale pairs,
 dependencies, 2 draft layouts), `npm run build`, and `git diff --check` passed. The changed
 controls were not manually operated in the browser; non-prototype recipe component selection
 remains future work.
+
+Follow-up hardening added explicit engine-independent `setBrothSourceQuantity`,
+`setBrothVolume`, and `setNoodleQuantity` operations. They validate positive finite values,
+preserve no-op revisions, and route edits through the session's normal undo/save path;
+`validateRecipe` now rejects invalid broth volumes. Focused prototype session/inventory/data
+validation tests (3 files, 23 tests), `npm run typecheck`, `npm run build:domain`,
+`npm run data:check`, `npm run build`, and `git diff --check` pass. The prototype evaluator
+does not yet model water dilution from broth volume; no unapproved scoring formula was
+invented. Manual browser input remains unverified.

@@ -109,6 +109,28 @@ export class PrototypeCookingSession {
     return this.snapshot;
   }
 
+  setBrothSourceQuantity(sourceIndex: number, quantityGrams: number): PrototypeCookingSnapshot {
+    if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex >= this.state.recipe.broth.sourceItems.length) throw new Error("broth_source_out_of_range");
+    if (!Number.isFinite(quantityGrams) || quantityGrams <= 0) throw new Error("invalid_quantity");
+    const current = this.state.recipe.broth.sourceItems[sourceIndex]!;
+    if (current.quantityGrams === quantityGrams) return this.snapshot;
+    const recipe = structuredClone(this.state.recipe);
+    recipe.broth.sourceItems[sourceIndex]!.quantityGrams = quantityGrams;
+    return this.setRecipe(recipe);
+  }
+
+  setBrothVolume(volumeMl: number): PrototypeCookingSnapshot {
+    if (!Number.isFinite(volumeMl) || volumeMl <= 0) throw new Error("invalid_quantity");
+    if (this.state.recipe.broth.volumeMl === volumeMl) return this.snapshot;
+    return this.setRecipe({ ...this.state.recipe, broth: { ...this.state.recipe.broth, volumeMl } });
+  }
+
+  setNoodleQuantity(quantityGrams: number): PrototypeCookingSnapshot {
+    if (!Number.isFinite(quantityGrams) || quantityGrams <= 0) throw new Error("invalid_quantity");
+    if (this.state.recipe.noodles.quantityGrams === quantityGrams) return this.snapshot;
+    return this.setRecipe({ ...this.state.recipe, noodles: { ...this.state.recipe.noodles, quantityGrams } });
+  }
+
   /** Restores a saved tasting as an editable draft without changing its history or consuming stock. */
   retryTasting(transactionId: string): PrototypeCookingSnapshot {
     const entry = (this.state.tastingHistory ?? []).find((candidate) => candidate.transactionId === transactionId);

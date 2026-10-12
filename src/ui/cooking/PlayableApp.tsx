@@ -204,14 +204,10 @@ export function PlayableApp() {
   const changeComponentQuantity = useCallback((component: "brothSource" | "brothVolume" | "noodles", quantity: number) => {
     const session = sessionRef.current;
     if (!session || !Number.isFinite(quantity) || quantity <= 0) return;
-    const recipe = session.snapshot.recipe;
     try {
-      const nextRecipe: PrototypeRecipe = component === "brothSource"
-        ? { ...recipe, broth: { ...recipe.broth, sourceItems: recipe.broth.sourceItems.map((item, index) => index === 0 ? { ...item, quantityGrams: quantity } : item) } }
-        : component === "brothVolume"
-          ? { ...recipe, broth: { ...recipe.broth, volumeMl: quantity } }
-          : { ...recipe, noodles: { ...recipe.noodles, quantityGrams: quantity } };
-      session.setRecipe(nextRecipe);
+      if (component === "brothSource") session.setBrothSourceQuantity(0, quantity);
+      else if (component === "brothVolume") session.setBrothVolume(quantity);
+      else session.setNoodleQuantity(quantity);
       persistAndRefresh(session);
       setNotice("");
     } catch {
