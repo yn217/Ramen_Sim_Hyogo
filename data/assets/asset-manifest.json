@@ -4220,6 +4220,20 @@
       "depends_on": ["TOP003", "BWL014"]
     },
     {
+      "id": "TOP031",
+      "group": "toppings",
+      "name_ja": "揚げ玉ねぎ・v5基準斜め上視点",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/toppings/top004-oblique-v5.png",
+      "format": "PNG RGBA; elevated three-quarter oblique view matching BWL014",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/prepared-food.md#top004",
+      "prompt_en": "Crispy fried onion topping rendered from the same elevated three-quarter oblique camera as BWL014. Prototype angle-alignment variant requiring visual review.",
+      "releaseAllowed": false,
+      "depends_on": ["TOP004", "BWL014"]
+    },
+    {
       "id": "ING031",
       "group": "ingredients",
       "name_ja": "淡路モチーフ玉ねぎ・v5基準斜め上視点",
