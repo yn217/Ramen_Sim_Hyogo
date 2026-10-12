@@ -62,3 +62,8 @@ Display information only: a season never unlocks an ingredient, never removes ow
 - Wiring into `PlayableApp.tsx` and the real save slot (Codex).
 - Region scenery now uses the registered BG006/007/009/010/011 drafts via `data/map/region-scenery.json` (no asset is approved). Still missing: title logo and mode-card art (originals not delivered).
 - Seasonal values are pre-balance placeholders; new ingredients need numeric catalog entries before they can be cooked.
+
+## Reward notice and "back"
+
+- After an event commits, the controller shows a `[data-role=story.reward]` notice built from `describeStoryRewards(before, after)` (newly unlocked ingredients/techniques and the money change, computed from the states, not from the event definition). Money is only reported: the shell owns real money and must credit `moneyDelta` idempotently from `onChange`.
+- `onBack` is called when the player presses "back" on the region panel; the shell decides where that goes (title / mode select).

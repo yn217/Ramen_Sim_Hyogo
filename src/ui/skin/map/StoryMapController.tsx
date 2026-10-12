@@ -4,7 +4,7 @@ import { StoryDialogueOverlay } from "./StoryDialogueOverlay.js";
 import { STORY_MAP_LABELS, STORY_MAP_NOTICES, type StoryMapLang } from "./story-map-strings.js";
 import { createHudTranslate } from "../hud/strings.js";
 import { buildFiveRegionMapViewModel, type MapEventLike, type RegionEventRow, type RegionLike } from "../../screens/five-region-map-view-model.js";
-import { StoryMapSession, type StoryMapSessionEvent, type StoryObjectiveFacts, type StoryProgress, type StoryProgressPort } from "../../screens/story-map-session.js";
+import { StoryMapSession, describeStoryRewards, type StoryMapSessionEvent, type StoryObjectiveFacts, type StoryProgress, type StoryProgressPort, type StoryRewardSummary } from "../../screens/story-map-session.js";
 import type { DialogueDefinition } from "../../../systems/dialogue/DialogueRunner.js";
 import { validateRegionalSeasons, type RegionalSeasonData } from "../../../systems/map/regional-seasons.js";
 import storyEvents from "../../../../data/events/story-events.json" with { type: "json" };
@@ -40,6 +40,8 @@ export interface StoryMapControllerProps {
   objectiveFacts?: StoryObjectiveFacts;
   /** The player pressed an event that needs cooking / a contest: route to that screen. The map also shows a hint. */
   onRequestObjective?: (event: RegionEventRow) => void;
+  /** The player pressed "back" on the region panel (e.g. return to the title / mode select). */
+  onBack?: () => void;
   /** Initial selection (deep link / tests). */
   initialRegionId?: string | null;
 }
@@ -72,9 +74,10 @@ const toast: CSSProperties = { position: "absolute", left: "50%", top: "calc(var
 const modal: CSSProperties = { position: "absolute", inset: 0, zIndex: 40, display: "grid", placeItems: "center", background: "rgba(20,10,4,.6)" };
 const btn: CSSProperties = { font: "inherit", fontWeight: 700, fontSize: "calc(var(--u) * 24)", padding: "calc(var(--u) * 8) calc(var(--u) * 22)", borderRadius: "calc(var(--u) * 10)", border: "calc(var(--u) * 2) solid #c8892a", background: "rgba(255,248,230,.95)", color: "#4a2d17", cursor: "pointer" };
 
-export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, portraitSrc, onChange, onSaveError, onTopMenu, objectiveFacts, onRequestObjective, initialRegionId = null }: StoryMapControllerProps) {
+export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, portraitSrc, onChange, onSaveError, onTopMenu, objectiveFacts, onRequestObjective, onBack, initialRegionId = null }: StoryMapControllerProps) {
   const factsRef = useRef<StoryObjectiveFacts | undefined>(objectiveFacts);
   factsRef.current = objectiveFacts;
+  const [reward, setReward] = useState<StoryRewardSummary | undefined>(undefined);
   const [hint, setHint] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const session = useMemo(
@@ -113,11 +116,27 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
         <StoryDialogueOverlay key={activeId} dialogue={activeDialogue} text={(k) => dict[k] ?? k} speakerName={(id) => names.get(id)} hudT={hudT} labels={{ close: isPrologueRun ? notices.prologueLater : notices.close }}
           onCancel={() => { if (isPrologueRun) setPrologueDeclined(true); setPlaying(null); }}
           onComplete={() => {
+            const before = session.state();
             const result = session.playEvent(activeId);
+            if (result.applied) {
+              const summary = describeStoryRewards(before, result.state);
+              if (summary.ingredientIds.length || summary.techniqueIds.length || summary.moneyDelta !== 0) setReward(summary);
+            }
             if (!result.applied && result.reason === "objective_not_met") setHint(notices.objectiveHint.other.replace("{what}", activeId));
             sync();
             setPlaying(null);
           }} />
+      ) : null}
+      {reward ? (
+        <div role="status" data-role="story.reward" style={{ ...toast, border: "calc(var(--u) * 3) solid #2f7a3a" }}>
+          <strong>{notices.rewardTitle}</strong>
+          <ul style={{ margin: "calc(var(--u) * 6) 0 calc(var(--u) * 10)", paddingLeft: "calc(var(--u) * 24)" }}>
+            {reward.ingredientIds.length ? <li>{notices.rewardIngredients}: {reward.ingredientIds.map((id) => dict[`story.item.${id}`] ?? id).join("、")}</li> : null}
+            {reward.techniqueIds.length ? <li>{notices.rewardTechniques}: {reward.techniqueIds.map((id) => dict[`story.technique.${id}`] ?? id).join("、")}</li> : null}
+            {reward.moneyDelta !== 0 ? <li>{notices.rewardMoney}: {reward.moneyDelta > 0 ? "+" : ""}{reward.moneyDelta}</li> : null}
+          </ul>
+          <button type="button" style={btn} data-role="story.reward-close" onClick={() => setReward(undefined)}>{notices.dismiss}</button>
+        </div>
       ) : null}
       {hint ? (
         <div role="status" data-role="story.objective-hint" style={{ ...toast, border: "calc(var(--u) * 3) solid #c8892a" }}>
@@ -158,6 +177,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
         onRequestObjective?.(event);
       }}
       {...(onTopMenu ? { onTopMenu } : {})}
+      onBack={() => onBack?.()}
       day={gameDay} money={money} hudT={hudT} backgroundSrc={backgroundSrc} portraitSrc={portraitSrc}
       sceneSrcByRegion={SCENE_BY_REGION} markerLabels={markerLabelsFor(lang)} labels={STORY_MAP_LABELS[lang]} overlay={overlay} />
   );

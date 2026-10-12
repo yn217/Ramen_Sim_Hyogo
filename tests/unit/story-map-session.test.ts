@@ -203,3 +203,21 @@ describe("story map session: seasonal events", () => {
     expect(s.playEvent("SEA005").reason).not.toBe("not_in_season");
   });
 });
+
+import { describeStoryRewards } from "../../src/ui/screens/story-map-session.js";
+describe("story rewards summary", () => {
+  it("reports only what the committed event newly granted", () => {
+    const s = session(createLocalStoragePort(memory()), 1);
+    const b1 = s.state();
+    s.playEvent("PRO001");
+    const first = describeStoryRewards(b1, s.state());
+    expect(first.ingredientIds).toEqual(expect.arrayContaining(["ingredient.chicken_bones", "ingredient.noodles"]));
+    expect(first.moneyDelta).toBe(0);
+    const b2 = s.state();
+    s.playEvent("PRO002");
+    const second = describeStoryRewards(b2, s.state());
+    expect(second.ingredientIds).not.toContain("ingredient.chicken_bones");
+    expect(second.techniqueIds).toContain("tech.clear_stock");
+    expect(describeStoryRewards(s.state(), s.state())).toEqual({ ingredientIds: [], techniqueIds: [], moneyDelta: 0 });
+  });
+});

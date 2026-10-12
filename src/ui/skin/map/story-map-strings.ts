@@ -13,6 +13,10 @@ export interface StoryMapNotices {
   keepAsIs: string;
   close: string;
   prologueLater: string;
+  rewardTitle: string;
+  rewardIngredients: string;
+  rewardTechniques: string;
+  rewardMoney: string;
   /** {what} = technique / contest name */
   objectiveHint: Record<"recipe_experiment" | "contest_entry" | "other", string>;
 }
@@ -42,6 +46,7 @@ export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
     corruptTitle: "ストーリーのセーブデータを読み込めません",
     corruptBody: "データが壊れている可能性があります。そのままにすると、この画面では進行できません。「新しく始める」を選ぶと、壊れたデータは別の場所に控えを残してから、最初から始めます。",
     startFresh: "新しく始める", keepAsIs: "そのままにする", close: "閉じる", prologueLater: "あとで読む",
+    rewardTitle: "報酬を獲得しました", rewardIngredients: "食材", rewardTechniques: "技法", rewardMoney: "所持金",
     objectiveHint: {
       recipe_experiment: "この出来事は料理で進みます。料理画面で「{what}」を試してみよう！",
       contest_entry: "この出来事は大会への出場で進みます。大会（{what}）に挑戦しよう！",
@@ -55,6 +60,7 @@ export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
     corruptTitle: "The story save could not be read",
     corruptBody: "The data may be damaged. If you leave it, progress is disabled on this screen. Choosing Start fresh keeps a copy of the damaged data elsewhere, then begins from the start.",
     startFresh: "Start fresh", keepAsIs: "Leave it", close: "Close", prologueLater: "Read later",
+    rewardTitle: "Rewards earned", rewardIngredients: "Ingredients", rewardTechniques: "Techniques", rewardMoney: "Money",
     objectiveHint: {
       recipe_experiment: "This event moves forward through cooking. Try \"{what}\" in the kitchen!",
       contest_entry: "This event moves forward by entering the contest ({what}). Give it a go!",

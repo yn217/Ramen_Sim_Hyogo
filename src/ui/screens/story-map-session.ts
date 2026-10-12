@@ -227,3 +227,22 @@ export class StoryMapSession {
     return { ok: false, reason };
   }
 }
+
+export interface StoryRewardSummary {
+  ingredientIds: string[];
+  techniqueIds: string[];
+  /** Change in the story state's money (the shell owns real money and must credit it, idempotently, from onChange). */
+  moneyDelta: number;
+}
+
+/** What a committed command newly granted, computed from the before/after states (never from the event definition). */
+export function describeStoryRewards(before: StoryProgress, after: StoryProgress): StoryRewardSummary {
+  const had = (list: readonly string[]) => new Set(list);
+  const ingredients = had(before.unlockedIngredientIds);
+  const techniques = had(before.unlockedTechniqueIds);
+  return {
+    ingredientIds: after.unlockedIngredientIds.filter((id) => !ingredients.has(id)),
+    techniqueIds: after.unlockedTechniqueIds.filter((id) => !techniques.has(id)),
+    moneyDelta: after.money - before.money,
+  };
+}

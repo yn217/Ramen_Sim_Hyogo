@@ -16,6 +16,8 @@ export interface FiveRegionMapScreenProps {
   onPlayEvent: (eventId: string) => void;
   /** The event needs a cooking / contest result first: the shell routes the player there (the dialogue alone cannot complete it). */
   onRequestObjective?: (event: RegionEventRow) => void;
+  /** "Back" on the region panel (leave the map). */
+  onBack?: () => void;
   onTopMenu?: (id: TopMenuId) => void;
   day: number;
   money: number;
@@ -95,7 +97,7 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
           {...(selected && p.sceneSrcByRegion?.[selected.node.id] ? { sceneSrc: p.sceneSrcByRegion[selected.node.id]! } : {})}
           cards={cards}
           buttons={[
-            { label: L.back, onPress: () => undefined },
+            { label: L.back, onPress: () => p.onBack?.() },
             { label: selected?.node.visited ? L.visitedDone : L.visit, onPress: () => { if (selected && !selected.node.visited) p.onVisit(selected.node.id); } },
             { label: needsObjective && nextEvent && nextEvent.objective !== "dialogue" ? L.playObjective[nextEvent.objective] : L.play, onPress: () => {
               if (nextEvent?.status !== "available") return;

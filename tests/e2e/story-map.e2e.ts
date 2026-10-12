@@ -43,6 +43,9 @@ test("journey: prologue (with a choice) -> map -> region -> event -> reward -> s
   await expect(dialogue(page)).toBeVisible();
   await readToEnd(page);
   await expect(page.locator('[data-role="map.events"]')).toContainText("4/20");
+  await expect(page.locator('[data-role="story.reward"]')).toContainText("報酬を獲得しました");
+  await page.locator('[data-role="story.reward-close"]').click();
+  await expect(page.locator('[data-role="story.reward"]')).toHaveCount(0);
   await expect(page.locator('[data-ingredient="ingredient.egg"], [data-ingredient="ingredient.scallion"]').first()).toHaveAttribute("data-unlocked", "true");
 
   // 4. resume: reload restores everything and the prologue does not replay
