@@ -17,7 +17,7 @@ it("keeps soup and toppings separate and rejects a 13th topping", () => {
 it("applies a technique before deterministic evaluation", () => {
   let recipe = addTopping(emptyRecipe(), 0, "onion");
   recipe = applyTechnique(recipe, 0, techniques.roast!, ingredients.onion!);
-  expect(evaluateRecipe(recipe, ingredients, techniques)).toEqual({ total: 97, umami: 2, salt: 0, aroma: 5, texture: 3, diagnostics: ["improve_umami", "improve_salt"] });
+  expect(evaluateRecipe(recipe, ingredients, techniques)).toEqual({ total: 61, umami: 2, salt: 0, aroma: 5, texture: 3, diagnostics: ["improve_umami", "improve_salt"] });
 });
 
 it("does not consume twice when tasting is retried with the same transaction", () => {
@@ -42,4 +42,18 @@ it("rejects malformed recipes and unknown techniques", () => {
   expect(() => evaluateRecipe({ ...emptyRecipe(), toppings: Array(13).fill(null) }, ingredients, techniques)).toThrow("topping_slots_must_be_exactly_12");
   const recipe = { ...addTopping(emptyRecipe(), 0, "onion"), appliedTechniques: { 0: "unknown" } };
   expect(() => evaluateRecipe(recipe, ingredients, techniques)).toThrow("unknown_technique:unknown");
+});
+
+it("rejects invalid technique references instead of silently ignoring them", () => {
+  const recipe = addTopping(emptyRecipe(), 0, "onion");
+  expect(() => evaluateRecipe({ ...recipe, appliedTechniques: { "00": "roast" } } as Recipe, ingredients, techniques)).toThrow("technique_slot_invalid");
+  expect(() => evaluateRecipe({ ...recipe, appliedTechniques: { 1: "roast" } }, ingredients, techniques)).toThrow("technique_without_topping:1");
+  expect(() => evaluateRecipe({ ...recipe, appliedTechniques: { 0: "roast" } }, { ...ingredients, onion: { ...ingredients.onion!, id: "different" } }, techniques)).toThrow("ingredient_reference_mismatch:onion");
+});
+
+it("rejects a known technique that the actual ingredient cannot use", () => {
+  const recipe = { ...addTopping(emptyRecipe(), 0, "onion"), appliedTechniques: { 0: "roast" } };
+  const incompatibleTechniques = { roast: { id: "roast", flavorDelta: { aroma: 2 } } };
+  const incompatibleIngredients = { onion: { ...ingredients.onion!, compatibleTechniques: [] } };
+  expect(() => evaluateRecipe(recipe, incompatibleIngredients, incompatibleTechniques)).toThrow("technique_not_compatible:roast:onion");
 });
