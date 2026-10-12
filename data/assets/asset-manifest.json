@@ -4204,6 +4204,20 @@
       "prompt_en": "Whole onion ingredient rendered from the same elevated three-quarter oblique camera as BWL015. Prototype angle-alignment variant requiring visual review.",
       "releaseAllowed": false,
       "depends_on": ["ING001", "BWL015"]
+    },
+    {
+      "id": "ING032",
+      "group": "ingredients",
+      "name_ja": "明石モチーフタコ・v5基準斜め上視点",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/ingredients/ing002-oblique-v5.png",
+      "format": "PNG RGBA; elevated three-quarter oblique view matching BWL015",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/ingredients.md#ing002",
+      "prompt_en": "Whole octopus ingredient rendered from the same elevated three-quarter oblique camera as BWL015. Prototype angle-alignment variant requiring visual review.",
+      "releaseAllowed": false,
+      "depends_on": ["ING002", "BWL015"]
     }
   ]
 }
