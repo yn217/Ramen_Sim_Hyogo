@@ -26,6 +26,7 @@
   "result.failed.insufficient_stock": "材料が足りませんでした。仕入れてまたやってみよう",
   "result.failed.unknown": "うまくいきませんでした。もう一度ためせます",
   "result.reaction.noCustomers": "今日はお客さんが来ませんでした。明日はきっと来てくれる！",
+  "result.reaction.noService": "今日は営業しませんでした。明日また開けよう！",
   "result.status.pendingClose": "営業の結果（一日を終えると確定します）",
   "result.status.pendingCloseNone": "今日は営業しませんでした（一日を終えると確定します）",
   "result.pending.profitAfterClose": "一日を終えると確定",

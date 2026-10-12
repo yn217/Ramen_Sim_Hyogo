@@ -190,6 +190,7 @@ describe("DayResultScreen (SSR)", () => {
       1: record({ gameDay: 1, servedCount: 3, revenue: 2400, costOfGoods: 900, profit: 1500, fameBefore: 0, fameAfter: 1, reputationAfter: 0, stockDelta: { "ingredient.noodles": -3 }, feedbackKeys: ["customer.feedback.local.love", "customer.feedback.local.love"] }),
       2: record({ gameDay: 2, serviceStatus: "failed", failureCode: "insufficient_stock" }),
       3: record({ gameDay: 3, serviceStatus: "none", reputationBefore: 4, reputationAfter: 5, reputationDelta: 1 }),
+      4: record({ gameDay: 4, serviceStatus: "committed", servedCount: 0, unservedCount: 0 }),
     });
     for (const locale of LOCALES) {
       const html = resultHtml(locale, state, controller);
@@ -198,8 +199,15 @@ describe("DayResultScreen (SSR)", () => {
       expect(html).toContain(d["result.status.failed"]);
       expect(html).toContain(d["result.failed.insufficient_stock"]);
       expect(html).toContain(d["result.status.none"]);
+      // A closed (none) day says no service; a committed day with zero customers keeps the no-customers text.
+      expect(html).toContain(d["result.reaction.noService"]!.replace(/'/g, "&#x27;"));
       expect(html).toContain(d["result.reaction.noCustomers"]);
-      expect(html).toContain(d["customer.feedback.local.love"]!.replace(/'/g, "&#x27;"));
+      // Reactions name the customer type: "<customer type>: <reaction>".
+      const reactionLine = d["result.reactions.byArchetype"]!
+        .replace("{archetype}", d["customer.archetype.local.name"]!)
+        .replace("{reaction}", d["customer.feedback.local.love"]!)
+        .replace(/'/g, "&#x27;");
+      expect(html).toContain(reactionLine);
     }
     const ja = resultHtml("ja", state, controller);
     expect(ja).toContain("現在 0（0）");
@@ -296,6 +304,8 @@ describe("DayResultScreen pending-close (SSR)", () => {
       const html = resultHtml(locale, session.snapshot, controller);
       expect(html).not.toContain(escaped(dict(locale)["result.empty"]));
       expect(html).toContain(escaped(dict(locale)["result.status.pendingCloseNone"]));
+      expect(html).toContain(escaped(dict(locale)["result.reaction.noService"]));
+      expect(html).not.toContain(escaped(dict(locale)["result.reaction.noCustomers"]));
     }
   });
 });

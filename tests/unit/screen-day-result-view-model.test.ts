@@ -114,7 +114,8 @@ describe("buildDayResultViewModel", () => {
     const vm = buildDayResultViewModel(state);
     expect(vm.days.map((day) => day.gameDay)).toEqual([2, 4]);
     const empty = vm.days[0]!;
-    expect(empty).toMatchObject({ status: "none", statusKey: "result.status.none", noCustomers: true, reactionNoticeKey: "result.reaction.noCustomers", servedCount: 0, unservedCount: 0 });
+    // A closed day with no service says so; it is not described as "no customers came".
+    expect(empty).toMatchObject({ status: "none", statusKey: "result.status.none", noCustomers: true, reactionNoticeKey: "result.reaction.noService", servedCount: 0, unservedCount: 0 });
     expect(empty.failureReasonKey).toBeNull();
     expect(empty.soldRecipes).toEqual([]);
     expect(empty.customerReactions).toEqual([]);
@@ -159,8 +160,8 @@ describe("buildDayResultViewModel", () => {
       { recipeId: "shoyu", nameKey: "recipe.shoyu.name", quantity: 2 },
     ]);
     expect(row.customerReactions).toEqual([
-      { textKey: "customer.feedback.local.love", archetypeId: "local", band: "love", count: 2 },
-      { textKey: "customer.feedback.tourist.meh", archetypeId: "tourist", band: "meh", count: 1 },
+      { textKey: "customer.feedback.local.love", archetypeId: "local", archetypeNameKey: "customer.archetype.local.name", band: "love", count: 2 },
+      { textKey: "customer.feedback.tourist.meh", archetypeId: "tourist", archetypeNameKey: "customer.archetype.tourist.name", band: "meh", count: 1 },
     ]);
   });
 
@@ -292,5 +293,32 @@ describe("buildDayResultViewModel pending-close rows", () => {
     expect(keys).toContain("result.status.pendingClose");
     expect(keys).toContain("result.pending.profitAfterClose");
     for (const key of keys) expect(isKnownKey(key), key).toBe(true);
+  });
+});
+
+describe("buildDayResultViewModel customer reactions", () => {
+  const withFeedback = (feedback: ServiceDayResult["feedback"]) => ({ ...serviceResult(5), feedback });
+
+  it("groups same-archetype same-reaction entries into one counted line", () => {
+    const state = stateWith({ serviceDays: { 5: withFeedback([
+      { orderId: "5-0", textKey: "customer.feedback.local.good", reputationDelta: 1 },
+      { orderId: "5-0", textKey: "customer.feedback.local.good", reputationDelta: 1 },
+      { orderId: "5-1", textKey: "customer.feedback.tourist.good", reputationDelta: 1 },
+    ]) } });
+    const reactions = buildDayResultViewModel(state).days[0]!.customerReactions;
+    expect(reactions.map((r) => [r.archetypeId, r.band, r.count])).toEqual([["local", "good", 2], ["tourist", "good", 1]]);
+  });
+
+  it("resolves the archetype of a pending row from the matching served order", () => {
+    const state = stateWith({ serviceDays: { 5: withFeedback([{ orderId: "5-1", textKey: "customer.feedback.tourist.meh", reputationDelta: 0 }]) } });
+    const [reaction] = buildDayResultViewModel(state).days[0]!.customerReactions;
+    expect(reaction).toMatchObject({ archetypeId: "tourist", archetypeNameKey: "customer.archetype.tourist.name" });
+  });
+
+  it("falls back to no archetype instead of crashing on unmatched orders and unexpected key shapes", () => {
+    const state = stateWith({ serviceDays: { 5: withFeedback([{ orderId: "missing", textKey: "weird", reputationDelta: 0 }]) } });
+    const build = () => buildDayResultViewModel(state).days[0]!.customerReactions;
+    expect(build).not.toThrow();
+    expect(build()[0]).toMatchObject({ archetypeId: null, archetypeNameKey: null });
   });
 });

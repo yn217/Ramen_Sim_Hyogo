@@ -26,6 +26,7 @@
   "result.failed.insufficient_stock": "Not enough ingredients. Restock and try again",
   "result.failed.unknown": "Something went wrong. You can try again",
   "result.reaction.noCustomers": "No customers today. Tomorrow will be better!",
+  "result.reaction.noService": "No service today. Let's open again tomorrow!",
   "result.status.pendingClose": "Today's results (confirmed when the day ends)",
   "result.status.pendingCloseNone": "No service today (confirmed when the day ends)",
   "result.pending.profitAfterClose": "Confirmed when the day ends",

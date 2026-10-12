@@ -34,6 +34,7 @@ export const DAY_RESULT_VIEW_MODEL_KEYS = [
   "result.failed.insufficient_stock",
   "result.failed.unknown",
   "result.reaction.noCustomers",
+  "result.reaction.noService",
 ] as const;
 
 /**
@@ -57,6 +58,8 @@ export type DayResultStatus = "committed" | "none" | "failed" | "pending-close";
 export interface DayResultReactionView {
   textKey: string;
   archetypeId: string | null;
+  /** `customer.archetype.<id>.name` when the customer type is known, otherwise null (reaction only). */
+  archetypeNameKey: string | null;
   band: "love" | "good" | "meh" | "poor" | null;
   count: number;
 }
@@ -74,7 +77,7 @@ export interface DayResultRowView {
   failureReasonKey: "result.failed.service_unavailable" | "result.failed.insufficient_stock" | "result.failed.unknown" | null;
   /** True when no customer ordered that day (includes the status "none" days). */
   noCustomers: boolean;
-  reactionNoticeKey: "result.reaction.noCustomers" | null;
+  reactionNoticeKey: "result.reaction.noCustomers" | "result.reaction.noService" | null;
   servedCount: number;
   unservedCount: number;
   revenue: number;
@@ -130,20 +133,42 @@ function toFailureReason(record: StoredDayRecord): DayResultRowView["failureReas
   return "result.failed.unknown";
 }
 
-function buildReactions(feedbackKeys: readonly string[]): DayResultReactionView[] {
-  const counts = new Map<string, number>();
-  for (const key of feedbackKeys) counts.set(key, (counts.get(key) ?? 0) + 1);
-  return [...counts.entries()]
-    .sort(([a], [b]) => byKeyAsc(a, b))
-    .map(([textKey, count]) => {
-      const match = FEEDBACK_KEY.exec(textKey);
-      return {
+/** One feedback entry. `customerTypeId` is set when it was matched to a served order, otherwise null. */
+interface ReactionEntry {
+  textKey: string;
+  customerTypeId: string | null;
+}
+
+/**
+ * Groups feedback by (customer type, reaction text) and counts each group.
+ * The customer type comes from the matched order when available; otherwise it is
+ * read from the feedback text key (`customer.feedback.<archetypeId>.<band>`), which
+ * the domain builds from the same archetype id. Unknown keys get no customer type.
+ */
+function buildReactions(entries: readonly ReactionEntry[]): DayResultReactionView[] {
+  const groups = new Map<string, { textKey: string; archetypeId: string | null; band: DayResultReactionView["band"]; count: number }>();
+  for (const { textKey, customerTypeId } of entries) {
+    const match = FEEDBACK_KEY.exec(textKey);
+    const archetypeId = customerTypeId ?? match?.[1] ?? null;
+    const groupKey = `${archetypeId ?? ""}\n${textKey}`;
+    const existing = groups.get(groupKey);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      groups.set(groupKey, {
         textKey,
-        archetypeId: match?.[1] ?? null,
+        archetypeId,
         band: (match?.[2] as DayResultReactionView["band"] | undefined) ?? null,
-        count,
-      };
-    });
+        count: 1,
+      });
+    }
+  }
+  return [...groups.values()]
+    .sort((a, b) => byKeyAsc(a.textKey, b.textKey) || byKeyAsc(a.archetypeId ?? "", b.archetypeId ?? ""))
+    .map((group) => ({
+      ...group,
+      archetypeNameKey: group.archetypeId === null ? null : `customer.archetype.${group.archetypeId}.name`,
+    }));
 }
 
 function buildSoldRecipes(served: readonly Order[]): DayResultRowView["soldRecipes"] {
@@ -182,7 +207,7 @@ function buildRow(gameDay: number, record: StoredDayRecord, state: GameState): D
     statusKey: status === "committed" ? "result.status.committed" : status === "none" ? "result.status.none" : "result.status.failed",
     failureReasonKey: status === "failed" ? toFailureReason(record) : null,
     noCustomers,
-    reactionNoticeKey: noCustomers ? "result.reaction.noCustomers" : null,
+    reactionNoticeKey: status === "none" ? "result.reaction.noService" : noCustomers ? "result.reaction.noCustomers" : null,
     servedCount,
     unservedCount,
     revenue: record.revenue,
@@ -198,7 +223,8 @@ function buildRow(gameDay: number, record: StoredDayRecord, state: GameState): D
     },
     stockDelta: buildStockDelta(record.stockDelta),
     soldRecipes: buildSoldRecipes(served),
-    customerReactions: buildReactions(record.feedbackKeys),
+    // Closed-day records keep only the text keys (no order ids), so the type comes from the key.
+    customerReactions: buildReactions(record.feedbackKeys.map((textKey) => ({ textKey, customerTypeId: null }))),
   };
 }
 
@@ -209,6 +235,7 @@ function buildCommittedPendingRow(gameDay: number, sales: ServiceDayResult, stat
   const servedCount = sumQuantity(sales.served);
   const unservedCount = sumQuantity(sales.unserved);
   const noCustomers = servedCount + unservedCount === 0;
+  const servedTypeByOrderId = new Map(sales.served.map((order) => [order.orderId, order.customerTypeId] as const));
   return {
     gameDay,
     status: "pending-close",
@@ -227,7 +254,9 @@ function buildCommittedPendingRow(gameDay: number, sales: ServiceDayResult, stat
     reputation: { before: null, after: reputationAfter, delta: sales.reputationDelta, showBefore: false },
     stockDelta: buildStockDelta(consumptionAsDelta(sales.ingredientConsumed)),
     soldRecipes: buildSoldRecipes(sales.served),
-    customerReactions: buildReactions(sales.feedback.map((entry) => entry.textKey)),
+    customerReactions: buildReactions(
+      sales.feedback.map((entry) => ({ textKey: entry.textKey, customerTypeId: servedTypeByOrderId.get(entry.orderId) ?? null })),
+    ),
   };
 }
 
@@ -241,7 +270,7 @@ function buildNoServicePendingRow(gameDay: number, state: GameState): DayResultR
     statusKey: "result.status.pendingCloseNone",
     failureReasonKey: null,
     noCustomers: true,
-    reactionNoticeKey: "result.reaction.noCustomers",
+    reactionNoticeKey: "result.reaction.noService",
     servedCount: 0,
     unservedCount: 0,
     revenue: 0,

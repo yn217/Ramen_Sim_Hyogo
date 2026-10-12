@@ -37,5 +37,6 @@
   "result.sold.count": "×{count}",
   "result.reactions.title": "Customer reactions",
   "result.reactions.count": "×{count}",
+  "result.reactions.byArchetype": "{archetype}: {reaction}",
   "screen.loading": "Loading…"
 }

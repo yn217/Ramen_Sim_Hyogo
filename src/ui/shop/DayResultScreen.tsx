@@ -8,7 +8,7 @@
 import type { GameState } from "../../core/state/types.js";
 
 import type { DayResultSceneViewModel, ScreenSubmitResult, ShopScreenController } from "../screens/shop-screens.js";
-import type { DayResultRowView } from "../screens/day-result-view-model.js";
+import type { DayResultReactionView, DayResultRowView } from "../screens/day-result-view-model.js";
 import { ActionBar, NoticeList, useScreenSubmit } from "./screen-parts.js";
 import "./shop-screens.css";
 import { useTranslate, type TranslateApi, type UiLocale } from "./use-translate.js";
@@ -41,6 +41,14 @@ function ReputationLine({ row, api }: { row: DayResultRowView; api: TranslateApi
 /** Text shown in place of cost and profit on a pending-close row. */
 function pendingNotice(row: DayResultRowView, t: TranslateApi["t"]): string {
   return row.pendingNoticeKey !== null ? t(row.pendingNoticeKey) : "";
+}
+
+/** "<customer type>: <reaction>" when the customer type is known, otherwise the reaction alone. */
+function reactionLabel(reaction: DayResultReactionView, t: TranslateApi["t"]): string {
+  const reactionText = t(reaction.textKey);
+  return reaction.archetypeNameKey !== null
+    ? t("result.reactions.byArchetype", { archetype: t(reaction.archetypeNameKey), reaction: reactionText })
+    : reactionText;
 }
 
 function DayResultRow({ row, api }: { row: DayResultRowView; api: TranslateApi }) {
@@ -102,8 +110,8 @@ function DayResultRow({ row, api }: { row: DayResultRowView; api: TranslateApi }
           <p className="shop-screen__sub">{t("result.reactions.title")}</p>
           <ul className="shop-screen__reactions">
             {row.customerReactions.map((reaction) => (
-              <li key={reaction.textKey}>
-                <span>{t(reaction.textKey)}</span> <span>{t("result.reactions.count", { count: n(reaction.count) })}</span>
+              <li key={`${reaction.archetypeId ?? ""}|${reaction.textKey}`}>
+                <span>{reactionLabel(reaction, t)}</span> <span>{t("result.reactions.count", { count: n(reaction.count) })}</span>
               </li>
             ))}
           </ul>
