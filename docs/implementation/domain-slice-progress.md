@@ -138,3 +138,10 @@ No production policy is silently enabled; absent configuration returns the expli
 `restock_policy_unavailable` command result. Factory tests cover new game, continue,
 daily duplicate prevention, missing policy and invalid policy. Verification: 4 focused
 suites/25 tests and typecheck passed.
+
+SYS01 title-domain slice: SavePort now enumerates its slots, and `TitleMenuService` reports
+valid/corrupt/unreadable saves, gates continue through the save migration/validation path,
+requires explicit confirmation before replacing any existing slot (including corrupt
+saves), and deduplicates repeated start requests by request ID. Settings/credits/title
+navigation return engine-neutral scene intents. This is not a rendered title UI; settings
+storage, platform-specific controls, prologue scene and user-operation tests remain.

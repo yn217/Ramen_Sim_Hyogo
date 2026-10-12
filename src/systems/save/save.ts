@@ -4,12 +4,17 @@ export interface SaveRecord { schemaVersion: number; contentVersion: string; sav
 export const CURRENT_SAVE_SCHEMA_VERSION = 1;
 export const LEGACY_SAVE_SCHEMA_VERSION = 0;
 export const KNOWN_SAVE_SCHEMA_VERSIONS = [LEGACY_SAVE_SCHEMA_VERSION, CURRENT_SAVE_SCHEMA_VERSION] as const;
-export interface SavePort { read(slotId: string): SaveRecord | undefined; write(slotId: string, record: SaveRecord): void; }
+export interface SavePort {
+  read(slotId: string): SaveRecord | undefined;
+  write(slotId: string, record: SaveRecord): void;
+  listSlots(): string[];
+}
 
 export class MemorySavePort implements SavePort {
   private readonly records = new Map<string, SaveRecord>();
   read(slotId: string): SaveRecord | undefined { const value = this.records.get(slotId); return value ? structuredClone(value) : undefined; }
   write(slotId: string, record: SaveRecord): void { this.records.set(slotId, structuredClone(record)); }
+  listSlots(): string[] { return [...this.records.keys()].sort(); }
 }
 
 export function saveGame(port: SavePort, slotId: string, state: GameState, now = new Date()): SaveRecord {
