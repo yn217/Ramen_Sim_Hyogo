@@ -31,7 +31,7 @@
 
 ## 実装に必要なコードと開発計画
 
-[実装仕様の目次](docs/implementation/README.md)に、必要な54コードモジュール、会話・立ち絵・感情エフェクト、料理12スロット・盛り付け、マップ・イベント・経営・セーブの構造、API、受入テストを登録しました。[機械可読モジュール台帳](data/implementation/module-registry.json)で進捗を管理しています。料理ドメインの実装を進めており、ブラウザー試遊画面は構築中です。全編プレイ可能なゲームではありません。
+[実装仕様の目次](docs/implementation/README.md)に、必要な54コードモジュール、会話・立ち絵・感情エフェクト、料理12スロット・盛り付け、マップ・イベント・経営・セーブの構造、API、受入テストを登録しました。[機械可読モジュール台帳](data/implementation/module-registry.json)で進捗を管理しています。料理ドメインとブラウザー試遊画面など一部の縦スライスは実装中ですが、54モジュール全体やゲーム全編の実装完了を示すものではありません。
 
 ### 小春の表情・仕草（追加）
 
@@ -47,9 +47,9 @@
 
 ## 実装開始前のシステム設計補完
 
-不足していた**12システム**（タイトル/チュートリアル/仕入れ/正式数値/画面UI/クエスト/研究ノート/接客/BGM・SE/バランス検証/アセットパイプライン/ビルド・配布）を [設計仕様](docs/implementation/gaps/README.md) に登録。コード設計台帳は**42→54モジュール**へ更新し、[Codex引継ぎ](docs/implementation/codex-handoff.md)も用意。**設計のみでコードは未実装**。
+不足していた**12システム**（タイトル/チュートリアル/仕入れ/正式数値/画面UI/クエスト/研究ノート/接客/BGM・SE/バランス検証/アセットパイプライン/ビルド・配布）を [設計仕様](docs/implementation/gaps/README.md) に登録。コード設計台帳は**42→54モジュール**へ更新し、[Codex引継ぎ](docs/implementation/codex-handoff.md)も用意。各システムの完成度は台帳と関連Issueを参照してください。設計書があることは実装完了を意味しません。
 
-実装タスクは [GitHub Issue #2](https://github.com/yn217/Ramen_Sim_Hyogo/issues/2) を起点に12件へ分割。[エンジン選定ADR-001](https://github.com/yn217/Ramen_Sim_Hyogo/issues/15)は2026-10-12に採用決定済み。今後の最優先は[ブラウザで実際に触れる料理画面 #19](https://github.com/yn217/Ramen_Sim_Hyogo/issues/19)で、PR #17のゲームロジックを利用する。
+実装タスクは [GitHub Issue #2](https://github.com/yn217/Ramen_Sim_Hyogo/issues/2) を起点に12件へ分割。[エンジン選定ADR-001](https://github.com/yn217/Ramen_Sim_Hyogo/issues/15)は2026-10-12に採用決定済み。[Issue #19](https://github.com/yn217/Ramen_Sim_Hyogo/issues/19)に沿ったブラウザー料理プロトタイプをPR #17で開発中です。Issue #19は実操作・保存復元を含む残項目の確認が続いており、完成扱いにはしていません。
 
 ## ブラウザー料理プロトタイプ
 
@@ -76,6 +76,6 @@ Viteが表示するローカルURLをブラウザーで開きます。ストー�
 
 小春以外の登場人物は東北ずん子・東北きりたん・ONE・結月ゆかり・紲星あかりの5人に再編。[新キャスト](data/dialogues/story-characters.json)、[36イベントと旧NPC移行](docs/story/cast-migration.md)、[音声プロフィール](data/voices/casting.json)、[立ち絵・音声の権利確認](docs/assets/voice-cast-licensing.md)を参照。立ち絵/生成音声は**未制作、ライセンス未確認**。
 
-## 最優先のWeb試遊版
+## Web試遊版の現在地
 
-[Issue #19](https://github.com/yn217/Ramen_Sim_Hyogo/issues/19) の実装が最優先。ゲーム画面はReact（UI）＋PixiJS（器・具材の描画）。 `npm run dev` でブラウザ試遊できるようCodexが実装予定。**このコミットは採用技術の仕様決定のみ**で、実際のゲーム画面や開発サーバーを追加したものではない。
+[Issue #19](https://github.com/yn217/Ramen_Sim_Hyogo/issues/19)に対応するブラウザー料理画面を実装中です。Reactの画面からレシピ・食材・技法・試食を操作し、PixiJSの器上で具材をドラッグできます。自由制作の保存領域はストーリー保存と分離されています。Node.js/npm環境で`npm ci`、`npm run dev`を実行して試遊してください。試遊用の数値・素材を使う未完成プロトタイプであり、Issue #19およびゲーム全体の完了を意味しません。残件はGitHub Issue #19とPR #17を参照してください。
