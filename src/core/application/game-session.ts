@@ -7,6 +7,7 @@ import { EventEngine, type EventState, type GameEvent, type EventContext, type E
 import { ExplorationService, type RegionVisitResult } from "../../systems/map/exploration-service.js";
 import type { BasicStockRestockService } from "../../systems/trade/basic-stock-restock.js";
 import { TutorialService, type TutorialStep, type TutorialServiceOptions } from "../../systems/tutorial/tutorial-service.js";
+import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
 
 export class GameSession {
@@ -55,6 +56,43 @@ export class GameSession {
     this.state = next;
     this.persistedFingerprint = JSON.stringify(next);
     return { ok: true };
+  }
+
+  /**
+   * Story kitchen commit: the cooking snapshot, the consumed packs and the transaction id go into ONE SavePort write.
+   * Memory changes only after that write succeeded. A transaction id that was already applied consumes nothing again.
+   */
+  commitStoryKitchen(input: { cooking: PrototypeCookingSnapshot; consume: Record<string, number>; transactionId: string | null }, slotId: string): { ok: true; code: "applied" | "already_applied" } | { ok: false; reason: string } {
+    if (!slotId.trim()) return { ok: false, reason: "save_slot_required" };
+    const { cooking, consume, transactionId } = input;
+    const applied = this.state.storyKitchenApplied ?? {};
+    const repeated = transactionId !== null && applied[transactionId] !== undefined;
+    const needs = repeated ? {} : consume;
+    for (const [ingredientId, packs] of Object.entries(needs)) {
+      if (!Number.isSafeInteger(packs) || packs <= 0) return { ok: false, reason: "invalid_pack_count" };
+      const owned = this.state.inventory.quantities[ingredientId] ?? 0;
+      if (!Number.isSafeInteger(owned) || owned < packs) return { ok: false, reason: `insufficient_inventory:${ingredientId}` };
+    }
+    const quantities = { ...this.state.inventory.quantities };
+    const nonTradeable = this.state.inventory.nonTradeableQuantities ? { ...this.state.inventory.nonTradeableQuantities } : undefined;
+    for (const [ingredientId, packs] of Object.entries(needs)) {
+      quantities[ingredientId] = (quantities[ingredientId] ?? 0) - packs;
+      if (nonTradeable && nonTradeable[ingredientId] !== undefined) nonTradeable[ingredientId] = Math.max(0, nonTradeable[ingredientId]! - packs);
+    }
+    const next: GameState = {
+      ...this.state,
+      inventory: { ...this.state.inventory, quantities, ...(nonTradeable ? { nonTradeableQuantities: nonTradeable } : {}) },
+      storyCooking: structuredClone(cooking),
+      ...(transactionId !== null && !repeated ? { storyKitchenApplied: { ...applied, [transactionId]: { ...consume } } } : {}),
+    };
+    try {
+      saveGame(this.savePort, slotId, next);
+    } catch (error) {
+      return { ok: false, reason: error instanceof Error ? error.message : "save_write_failed" };
+    }
+    this.state = next;
+    this.persistedFingerprint = JSON.stringify(next);
+    return { ok: true, code: repeated ? "already_applied" : "applied" };
   }
 
   visitRegion(regionId: string, visitId: string): RegionVisitResult {
