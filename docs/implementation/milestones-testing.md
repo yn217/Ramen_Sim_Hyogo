@@ -57,7 +57,16 @@
 
 ## 進捗管理
 
-- [module-registry](../../data/implementation/module-registry.json) は42モジュールすべてplannedにしてある。実装を始めたらin_progress→review→completeと更新。
+- [module-registry](../../data/implementation/module-registry.json) は54モジュールすべてplannedにしてある。実装を始めたらin_progress→review→completeと更新。
 - モジュールがcompleteになるのは必要なテスト/レビューが終わってから。
 - 独立アセット制作211件は[制作チェックリスト](../assets/checklist.md)で管理。コード完成と素材完成は別に判定。
 - マイルストーンに失敗したら通過扱いにせず、改善タスクを追記して再評価する。
+
+## 開発前に追記した12システムの段階配置
+
+- **基盤最初:** BUILD01、ASSET03、BAL01（仮食材IDでは料理採点・買い物が動かない）。ADR-001未決ならドメイン/検証のみ着手。
+- **入口〜料理:** SYS01、SCREEN01、TUT01、TRADE01。タイトルから購入・試食・改良・セーブ復帰まで一連の操作で確認。
+- **探索〜営業:** QUEST01、JOURNAL01、CUSTOMER01、AUDIO01。五国の自由進行、店の購入/消費、短いサウンド演出と進捗を統合。
+- **リリース前:** BALSIM01で食材値・大会・資金の詰みを定量検証、BUILD01の配布/ライセンスゲートで確認。
+
+追加仕様は[不足12システムの目次](gaps/README.md)と[Codex引継ぎ](codex-handoff.md)を参照。個別のモジュールがfinishedと宣言できるのはユーザー操作を含む受入条件が通った後だけ。

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "project": "Ramen Sim Hyogo",
   "status": "design_only",
   "technologyDecision": "pending",
@@ -275,7 +275,8 @@
       "status": "planned",
       "depends_on": [
         "DATA01",
-        "CORE01"
+        "CORE01",
+        "BAL01"
       ],
       "work_package": "FOOD-01"
     },
@@ -301,7 +302,8 @@
       "priority": "P0",
       "status": "planned",
       "depends_on": [
-        "COOK01"
+        "COOK01",
+        "BAL01"
       ],
       "work_package": "FOOD-03"
     },
@@ -314,7 +316,8 @@
       "priority": "P0",
       "status": "planned",
       "depends_on": [
-        "COOK02"
+        "COOK02",
+        "BAL01"
       ],
       "work_package": "FOOD-04"
     },
@@ -479,7 +482,8 @@
       "status": "planned",
       "depends_on": [
         "COOK03",
-        "ING01"
+        "ING01",
+        "BAL01"
       ],
       "work_package": "SHOP-01"
     },
@@ -535,7 +539,8 @@
       "status": "planned",
       "depends_on": [
         "DATA02",
-        "LOC01"
+        "LOC01",
+        "BAL01"
       ],
       "work_package": "QA-01"
     },
@@ -580,6 +585,194 @@
         "COOK03"
       ],
       "work_package": "QA-04"
+    },
+    {
+      "id": "SYS01",
+      "name_ja": "タイトル・開始・設定",
+      "path": "src/systems/shell",
+      "public_api": "TitleMenuService",
+      "responsibility": "新規ゲーム、続きから、上書き確認、設定、タイトルへ戻る操作。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "CORE02",
+        "SAVE01",
+        "LOC01"
+      ],
+      "work_package": "BOOT-02",
+      "spec_document": "docs/implementation/gaps/title-menu.md"
+    },
+    {
+      "id": "TUT01",
+      "name_ja": "小春の段階的チュートリアル",
+      "path": "src/systems/tutorial",
+      "public_api": "TutorialService",
+      "responsibility": "会話・調理・改良・地図・購入の操作をコマンド完了と同期して案内。スキップ可能。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "CORE01",
+        "DIA01",
+        "COOK01"
+      ],
+      "work_package": "FLOW-02",
+      "spec_document": "docs/implementation/gaps/tutorial.md"
+    },
+    {
+      "id": "TRADE01",
+      "name_ja": "仕入れ・購入・在庫更新",
+      "path": "src/systems/trade",
+      "public_api": "ProcurementService",
+      "responsibility": "食材屋の売買、所持金・在庫の原子的更新と二重適用防止、初心者救済。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "ING01",
+        "BAL01",
+        "CORE01"
+      ],
+      "work_package": "ECON-03",
+      "spec_document": "docs/implementation/gaps/procurement.md"
+    },
+    {
+      "id": "BAL01",
+      "name_ja": "正式ゲーム数値・カタログ",
+      "path": "src/systems/balance",
+      "public_api": "BalanceLoader",
+      "responsibility": "食材/技法/器/店舗の実数値を型付きカタログで提供、評価係数を版管理。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "DATA02"
+      ],
+      "work_package": "DATA-03",
+      "spec_document": "docs/implementation/gaps/balance-data.md"
+    },
+    {
+      "id": "SCREEN01",
+      "name_ja": "画面別ビューと操作導線",
+      "path": "src/ui/screens",
+      "public_api": "ScreenController",
+      "responsibility": "タイトル・マップ・仕入・制作・試食・図鑑・店・日次結果などの画面ViewModel。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "UI01",
+        "UI02",
+        "CORE02"
+      ],
+      "work_package": "UI-04",
+      "spec_document": "docs/implementation/gaps/screens.md"
+    },
+    {
+      "id": "QUEST01",
+      "name_ja": "クエスト・次の目的",
+      "path": "src/systems/quests",
+      "public_api": "QuestService",
+      "responsibility": "五国の旅・料理/季節/地域クエストをイベント状態から計算、追跡する。",
+      "priority": "P1",
+      "status": "planned",
+      "depends_on": [
+        "EVT01",
+        "CORE01"
+      ],
+      "work_package": "FLOW-03",
+      "spec_document": "docs/implementation/gaps/quests.md"
+    },
+    {
+      "id": "JOURNAL01",
+      "name_ja": "図鑑・研究ノート",
+      "path": "src/systems/journal",
+      "public_api": "JournalService",
+      "responsibility": "発見食材・技法・レシピ履歴・改良前後の比較、未発見項目の伏せ表示。",
+      "priority": "P1",
+      "status": "planned",
+      "depends_on": [
+        "COOK05",
+        "ING01"
+      ],
+      "work_package": "FOOD-07",
+      "spec_document": "docs/implementation/gaps/journal.md"
+    },
+    {
+      "id": "CUSTOMER01",
+      "name_ja": "接客と客層別反応",
+      "path": "src/systems/customers",
+      "public_api": "CustomerService",
+      "responsibility": "客層嗜好・注文・提供判定・反応、営業結果確定を売上エンジンに接続。",
+      "priority": "P1",
+      "status": "planned",
+      "depends_on": [
+        "ECO01",
+        "COOK04"
+      ],
+      "work_package": "SHOP-03",
+      "spec_document": "docs/implementation/gaps/customers.md"
+    },
+    {
+      "id": "AUDIO01",
+      "name_ja": "BGM・SEミキサー",
+      "path": "src/core/audio",
+      "public_api": "AudioService",
+      "responsibility": "場面別BGM/SE、ミュート、音量、クロスフェード、重複再生/背景停止。",
+      "priority": "P1",
+      "status": "planned",
+      "depends_on": [
+        "ASSET01",
+        "CORE02"
+      ],
+      "work_package": "MEDIA-04",
+      "spec_document": "docs/implementation/gaps/audio.md"
+    },
+    {
+      "id": "BALSIM01",
+      "name_ja": "ゲームバランス検証",
+      "path": "tools/balance-sim",
+      "public_api": "BalanceSimulator",
+      "responsibility": "料理・経済・地域進行を実ドメインルールでヘッドレス再現し、詰みや偏りを検出。",
+      "priority": "P1",
+      "status": "planned",
+      "depends_on": [
+        "BAL01",
+        "COOK03",
+        "TRADE01",
+        "CUSTOMER01"
+      ],
+      "work_package": "QA-05",
+      "spec_document": "docs/implementation/gaps/balance-simulation.md"
+    },
+    {
+      "id": "ASSET03",
+      "name_ja": "素材変換・検証パイプライン",
+      "path": "tools/assets-pipeline",
+      "public_api": "AssetTool",
+      "responsibility": "立ち絵/料理差分/EFXアトラス/マップマスク/音声素材を検証・最適化。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "ASSET01",
+        "ASSET02"
+      ],
+      "work_package": "MEDIA-05",
+      "spec_document": "docs/implementation/gaps/asset-pipeline.md"
+    },
+    {
+      "id": "BUILD01",
+      "name_ja": "ビルド・CI・配布",
+      "path": "tools/build-release",
+      "public_api": "BuildReleasePipeline",
+      "responsibility": "開発環境/クリーン起動/テスト/リリース検査/ライセンスゲートを整備。",
+      "priority": "P0",
+      "status": "planned",
+      "depends_on": [
+        "BOOT01",
+        "QA01",
+        "ASSET03"
+      ],
+      "work_package": "QA-06",
+      "spec_document": "docs/implementation/gaps/build-release.md"
     }
-  ]
+  ],
+  "designRevision": "coverage-gaps-12-v1",
+  "note": "Existing 42 modules plus 12 newly scoped systems (54 total); no implementation yet."
 }

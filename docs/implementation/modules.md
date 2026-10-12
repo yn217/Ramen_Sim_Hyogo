@@ -1,6 +1,6 @@
 # モジュール・コード一覧
 
-**全42モジュール。これらは今後実装する提案ディレクトリであり、GitHub上にコードが存在するという意味ではない。** ファイル名/実装言語は技術選定後に確定する。機械可読JSONは [module-registry](../../data/implementation/module-registry.json)。
+**全54モジュール（既存42＋追加12）。これらは今後実装する提案ディレクトリであり、GitHub上にコードが存在するという意味ではない。** ファイル名/実装言語は技術選定後に確定する。機械可読JSONは [module-registry](../../data/implementation/module-registry.json)。
 
 | ID | 優先 | 配置案 | 公開API | 責務 |
 |---|---|---|---|---|
@@ -46,6 +46,18 @@
 | QA02 | P0 | tests/visual | VisualRegression | 重要3画面と低解像度・英語のレイアウト差分、キャラとEFX位置を検証。 |
 | QA03 | P0 | tests/e2e | DialogueEffectScenarios | ！、？、涙、スキップ、ループ、言語変更、再入場、reduced-motionのシナリオ。 |
 | QA04 | P0 | tests/property | RecipeAndPlatingProperties | 12枠超過不可、評価決定性、器逸脱なし、ロック位置不変、保存再現。 |
+| SYS01 | P0 | src/systems/shell | TitleMenuService | 新規ゲーム、続きから、上書き確認、設定、タイトルへ戻る操作。 |
+| TUT01 | P0 | src/systems/tutorial | TutorialService | 会話・調理・改良・地図・購入の操作をコマンド完了と同期して案内。スキップ可能。 |
+| TRADE01 | P0 | src/systems/trade | ProcurementService | 食材屋の売買、所持金・在庫の原子的更新と二重適用防止、初心者救済。 |
+| BAL01 | P0 | src/systems/balance | BalanceLoader | 食材/技法/器/店舗の実数値を型付きカタログで提供、評価係数を版管理。 |
+| SCREEN01 | P0 | src/ui/screens | ScreenController | タイトル・マップ・仕入・制作・試食・図鑑・店・日次結果などの画面ViewModel。 |
+| QUEST01 | P1 | src/systems/quests | QuestService | 五国の旅・料理/季節/地域クエストをイベント状態から計算、追跡する。 |
+| JOURNAL01 | P1 | src/systems/journal | JournalService | 発見食材・技法・レシピ履歴・改良前後の比較、未発見項目の伏せ表示。 |
+| CUSTOMER01 | P1 | src/systems/customers | CustomerService | 客層嗜好・注文・提供判定・反応、営業結果確定を売上エンジンに接続。 |
+| AUDIO01 | P1 | src/core/audio | AudioService | 場面別BGM/SE、ミュート、音量、クロスフェード、重複再生/背景停止。 |
+| BALSIM01 | P1 | tools/balance-sim | BalanceSimulator | 料理・経済・地域進行を実ドメインルールでヘッドレス再現し、詰みや偏りを検出。 |
+| ASSET03 | P0 | tools/assets-pipeline | AssetTool | 立ち絵/料理差分/EFXアトラス/マップマスク/音声素材を検証・最適化。 |
+| BUILD01 | P0 | tools/build-release | BuildReleasePipeline | 開発環境/クリーン起動/テスト/リリース検査/ライセンスゲートを整備。 |
 
 ## サービス間の接続
 
@@ -62,7 +74,7 @@
 2. ロジックでUI文字列や画像ピクセルを直接参照しない。
 3. 主要な境界ケースはfocused単体テストに追加。ブラウザE2Eは代表操作のみ。
 4. レンダラ依存サービスは描画/入力のどちらも不透明フルスクリーン領域に依存しない。
-5. 新規アセットIDは既存の211件台帳と一致し、素材欠落時の代替挙動が明記される。
+5. 新規アセットIDは最新の235件台帳と一致し、素材欠落時の代替挙動が明記される。
 
 ## 実装優先度の解釈
 

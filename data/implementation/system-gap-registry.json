@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "project": "Ramen Sim Hyogo",
+  "kind": "unimplemented_systems",
+  "status": "design_only",
+  "source": "docs/implementation/gaps/README.md",
+  "totalNewModules": 12,
+  "baseModuleCount": 42,
+  "totalModules": 54,
+  "features": [
+    {
+      "id": "SYS01",
+      "priority": "P0",
+      "status": "planned",
+      "spec_document": "docs/implementation/gaps/title-menu.md",
+      "existing_modules": [
+        "CORE02",
+        "SAVE01",
+        "LOC01"
+      ],
+      "work_package": "BOOT-02",
+      "issue_url": null,
+      "acceptance_summary": "新規ゲーム、続きから、上書き確認、設定、タイトルへ戻る操作。"
+    },
+    {
+      "id": "TUT01",
+      "priority": "P0",
+      "status": "planned",
+      "spec_document": "docs/implementation/gaps/tutorial.md",
+      "existing_modules": [
+        "CORE01",
+        "DIA01",
+        "COOK01"
+      ],
+      "work_package": "FLOW-02",
+      "issue_url": null,
+      "acceptance_summary": "会話・調理・改良・地図・購入の操作をコマンド完了と同期して案内。スキップ可能。"
+    },
+    {
+      "id": "TRADE01",
+      "priority": "P0",
+      "status": "planned",
+      "spec_document": "docs/implementation/gaps/procurement.md",
+      "existing_modules": [
+        "ING01",
+        "BAL01",
+        "CORE01"
+      ],
+      "work_package": "ECON-03",
+      "issue_url": null,
+      "acceptance_summary": "食材屋の売買、所持金・在庫の原子的更新と二重適用防止、初心者救済。"
+    },
+    {
+      "id": "BAL01",
+      "priority": "P0",
+      "status": "planned",
+      "spec_document": "docs/implementation/gaps/balance-data.md",
+      "existing_modules": [
+        "DATA02"
+      ],
+      "work_package": "DATA-03",
+      "issue_url": null,
+      "acceptance_summary": "食材/技法/器/店舗の実数値を型付きカタログで提供、評価係数を版管理。"
+    },
+    {
+      "id": "SCREEN01",
+      "priority": "P0",
+      "status": "planned",
+      "spec_document": "docs/implementation/gaps/screens.md",
+      "existing_modules": [
+        "UI01",
+        "UI02",
+        "CORE02"
+      ],
+      "work_package": "UI-04",
+      "issue_url": null,
+      "acceptance_summary": "タイトル・マップ・仕入・制作・試食・図鑑・店・日次結果などの画面ViewModel。"
+    },
+    {
+      "id": "QUEST01",
+      "priority": "P1",
+      "status": "planned",
+      "spec_document": "docs/implementation/gaps/quests.md",
+      "existing_modules": [
+        "EVT01",
+        "CORE01"
+      ],
+      "work_package": "FLOW-03",
+      "issue_url": null,
+      "acceptance_summary": "五国の旅・料理/季節/地域クエストをイベント状態から計算、追跡する。"
+    },
+    {
+      "id": "JOURNAL01",
+      "priority": "P1",
+      "status": "planned",
+      "spec_document": "docs/implementation/gaps/journal.md",
+      "existing_modules": [
+        "COOK05",
+        "ING01"
+      ],
+      "work_package": "FOOD-07",
+      "issue_url": null,
+      "acceptance_summary": "発見食材・技法・レシピ履歴・改良前後の比較、未発見項目の伏せ表示。"
+    },
+    {
+      "id": "CUSTOMER01",
+      "priority": "P1",
+      "status": "planned",
+      "spec_document": "docs/implementation/gaps/customers.md",
+      "existing_modules": [
+        "ECO01",
+        "COOK04"
+      ],
+      "work_package": "SHOP-03",
+      "issue_url": null,
+      "acceptance_summary": "客層嗜好・注文・提供判定・反応、営業結果確定を売上エンジンに接続。"
+    },
+    {
+      "id": "AUDIO01",
+      "priority": "P1",
+      "status": "planned",
+      "spec_document": "docs/implementation/gaps/audio.md",
+      "existing_modules": [
+        "ASSET01",
+        "CORE02"
+      ],
+      "work_package": "MEDIA-04",
+      "issue_url": null,
+      "acceptance_summary": "場面別BGM/SE、ミュート、音量、クロスフェード、重複再生/背景停止。"
+    },
+    {
+      "id": "BALSIM01",
+      "priority": "P1",
+      "status": "planned",
+      "spec_document": "docs/implementation/gaps/balance-simulation.md",
+      "existing_modules": [
+        "BAL01",
+        "COOK03",
+        "TRADE01",
+        "CUSTOMER01"
+      ],
+      "work_package": "QA-05",
+      "issue_url": null,
+      "acceptance_summary": "料理・経済・地域進行を実ドメインルールでヘッドレス再現し、詰みや偏りを検出。"
+    },
+    {
+      "id": "ASSET03",
+      "priority": "P0",
+      "status": "planned",
+      "spec_document": "docs/implementation/gaps/asset-pipeline.md",
+      "existing_modules": [
+        "ASSET01",
+        "ASSET02"
+      ],
+      "work_package": "MEDIA-05",
+      "issue_url": null,
+      "acceptance_summary": "立ち絵/料理差分/EFXアトラス/マップマスク/音声素材を検証・最適化。"
+    },
+    {
+      "id": "BUILD01",
+      "priority": "P0",
+      "status": "planned",
+      "spec_document": "docs/implementation/gaps/build-release.md",
+      "existing_modules": [
+        "BOOT01",
+        "QA01",
+        "ASSET03"
+      ],
+      "work_package": "QA-06",
+      "issue_url": null,
+      "acceptance_summary": "開発環境/クリーン起動/テスト/リリース検査/ライセンスゲートを整備。"
+    }
+  ]
+}

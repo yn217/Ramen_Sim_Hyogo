@@ -22,3 +22,7 @@
 - [ ] アセットパッケージングと配布ライセンスの扱い
 
 選定後にDecision Recordを追記し、プロトタイプで最もリスクの大きい**透過立ち絵の目元EFX位置追従・12具材ドラッグ・JP/EN折返し**を検証する。
+
+## Codex実装前に必須の判断
+
+ADR-001が未決の間はRender/UI/Build環境の特定フレームワークを正式採用したとは書かない。**pure-domainの契約/単体テスト、JSONスキーマと参照検証**は先行できる。必要な判断項目は[Codex引継ぎ](codex-handoff.md)の手順と[BUILD01仕様](gaps/build-release.md)を参照。
