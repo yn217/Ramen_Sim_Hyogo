@@ -24,3 +24,7 @@
 ## アセット制作台帳・プロンプト
 
 [アセット制作台帳](docs/assets/README.md) に、キャラクター、兵庫県風マップ、背景、食材、12スロット対応の料理パーツ、器、UI、エフェクト、音声、イベントイラストの制作対象と個別生成プロンプトを登録しています。詳細は [チェックリスト](docs/assets/checklist.md) と [機械可読マニフェスト](data/assets/asset-manifest.json) を参照してください。素材本体は制作前です。
+
+### キャラクター感情エフェクト
+
+`？` `！` 汗・涙・きらめき等の24種について、[完全版プロンプト](docs/assets/prompts/expression-effects.md) と [制作仕様](docs/assets/expression-effects-spec.md) を追加。制作チェックリストに統合済み（[専用JSON](data/assets/expression-effects-manifest.json)）。

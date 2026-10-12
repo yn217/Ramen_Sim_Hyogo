@@ -2,7 +2,7 @@
 
 ## 収録状況
 
-- 登録アセット: **187 件**（P0: 95、P1: 80、P2: 12）
+- 登録アセット: **211 件**（P0: 105、P1: 88、P2: 18）
 - 実ファイル納品済み: **0 件**。すべて `planned`（未制作）。
 - **マニフェスト:** [data/assets/asset-manifest.json](../../data/assets/asset-manifest.json)
 - **制作仕様と権利確認:** [production-spec.md](production-spec.md)
@@ -25,6 +25,7 @@ P0 = 最初の試遊版のための素材。P1 = 地域探索・イベント拡�
 - [器・盛り付けジオメトリ](prompts/tableware.md) — 10 件
 - [UI・操作部品](prompts/ui.md) — 22 件
 - [エフェクト・アニメーション](prompts/effects.md) — 8 件
+- [キャラクター感情エフェクト](prompts/expression-effects.md) — 24 件（[仕様](expression-effects-spec.md) / [専用JSON](../../data/assets/expression-effects-manifest.json)）
 - [BGM・効果音](prompts/audio.md) — 18 件
 - [イベント用一枚絵](prompts/events.md) — 6 件
 

@@ -2520,6 +2520,872 @@
       "prompt_document": "docs/assets/prompts/events.md#ev006",
       "prompt_en": "Asset EV006 — 料理開発の失敗と再挑戦. Specific creative direction: Two-stage illustrative composition of heroine reflecting on failed soup and returning to recipe notebook, warm determination rather than cruelty, text-safe margin.\n\nMake an independent 16:9 cinematic story illustration with safe room for a bottom dialogue overlay, characters harmonized with established sprite designs but not duplicating preexisting copyrighted UI.\n\nArt direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.\n\nTarget deliverable: PNG or WebP 1920x1080 no text.\n\nQuality constraints / negative prompt: No baked captions, no borders or game menu, no direct duplication of other games, no watermarks.",
       "depends_on": []
+    },
+    {
+      "id": "EFX001",
+      "group": "expression-effects",
+      "name_ja": "はてなマーク",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx001/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx001",
+      "prompt_en": "EFX001: はてなマーク\nCreate a game-ready transparent animated emotion symbol effect. One hand-drawn question mark rises 18 pixels, tilts 8 degrees left then right, settles and eases back to its first frame. Gently pulsing lilac tint.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 16 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 13.333 fps, total duration 1.2 seconds, playback loop. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH005"
+      ],
+      "trigger_tags": [
+        "confused",
+        "questioning"
+      ],
+      "animation": {
+        "playback": "loop",
+        "duration_seconds": 1.2,
+        "frame_count": 16,
+        "frame_rate": 13.333,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX002",
+      "group": "expression-effects",
+      "name_ja": "びっくりマーク",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx002/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx002",
+      "prompt_en": "EFX002: びっくりマーク\nCreate a game-ready transparent animated emotion symbol effect. One cream and amber exclamation mark pops from scale 0.5 to 1.18 then eases to 1.0, with two short emphasis rays and 0.2 second hold.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 16 fps, total duration 0.75 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH004"
+      ],
+      "trigger_tags": [
+        "surprised",
+        "discovery"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 0.75,
+        "frame_count": 12,
+        "frame_rate": 16,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX003",
+      "group": "expression-effects",
+      "name_ja": "はてな＋びっくり",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx003/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx003",
+      "prompt_en": "EFX003: はてな＋びっくり\nCreate a game-ready transparent animated emotion symbol effect. A lilac question mark appears first then an amber exclamation mark arrives 0.15 seconds later, staggered light bounce and synchronized fade.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 12 fps, total duration 1.0 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH004"
+      ],
+      "trigger_tags": [
+        "unexpected",
+        "perplexed"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 1,
+        "frame_count": 12,
+        "frame_rate": 12,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX004",
+      "group": "expression-effects",
+      "name_ja": "ひらめきマーク",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx004/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx004",
+      "prompt_en": "EFX004: ひらめきマーク\nCreate a game-ready transparent animated emotion symbol effect. Small golden insight star/exclamation motif blooms with three soft light rays then sparkles outward and holds before fading, no light bulb realism.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 12 fps, total duration 1.0 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH009"
+      ],
+      "trigger_tags": [
+        "idea",
+        "recipe_insight"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 1,
+        "frame_count": 12,
+        "frame_rate": 12,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX005",
+      "group": "expression-effects",
+      "name_ja": "汗たらし",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx005/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx005",
+      "prompt_en": "EFX005: 汗たらし\nCreate a game-ready transparent animated emotion symbol effect. One soft sky-blue sweat droplet forms near temple, elongates and slides diagonally down 12 pixels, wobbles and disappears; avoid covering the eye.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 15 fps, total duration 0.8 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'temple_right', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH005"
+      ],
+      "trigger_tags": [
+        "nervous",
+        "embarrassed",
+        "awkward"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 0.8,
+        "frame_count": 12,
+        "frame_rate": 15,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "temple_right",
+        "offset": {
+          "x": 0.1,
+          "y": 0
+        },
+        "anchor_type": "temple_right",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX006",
+      "group": "expression-effects",
+      "name_ja": "しょんぼり線",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx006/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx006",
+      "prompt_en": "EFX006: しょんぼり線\nCreate a game-ready transparent animated emotion symbol effect. Three muted blue-gray drooping vertical strokes and a faint sorrow puff slowly descend 10 pixels, dim and rise back, almost still.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 16 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 11.429 fps, total duration 1.4 seconds, playback loop. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH006"
+      ],
+      "trigger_tags": [
+        "dejected",
+        "failed_attempt"
+      ],
+      "animation": {
+        "playback": "loop",
+        "duration_seconds": 1.4,
+        "frame_count": 16,
+        "frame_rate": 11.429,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX007",
+      "group": "expression-effects",
+      "name_ja": "泣き涙",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx007/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx007",
+      "prompt_en": "EFX007: 泣き涙\nCreate a game-ready transparent animated emotion symbol effect. Two separate crystal-clear tears originate from eye outer corners, pool slightly and travel down cheek paths, then softly fade, with transparent highlights.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 16 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 13.333 fps, total duration 1.2 seconds, playback loop. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'eye_corners', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH007"
+      ],
+      "trigger_tags": [
+        "crying",
+        "sad"
+      ],
+      "animation": {
+        "playback": "loop",
+        "duration_seconds": 1.2,
+        "frame_count": 16,
+        "frame_rate": 13.333,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "eye_corners",
+        "offset": {
+          "x": 0,
+          "y": 0
+        },
+        "anchor_type": "eye_corners",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX008",
+      "group": "expression-effects",
+      "name_ja": "怒りマーク",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx008/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx008",
+      "prompt_en": "EFX008: 怒りマーク\nCreate a game-ready transparent animated emotion symbol effect. Compact four-point mauve-red anger vein mark pops and gently pulses twice, then contracts and fades; avoid eye overlap.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 15 fps, total duration 0.8 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'temple_left', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH008"
+      ],
+      "trigger_tags": [
+        "angry",
+        "pouting"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 0.8,
+        "frame_count": 12,
+        "frame_rate": 15,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "temple_left",
+        "offset": {
+          "x": -0.1,
+          "y": 0
+        },
+        "anchor_type": "temple_left",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX009",
+      "group": "expression-effects",
+      "name_ja": "きらきら",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx009/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx009",
+      "prompt_en": "EFX009: きらきら\nCreate a game-ready transparent animated emotion symbol effect. Four tiny ivory/gold star glints appear sequentially with 0.16 second offsets, twinkle and drift softly up 6 pixels, seamless loop.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 16 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 13.333 fps, total duration 1.2 seconds, playback loop. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH003"
+      ],
+      "trigger_tags": [
+        "happy",
+        "success"
+      ],
+      "animation": {
+        "playback": "loop",
+        "duration_seconds": 1.2,
+        "frame_count": 16,
+        "frame_rate": 13.333,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX010",
+      "group": "expression-effects",
+      "name_ja": "ハート",
+      "priority": "P0",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx010/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx010",
+      "prompt_en": "EFX010: ハート\nCreate a game-ready transparent animated emotion symbol effect. Two tiny soft dusty-pink hearts inflate from 80 percent size, rise 22 pixels with opposing rotations, then fade.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 10.909 fps, total duration 1.1 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH003"
+      ],
+      "trigger_tags": [
+        "affection",
+        "delicious",
+        "pleased"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 1.1,
+        "frame_count": 12,
+        "frame_rate": 10.909,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX011",
+      "group": "expression-effects",
+      "name_ja": "もやもや雲",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx011/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx011",
+      "prompt_en": "EFX011: もやもや雲\nCreate a game-ready transparent animated emotion symbol effect. One compact dusty purple-gray puff cloud rotates a little and deforms into a loose question swirl, soft loop with no thunder or rain.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 16 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 11.429 fps, total duration 1.4 seconds, playback loop. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH005"
+      ],
+      "trigger_tags": [
+        "worry",
+        "confusion"
+      ],
+      "animation": {
+        "playback": "loop",
+        "duration_seconds": 1.4,
+        "frame_count": 16,
+        "frame_rate": 11.429,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX012",
+      "group": "expression-effects",
+      "name_ja": "青ざめ線",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx012/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx012",
+      "prompt_en": "EFX012: 青ざめ線\nCreate a game-ready transparent animated emotion symbol effect. Four thin desaturated blue vertical stress lines appear above hair, drift gently downward and vanish; no face repaint or dramatic flashes.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 10.909 fps, total duration 1.1 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH004"
+      ],
+      "trigger_tags": [
+        "shock",
+        "anxiety"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 1.1,
+        "frame_count": 12,
+        "frame_rate": 10.909,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX013",
+      "group": "expression-effects",
+      "name_ja": "くるくる・めまい",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx013/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx013",
+      "prompt_en": "EFX013: くるくる・めまい\nCreate a game-ready transparent animated emotion symbol effect. Three small pale lavender stars rotate in a slow oval orbit with a tiny center spiral, designed to remain legible at 96px.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 16 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 12.308 fps, total duration 1.3 seconds, playback loop. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH005"
+      ],
+      "trigger_tags": [
+        "dizzy",
+        "overwhelmed"
+      ],
+      "animation": {
+        "playback": "loop",
+        "duration_seconds": 1.3,
+        "frame_count": 16,
+        "frame_rate": 12.308,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX014",
+      "group": "expression-effects",
+      "name_ja": "Zzz",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx014/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx014",
+      "prompt_en": "EFX014: Zzz\nCreate a game-ready transparent animated emotion symbol effect. Three hand-painted sequential Z glyphs float upward and grow slightly smaller, dissolving before the loop resets; symbol only, no other writing.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 16 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 10.667 fps, total duration 1.5 seconds, playback loop. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH001"
+      ],
+      "trigger_tags": [
+        "sleepy",
+        "resting"
+      ],
+      "animation": {
+        "playback": "loop",
+        "duration_seconds": 1.5,
+        "frame_count": 16,
+        "frame_rate": 10.667,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX015",
+      "group": "expression-effects",
+      "name_ja": "音符",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx015/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx015",
+      "prompt_en": "EFX015: 音符\nCreate a game-ready transparent animated emotion symbol effect. Two gold and rose musical notes bounce gently along a short curved path and float upward, no black text-like icons.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 16 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 13.333 fps, total duration 1.2 seconds, playback loop. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH002"
+      ],
+      "trigger_tags": [
+        "cheerful",
+        "humming"
+      ],
+      "animation": {
+        "playback": "loop",
+        "duration_seconds": 1.2,
+        "frame_count": 16,
+        "frame_rate": 13.333,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX016",
+      "group": "expression-effects",
+      "name_ja": "花びら・ふわり",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx016/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx016",
+      "prompt_en": "EFX016: 花びら・ふわり\nCreate a game-ready transparent animated emotion symbol effect. Five delicate pink-white blossom petals spiral gently around the head perimeter and drift out, at most two visible simultaneously near the face.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 16 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 10 fps, total duration 1.6 seconds, playback loop. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'around_head', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH002"
+      ],
+      "trigger_tags": [
+        "gentle",
+        "warmth",
+        "spring"
+      ],
+      "animation": {
+        "playback": "loop",
+        "duration_seconds": 1.6,
+        "frame_count": 16,
+        "frame_rate": 10,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": 0
+        },
+        "anchor_type": "around_head",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX017",
+      "group": "expression-effects",
+      "name_ja": "小さな火花",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx017/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx017",
+      "prompt_en": "EFX017: 小さな火花\nCreate a game-ready transparent animated emotion symbol effect. Three tiny warm amber sparks flicker near shoulder, jump 12 pixels up then fade, suggesting enthusiasm not violent fire.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 13.333 fps, total duration 0.9 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'shoulder_right', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH009"
+      ],
+      "trigger_tags": [
+        "motivated",
+        "competitive"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 0.9,
+        "frame_count": 12,
+        "frame_rate": 13.333,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "shoulder_right",
+        "offset": {
+          "x": 0.03,
+          "y": 0
+        },
+        "anchor_type": "shoulder_right",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX018",
+      "group": "expression-effects",
+      "name_ja": "食欲きらめき",
+      "priority": "P1",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx018/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx018",
+      "prompt_en": "EFX018: 食欲きらめき\nCreate a game-ready transparent animated emotion symbol effect. Three warm golden glints twinkle just over the plated ramen and a short delicate steam curl forms, emphasizing delicious aroma without covering toppings.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 10 fps, total duration 1.2 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'dish_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH003"
+      ],
+      "trigger_tags": [
+        "looks_delicious",
+        "tasting_delight"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 1.2,
+        "frame_count": 12,
+        "frame_rate": 10,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "dish_top",
+        "offset": {
+          "x": 0,
+          "y": -0.03
+        },
+        "anchor_type": "dish_top",
+        "mirrors_with_character": false
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX019",
+      "group": "expression-effects",
+      "name_ja": "王冠きらり",
+      "priority": "P2",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx019/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx019",
+      "prompt_en": "EFX019: 王冠きらり\nCreate a game-ready transparent animated emotion symbol effect. A miniature original brass-gold laurel crown silhouette unfolds above the head, small star rays pulse and fade; no royalty or trademark symbol.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 8.571 fps, total duration 1.4 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH013"
+      ],
+      "trigger_tags": [
+        "victory",
+        "award"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 1.4,
+        "frame_count": 12,
+        "frame_rate": 8.571,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX020",
+      "group": "expression-effects",
+      "name_ja": "玉ねぎアイコンぽん",
+      "priority": "P2",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx020/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx020",
+      "prompt_en": "EFX020: 玉ねぎアイコンぽん\nCreate a game-ready transparent animated emotion symbol effect. Small simplified golden onion icon with green sprout appears with squash-stretch bounce and two tiny light flecks, not a photo, celebratory.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 12 fps, total duration 1.0 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH003"
+      ],
+      "trigger_tags": [
+        "onion_event",
+        "ingredient_unlock"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 1,
+        "frame_count": 12,
+        "frame_rate": 12,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX021",
+      "group": "expression-effects",
+      "name_ja": "タコマークぽよん",
+      "priority": "P2",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx021/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx021",
+      "prompt_en": "EFX021: タコマークぽよん\nCreate a game-ready transparent animated emotion symbol effect. Small stylized coral-pink octopus mascot icon appears with a rubbery bounce and two little curved accent marks; distinct from realistic food illustration.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 12 fps, total duration 1.0 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH003"
+      ],
+      "trigger_tags": [
+        "octopus_event",
+        "seafood_unlock"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 1,
+        "frame_count": 12,
+        "frame_rate": 12,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX022",
+      "group": "expression-effects",
+      "name_ja": "湯気＋感嘆符",
+      "priority": "P2",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx022/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx022",
+      "prompt_en": "EFX022: 湯気＋感嘆符\nCreate a game-ready transparent animated emotion symbol effect. A delicate steam plume twists into a small cream-colored exclamation mark over the dish, pauses and disperses; warm translucent layered motion.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 10.909 fps, total duration 1.1 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'dish_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH004"
+      ],
+      "trigger_tags": [
+        "amazing_ramen",
+        "taste_surprise"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 1.1,
+        "frame_count": 12,
+        "frame_rate": 10.909,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "dish_top",
+        "offset": {
+          "x": 0,
+          "y": -0.03
+        },
+        "anchor_type": "dish_top",
+        "mirrors_with_character": false
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX023",
+      "group": "expression-effects",
+      "name_ja": "失敗バツマーク",
+      "priority": "P2",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx023/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx023",
+      "prompt_en": "EFX023: 失敗バツマーク\nCreate a game-ready transparent animated emotion symbol effect. A small muted rust-red crossed X symbol tilts in, jiggles once, then fades; restrained and respectful to failed cooking.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 15 fps, total duration 0.8 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH006"
+      ],
+      "trigger_tags": [
+        "critical_failure"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 0.8,
+        "frame_count": 12,
+        "frame_rate": 15,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
+    },
+    {
+      "id": "EFX024",
+      "group": "expression-effects",
+      "name_ja": "成功マルマーク",
+      "priority": "P2",
+      "status": "planned",
+      "deliverable": "assets/effects/expression/efx024/",
+      "format": "512x512 RGBA PNG frames/spritesheet + optional animated WebP/APNG preview + runtime 256px assets + metadata JSON",
+      "production_method": "frame_by_frame_animation",
+      "prompt_document": "docs/assets/prompts/expression-effects.md#efx024",
+      "prompt_en": "EFX024: 成功マルマーク\nCreate a game-ready transparent animated emotion symbol effect. A soft verdigris green hand-brushed circle appears as a smooth drawn-on stroke then gives a subtle gold glint; clear at 64px.\n\nHand-painted 2D emotion effects for Ramen Sim Hyogo: soft anime visual-novel/Atelier-like presentation without copying any existing game's UI or symbols; delicate ink-like edges, pastel translucent gradients, low-intensity luminous highlights, gentle shadows. Use warm gold/rose/lilac/blue-gray accents. Keep separate from the standing character sprite, background and dialogue UI.\n\nTechnical storyboard: draw 12 consistently aligned frames on the SAME fixed 512x512 transparent RGBA canvas, with fixed symbol registration point. Supply separate transparent PNG frames or a numbered sprite sheet plus a single static key pose; frame rate approximately 14.118 fps, total duration 0.85 seconds, playback play_once. The image-generation stage may only produce static frames; assemble and validate the actual animation separately, maintaining identical symbol shape across frames. Deliver a 256px-runtime-scale preview in addition to the 512px masters. Use premultiplied/straight alpha consistently and avoid white edge fringes.\n\nAttach to the game at anchor 'head_top', not in absolute screen coordinates; follow character movement and mirrored pose when character-linked. For 'eye_corners', attach each tear separately to its eye marker and follow facial position; 'dish_top' attaches to the plated dish. Leave the face and text window readable. Alternate reduced-motion output is the clearest static frame.\n\nNegative prompt: No person, character portrait, dish (except as unrendered attachment context), environment, opaque background, UI frame, watermark, extra text, labels, non-symbol letters, heavy bloom, strobe lighting or sudden full-screen motion. Do not redraw the heroine's eye or face; all motion must be an isolated overlay.",
+      "depends_on": [
+        "CH003"
+      ],
+      "trigger_tags": [
+        "pass",
+        "goal_reached"
+      ],
+      "animation": {
+        "playback": "play_once",
+        "duration_seconds": 0.85,
+        "frame_count": 12,
+        "frame_rate": 14.118,
+        "default_hold": "last_frame_for_event_or_end"
+      },
+      "attachment": {
+        "position": "head_top",
+        "offset": {
+          "x": 0,
+          "y": -0.12
+        },
+        "anchor_type": "head_top",
+        "mirrors_with_character": true
+      },
+      "static_fallback": "frame_of_maximum_readability"
     }
   ]
 }
