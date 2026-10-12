@@ -13,12 +13,17 @@ describe("prototype cooking evaluator", () => {
     const ingredients = load("../../data/ingredients/catalog.prototype.json").ingredients;
     const techniques = load("../../data/techniques/catalog.prototype.json").techniques;
     const catalogue = { ingredients, techniques } as PrototypeCatalogue;
-    const source = load("../../data/recipes/examples.prototype.json").recipes[2] as PrototypeRecipe;
+    const source = structuredClone(load("../../data/recipes/examples.prototype.json").recipes[2]) as PrototypeRecipe;
+    source.broth.visualAssetId = "BRO-placeholder";
+    source.broth.sourceItems[0]!.techniqueId = "";
     const unlocked = new Set(["PRO002", "AW001", "HA001"]);
     const stock = applyTechniqueToTarget(source, { kind: "broth", sourceIndex: 0 }, "tech.clear_stock", catalogue, unlocked);
     const seasoning = applyTechniqueToTarget(source, { kind: "seasoning", index: 0 }, "tech.salt_balance", catalogue, unlocked);
     const topping = applyTechniqueToTarget(source, { kind: "topping", slotId: 0 }, "tech.roast_onion", catalogue, unlocked);
     expect(stock.broth.sourceItems[0]?.techniqueId).toBe("tech.clear_stock");
+    expect(stock.broth.visualAssetId).toBe("BRO001");
+    expect(source.broth.sourceItems[0]?.techniqueId).toBe("");
+    expect(source.broth.visualAssetId).toBe("BRO-placeholder");
     expect(seasoning.seasonings[0]?.techniqueId).toBe("tech.salt_balance");
     expect(topping.slots[0]?.techniqueId).toBe("tech.roast_onion");
     expect(source.slots[0]?.techniqueId).toBe("tech.roast_onion");
@@ -33,5 +38,33 @@ describe("prototype cooking evaluator", () => {
     expect(() => validateRecipeUnlocks(recipe, catalogue, new Set())).toThrow("ingredient_locked:ingredient.chicken_bones");
     expect(() => validateRecipeUnlocks(recipe, catalogue, new Set(["PRO001", "PRO002", "AW001", "AW002"]))).toThrow("ingredient_locked:ingredient.salt");
     expect(() => validateRecipeUnlocks(recipe, catalogue, new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]))).not.toThrow();
+  });
+
+  it("derives flavor changes from the applied technique and actual quantity", () => {
+    const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
+    const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;
+    const source = structuredClone(load("../../data/recipes/examples.prototype.json").recipes[2]) as PrototypeRecipe;
+
+    const roasted = evaluateRecipe(source, catalogue, rules);
+    const sliced = structuredClone(source);
+    sliced.slots[0]!.techniqueId = null;
+    const unroasted = evaluateRecipe(sliced, catalogue, rules);
+    expect(roasted.flavor.sweet - unroasted.flavor.sweet).toBe(4);
+    expect(roasted.flavor.umami - unroasted.flavor.umami).toBe(1);
+    expect(roasted.flavor.aroma - unroasted.flavor.aroma).toBe(3);
+
+    const stockCooked = structuredClone(source);
+    stockCooked.broth.sourceItems[0]!.techniqueId = "";
+    const rawStock = evaluateRecipe(stockCooked, catalogue, rules);
+    expect(roasted.flavor.umami - rawStock.flavor.umami).toBe(15);
+    expect(roasted.flavor.bitter - rawStock.flavor.bitter).toBe(-1);
+    expect(roasted.flavor.fat - rawStock.flavor.fat).toBe(-2);
+
+    const lessOnion = structuredClone(source);
+    lessOnion.slots[0]!.quantityGrams = 10;
+    lessOnion.slots[0]!.portion = 0.25;
+    const adjusted = evaluateRecipe(lessOnion, catalogue, rules);
+    expect(adjusted.flavor.sweet).not.toBe(roasted.flavor.sweet);
+    expect(adjusted.totalIngredientCostCoins).toBeLessThanOrEqual(roasted.totalIngredientCostCoins);
   });
 });

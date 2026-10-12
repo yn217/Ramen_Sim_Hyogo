@@ -129,7 +129,7 @@ export function applyTechniqueToTarget(recipe: PrototypeRecipe, target: Techniqu
     const line = recipe.broth.sourceItems[index];
     if (!Number.isInteger(index) || !line) throw new Error("technique_target_out_of_range");
     if (!rule.allowedIngredientIds.includes(line.ingredientId)) throw new Error("technique_not_compatible");
-    return { ...recipe, broth: { ...recipe.broth, sourceItems: recipe.broth.sourceItems.map((entry, i) => i === index ? { ...entry, techniqueId } : entry) } };
+    return { ...recipe, broth: { ...recipe.broth, visualAssetId: rule.visualAssetId ?? recipe.broth.visualAssetId, sourceItems: recipe.broth.sourceItems.map((entry, i) => i === index ? { ...entry, techniqueId } : entry) } };
   }
   if (target.kind === "seasoning") {
     const index = target.index;

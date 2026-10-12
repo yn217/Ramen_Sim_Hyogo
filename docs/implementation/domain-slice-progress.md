@@ -184,3 +184,12 @@ owned by `PrototypeCookingSession`; tasting inventory commits are not undoable. 
 v3 persists both editing stacks and migrates v1/v2 saves with empty stacks. Focused tests
 cover 12-slot use, overflow atomicity, quantity/placement, save-load undo/redo, and keeping
 tasting consumption outside undo. Rendered drag input and visual layering remain pending.
+COOK02 now updates the broth's resulting visual asset in the same immutable technique
+application that records the technique ID; a focused test confirms both the result and
+that the source recipe remains unchanged. COOK03 tests independently vary roast/stock
+techniques and ingredient quantity and assert calculated flavor deltas, rather than only
+matching fixture outputs. COOK04 now has an engine-neutral feedback mapper returning
+existing localization keys and diagnostic structure. Customer preference deltas and
+overall comment thresholds require injected policy because production values are not
+specified; no default threshold is claimed. Its focused tests cover deterministic output,
+unknown diagnostics, policy injection, and input immutability.
