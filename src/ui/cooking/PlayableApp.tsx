@@ -182,8 +182,9 @@ export function CookingWorkbenchScreen() {
     }
   }, [savePort]);
 
-  const persistAndRefresh = useCallback((session = sessionRef.current) => {
+  const persistAndRefresh = useCallback((session = sessionRef.current, keepTastingScene = false) => {
     if (!session) return;
+    if (!keepTastingScene) audioServiceRef.current?.disposeScene("tasting");
     setSnapshot(session.snapshot);
     try {
       if (!savePort) throw new Error("save_storage_unavailable");
@@ -405,7 +406,8 @@ export function CookingWorkbenchScreen() {
       session.confirmTasting(requestId);
       audioServiceRef.current?.play("sfx.taste", { ownerScene: "cooking" });
       const diagnosticKey = session.tastingFeedback().diagnosticTextKey;
-      persistAndRefresh(session);
+      persistAndRefresh(session, true);
+      audioServiceRef.current?.transitionBgm("bgm.tasting", 450, { ownerScene: "tasting" });
       setNotice(`${text("proto.play.confirmed")}${diagnosticKey ? ` ${text(diagnosticKey)}` : ""}`);
     } catch (error) {
       const code = error instanceof Error ? error.message : "tasting_failed";
@@ -551,7 +553,7 @@ export function CookingWorkbenchScreen() {
           <span className="brand-seal" aria-hidden="true">湯</span>
           <div><strong>{text("proto.play.title")}</strong><small>{text("proto.play.kitchen")}</small></div>
         </div>
-        <button className="text-button back-button" onClick={() => { audioServiceRef.current?.disposeScene("cooking"); setScreen("title"); }}>← {text("proto.play.back_title")}</button>
+        <button className="text-button back-button" onClick={() => { audioServiceRef.current?.disposeScene("tasting"); audioServiceRef.current?.disposeScene("cooking"); setScreen("title"); }}>← {text("proto.play.back_title")}</button>
         <div className="screen-heading">
           <span className="eyebrow">{text("proto.play.kitchen")}</span>
           <strong>{text(getRecipeNameKey(activeRecipe.id))}</strong>
