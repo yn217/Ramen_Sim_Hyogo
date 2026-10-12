@@ -18,20 +18,28 @@ tasting consumption. This remains a separate prototype contract; it does not con
 the older count-based GameSession inventory. Animation and UI timing are not inputs.
 
 The prototype session can also save and restore its full draft, gram inventory, tasting
-result, revision and applied transaction IDs through an injected save port. The current
-memory adapter proves the contract only; browser/disk persistence and migrations remain
-unimplemented. Saves with a different cooking rules version are rejected rather than
-silently re-evaluated.
+result/history, revision and applied transaction IDs through an injected save port. The
+current memory adapter proves the contract only; browser/disk persistence remains
+unimplemented. Prototype schema 1 saves migrate to schema 2 with an empty history while
+preserving consumed inventory and transaction IDs. Saves with a different cooking rules
+version are rejected rather than silently re-evaluated.
 
 Prototype techniques now explicitly declare the agreed `single_press` interaction mode.
 Applying the same technique to the same target again leaves the recipe and revision
 unchanged, so a repeated press cannot commit a duplicate domain change. No timing,
 manual heat input, minigame mode, or animation state enters the evaluator/session API.
 
-Confirmed tastings now append immutable recipe-history revisions with automatically
-derived component/slot/technique change IDs and the optional player's improvement-reason
-localization key. A focused operation test purchases ingredients, tastes, edits, retastes,
-compares scores and deltas, saves, then restores the comparison and reason key.
+Confirmed tastings in both the count-based session and the mass-based prototype append
+immutable recipe-history revisions with automatically derived change IDs and the optional
+player's improvement-reason localization key. Repeated transaction IDs do not duplicate
+inventory consumption or history. A domain comparison helper returns stored before/after
+results and score deltas only when rules versions match; it never re-evaluates old recipes.
+
+The general save contract accepts schema 0 and migrates missing recipe history, editor
+undo state, and story occurrence history into schema 1 while preserving existing game
+state and applied command results. Unknown schemas and mismatched record content versions
+are rejected. This is a pure migration contract with an injected in-memory port; disk and
+browser persistence remain pending ADR-001.
 
 Run from repository root:
 
@@ -61,9 +69,9 @@ Known limitations:
   GameSession recipe and inventory. Do not silently convert grams to units.
 - Legacy cooking-domain test expects 97 but its legacy formula returns 61; this failed
   check is retained, not skipped or rewritten. The new prototype fixtures pass.
-- Save adapter is memory-only; disk/browser persistence, migrations and validation remain.
-- Improvement history integration is implemented for the existing count-based GameSession;
-  gram-based PrototypeCookingSession still has no research-history journal.
+- Save adapters are memory-only; actual disk/browser persistence is still absent.
+- The journal currently supports read-only comparison of saved prototype tastings only;
+  unlockable ingredient/technique/region encyclopedia, search, notes, and retry UI remain.
 - Event context is supplied by the caller; full dialogue/objective orchestration and
   calendar-authoritative seasonal availability remain to implement.
 - GUI, renderer, actual dragging, visual tests and performance measurement are pending.
