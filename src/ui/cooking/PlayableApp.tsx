@@ -442,8 +442,8 @@ export function CookingWorkbenchScreen() {
         layoutVersion: prototypeArrangementCatalog.layoutVersion,
         mask: prototypeVesselMask,
         templates: layouts,
-        // The checked-in ring layouts are explicitly draft geometry and have no sprite footprints yet.
-        // Use the domain's stable seeded tie-break rather than pretending a visual-quality loss is measured.
+        // Draft sprite art is now rendered, but normalized footprint dimensions and overlap tuning
+        // have not been measured. Keep the documented stable seeded tie-break until that data exists.
         score: () => 0,
       });
       if (result.templateId === null) return;

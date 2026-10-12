@@ -7,6 +7,8 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
 
   const dish = page.locator(".dish-canvas");
   await expect(dish).toHaveAttribute("data-bowl-loaded", "true");
+  await expect(dish).toHaveAttribute("data-toppings-loaded", "true");
+  await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
   const canvas = dish.locator("canvas");
   await expect(canvas).toBeVisible();
   await expect(page.locator(".character-panel img")).toBeVisible();

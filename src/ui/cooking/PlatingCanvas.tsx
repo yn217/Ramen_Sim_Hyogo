@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { Application, Assets, Container, Graphics, Sprite, type FederatedPointerEvent, type Texture } from "pixi.js";
+import { Application, Assets, Container, Ellipse, Graphics, Sprite, type FederatedPointerEvent, type Texture } from "pixi.js";
 import type { PrototypeRecipe, RecipeSlot } from "../../systems/cooking/prototype/index.js";
 import type { DragPlacement } from "../../systems/plating/interaction/pointer-drag.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
@@ -22,21 +22,25 @@ export interface PlatingCanvasProps {
 
 type DragState = { slotId: number; pointerId: number };
 
-const toppingColors: Readonly<Record<string, number>> = {
-  "ingredient.scallion": 0x70a66d,
-  "ingredient.onion": 0xd9a453,
-  "ingredient.octopus": 0xd77c73,
+const toppingAssetUrls: Readonly<Record<string, string>> = {
+  "ingredient.scallion": new URL("../../../assets/food/toppings/top008-oblique-v5.png", import.meta.url).href,
+  "ingredient.onion": new URL("../../../assets/food/toppings/top001-oblique-v5.png", import.meta.url).href,
+  "ingredient.onion:roasted": new URL("../../../assets/food/toppings/top002-oblique-v5.png", import.meta.url).href,
+  "ingredient.octopus": new URL("../../../assets/food/toppings/top005-oblique-v5.png", import.meta.url).href,
 };
+const brothAssetUrl = new URL("../../../assets/food/broths/bro001-oblique-v5.png", import.meta.url).href;
+const noodleAssetUrl = new URL("../../../assets/food/noodles/ndl001-oblique-v5.png", import.meta.url).href;
 const bowlAssetUrl = new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v6.png", import.meta.url).href;
+const baseDishAssetUrls = [bowlAssetUrl, brothAssetUrl, noodleAssetUrl];
 
 /** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
 export function PlatingCanvas(props: PlatingCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [dropActive, setDropActive] = useState(false);
   const appRef = useRef<Application | null>(null);
-  const bowlTextureRef = useRef<Texture | null>(null);
+  const dishTexturesRef = useRef<ReadonlyMap<string, Texture> | null>(null);
   const dragRef = useRef<DragState | null>(null);
-  const toppingsRef = useRef(new Map<number, Graphics>());
+  const toppingsRef = useRef(new Map<number, Container>());
   const originRef = useRef(new Map<number, Point2>());
   const callbacksRef = useRef(props);
   const renderPropsRef = useRef(props);
@@ -58,8 +62,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       if (!drag || native.pointerId !== drag.pointerId) return;
       const point = { x: native.clientX, y: native.clientY };
       const placement = callbacksRef.current.onDragMove(point);
-      const graphic = toppingsRef.current.get(drag.slotId);
-      if (graphic) graphic.position.set(...projectCanvasPoint(placement, app.screen.width, app.screen.height));
+      const topping = toppingsRef.current.get(drag.slotId);
+      if (topping) topping.position.set(...projectCanvasPoint(placement, app.screen.width, app.screen.height));
     };
 
     const finishDrag = (event: FederatedPointerEvent) => {
@@ -70,8 +74,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       const result = callbacksRef.current.onDragEnd();
       if (!result.accepted) {
         const origin = originRef.current.get(drag.slotId);
-        const graphic = toppingsRef.current.get(drag.slotId);
-        if (origin && graphic) graphic.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
+        const topping = toppingsRef.current.get(drag.slotId);
+        if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
       }
       callbacksRef.current.onSelectSlot(drag.slotId);
       try { app.canvas.releasePointerCapture(native.pointerId); } catch { /* capture may already be released */ }
@@ -84,8 +88,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       dragRef.current = null;
       callbacksRef.current.onDragCancel();
       const origin = originRef.current.get(drag.slotId);
-      const graphic = toppingsRef.current.get(drag.slotId);
-      if (origin && graphic) graphic.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
+      const topping = toppingsRef.current.get(drag.slotId);
+      if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
     };
 
     void app.init({
@@ -108,12 +112,14 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       app.stage.on("pointercancel", cancelDrag);
       host.appendChild(app.canvas);
       appRef.current = app;
-      const bowlTexture = await Assets.load<Texture>(bowlAssetUrl);
+      const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe);
       if (cancelled) return;
-      bowlTextureRef.current = bowlTexture;
+      dishTexturesRef.current = textureByUrl;
       host.dataset.bowlLoaded = "true";
       host.dataset.ready = "true";
-      drawDish(app, renderPropsRef.current, bowlTexture, toppingsRef, originRef, dragRef);
+      host.dataset.toppingsLoaded = "true";
+      host.dataset.dishAssetsLoaded = "true";
+      drawDish(app, renderPropsRef.current, textureByUrl, toppingsRef, originRef, dragRef);
 
       // resizeTo updates the renderer's screen, not the dimensions baked into Graphics.
       // Observe the host (including layout-only changes) and redraw in the new coordinate
@@ -126,8 +132,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         dragRef.current = null;
         callbacksRef.current.onDragCancel();
         const origin = originRef.current.get(drag.slotId);
-        const graphic = toppingsRef.current.get(drag.slotId);
-        if (origin && graphic) graphic.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
+        const topping = toppingsRef.current.get(drag.slotId);
+        if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
         try { app.canvas.releasePointerCapture(drag.pointerId); } catch { /* capture may already be released */ }
       };
       const scheduleRedraw = () => {
@@ -135,7 +141,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         resizeFrame = requestAnimationFrame(() => {
           resizeFrame = 0;
           if (!cancelled && appRef.current === app) {
-            drawDish(app, renderPropsRef.current, bowlTexture, toppingsRef, originRef, dragRef);
+            const latestTextures = dishTexturesRef.current;
+            if (latestTextures) drawDish(app, renderPropsRef.current, latestTextures, toppingsRef, originRef, dragRef);
           }
         });
       };
@@ -176,7 +183,17 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
 
   useEffect(() => {
     const app = appRef.current;
-    if (app?.renderer && bowlTextureRef.current) drawDish(app, renderPropsRef.current, bowlTextureRef.current, toppingsRef, originRef, dragRef);
+    if (!app?.renderer) return;
+    let cancelled = false;
+    void loadDishTextures(renderPropsRef.current.recipe).then((textures) => {
+      if (cancelled || appRef.current !== app) return;
+      dishTexturesRef.current = textures;
+      hostRef.current?.setAttribute("data-toppings-loaded", "true");
+      drawDish(app, renderPropsRef.current, textures, toppingsRef, originRef, dragRef);
+    }).catch(() => {
+      if (!cancelled && hostRef.current) hostRef.current.dataset.textureError = "ingredient_asset_load_failed";
+    });
+    return () => { cancelled = true; };
     // Recipe identity and slot content are the authoritative render inputs.
   }, [recipeId, recipeRevision, props.selectedSlotId]);
 
@@ -204,8 +221,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
 function drawDish(
   app: Application,
   props: PlatingCanvasProps,
-  bowlTexture: Texture,
-  toppingsRef: { current: Map<number, Graphics> },
+  dishTextures: ReadonlyMap<string, Texture>,
+  toppingsRef: { current: Map<number, Container> },
   originRef: { current: Map<number, Point2> },
   dragRef: { current: DragState | null },
 ): void {
@@ -216,15 +233,14 @@ function drawDish(
   const cx = width / 2;
   const cy = height * 0.49;
   // The editor plate is mapped into the visible opening of this oblique three-quarter bowl.
-  const rx = size * 0.51;
-  const ry = size * 0.19;
   const foodY = cy;
-  const foodRy = ry * 0.94;
-  const toppingGraphics = new Map<number, Graphics>();
+  const brothTexture = dishTextures.get(brothAssetUrl);
+  const noodleTexture = dishTextures.get(noodleAssetUrl);
+  const toppingGraphics = new Map<number, Container>();
   const origins = new Map<number, Point2>();
 
   const bowl = new Container();
-  const bowlArt = new Sprite(bowlTexture);
+  const bowlArt = new Sprite(dishTextures.get(bowlAssetUrl)!);
   bowlArt.anchor.set(0.5);
   bowlArt.width = size * 1.1;
   bowlArt.height = size * 0.74;
@@ -232,39 +248,47 @@ function drawDish(
   bowl.addChild(bowlArt);
   app.stage.addChild(bowl);
 
-  const soup = new Container();
-  soup.addChild(new Graphics()
-    .ellipse(cx, foodY, rx * 0.78, foodRy)
-    .fill({ color: 0xf2d49b })
-    .stroke({ color: 0xe4bc79, width: Math.max(2, size * 0.008) }));
-  app.stage.addChild(soup);
-
-  const noodles = new Container();
-  const noodleLines = new Graphics();
-  const noodleColor = 0xb98545;
-  for (let line = 0; line < 7; line += 1) {
-    const y = foodY - foodRy * 0.62 + line * foodRy * 0.18;
-    noodleLines.moveTo(cx - size * 0.19, y);
-    for (let segment = 1; segment <= 8; segment += 1) {
-      const x = cx - size * 0.19 + segment * size * 0.0475;
-      noodleLines.lineTo(x, y + Math.sin(segment * 1.5 + line) * size * 0.012);
-    }
+  if (brothTexture) {
+    const broth = new Sprite(brothTexture);
+    broth.anchor.set(0.5);
+    broth.width = size * 0.84;
+    broth.height = size * 0.35;
+    broth.position.set(cx, foodY);
+    app.stage.addChild(broth);
   }
-  noodleLines.stroke({ color: noodleColor, width: Math.max(2, size * 0.008), cap: "round" });
-  noodles.addChild(noodleLines);
-  app.stage.addChild(noodles);
+  if (noodleTexture) {
+    const noodles = new Sprite(noodleTexture);
+    noodles.anchor.set(0.5);
+    noodles.width = size * 0.43;
+    noodles.height = size * 0.31;
+    noodles.position.set(cx, foodY);
+    app.stage.addChild(noodles);
+  }
 
   const toppingLayer = new Container();
   const occupied = props.recipe.slots.filter((slot): slot is RecipeSlot => slot !== null)
     .sort((a, b) => a.placement.y - b.placement.y || a.slotId - b.slotId);
   for (const slot of occupied) {
-    const assetColor = toppingColors[slot.ingredientId] ?? 0x9a8063;
-    const cooked = slot.variantState === "roasted";
-    const slotSize = size * 0.045 * slot.placement.scale;
-    const topping = new Graphics()
-      .ellipse(0, 0, slotSize * 1.28, slotSize * 0.78)
-      .fill({ color: cooked ? 0x8d5830 : assetColor })
-      .stroke({ color: slot.placement.locked ? 0x427d85 : 0xf8ecd7, width: Math.max(2, size * 0.006) });
+    const assetUrl = toppingAssetUrls[slot.variantState === "roasted" ? `${slot.ingredientId}:roasted` : slot.ingredientId];
+    const texture = assetUrl ? dishTextures.get(assetUrl) : undefined;
+    const slotSize = size * 0.22 * slot.placement.scale;
+    const topping = new Container();
+    topping.hitArea = new Ellipse(0, 0, slotSize * 0.34, slotSize * 0.34);
+    if (texture) {
+      const sprite = new Sprite(texture);
+      sprite.anchor.set(0.5);
+      sprite.width = slotSize;
+      sprite.height = slotSize;
+      // Keep interaction centered on the food, not the transparent square around its artwork.
+      sprite.hitArea = new Ellipse(0, 0, slotSize * 0.34, slotSize * 0.34);
+      topping.addChild(sprite);
+    } else {
+      topping.addChild(new Graphics().circle(0, 0, slotSize * 0.28).fill({ color: 0x9a8063 }));
+    }
+    if (slot.placement.locked) {
+      topping.addChild(new Graphics().ellipse(0, 0, slotSize * 0.42, slotSize * 0.42)
+        .stroke({ color: 0x427d85, width: Math.max(2, size * 0.006) }));
+    }
     topping.position.set(...projectCanvasPoint(slot.placement, width, height));
     topping.rotation = slot.placement.rotationDeg * Math.PI / 180;
     topping.eventMode = "static";
@@ -298,6 +322,18 @@ function drawDish(
   // Give global pointer handlers the current render maps/callbacks after a recipe change.
   toppingsRef.current = toppingGraphics;
   originRef.current = origins;
+}
+
+async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<string, Texture>> {
+  const urls = new Set(baseDishAssetUrls);
+  for (const slot of recipe.slots) {
+    if (!slot) continue;
+    const url = toppingAssetUrls[slot.variantState === "roasted" ? `${slot.ingredientId}:roasted` : slot.ingredientId];
+    if (url) urls.add(url);
+  }
+  const textures = new Map<string, Texture>();
+  await Promise.all([...urls].map(async (url) => textures.set(url, await Assets.load<Texture>(url))));
+  return textures;
 }
 
 /** Projects normalized recipe coordinates into the bowl's visible elliptical opening. */
