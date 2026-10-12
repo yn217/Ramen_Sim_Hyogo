@@ -1,0 +1,171 @@
+/*
+ * Cooking (kitchen) screen: the ONE layout definition.
+ *
+ * The stage is the 1920x1080 design canvas scaled with --u (skin.css) and centred over the harbour background, so the same
+ * proportions hold at 1920x1080, 1600x900 and 1280x720. The main layout is a CSS Grid with named areas; nothing here is
+ * positioned with absolute coordinates, and the page itself never scrolls. Only the right-hand window (.ks-scroll) and the
+ * palette window scroll inside their own regions when their content is taller than the window.
+ *
+ *   util     date      nav      nav
+ *   portrait sign      tabs     tabs
+ *   portrait palette   bowl     right
+ *   portrait palette   bowlbar  actions
+ */
+.kitchen-screen.ks-root {
+  --ks-u: var(--u);
+  height: 100vh;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #3b2412;
+  background: #1c110a url("/assets/backgrounds/harbor-kitchen-20261012.png") center / cover no-repeat;
+}
+
+.ks-stage {
+  width: calc(var(--u) * 1920);
+  height: calc(var(--u) * 1080);
+  padding: calc(var(--u) * 14) calc(var(--u) * 24) calc(var(--u) * 16);
+  display: grid;
+  grid-template-columns: calc(var(--u) * 330) calc(var(--u) * 420) minmax(0, 1fr) calc(var(--u) * 520);
+  grid-template-rows: calc(var(--u) * 104) calc(var(--u) * 132) minmax(0, 1fr) calc(var(--u) * 92);
+  grid-template-areas:
+    "util     date    nav    nav"
+    "portrait sign    tabs   tabs"
+    "portrait palette bowl   right"
+    "portrait palette bowlbar actions";
+  gap: calc(var(--u) * 8) calc(var(--u) * 14);
+  min-width: 0;
+  min-height: 0;
+  font-size: calc(var(--u) * 20);
+}
+.ks-stage > * { min-width: 0; min-height: 0; }
+
+/* ---- header --------------------------------------------------------------------------------------------------------- */
+.ks-utility { grid-area: util; align-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 6) calc(var(--u) * 12); color: #fff3d6; text-shadow: 0 1px 3px rgba(40, 18, 6, .9); }
+.ks-utility .text-button { padding: 0; color: #fff3d6; font-size: calc(var(--u) * 20); font-weight: 700; }
+.ks-utility .header-actions { display: flex; align-items: center; gap: calc(var(--u) * 10); }
+.ks-utility select { min-height: 0; padding: calc(var(--u) * 3) calc(var(--u) * 8); border: 1px solid #c9a774; border-radius: calc(var(--u) * 8); color: #fff8e9; background: rgba(60, 38, 22, .85); font-size: calc(var(--u) * 18); }
+.save-indicator { color: #e4d4b5; font-size: calc(var(--u) * 20); }
+.save-indicator.saved { color: #a8d88f; }
+.save-indicator.failed { color: #ff9a86; }
+
+.ks-date { grid-area: date; align-self: start; width: calc(var(--u) * 330); height: calc(var(--u) * 84); }
+.ks-date-text { height: 100%; display: grid; place-content: center; text-align: center; line-height: 1.15; }
+.ks-date-text strong { font-size: calc(var(--u) * 32); }
+.ks-date-text small { display: none; }
+.ks-nav { grid-area: nav; justify-self: end; align-self: start; }
+.top-game-nav { display: flex; align-items: flex-start; gap: calc(var(--u) * 12); }
+.top-game-nav > nav { flex: 0 1 auto; }
+.top-game-nav .coin-display { position: relative; flex: 0 0 auto; width: calc(var(--u) * 250); display: block; }
+.top-game-nav .coin-display > .skin-img { width: 100%; height: calc(var(--u) * 84); object-fit: fill; }
+.top-game-nav .coin-display > span { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 calc(var(--u) * 24); color: #fff2d8; font-size: calc(var(--u) * 22); font-weight: 700; text-shadow: 0 1px 2px #321c0e; }
+
+.ks-sign { grid-area: sign; align-self: start; height: calc(var(--u) * 118); }
+.ks-sign-text { height: 100%; display: grid; place-content: center; gap: calc(var(--u) * 4); text-align: center; }
+.ks-sign-text strong { font-size: calc(var(--u) * 38); letter-spacing: .06em; line-height: 1; white-space: nowrap; }
+.ks-sign-text small { font-size: calc(var(--u) * 15); opacity: .85; }
+
+.ks-tabs { grid-area: tabs; align-self: end; justify-self: start; }
+.ks-tabs .skin-cooking-tabs { align-items: flex-end; }
+.ks-tabs .skin-cooking-tabs button > span { color: #fff8e8; text-shadow: 0 1px 3px #3c2110, 0 0 7px #3c2110; }
+
+/* ---- Koharu ----------------------------------------------------------------------------------------------------------- */
+.character-panel.ks-portrait { grid-area: portrait; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: visible; border: 0; background: none; }
+.character-panel.ks-portrait > img { align-self: start; justify-self: center; margin-left: calc(var(--u) * -40); margin-top: calc(var(--u) * -30); height: 124%; width: auto; max-width: none; display: block; pointer-events: none; filter: drop-shadow(0 8px 14px rgba(30, 14, 4, .45)); }
+.dialogue-bubble { grid-row: 2; align-self: end; width: calc(var(--u) * 322); margin: 0 calc(var(--u) * 4) calc(var(--u) * 4); padding: 0; }
+.dialogue-skin > .skin-nine-content { padding: calc(var(--u) * 6) calc(var(--u) * 12); }
+.dialogue-skin strong { color: #9a4535; font-size: calc(var(--u) * 20); }
+.dialogue-skin p { margin: calc(var(--u) * 4) 0 0; font-size: calc(var(--u) * 20); line-height: 1.4; }
+
+/* ---- windows (palette and right-hand panel share the parchment frame) ------------------------------------------------- */
+.ks-window { min-width: 0; min-height: 0; }
+.ks-window > .game-panel-skin { height: 100%; }
+.ks-window .game-panel-skin > .skin-nine-content { height: 100%; min-height: 0; padding: calc(var(--u) * 10) calc(var(--u) * 14); display: flex; flex-direction: column; }
+.ks-palette { grid-area: palette; align-self: start; max-height: 100%; min-height: calc(var(--u) * 520); display: flex; }
+.ks-palette > .game-panel-skin { flex: 1; }
+.ks-palette .game-panel-skin > .skin-nine-content { overflow-y: auto; }
+.panel-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--u) * 8); }
+.panel-title-row h2 { margin: 0; font-size: calc(var(--u) * 26); white-space: nowrap; }
+.panel-title-row > span { flex: 1; font-size: calc(var(--u) * 13); line-height: 1.2; opacity: .75; text-align: right; }
+.preview-tag { color: #a28452; }
+.confirmed-tag { color: #3b7958; }
+
+.ingredient-category-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 6); margin: calc(var(--u) * 8) 0; }
+.ingredient-category-tabs button { min-height: calc(var(--u) * 40); border: 1px solid #c6a77a; border-radius: calc(var(--u) * 10); color: #65472e; background: #f5e8d0; font-size: calc(var(--u) * 19); font-weight: 700; }
+.ingredient-category-tabs button[aria-selected="true"] { color: #fff8eb; border-color: #973c2f; background: linear-gradient(#bd5442, #8e3328); }
+.ingredient-palette-panel { min-width: 0; }
+.ingredient-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; gap: calc(var(--u) * 6); }
+.ingredient-card.skin-ingredient-card { position: relative; padding: 0; border: 0; background: transparent; }
+.skin-ingredient-stock { position: absolute; top: 18%; left: 18%; padding: 1px 4px; border-radius: 8px; color: #7b4426; background: rgba(255, 246, 222, .86); font-size: calc(var(--u) * 16); font-weight: 700; pointer-events: none; }
+.palette-quantity input { flex: 1; min-width: 0; }
+.palette-quantity { white-space: nowrap; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 8); margin-top: calc(var(--u) * 10); font-size: calc(var(--u) * 19); }
+.seasoning-line { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 90); align-items: center; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 8); padding-top: calc(var(--u) * 8); border-top: 1px solid #d8c29f; font-size: calc(var(--u) * 18); }
+.seasoning-line button:last-child { grid-column: 1 / -1; }
+
+/* ---- bowl (Pixi) ------------------------------------------------------------------------------------------------------ */
+.dish-column.ks-bowl { grid-area: bowl; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 6); overflow: hidden; }
+.ramen-preview-stage { width: 100%; display: flex; justify-content: center; }
+.dish-canvas { width: min(100%, calc(var(--u) * 640)); aspect-ratio: 1; border: 0; background: transparent; touch-action: none; overflow: hidden; }
+.dish-canvas canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.dish-canvas.is-drop-target { outline: calc(var(--u) * 3) solid #c8892a; outline-offset: calc(var(--u) * 3); }
+.prototype-layout-note { margin: 0; padding: calc(var(--u) * 4) calc(var(--u) * 12); border-radius: calc(var(--u) * 10); color: #fff3d6; background: rgba(40, 22, 10, .62); font-size: calc(var(--u) * 16); line-height: 1.35; text-align: center; }
+.canvas-hint { display: none; }
+.ks-bowlbar { grid-area: bowlbar; align-self: start; justify-self: center; display: flex; align-items: center; gap: calc(var(--u) * 10); }
+.ks-bowlbar .history-actions { display: flex; gap: calc(var(--u) * 8); margin-left: calc(var(--u) * 10); }
+.ks-bowlbar .history-actions button { min-height: calc(var(--u) * 44); padding: 0 calc(var(--u) * 14); white-space: nowrap; border: 1px solid #c7aa7d; border-radius: calc(var(--u) * 22); color: #583e27; background: rgba(255, 244, 222, .92); font-size: calc(var(--u) * 19); font-weight: 700; }
+
+/* ---- right window ----------------------------------------------------------------------------------------------------- */
+.control-column.ks-right { grid-area: right; display: flex; min-height: 0; }
+.control-column.ks-right > .ks-window { flex: 1; }
+.ks-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: calc(var(--u) * 6); padding-right: calc(var(--u) * 4); font-size: calc(var(--u) * 19); }
+.ks-section { display: grid; gap: calc(var(--u) * 6); }
+.dish-heading { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 10); }
+.dish-heading .eyebrow { margin: 0; font-size: calc(var(--u) * 15); opacity: .7; }
+.dish-heading select { width: calc(var(--u) * 300); font-weight: 700; }
+.slot-counter { padding: calc(var(--u) * 4) calc(var(--u) * 12); border-radius: 20px; color: #634826; background: #ead7b5; font-size: calc(var(--u) * 20); font-weight: 700; }
+.ks-gauges { display: grid; justify-items: center; gap: 0; }
+.cost-row { display: flex; justify-content: space-between; font-size: calc(var(--u) * 20); }
+.improve-hint { margin: 0; color: #55715f; font-size: calc(var(--u) * 17); }
+.used-ingredients-heading { display: flex; justify-content: space-between; align-items: center; padding-top: calc(var(--u) * 6); border-top: 1px solid #d8c29f; font-size: calc(var(--u) * 21); }
+.used-ingredient-grid { min-width: 0; }
+.slot-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(var(--u) * 4); }
+.slot-grid .slot-tile { position: relative; display: flex; min-width: 0; aspect-ratio: 1; flex-direction: column; align-items: center; justify-content: center; padding: 0; overflow: hidden; border: 0; border-radius: 0; background: transparent; }
+.slot-grid .slot-tile:disabled { opacity: 1; }
+.slot-frame-art { position: absolute; inset: 0; width: 100%; height: 100% !important; object-fit: fill; }
+.slot-food-art { position: absolute; z-index: 1; top: 10%; left: 18%; width: 64%; height: 60%; object-fit: contain; pointer-events: none; }
+.slot-grid .slot-number { position: absolute; z-index: 2; top: 4%; left: 8%; font-size: calc(var(--u) * 13); pointer-events: none; }
+.slot-grid .slot-name { position: absolute; z-index: 2; inset: auto 2% 3%; overflow: hidden; color: #563b24; font-size: calc(var(--u) * 12); line-height: 1.1; text-align: center; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.slot-grid .slot-tile.empty .slot-name { font-size: calc(var(--u) * 22); }
+.selected-slot-tools { display: grid; gap: calc(var(--u) * 8); padding-top: calc(var(--u) * 8); border-top: 1px solid #e0cba8; }
+.quantity-field { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 8); }
+.quantity-field input { width: calc(var(--u) * 110); }
+.placement-adjustment { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 8); font-size: calc(var(--u) * 17); }
+.placement-pad { display: grid; grid-template-columns: repeat(3, calc(var(--u) * 40)); grid-template-rows: repeat(2, calc(var(--u) * 36)); gap: calc(var(--u) * 3); }
+.placement-pad button { min-width: 0; min-height: 0; padding: 0; }
+.selected-actions { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 6); }
+.dish-components { display: grid; gap: calc(var(--u) * 8); }
+.bowl-info-panel { display: flex; justify-content: space-between; font-size: calc(var(--u) * 19); }
+.component-editor { display: grid; gap: calc(var(--u) * 6); padding: calc(var(--u) * 8); border-radius: calc(var(--u) * 10); background: rgba(237, 222, 195, .6); font-size: calc(var(--u) * 18); }
+.component-editor label { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 8); }
+.component-editor input { width: calc(var(--u) * 100); }
+.technique-actions { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 6); }
+.notice-area { min-height: calc(var(--u) * 28); color: #684c30; font-size: calc(var(--u) * 18); line-height: 1.4; }
+.tasting-history h3 { margin: 0 0 calc(var(--u) * 6); font-size: calc(var(--u) * 19); }
+.tasting-history ol { display: grid; gap: calc(var(--u) * 6); margin: 0; padding: 0 0 0 calc(var(--u) * 22); font-size: calc(var(--u) * 17); }
+.tasting-history li > strong { margin-left: calc(var(--u) * 8); }
+.tasting-history li > strong.score-improved { color: #33774d; }
+.tasting-history li > strong.score-decreased { color: #a44c3b; }
+.tasting-history li > small { display: block; opacity: .75; }
+
+/* Inputs, selects and small buttons inside the windows. */
+.ks-window select, .ks-window input { min-height: 0; padding: calc(var(--u) * 5) calc(var(--u) * 8); border: 1px solid #c7a77a; border-radius: calc(var(--u) * 8); color: #3b2412; background: #fff8e9; font-size: calc(var(--u) * 19); }
+.ks-window .secondary-button, .ks-window .danger-button { min-height: 0; padding: calc(var(--u) * 6) calc(var(--u) * 12); border-radius: calc(var(--u) * 10); font-size: calc(var(--u) * 17); }
+.ks-window .secondary-button { color: #583e27; border: 1px solid #c7aa7d; background: #f2e6cf; }
+.ks-window .danger-button { color: #874034; border: 1px solid #d7b4a2; background: #fff4e9; }
+
+/* ---- actions ---------------------------------------------------------------------------------------------------------- */
+.ks-actions { grid-area: actions; align-self: end; display: flex; justify-content: flex-end; gap: calc(var(--u) * 8); }
+.ks-actions .skin-sprite-label { font-size: calc(var(--u) * 16) !important; letter-spacing: 0; }
+.field-label { font-size: calc(var(--u) * 18); }

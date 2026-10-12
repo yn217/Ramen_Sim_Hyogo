@@ -118,17 +118,7 @@ export class StoryCookingSession {
   }
 
   /** Facts for StoryMapController, derived only from committed tastings. */
-  objectiveFacts(): StoryObjectiveFacts {
-    let facts: StoryObjectiveFacts = { completedRecipeExperiments: [], completedContestEntries: [] };
-    for (const entry of this.snapshotState.tastingHistory ?? []) {
-      for (const techniqueId of techniquesIn(entry.recipe)) facts = recordTechniqueUse(facts, techniqueId);
-      if (entry.transactionId.startsWith(CONTEST_PREFIX)) {
-        const contestId = entry.transactionId.slice(CONTEST_PREFIX.length).split(":")[0]!;
-        if (contestId) facts = recordContestResult(facts, { contestId });
-      }
-    }
-    return facts;
-  }
+  objectiveFacts(): StoryObjectiveFacts { return objectiveFactsFromSnapshot(this.snapshotState); }
 
   private commit<T>(operation: (session: PrototypeCookingSession) => { value: T; transactionId: string | null }): StoryCookingResult<T> {
     try {
@@ -145,6 +135,22 @@ export class StoryCookingSession {
     }
   }
 }
+
+/** Facts from a committed kitchen snapshot (pure). A missing kitchen has no facts. */
+export function objectiveFactsFromSnapshot(snapshot: PrototypeCookingSnapshot | undefined): StoryObjectiveFacts {
+  let facts: StoryObjectiveFacts = { completedRecipeExperiments: [], completedContestEntries: [] };
+  for (const entry of snapshot?.tastingHistory ?? []) {
+    for (const techniqueId of techniquesIn(entry.recipe)) facts = recordTechniqueUse(facts, techniqueId);
+    if (entry.transactionId.startsWith(CONTEST_PREFIX)) {
+      const contestId = entry.transactionId.slice(CONTEST_PREFIX.length).split(":")[0]!;
+      if (contestId) facts = recordContestResult(facts, { contestId });
+    }
+  }
+  return facts;
+}
+
+/** What the map needs without opening the kitchen. */
+export const readStoryObjectiveFacts = (host: Pick<StoryKitchenHost, "readKitchen">): StoryObjectiveFacts => objectiveFactsFromSnapshot(host.readKitchen());
 
 /** Rebuild a cooking session from a snapshot with the CURRENT story unlocks (the shared session validates everything). */
 function hydrate(snapshot: PrototypeCookingSnapshot, deps: StoryCookingDeps): PrototypeCookingSession {

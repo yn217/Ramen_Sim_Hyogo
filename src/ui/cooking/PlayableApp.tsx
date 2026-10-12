@@ -26,8 +26,18 @@ import { createArrangementGeometryScore } from "../../systems/plating/geometry/a
 import { AudioService } from "../../systems/audio/audio-service.js";
 import { BrowserAudioPlaybackPort } from "../../systems/audio/browser-audio-port.js";
 import { createManifestAvailability } from "../../systems/audio/audio-catalog.js";
+import { StoryKitchenPanel } from "../skin/map/StoryKitchenPanel.js";
+import { readStoryObjectiveFacts } from "../screens/story-cooking-session.js";
+import { loadContestDefinitions } from "../../systems/economy/contest-data.js";
+import storyContestData from "../../../data/contests/contests.json" with { type: "json" };
+import storySeasonData from "../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
+import type { RegionalSeasonData } from "../../systems/map/regional-seasons.js";
 import { getSlotGridDestination } from "./slot-grid-navigation.js";
-import { AutoPlatingButton, BowlInfoPanel, BowlStage, CharacterSidebar, CookingStepTabs, CookingWorkbenchLayout, FlavorMemoPanel, GamePanelFrame, GameTopNav, IngredientCardGrid, PrimaryActionBar, RecipeInspectorPanel, RecipeSummaryPanel, RegisterForSaleButton, ResetPlatingButton, SaveButton, StatBar, TasteButton, TasteStatList, UsedIngredientGrid } from "./CookingScreenParts.js";
+import { CookingTabs, type CookingTabId } from "../skin/cooking/CookingTabs.js";
+import { BowlInfoPanel, BowlStage, CharacterSidebar, FlavorMemoPanel, GamePanelFrame, GameTopNav, IngredientCardGrid, RecipeSummaryPanel, UsedIngredientGrid } from "./CookingScreenParts.js";
+import { NineSliceFrame, SpriteButton } from "../skin/primitives.js";
+import { StatusGauge } from "../skin/hud/StatusGauge.js";
+import "./kitchen-stage.css";
 import { FreeCookingModeCard, GameButton, ModeSelectionArea, SaveProgressBadge, StoryModeCard, TitleFooterMenu, TitleHeroCharacter, TitleLogoBlock, TitleScreenLayout } from "../title/TitleScreenComponents.js";
 import { IngredientCard as SkinIngredientCard } from "../skin/cooking/IngredientCard.js";
 import { ToppingSlotGrid12 } from "../skin/cooking/ToppingSlotGrid12.js";
@@ -52,7 +62,7 @@ import {
 import { bowlOpeningViewport } from "./plating-canvas-geometry.js";
 
 type Locale = "ja" | "en";
-type Screen = "title" | "kitchen" | "settings" | "story-entry" | "story-map";
+type Screen = "title" | "kitchen" | "settings" | "story-entry" | "story-map" | "story-kitchen";
 type SaveAvailability = { exists: boolean; valid: boolean; error?: string; storageUnavailable?: boolean };
 
 const SAVE_SLOT = "browser-prototype";
@@ -75,6 +85,12 @@ function visualAssetUrl(assetId: string | undefined): string | undefined {
   return Object.entries(foodImageUrls).find(([path]) => path.toLowerCase().endsWith(suffix))?.[1];
 }
 
+type KitchenStep = "recipe" | "cooking" | "plating" | "tasting";
+/** The four tab sprites (scroll / pot / bowl / spoon) are the recipe, cooking, plating and tasting steps. */
+const KITCHEN_STEP_TAB: Readonly<Record<KitchenStep, CookingTabId>> = { recipe: "recipe", cooking: "broth", plating: "vessel", tasting: "toppings" };
+const KITCHEN_TAB_STEP: Readonly<Record<CookingTabId, KitchenStep>> = { recipe: "recipe", broth: "cooking", vessel: "plating", toppings: "tasting" };
+const KITCHEN_STEP_SECTION: Readonly<Record<KitchenStep, string>> = { recipe: "ks-sec-recipe", cooking: "ks-sec-cooking", plating: "ks-sec-plating", tasting: "ks-sec-tasting" };
+
 export function CookingWorkbenchScreen() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const locale = settings.locale;
@@ -84,6 +100,10 @@ export function CookingWorkbenchScreen() {
   const [storySave, setStorySave] = useState<{ exists: boolean; valid: boolean }>({ exists: false, valid: false });
   const [storyProgress, setStoryProgress] = useState<StoryProgress | null>(null);
   const [startNewStory, setStartNewStory] = useState(false);
+  const [, setStoryTick] = useState(0);
+  const [kitchenStep, setKitchenStep] = useState<KitchenStep>("recipe");
+  const rightScrollRef = useRef<HTMLDivElement>(null);
+  const storyContests = useMemo(() => loadContestDefinitions(storyContestData), []);
   const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
   const [recoveryPort, setRecoveryPort] = useState<LocalStoragePrototypeCookingSavePort | null>(null);
   const [storageReady, setStorageReady] = useState(false);
@@ -468,6 +488,22 @@ export function CookingWorkbenchScreen() {
     } catch { setNotice(text("proto.play.error.generic")); }
   }, [persistAndRefresh, text]);
 
+  /** Step tabs move the right-hand window to the matching section; they never change the recipe. */
+  const jumpTo = useCallback((step: KitchenStep, sectionId: string) => {
+    setKitchenStep(step);
+    const scroller = rightScrollRef.current;
+    const section = scroller?.querySelector<HTMLElement>(`#${sectionId}`);
+    if (scroller && section) scroller.scrollTo({ top: section.offsetTop, behavior: settings.reducedMotion ? "auto" : "smooth" });
+  }, [settings.reducedMotion]);
+
+  const kitchenTabText = useCallback((key: string): string => ({
+    "cooking.tab.recipe": text("proto.play.recipe"),
+    "cooking.tab.broth": text("proto.ui.step.cooking"),
+    "cooking.tab.vessel": text("proto.ui.step.plating"),
+    "cooking.tab.toppings": text("proto.play.taste"),
+    "cooking.tabs.label": text("proto.play.kitchen"),
+  } as Record<string, string>)[key] ?? key, [text]);
+
   const applyTechnique = useCallback((target: TechniqueTarget, techniqueId: string) => {
     const session = sessionRef.current;
     if (!session) return;
@@ -724,11 +760,33 @@ export function CookingWorkbenchScreen() {
     );
   }
 
+  if (screen === "story-kitchen") {
+    return (
+      <main className="story-kitchen-screen" data-role="story.kitchen-screen">
+        <button className="text-button back-button" type="button" onClick={() => setScreen("story-map")}>← {text("proto.play.story_back_to_map")}</button>
+        <StoryKitchenPanel
+          port={storyPort}
+          catalogue={prototypeCatalog}
+          rules={prototypeRules}
+          startingRecipe={prototypeRecipes[0]!}
+          contests={storyContests}
+          calendar={(storySeasonData as unknown as RegionalSeasonData).calendar}
+          completedEventIds={() => storyPort.completedEventIds}
+          lang={locale}
+          text={text}
+          onChanged={() => setStoryTick((value) => value + 1)}
+        />
+      </main>
+    );
+  }
+
   if (screen === "story-map") {
     return <StoryMapController
       port={storyPort}
       lang={locale}
-      gameDay={1}
+      gameDay={storyPort.gameDay}
+      objectiveFacts={readStoryObjectiveFacts(storyPort)}
+      onRequestObjective={() => setScreen("story-kitchen")}
       money={startNewStory ? STORY_INITIAL_MONEY : storyProgress?.money ?? storyPort.money}
       startNewStory={startNewStory}
       {...(storyMapBackground ? { backgroundSrc: storyMapBackground } : {})}
@@ -784,17 +842,10 @@ export function CookingWorkbenchScreen() {
       : "proto.play.help.add_topping";
 
   return (
-    <main className="kitchen-screen" data-reduced-motion={settings.reducedMotion}>
-      <header className="topbar">
-        <div className="kitchen-brand">
-          <span className="brand-seal" aria-hidden="true">湯</span>
-          <div><strong>{text("proto.play.title")}</strong><small>{text("proto.play.kitchen")}</small></div>
-        </div>
+    <main className="kitchen-screen ks-root" data-reduced-motion={settings.reducedMotion}>
+      <div className="ks-stage">
+        <div className="ks-utility">
         <button className="text-button back-button" onClick={() => { audioServiceRef.current?.disposeScene("tasting"); audioServiceRef.current?.disposeScene("cooking"); returnToTitle(); }}>← {text("proto.play.back_title")}</button>
-        <div className="screen-heading">
-          <span className="eyebrow">{text("proto.play.kitchen")}</span>
-          <strong>{text(getRecipeNameKey(activeRecipe.id))}</strong>
-        </div>
         <div className="header-actions">
           <button className="text-button" onClick={() => openSettings("kitchen")}>{text("proto.play.settings_open")}</button>
           <select aria-label={text("proto.play.settings_language")} value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}>
@@ -804,32 +855,36 @@ export function CookingWorkbenchScreen() {
             {saveState === "saved" ? "●" : saveState === "failed" ? "!" : "○"}
           </span>
         </div>
-      </header>
-
+        </div>
+        <header className="ks-date" data-role="kitchen.date">
+          <NineSliceFrame role="window.namePlate" scale={0.2} width="100%" height="100%"><div className="ks-date-text"><strong>{text("proto.play.kitchen")}</strong><small>{text("proto.play.title")}</small></div></NineSliceFrame>
+        </header>
+        <div className="ks-nav" data-role="kitchen.topnav">
       <GameTopNav label={text("proto.ui.game_navigation")} cooking={text("proto.ui.nav.cooking")} map={text("proto.ui.nav.map")} shop={text("proto.ui.nav.shop")} events={text("proto.ui.nav.events")} currency={text("proto.ui.currency_unavailable")} />
-
-      <CookingStepTabs label={text("proto.play.kitchen")} steps={[
-        { href: "#recipe-panel", icon: "◉", label: text("proto.play.recipe"), active: true },
-        { href: "#broth-component", icon: "♨", label: text("proto.ui.step.cooking") },
-        { href: "#toppings-panel", icon: "✣", label: text("proto.ui.step.plating") },
-        { href: "#evaluation-panel", icon: "✧", label: text("proto.play.taste") },
-      ]} />
-
-      <CookingWorkbenchLayout>
+        </div>
+        <div className="ks-sign" data-role="kitchen.sign">
+          <NineSliceFrame role="window.namePlate" scale={0.2} width="100%" height="100%"><div className="ks-sign-text"><strong>{text("proto.ui.sign_title")}</strong><small>{text("proto.ui.sign_subtitle")}</small></div></NineSliceFrame>
+        </div>
+        <div className="ks-tabs" data-role="kitchen.tabs">
+          <CookingTabs selected={KITCHEN_STEP_TAB[kitchenStep]} onSelect={(id: CookingTabId) => jumpTo(KITCHEN_TAB_STEP[id], KITCHEN_STEP_SECTION[KITCHEN_TAB_STEP[id]])} t={kitchenTabText} tabWidth={150} />
+        </div>
         <CharacterSidebar label={text("proto.ui.koharu_panel")} name={text("proto.ui.koharu_name")} portrait="/assets/characters/portraits/ch001/CH001_base_standing.png">{text(tutorialHintKey)}</CharacterSidebar>
-        <GamePanelFrame className="dish-column" id="recipe-panel" ariaLabel={text("proto.play.kitchen")}>
-          <RecipeSummaryPanel><div className="dish-heading">
-            <div>
-              <p className="eyebrow">{text("proto.play.recipe")}</p>
-              <select value={activeRecipe.id} onChange={(event) => {
-                const recipe = prototypeRecipes.find((candidate) => candidate.id === event.target.value);
-                if (recipe) updateRecipe(recipe);
-              }}>
-                {prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}
-              </select>
+        <GamePanelFrame className="ingredient-panel ks-palette" id="toppings-panel">
+            <div className="panel-title-row"><h2>{text("proto.play.toppings")}</h2><span>{text("proto.ui.palette_hint")}</span></div>
+            <div className="ingredient-category-tabs" role="tablist" aria-label={text("proto.play.select_ingredient")}>
+              <button type="button" role="tab" aria-selected={paletteCategory === "topping"} onClick={() => { setPaletteCategory("topping"); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}>{text("proto.play.toppings")}</button>
+              <button type="button" role="tab" aria-selected={paletteCategory === "seasoning"} onClick={() => { setPaletteCategory("seasoning"); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}>{text("proto.play.seasonings")}</button>
             </div>
-            <span className="slot-counter">{occupiedSlots} / 12</span>
-          </div></RecipeSummaryPanel>
+            <IngredientCardGrid><div className="ingredient-card-grid" role="group" aria-label={text("proto.play.select_ingredient")}>
+              {prototypeCatalog.ingredients.filter((item) => item.category === paletteCategory).map((item) => <SkinIngredientCard key={item.id} id={item.id} name={ingredientName(item.id, text)} {...(visualAssetUrl(item.visualAssetId) ? { imageSrc: visualAssetUrl(item.visualAssetId)! } : {})} amount={snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`} width={122} draggable={paletteCategory === "topping"} selected={paletteCategory === "topping" ? selectedIngredientId === item.id : selectedSeasoningId === item.id} locked={paletteCategory === "topping" && occupiedSlots >= 12} t={skinText} onSelect={() => {
+                if (paletteCategory === "topping") { setSelectedIngredientId(item.id); addToppingNow(item.id); }
+                else { setSelectedSeasoningId(item.id); addSeasoningNow(item.id); }
+              }} />)}
+            </div></IngredientCardGrid>
+            {paletteCategory === "topping" ? <label className="palette-quantity">{text("proto.play.quantity")}<input aria-label={text("proto.play.quantity")} type="number" min="1" step="1" value={addQuantity} onChange={(event) => setAddQuantity(Number(event.target.value))} /></label> : <label className="palette-quantity">{text("proto.play.quantity")}<input aria-label={text("proto.play.quantity")} type="number" min="0.1" max="5" step="0.1" value={seasoningQuantity} onChange={(event) => setSeasoningQuantity(Number(event.target.value))} /></label>}
+            {paletteCategory === "seasoning" && activeRecipe.seasonings.map((line, index) => <div className="seasoning-line" key={`${line.ingredientId}-${index}`}><span>{ingredientName(line.ingredientId, text)}</span><input aria-label={`${ingredientName(line.ingredientId, text)} ${text("proto.play.quantity")}`} type="number" min="0.1" max="5" step="0.1" value={line.quantityGrams} onChange={(event) => changeSeasoningQuantity(index, Number(event.target.value))} />{prototypeCatalog.techniques.filter((technique) => technique.allowedIngredientIds.includes(line.ingredientId)).map((technique) => <button key={technique.id} className="secondary-button" onClick={() => applyTechnique({ kind: "seasoning", index }, technique.id)} disabled={line.techniqueId === technique.id}>{techniqueName(technique.id, text)}</button>)}<button className="danger-button" onClick={() => removeSeasoning(index)}>{text("proto.play.remove_seasoning")}</button></div>)}
+        </GamePanelFrame>
+        <section className="dish-column ks-bowl" id="recipe-panel" aria-label={text("proto.play.kitchen")}>
           <BowlStage><Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
             <PlatingCanvasBoundary
               recipe={activeRecipe}
@@ -844,56 +899,63 @@ export function CookingWorkbenchScreen() {
               onDropIngredient={addToppingAtDrop}
             />
           </Suspense></BowlStage>
-          <div className="preview-actions">
-            <AutoPlatingButton label={text("proto.cooking.action.auto_arrange")} disabled={!activeRecipe.slots.some((slot) => slot && !slot.placement.locked)} onClick={autoArrangeNow} />
-            <ResetPlatingButton label={text("proto.ui.undo_plating")} />
-          </div>
           <p className="prototype-layout-note" role="note">{text("proto.play.auto_arrange_draft_note")}</p>
           {settings.showInputHelp && <div className="canvas-hint" role="note" aria-live="polite">
             <FlavorMemoPanel><p>{text("proto.play.drag_hint")}</p></FlavorMemoPanel>
           </div>}
-          <div className="dish-components">
-            <BowlInfoPanel><span>{text("proto.play.bowl")}</span><strong>{text("proto.play.vessel.indigo")}</strong></BowlInfoPanel>
-            <div className="component-editor" id="broth-component">
-              <span>{text("proto.play.broth")}</span>
-              <select aria-label={text("proto.play.broth_ingredient")} value={activeRecipe.broth.sourceItems[0]?.ingredientId ?? ""} onChange={(event) => changeBrothIngredient(event.target.value)}>
-                {prototypeCatalog.ingredients.filter((item) => item.category === "broth_source").map((item) => <option key={item.id} value={item.id}>{ingredientName(item.id, text)}</option>)}
-              </select>
-              <label><span>{text("proto.play.broth_source_quantity")}</span><input type="number" min="1" step="1" value={activeRecipe.broth.sourceItems[0]?.quantityGrams ?? 1} onChange={(event) => changeComponentQuantity("brothSource", Number(event.target.value))} /></label>
-              <label><span>{text("proto.play.broth_volume")}</span><input type="number" min="1" step="1" value={activeRecipe.broth.volumeMl} onChange={(event) => changeComponentQuantity("brothVolume", Number(event.target.value))} /></label>
-              <div className="technique-actions">
-                {prototypeCatalog.techniques.filter((technique) => technique.allowedIngredientIds.includes(activeRecipe.broth.sourceItems[0]?.ingredientId ?? "")).map((technique) => (
-                  <button key={technique.id} className="secondary-button" onClick={() => applyTechnique({ kind: "broth", sourceIndex: 0 }, technique.id)} disabled={activeRecipe.broth.sourceItems[0]?.techniqueId === technique.id}>{techniqueName(technique.id, text)}</button>
-                ))}
-              </div>
-            </div>
-            <div className="component-editor">
-              <span>{text("proto.play.noodles")}</span>
-              <select aria-label={text("proto.play.noodles")} value={activeRecipe.noodles.ingredientId} onChange={(event) => changeNoodleIngredient(event.target.value)}>
-                {prototypeCatalog.ingredients.filter((item) => item.category === "noodle").map((item) => <option key={item.id} value={item.id}>{ingredientName(item.id, text)}</option>)}
-              </select>
-              <label><span>{text("proto.play.noodle_quantity")}</span><input type="number" min="1" step="1" value={activeRecipe.noodles.quantityGrams} onChange={(event) => changeComponentQuantity("noodles", Number(event.target.value))} /></label>
-            </div>
+        </section>
+        <div className="ks-bowlbar" role="group" aria-label={text("proto.play.bowl")}>
+          <SpriteButton role="button.preview" variant="swapVessel" width={72} disabled ariaLabel={text("proto.ui.vessel_change_unavailable")} />
+          <SpriteButton role="button.preview" variant="sparkle" width={72} disabled={!activeRecipe.slots.some((slot) => slot && !slot.placement.locked)} onPress={autoArrangeNow} ariaLabel={text("proto.cooking.action.auto_arrange")} />
+          <SpriteButton role="button.preview" variant="refresh" width={72} disabled ariaLabel={text("proto.ui.undo_plating")} />
+          <SpriteButton role="button.preview" variant="inspect" width={72} disabled ariaLabel={text("proto.ui.inspect_unavailable")} />
+          <div className="history-actions">
+            <button className="secondary-button" onClick={() => applyHistory("undo")} disabled={snapshot.undoRecipes.length === 0}>{text("proto.play.undo")}</button>
+            <button className="secondary-button" onClick={() => applyHistory("redo")} disabled={snapshot.redoRecipes.length === 0}>{text("proto.play.redo")}</button>
           </div>
-        </GamePanelFrame>
-
-        <GamePanelFrame className="ingredient-panel" id="toppings-panel">
-            <div className="panel-title-row"><h2>{text("proto.play.toppings")}</h2><span>{text("proto.ui.palette_hint")}</span></div>
-            <div className="ingredient-category-tabs" role="tablist" aria-label={text("proto.play.select_ingredient")}>
-              <button type="button" role="tab" aria-selected={paletteCategory === "topping"} onClick={() => { setPaletteCategory("topping"); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}>{text("proto.play.toppings")}</button>
-              <button type="button" role="tab" aria-selected={paletteCategory === "seasoning"} onClick={() => { setPaletteCategory("seasoning"); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}>{text("proto.play.seasonings")}</button>
+        </div>
+        <aside className="control-column ks-right" aria-label={text("proto.play.score")}>
+          <GamePanelFrame className="evaluation-panel" id="evaluation-panel">
+            <div className="ks-scroll" ref={rightScrollRef}>
+              <section className="ks-section" id="ks-sec-recipe">
+          <RecipeSummaryPanel><div className="dish-heading">
+            <div>
+              <p className="eyebrow">{text("proto.play.recipe")}</p>
+              <select value={activeRecipe.id} onChange={(event) => {
+                const recipe = prototypeRecipes.find((candidate) => candidate.id === event.target.value);
+                if (recipe) updateRecipe(recipe);
+              }}>
+                {prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}
+              </select>
             </div>
-            <IngredientCardGrid><div className="ingredient-card-grid" role="group" aria-label={text("proto.play.select_ingredient")}>
-              {prototypeCatalog.ingredients.filter((item) => item.category === paletteCategory).map((item) => <SkinIngredientCard key={item.id} id={item.id} name={ingredientName(item.id, text)} {...(visualAssetUrl(item.visualAssetId) ? { imageSrc: visualAssetUrl(item.visualAssetId)! } : {})} amount={snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`} width={100} draggable={paletteCategory === "topping"} selected={paletteCategory === "topping" ? selectedIngredientId === item.id : selectedSeasoningId === item.id} locked={paletteCategory === "topping" && occupiedSlots >= 12} t={skinText} onSelect={() => {
-                if (paletteCategory === "topping") { setSelectedIngredientId(item.id); addToppingNow(item.id); }
-                else { setSelectedSeasoningId(item.id); addSeasoningNow(item.id); }
-              }} />)}
-            </div></IngredientCardGrid>
-            {paletteCategory === "topping" ? <label className="palette-quantity">{text("proto.play.quantity")}<input aria-label={text("proto.play.quantity")} type="number" min="1" step="1" value={addQuantity} onChange={(event) => setAddQuantity(Number(event.target.value))} /></label> : <label className="palette-quantity">{text("proto.play.quantity")}<input aria-label={text("proto.play.quantity")} type="number" min="0.1" max="5" step="0.1" value={seasoningQuantity} onChange={(event) => setSeasoningQuantity(Number(event.target.value))} /></label>}
-            {paletteCategory === "seasoning" && activeRecipe.seasonings.map((line, index) => <div className="seasoning-line" key={`${line.ingredientId}-${index}`}><span>{ingredientName(line.ingredientId, text)}</span><input aria-label={`${ingredientName(line.ingredientId, text)} ${text("proto.play.quantity")}`} type="number" min="0.1" max="5" step="0.1" value={line.quantityGrams} onChange={(event) => changeSeasoningQuantity(index, Number(event.target.value))} />{prototypeCatalog.techniques.filter((technique) => technique.allowedIngredientIds.includes(line.ingredientId)).map((technique) => <button key={technique.id} className="secondary-button" onClick={() => applyTechnique({ kind: "seasoning", index }, technique.id)} disabled={line.techniqueId === technique.id}>{techniqueName(technique.id, text)}</button>)}<button className="danger-button" onClick={() => removeSeasoning(index)}>{text("proto.play.remove_seasoning")}</button></div>)}
-        </GamePanelFrame>
-
-        <RecipeInspectorPanel label={text("proto.play.score")}>
+            <span className="slot-counter">{occupiedSlots} / 12</span>
+          </div></RecipeSummaryPanel>
+              </section>
+              <section className="ks-section" id="ks-sec-tasting">
+            <div className="panel-title-row"><h2>{text("proto.play.score")}</h2><span className={snapshot.lastEvaluation ? "confirmed-tag" : "preview-tag"}>{snapshot.lastEvaluation ? text("proto.play.tasted") : text("proto.play.preview")}</span></div>
+            <div className="ks-gauges" role="group" aria-label={text("proto.play.score")}>
+              {scoreAxes.map((axis, index) => <StatusGauge key={axis} color={(["red", "amber", "blue", "purple", "green", "amber"] as const)[index]!} value={(previewEvaluation?.scores[axis] ?? 0) / 100} labelKey={`proto.play.axes.${axis}`} t={text} width={290} valueText={String(previewEvaluation?.scores[axis] ?? "—")} />)}
+            </div>
+            <div className="cost-row"><span>{text("proto.play.total_cost")}</span><strong>{previewEvaluation?.totalIngredientCostCoins ?? "—"} coin</strong></div>
+            {snapshot.lastEvaluation && <p className="improve-hint">{text("proto.play.improve")}</p>}
+              </section>
+              <section className="ks-section" id="ks-sec-plating">
+            <div className="used-ingredients-heading"><strong>{text("proto.ui.used_ingredients")}</strong><span>{occupiedSlots} / 12</span></div>
+            <UsedIngredientGrid label={text("proto.play.toppings")}>
+            <div className="slot-grid" onKeyDown={(event) => {
+              const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(".slot-tile"));
+              const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+              if (event.key === "Escape") { setSelectedSlotId(null); return; }
+              const destination = getSlotGridDestination(index, event.key, buttons.length);
+              if (destination === null) return;
+              event.preventDefault(); buttons[destination]?.focus(); setSelectedSlotId(destination);
+            }}>
+              {activeRecipe.slots.map((slot, index) => <button key={index} className={`slot-tile ${slot ? "occupied" : "empty"} ${selectedSlotId === index ? "selected" : ""}`} onClick={() => setSelectedSlotId(index)} aria-pressed={selectedSlotId === index}>
+                <SkinImage className="slot-frame-art" partId={statePart(toppingSlotSkin, "slot", selectedSlotId === index ? "selected" : "empty")} />
+                {slot && prototypeCatalog.ingredients.find((item) => item.id === slot.ingredientId)?.visualAssetId && <img className="slot-food-art" src={visualAssetUrl(prototypeCatalog.ingredients.find((item) => item.id === slot.ingredientId)?.visualAssetId)} alt="" />}
+                <span className="slot-number">{String(index + 1).padStart(2, "0")}</span><span className="slot-name">{slot ? ingredientName(slot.ingredientId, text) : "+"}</span>
+              </button>)}
+            </div></UsedIngredientGrid>
             {selectedSlot && <div className="selected-slot-tools">
               <div className="quantity-field">
                 <label className="field-label" htmlFor="selected-quantity">{text("proto.play.quantity")}</label>
@@ -917,35 +979,33 @@ export function CookingWorkbenchScreen() {
                 <button className="danger-button" onClick={removeSelectedTopping}>{text("proto.play.remove_topping")}</button>
               </div>
             </div>}
-
-          <GamePanelFrame className="evaluation-panel" id="evaluation-panel">
-            <div className="panel-title-row"><h2>{text("proto.play.score")}</h2><span className={snapshot.lastEvaluation ? "confirmed-tag" : "preview-tag"}>{snapshot.lastEvaluation ? text("proto.play.tasted") : text("proto.play.preview")}</span></div>
-            <TasteStatList><div className="score-grid">
-              {scoreAxes.map((axis) => <StatBar key={axis} label={text(`proto.play.axes.${axis}`)} value={previewEvaluation?.scores[axis] ?? "—"} />)}
-            </div></TasteStatList>
-            <div className="used-ingredients-heading"><strong>{text("proto.ui.used_ingredients")}</strong><span>{occupiedSlots} / 12</span></div>
-            <UsedIngredientGrid label={text("proto.play.toppings")}>
-            <div className="slot-grid" onKeyDown={(event) => {
-              const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(".slot-tile"));
-              const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-              if (event.key === "Escape") { setSelectedSlotId(null); return; }
-              const destination = getSlotGridDestination(index, event.key, buttons.length);
-              if (destination === null) return;
-              event.preventDefault(); buttons[destination]?.focus(); setSelectedSlotId(destination);
-            }}>
-              {activeRecipe.slots.map((slot, index) => <button key={index} className={`slot-tile ${slot ? "occupied" : "empty"} ${selectedSlotId === index ? "selected" : ""}`} onClick={() => setSelectedSlotId(index)} aria-pressed={selectedSlotId === index}>
-                <SkinImage className="slot-frame-art" partId={statePart(toppingSlotSkin, "slot", selectedSlotId === index ? "selected" : "empty")} />
-                {slot && prototypeCatalog.ingredients.find((item) => item.id === slot.ingredientId)?.visualAssetId && <img className="slot-food-art" src={visualAssetUrl(prototypeCatalog.ingredients.find((item) => item.id === slot.ingredientId)?.visualAssetId)} alt="" />}
-                <span className="slot-number">{String(index + 1).padStart(2, "0")}</span><span className="slot-name">{slot ? ingredientName(slot.ingredientId, text) : "+"}</span>
-              </button>)}
-            </div></UsedIngredientGrid>
-            <div className="cost-row"><span>{text("proto.play.total_cost")}</span><strong>{previewEvaluation?.totalIngredientCostCoins ?? "—"} coin</strong></div>
-            <PrimaryActionBar>
-              <TasteButton onClick={tasteNow} disabled={!previewEvaluation || currentRecipeAlreadyTasted}>{text("proto.play.taste")}</TasteButton>
-              <SaveButton onClick={() => persistAndRefresh()}>{text("proto.play.save")}</SaveButton>
-              <RegisterForSaleButton label={text("proto.ui.sale_unavailable")} />
-            </PrimaryActionBar>
-            {snapshot.lastEvaluation && <p className="improve-hint">{text("proto.play.improve")}</p>}
+              </section>
+              <section className="ks-section" id="ks-sec-cooking">
+          <div className="dish-components">
+            <BowlInfoPanel><span>{text("proto.play.bowl")}</span><strong>{text("proto.play.vessel.indigo")}</strong></BowlInfoPanel>
+            <div className="component-editor" id="broth-component">
+              <span>{text("proto.play.broth")}</span>
+              <select aria-label={text("proto.play.broth_ingredient")} value={activeRecipe.broth.sourceItems[0]?.ingredientId ?? ""} onChange={(event) => changeBrothIngredient(event.target.value)}>
+                {prototypeCatalog.ingredients.filter((item) => item.category === "broth_source").map((item) => <option key={item.id} value={item.id}>{ingredientName(item.id, text)}</option>)}
+              </select>
+              <label><span>{text("proto.play.broth_source_quantity")}</span><input type="number" min="1" step="1" value={activeRecipe.broth.sourceItems[0]?.quantityGrams ?? 1} onChange={(event) => changeComponentQuantity("brothSource", Number(event.target.value))} /></label>
+              <label><span>{text("proto.play.broth_volume")}</span><input type="number" min="1" step="1" value={activeRecipe.broth.volumeMl} onChange={(event) => changeComponentQuantity("brothVolume", Number(event.target.value))} /></label>
+              <div className="technique-actions">
+                {prototypeCatalog.techniques.filter((technique) => technique.allowedIngredientIds.includes(activeRecipe.broth.sourceItems[0]?.ingredientId ?? "")).map((technique) => (
+                  <button key={technique.id} className="secondary-button" onClick={() => applyTechnique({ kind: "broth", sourceIndex: 0 }, technique.id)} disabled={activeRecipe.broth.sourceItems[0]?.techniqueId === technique.id}>{techniqueName(technique.id, text)}</button>
+                ))}
+              </div>
+            </div>
+            <div className="component-editor">
+              <span>{text("proto.play.noodles")}</span>
+              <select aria-label={text("proto.play.noodles")} value={activeRecipe.noodles.ingredientId} onChange={(event) => changeNoodleIngredient(event.target.value)}>
+                {prototypeCatalog.ingredients.filter((item) => item.category === "noodle").map((item) => <option key={item.id} value={item.id}>{ingredientName(item.id, text)}</option>)}
+              </select>
+              <label><span>{text("proto.play.noodle_quantity")}</span><input type="number" min="1" step="1" value={activeRecipe.noodles.quantityGrams} onChange={(event) => changeComponentQuantity("noodles", Number(event.target.value))} /></label>
+            </div>
+          </div>
+              </section>
+          <div className="notice-area" role="status" aria-live="polite">{notice}</div>
             {snapshot.tastingHistory.length > 0 && (
               <section className="tasting-history" aria-label={text("proto.play.history_title")}>
                 <h3>{text("proto.play.history_title")}</h3>
@@ -965,14 +1025,15 @@ export function CookingWorkbenchScreen() {
                 </ol>
               </section>
             )}
+            </div>
           </GamePanelFrame>
-          <div className="notice-area" role="status" aria-live="polite">{notice}</div>
-          <div className="history-actions">
-            <button className="secondary-button" onClick={() => applyHistory("undo")} disabled={snapshot.undoRecipes.length === 0}>{text("proto.play.undo")}</button>
-            <button className="secondary-button" onClick={() => applyHistory("redo")} disabled={snapshot.redoRecipes.length === 0}>{text("proto.play.redo")}</button>
-          </div>
-        </RecipeInspectorPanel>
-      </CookingWorkbenchLayout>
+        </aside>
+        <div className="ks-actions" data-role="kitchen.actions">
+          <SpriteButton role="button.action" variant="taste" width={160} label={text("proto.play.taste")} disabled={!previewEvaluation || currentRecipeAlreadyTasted} onPress={() => { tasteNow(); jumpTo("tasting", KITCHEN_STEP_SECTION.tasting); }} className="kitchen-taste" />
+          <SpriteButton role="button.action" variant="save" width={160} label={text("proto.play.save")} onPress={() => persistAndRefresh()} className="kitchen-save" />
+          <SpriteButton role="button.action" variant="confirm" width={180} label={text("proto.ui.sale_short")} ariaLabel={text("proto.ui.sale_unavailable")} disabled />
+        </div>
+      </div>
       {showLeaveDialog && <div className="save-confirm-backdrop">
         <section className="save-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="leave-unsaved-title" onKeyDown={(event) => { if (event.key === "Escape") setShowLeaveDialog(false); }}>
           <h2 id="leave-unsaved-title">{text("title.confirm.leave_unsaved")}</h2>
