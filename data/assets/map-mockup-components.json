@@ -1,0 +1,17 @@
+{
+  "source": "C:/Users/yuuna/Downloads/兵庫地図と淡路島の春旅.png",
+  "note": "Mockup decomposition. Character, localization text, and GIS map geometry remain separate.",
+  "components": [
+    {"id":"MAPMOCK001","role":"screen parchment/frame","file":"assets/maps/mockup/map-screen-layer.svg","reuse":false},
+    {"id":"MAPMOCK002","role":"blank region label plate","file":"assets/maps/mockup/region-label-plate.svg","reuse":false,"textOverlay":true},
+    {"id":"MAPMOCK003","role":"compass rose","file":"assets/maps/mockup/compass-rose.svg","reuse":false},
+    {"id":"MAPMOCK004","role":"route overlay","file":"assets/maps/mockup/route-overlay.svg","reuse":false},
+    {"id":"MAPMOCK005","role":"right-side info panel frame","file":"assets/maps/mockup/info-panel-frame.svg","reuse":false},
+    {"id":"MAPMOCK006","role":"ingredient/feature card frame","file":"assets/maps/mockup/card-frame.svg","reuse":false},
+    {"id":"MAPMOCK007","role":"event banner frame","file":"assets/maps/mockup/event-banner.svg","reuse":false},
+    {"id":"MAPMOCK008","role":"action button frame","file":"assets/maps/mockup/action-button.svg","reuse":false},
+    {"id":"MAP001-016","role":"existing GIS map, region masks, decorations, routes, markers","reuse":true,"files":"assets/maps/map001.svg through assets/maps/map016/"},
+    {"id":"UI existing","role":"date/navigation/currency/dialogue/localized text","reuse":true,"note":"Use existing UI assets and React localization; do not bake Japanese text into raster assets."},
+    {"id":"CH existing","role":"Koharu character","reuse":true,"note":"Keep as a separate character asset; never merge into the map background."}
+  ]
+}

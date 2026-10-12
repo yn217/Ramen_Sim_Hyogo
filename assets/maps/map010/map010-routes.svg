@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048" fill="none">
+  <title>Hyogo map route overlay</title>
+  <desc>Transparent decorative route layer; geometry is intentionally independent from coastline masks.</desc>
+  <g stroke="#f4dca1" stroke-width="18" stroke-linecap="round" stroke-dasharray="28 26" opacity=".82">
+    <path d="M430 430 C700 610 900 760 1090 940 C1280 1110 1450 1270 1640 1450"/>
+    <path d="M1030 470 C1040 700 1060 820 1090 940 C1120 1080 1170 1250 1320 1510"/>
+    <path d="M1090 940 C880 1000 720 1110 580 1310"/>
+    <path d="M1090 940 C1180 900 1320 850 1530 820"/>
+  </g>
+  <g fill="#fff2c7" stroke="#5a3927" stroke-width="14">
+    <circle cx="430" cy="430" r="24"/><circle cx="1030" cy="470" r="24"/><circle cx="1090" cy="940" r="24"/><circle cx="1640" cy="1450" r="24"/>
+  </g>
+  <g stroke="#b9e2e5" stroke-width="16" stroke-linecap="round" stroke-dasharray="20 30" opacity=".78">
+    <path d="M600 1510 C830 1600 1080 1650 1370 1560"/>
+    <path d="M1370 1560 C1490 1480 1570 1430 1640 1450"/>
+  </g>
+</svg>
