@@ -201,6 +201,24 @@ export function PlayableApp() {
     }
   }, [persistAndRefresh, text]);
 
+  const changeComponentQuantity = useCallback((component: "brothSource" | "brothVolume" | "noodles", quantity: number) => {
+    const session = sessionRef.current;
+    if (!session || !Number.isFinite(quantity) || quantity <= 0) return;
+    const recipe = session.snapshot.recipe;
+    try {
+      const nextRecipe: PrototypeRecipe = component === "brothSource"
+        ? { ...recipe, broth: { ...recipe.broth, sourceItems: recipe.broth.sourceItems.map((item, index) => index === 0 ? { ...item, quantityGrams: quantity } : item) } }
+        : component === "brothVolume"
+          ? { ...recipe, broth: { ...recipe.broth, volumeMl: quantity } }
+          : { ...recipe, noodles: { ...recipe.noodles, quantityGrams: quantity } };
+      session.setRecipe(nextRecipe);
+      persistAndRefresh(session);
+      setNotice("");
+    } catch {
+      setNotice(text("proto.play.error.generic"));
+    }
+  }, [persistAndRefresh, text]);
+
   const addToppingNow = useCallback(() => {
     const session = sessionRef.current;
     if (!session) return;
@@ -391,7 +409,7 @@ export function PlayableApp() {
             <span className="title-art-topping topping-three" />
           </div>
           <div className="title-copy">
-            <p className="eyebrow">PLAYABLE PROTOTYPE · PHASE 2</p>
+            <p className="eyebrow">{text("proto.play.eyebrow")}</p>
             <h1>{text("proto.play.title")}</h1>
             <p className="title-subtitle">{text("proto.play.subtitle")}</p>
             <p className="prototype-notice">{text("proto.play.notice")}</p>
@@ -437,7 +455,9 @@ export function PlayableApp() {
           <select aria-label={text("proto.play.settings_language")} value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}>
             <option value="ja">日本語</option><option value="en">English</option>
           </select>
-          <span className={`save-indicator ${saveState}`}>{saveState === "saved" ? "●" : saveState === "failed" ? "!" : "○"}</span>
+          <span className={`save-indicator ${saveState}`} role="status" aria-live="polite" aria-label={text(`proto.play.save_state.${saveState}`)} title={text(`proto.play.save_state.${saveState}`)}>
+            {saveState === "saved" ? "●" : saveState === "failed" ? "!" : "○"}
+          </span>
         </div>
       </header>
 
@@ -474,8 +494,17 @@ export function PlayableApp() {
           </div>}
           <div className="dish-components">
             <div><span>{text("proto.play.bowl")}</span><strong>{text("proto.play.vessel.indigo")}</strong></div>
-            <div><span>{text("proto.play.broth")}</span><strong>{componentName(activeRecipe.broth.sourceItems[0]?.ingredientId ?? "", text)}</strong></div>
-            <div><span>{text("proto.play.noodles")}</span><strong>{ingredientName(activeRecipe.noodles.ingredientId, text)} · {activeRecipe.noodles.quantityGrams}g</strong></div>
+            <div className="component-editor">
+              <span>{text("proto.play.broth")}</span>
+              <strong>{componentName(activeRecipe.broth.sourceItems[0]?.ingredientId ?? "", text)}</strong>
+              <label><span>{text("proto.play.broth_source_quantity")}</span><input type="number" min="1" step="1" value={activeRecipe.broth.sourceItems[0]?.quantityGrams ?? 1} onChange={(event) => changeComponentQuantity("brothSource", Number(event.target.value))} /></label>
+              <label><span>{text("proto.play.broth_volume")}</span><input type="number" min="1" step="1" value={activeRecipe.broth.volumeMl} onChange={(event) => changeComponentQuantity("brothVolume", Number(event.target.value))} /></label>
+            </div>
+            <div className="component-editor">
+              <span>{text("proto.play.noodles")}</span>
+              <strong>{ingredientName(activeRecipe.noodles.ingredientId, text)}</strong>
+              <label><span>{text("proto.play.noodle_quantity")}</span><input type="number" min="1" step="1" value={activeRecipe.noodles.quantityGrams} onChange={(event) => changeComponentQuantity("noodles", Number(event.target.value))} /></label>
+            </div>
           </div>
         </section>
 

@@ -424,3 +424,29 @@ prototype. Verification: `npm run typecheck`, `npm run data:check` (26 JSON file
 locale pairs, 54 module dependencies, 2 draft layouts), `npm run build`, `git diff --check`,
 and an HTTP 200 response from the running Vite root. Manual visual/browser interaction was
 not verified in this turn because Windows Computer Use could not establish the browser URL.
+
+The browser cooking screen's save-state icon now exposes a localized polite status and
+tooltip for saved, failed, and not-yet-confirmed states, so assistive technology does not
+have to infer persistence from a glyph. `npm run typecheck`, `npm run data:check` (26 JSON
+files, 4 locale pairs, 54 dependencies, 2 draft layouts), and `git diff --check` pass.
+The current in-app browser accessibility snapshot was verified on the title screen; the
+kitchen save-state announcement was not manually exercised.
+
+The title-page phase eyebrow is now localized through JA/EN dictionary keys instead of
+leaving English copy on the Japanese screen. The in-app browser accessibility snapshot
+confirmed `ブラウザー試遊版・フェーズ2` while the language control showed Japanese.
+Verification: `npm run typecheck`, `npm run data:check` (26 JSON files, 4 locale pairs,
+54 dependencies, 2 draft layouts), and `git diff --check` passed. English-mode rendering
+and settings interaction were not manually checked.
+
+The cooking canvas summary now exposes independent quantity controls for broth source
+grams, broth volume in ml, and noodle grams. Each edit goes through the existing validated
+`PrototypeCookingSession.setRecipe`, so evaluation, confirmed-consumption preview, undo/
+redo, and SavePort all use the same recipe state. One bowl, one broth source, and one noodle
+type are currently available in prototype data; no alternatives or economy values were
+invented. A focused session test verifies independent edits, resulting inventory needs,
+save/load, undo, and redo. Verification: `npm run typecheck`, focused session/inventory
+suites (2 files, 19 tests), `npm run data:check` (26 JSON files, 4 locale pairs, 54 module
+dependencies, 2 draft layouts), `npm run build`, and `git diff --check` passed. The changed
+controls were not manually operated in the browser; non-prototype recipe component selection
+remains future work.

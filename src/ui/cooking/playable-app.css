@@ -96,6 +96,8 @@ select, input { min-height: 38px; border: 1px solid var(--line); border-radius: 
 .dish-components span, .dish-components strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dish-components span { color: var(--muted); font-size: 10px; }
 .dish-components strong { margin-top: 4px; font-size: 11px; }
+.component-editor label { display: grid; grid-template-columns: 1fr 66px; align-items: center; gap: 5px; margin-top: 7px; color: var(--muted); font-size: 9px; }
+.component-editor input { width: 66px; min-height: 30px; padding: 4px 6px; font-size: 10px; }
 .control-column { display: grid; gap: 12px; }
 .panel { padding: 16px; border: 1px solid #ddd3c1; border-radius: 15px; background: var(--paper); box-shadow: 0 6px 18px rgba(49, 42, 29, .045); }
 .panel h2 { margin: 0; font-family: Georgia, "Noto Serif JP", serif; font-size: 15px; }
