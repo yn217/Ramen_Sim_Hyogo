@@ -74,3 +74,21 @@ it("treats a record with an invalid timestamp as corrupt", async () => {
   saves.write("bad-time", { schemaVersion: 1, contentVersion: "phase-1", savedAt: "not-a-date", state: createNewGame(catalog) });
   expect(await serviceFor(saves).listSlots()).toMatchObject([{ slotId: "bad-time", valid: false, reason: "invalid_save_record" }]);
 });
+
+it("keeps title slot discovery available and fails new-game safely when storage enumeration throws", async () => {
+  const memory = new MemorySavePort();
+  const existing = createNewGame(catalog);
+  existing.gameDay = 7;
+  saveGame(memory, "slot-1", existing);
+  const saves: SavePort = {
+    read: (slotId) => memory.read(slotId),
+    write: (slotId, record) => memory.write(slotId, record),
+    listSlots: () => { throw new Error("storage_unavailable"); },
+  };
+
+  const menu = serviceFor(saves);
+  expect(await menu.listSlots()).toEqual([{ slotId: "", valid: false, updatedAt: "", reason: "save_slots_unavailable" }]);
+  expect(await menu.execute({ kind: "newGame", requestId: "storage-failure", confirmedOverwrite: true }))
+    .toEqual({ ok: false, errorCode: "storage_unavailable" });
+  expect(memory.read("slot-1")?.state.gameDay).toBe(7);
+});

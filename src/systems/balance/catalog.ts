@@ -5,6 +5,34 @@ export type Ingredient = { unit: Unit; baseFlavor: Flavor; costPerUnit: number; 
 export type Technique = { allowedTags: string[]; steps: TechniqueStep[]; status: "draft" };
 export type BalanceCatalog = { rulesVersion: string; ingredients: Record<string, Ingredient>; techniques: Record<string, Technique>; limits: { toppingSlots: 12; scoreMin: 0; scoreMax: 100 } };
 
+export type StoryIngredientSeed = { id: string; visualAssetId: string };
+export type StoryTechniqueSeed = { id: string };
+export type StoryUnlockSeeds = { ingredients: StoryIngredientSeed[]; techniques: StoryTechniqueSeed[] };
+
+/** Checks catalog identity/asset coverage without treating narrative-only seeds as mechanics. */
+export function validateStoryUnlockCoverage(catalog: BalanceCatalog, seeds: StoryUnlockSeeds): string[] {
+  const issues: string[] = [];
+  const seenIngredients = new Set<string>();
+  for (const seed of seeds.ingredients) {
+    if (seenIngredients.has(seed.id)) issues.push(`duplicate_story_ingredient:${seed.id}`);
+    seenIngredients.add(seed.id);
+    const item = catalog.ingredients[seed.id];
+    if (!item) {
+      issues.push(`missing_catalog_ingredient:${seed.id}`);
+      continue;
+    }
+    if (item.imageId !== seed.visualAssetId) issues.push(`ingredient_asset_mismatch:${seed.id}`);
+  }
+
+  const seenTechniques = new Set<string>();
+  for (const seed of seeds.techniques) {
+    if (seenTechniques.has(seed.id)) issues.push(`duplicate_story_technique:${seed.id}`);
+    seenTechniques.add(seed.id);
+    if (!catalog.techniques[seed.id]) issues.push(`missing_catalog_technique:${seed.id}`);
+  }
+  return issues;
+}
+
 function assertCatalog(value: unknown): asserts value is BalanceCatalog {
   const catalog = value as BalanceCatalog;
   if (!catalog || catalog.limits?.toppingSlots !== 12) throw new Error("Invalid BAL01 limits");

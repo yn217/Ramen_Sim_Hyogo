@@ -17,10 +17,20 @@ export interface TasteFeedback {
 }
 
 const diagnosticKeys: Readonly<Record<string, string>> = {
+  "sweet:low": "proto.cooking.hint.taste_low_sweet",
+  "sweet:high": "proto.cooking.hint.taste_high_sweet",
   "salty:low": "proto.cooking.hint.taste_low_salty",
   "salty:high": "proto.cooking.hint.taste_high_salty",
+  "sour:low": "proto.cooking.hint.taste_low_sour",
+  "sour:high": "proto.cooking.hint.taste_high_sour",
+  "bitter:low": "proto.cooking.hint.taste_low_bitter",
+  "bitter:high": "proto.cooking.hint.taste_high_bitter",
   "umami:low": "proto.cooking.hint.taste_low_umami",
+  "umami:high": "proto.cooking.hint.taste_high_umami",
   "aroma:low": "proto.cooking.hint.taste_low_aroma",
+  "aroma:high": "proto.cooking.hint.taste_high_aroma",
+  "fat:low": "proto.cooking.hint.taste_low_fat",
+  "fat:high": "proto.cooking.hint.taste_high_fat",
 };
 
 /** Produces deterministic, localization-key-only tasting feedback; it never changes evaluation scores. */

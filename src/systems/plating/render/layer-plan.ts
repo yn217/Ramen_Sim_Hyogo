@@ -80,7 +80,10 @@ export function buildPlatingRenderPlan(input: PlatingRenderPlanInput): PlatingRe
     }
     if (slotIds.has(input.selectedSlotId) && input.selectedGizmos !== undefined) {
       if (!Array.isArray(input.selectedGizmos)) throw new Error("invalid_selected_plating_gizmos");
-      appendMany(entries, "transform_gizmo", input.selectedGizmos);
+      for (const item of input.selectedGizmos) {
+        validateAssetItem(item);
+        entries.push({ ...item, layerGroup: "transform_gizmo", slotId: input.selectedSlotId });
+      }
     }
   }
 

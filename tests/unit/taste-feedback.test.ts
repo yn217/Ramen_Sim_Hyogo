@@ -22,9 +22,19 @@ describe("createTasteFeedback", () => {
   });
 
   it("does not invent a localization key for an unmapped diagnostic", () => {
-    const result = createTasteFeedback({ ...evaluation, topDiagnostic: { axis: "bitter", direction: "high" } });
-    expect(result.diagnostic).toEqual({ axis: "bitter", direction: "high" });
+    const result = createTasteFeedback({ ...evaluation, topDiagnostic: { axis: "unknown-axis", direction: "high" } });
+    expect(result.diagnostic).toEqual({ axis: "unknown-axis", direction: "high" });
     expect(result).not.toHaveProperty("diagnosticTextKey");
+  });
+
+  it("maps every prototype flavor axis and direction to a localized hint", () => {
+    const axes = ["sweet", "salty", "sour", "bitter", "umami", "aroma", "fat"];
+    for (const axis of axes) {
+      for (const direction of ["low", "high"] as const) {
+        const result = createTasteFeedback({ ...evaluation, topDiagnostic: { axis, direction } });
+        expect(result.diagnosticTextKey).toBe(`proto.cooking.hint.taste_${direction}_${axis}`);
+      }
+    }
   });
 
   it("uses only injected classification and preference policies without mutating evaluation", () => {

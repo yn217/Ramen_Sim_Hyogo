@@ -27,7 +27,14 @@ export class TitleMenuService {
   ) {}
 
   async listSlots(): Promise<TitleSlotStatus[]> {
-    return this.saves.listSlots().map((slotId) => {
+    let slotIds: string[];
+    try {
+      slotIds = this.saves.listSlots();
+    } catch {
+      // Keep the title usable when the storage adapter cannot enumerate saves.
+      return [{ slotId: "", valid: false, updatedAt: "", reason: "save_slots_unavailable" }];
+    }
+    return slotIds.map((slotId) => {
       const record = this.safeRead(slotId);
       if (!record) return { slotId, valid: false, updatedAt: "", reason: "save_unreadable" };
       try {
@@ -67,8 +74,8 @@ export class TitleMenuService {
 
     const slotId = action.saveSlotId ?? "slot-1";
     if (!slotId.trim()) return { ok: false, errorCode: "save_slot_required" };
-    if (this.saves.listSlots().includes(slotId) && !action.confirmedOverwrite) return { ok: false, errorCode: "overwrite_confirmation_required" };
     try {
+      if (this.saves.listSlots().includes(slotId) && !action.confirmedOverwrite) return { ok: false, errorCode: "overwrite_confirmation_required" };
       const session = this.sessions.start("new_game", this.catalog, slotId);
       session.save(slotId);
       return { ok: true, scene: "game", session };
