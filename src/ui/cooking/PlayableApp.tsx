@@ -8,6 +8,7 @@ import storyEn from "../../../locales/en/story.json" with { type: "json" };
 import titleJa from "../../../locales/ja/title.json" with { type: "json" };
 import titleEn from "../../../locales/en/title.json" with { type: "json" };
 import assetManifest from "../../../data/assets/asset-manifest.json" with { type: "json" };
+import vesselSource from "../../../data/dishes/vessels.prototype.json" with { type: "json" };
 import { PrototypeCookingSession } from "../../core/application/prototype-cooking-session.js";
 import { PrototypePlatingDrag } from "../../core/application/prototype-plating-drag.js";
 import type { EvaluationResult, PrototypeRecipe, RecipeSlot, TechniqueTarget } from "../../systems/cooking/prototype/index.js";
@@ -27,14 +28,23 @@ import { AudioService } from "../../systems/audio/audio-service.js";
 import { BrowserAudioPlaybackPort } from "../../systems/audio/browser-audio-port.js";
 import { createManifestAvailability } from "../../systems/audio/audio-catalog.js";
 import { StoryKitchenPanel } from "../skin/map/StoryKitchenPanel.js";
+import { differsFromInitialArrangement, resetToInitialArrangement } from "../../systems/cooking/prototype/initial-arrangement.js";
+import { BowlSelectPanel } from "./BowlSelectPanel.js";
+import { bowlOptions, vesselIdForSelection, type BowlOption } from "./bowl-registry.js";
+import { BowlZoomModal, type ZoomLevel } from "./BowlZoomModal.js";
+import { describeKitchenHud, type KitchenHudSource } from "./kitchen-hud-view-model.js";
+import { describeAutoTasteComment } from "./taste-memo-view-model.js";
+import { RECIPE_MEMO_MAX_LENGTH } from "../../systems/cooking/prototype/session-state.js";
 import { readStoryObjectiveFacts } from "../screens/story-cooking-session.js";
 import { loadContestDefinitions } from "../../systems/economy/contest-data.js";
 import storyContestData from "../../../data/contests/contests.json" with { type: "json" };
 import storySeasonData from "../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
 import type { RegionalSeasonData } from "../../systems/map/regional-seasons.js";
 import { getSlotGridDestination } from "./slot-grid-navigation.js";
-import { CookingTabs, type CookingTabId } from "../skin/cooking/CookingTabs.js";
-import { BowlInfoPanel, BowlStage, CharacterSidebar, FlavorMemoPanel, GamePanelFrame, GameTopNav, IngredientCardGrid, RecipeSummaryPanel, UsedIngredientGrid } from "./CookingScreenParts.js";
+import { IngredientPalette, type PaletteCardView } from "./IngredientPalette.js";
+import { paletteItems, type PaletteCategoryId } from "./palette-view-model.js";
+import { StepTabs } from "./StepTabs.js";
+import { BowlInfoPanel, BowlStage, CharacterSidebar, FlavorMemoPanel, GamePanelFrame, GameTopNav, MockFrame, IngredientCardGrid, RecipeSummaryPanel, UsedIngredientGrid } from "./CookingScreenParts.js";
 import { NineSliceFrame, SpriteButton } from "../skin/primitives.js";
 import { StatusGauge } from "../skin/hud/StatusGauge.js";
 import "./kitchen-stage.css";
@@ -72,6 +82,7 @@ const dictionaries = {
 };
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
+const bowlPreviewUrls = import.meta.glob("../../../assets/food/bowls/*/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const foodImageUrls = import.meta.glob("../../../assets/food/**/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyMapImages = import.meta.glob(["../../../assets/backgrounds/harbor-kitchen-20261012.png", "../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyMapBackground = Object.entries(storyMapImages).find(([path]) => path.endsWith("harbor-kitchen-20261012.png"))?.[1];
@@ -86,9 +97,6 @@ function visualAssetUrl(assetId: string | undefined): string | undefined {
 }
 
 type KitchenStep = "recipe" | "cooking" | "plating" | "tasting";
-/** The four tab sprites (scroll / pot / bowl / spoon) are the recipe, cooking, plating and tasting steps. */
-const KITCHEN_STEP_TAB: Readonly<Record<KitchenStep, CookingTabId>> = { recipe: "recipe", cooking: "broth", plating: "vessel", tasting: "toppings" };
-const KITCHEN_TAB_STEP: Readonly<Record<CookingTabId, KitchenStep>> = { recipe: "recipe", broth: "cooking", vessel: "plating", toppings: "tasting" };
 const KITCHEN_STEP_SECTION: Readonly<Record<KitchenStep, string>> = { recipe: "ks-sec-recipe", cooking: "ks-sec-cooking", plating: "ks-sec-plating", tasting: "ks-sec-tasting" };
 
 export function CookingWorkbenchScreen() {
@@ -114,7 +122,8 @@ export function CookingWorkbenchScreen() {
   const [snapshot, setSnapshot] = useState<PrototypeCookingSnapshot | null>(null);
   const [selectedRecipeId, setSelectedRecipeId] = useState(prototypeRecipes[0]!.id);
   const [selectedIngredientId, setSelectedIngredientId] = useState("ingredient.scallion");
-  const [paletteCategory, setPaletteCategory] = useState<"topping" | "seasoning">("topping");
+  const [paletteCategory, setPaletteCategory] = useState<PaletteCategoryId>("all");
+  const [palettePage, setPalettePage] = useState(1);
   const [addQuantity, setAddQuantity] = useState(8);
   const [selectedSeasoningId, setSelectedSeasoningId] = useState("ingredient.salt");
   const [seasoningQuantity, setSeasoningQuantity] = useState(1);
@@ -496,13 +505,12 @@ export function CookingWorkbenchScreen() {
     if (scroller && section) scroller.scrollTo({ top: section.offsetTop, behavior: settings.reducedMotion ? "auto" : "smooth" });
   }, [settings.reducedMotion]);
 
-  const kitchenTabText = useCallback((key: string): string => ({
-    "cooking.tab.recipe": text("proto.play.recipe"),
-    "cooking.tab.broth": text("proto.ui.step.cooking"),
-    "cooking.tab.vessel": text("proto.ui.step.plating"),
-    "cooking.tab.toppings": text("proto.play.taste"),
-    "cooking.tabs.label": text("proto.play.kitchen"),
-  } as Record<string, string>)[key] ?? key, [text]);
+  const stepLabels = {
+    recipe: text("proto.play.recipe"),
+    cooking: text("proto.ui.step.cooking"),
+    plating: text("proto.ui.step.plating"),
+    tasting: text("proto.ui.step.tasting"),
+  } as const;
 
   const applyTechnique = useCallback((target: TechniqueTarget, techniqueId: string) => {
     const session = sessionRef.current;
@@ -579,6 +587,22 @@ export function CookingWorkbenchScreen() {
       if (result.templateId === null) return;
       if (!persistAndRefresh(session)) return;
       setNotice(text("proto.play.auto_arrange_draft_notice"));
+    } catch {
+      setNotice(text("proto.play.error.generic"));
+    }
+  }, [persistAndRefresh, text]);
+
+  const resetPlacementNow = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const recipe = session.snapshot.recipe;
+    const base = prototypeRecipes.find((candidate) => candidate.id === recipe.id);
+    if (!differsFromInitialArrangement(recipe, base)) return;
+    if (!window.confirm(text("proto.reset.confirm"))) return;
+    try {
+      session.setRecipe(resetToInitialArrangement(recipe, base));
+      if (!persistAndRefresh(session)) return;
+      setNotice(text("proto.reset.done"));
     } catch {
       setNotice(text("proto.play.error.generic"));
     }
@@ -690,10 +714,43 @@ export function CookingWorkbenchScreen() {
 
   const activeRecipe = snapshot?.recipe;
   const currentRecipeAlreadyTasted = Boolean(activeRecipe && snapshot?.tastingHistory.some((entry) => entry.recipeFingerprint === JSON.stringify(activeRecipe)));
+  const [bowlPanelOpen, setBowlPanelOpen] = useState(false);
+  const closeBowlPanel = useCallback(() => setBowlPanelOpen(false), []);
+  const selectBowl = useCallback((option: BowlOption) => {
+    const session = sessionRef.current;
+    const vesselId = vesselIdForSelection(option);
+    if (!session || vesselId === null) return; // unsupported bowls never touch the recipe
+    setBowlPanelOpen(false);
+    if (session.snapshot.recipe.vesselId === vesselId) return;
+    try {
+      session.setRecipe({ ...session.snapshot.recipe, vesselId });
+      persistAndRefresh(session);
+    } catch { setNotice(text("proto.play.error.generic")); }
+  }, [persistAndRefresh, text]);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState<ZoomLevel>(100);
+  const closeZoom = useCallback(() => setZoomOpen(false), []);
+  const [memoDraft, setMemoDraft] = useState<{ recipeId: string; text: string } | null>(null);
+  const storedMemo = snapshot?.recipeMemos?.[snapshot.recipe.id] ?? "";
+  const memoText = memoDraft && memoDraft.recipeId === snapshot?.recipe.id ? memoDraft.text : storedMemo;
+  const saveNow = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    try {
+      if (memoDraft && memoDraft.recipeId === session.snapshot.recipe.id) session.setRecipeMemo(memoDraft.recipeId, memoDraft.text.slice(0, RECIPE_MEMO_MAX_LENGTH));
+    } catch { /* A rejected memo leaves the previous one in place. */ }
+    persistAndRefresh(session);
+    setMemoDraft(null);
+  }, [memoDraft, persistAndRefresh]);
   let previewEvaluation: EvaluationResult | undefined;
   if (sessionRef.current && snapshot) {
     try { previewEvaluation = sessionRef.current.preview().evaluation; } catch { previewEvaluation = snapshot.lastEvaluation; }
   }
+
+  // The cooking screen is entered from free cooking today; the story branch reads the real story GameSession values.
+  const hudSource: KitchenHudSource = { kind: "free" };
+  const hud = describeKitchenHud(hudSource, text);
+  const autoComment = describeAutoTasteComment(previewEvaluation, snapshot?.tastingHistory ?? []);
 
   if (screen === "settings") {
     return (
@@ -835,6 +892,19 @@ export function CookingWorkbenchScreen() {
 
   const selectedSlot: RecipeSlot | null = selectedSlotId === null ? null : activeRecipe.slots[selectedSlotId] ?? null;
   const occupiedSlots = activeRecipe.slots.filter(Boolean).length;
+  const paletteCards: PaletteCardView[] = paletteItems(prototypeCatalog, paletteCategory).map((item) => {
+    const imageSrc = visualAssetUrl(item.visualAssetId);
+    const amount = snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory?.[item.id] ?? 0)}g`;
+    // The catalogue category decides the command: toppings take a slot, soup/noodle replace the base, seasoning adds a line.
+    const byCategory: Record<string, Pick<PaletteCardView, "selected" | "locked" | "draggable" | "onSelect">> = {
+      topping: { selected: selectedIngredientId === item.id, locked: occupiedSlots >= 12, draggable: true, onSelect: () => { setSelectedIngredientId(item.id); addToppingNow(item.id); } },
+      seasoning: { selected: selectedSeasoningId === item.id, locked: false, draggable: false, onSelect: () => { setSelectedSeasoningId(item.id); addSeasoningNow(item.id); } },
+      broth_source: { selected: activeRecipe.broth.sourceItems[0]?.ingredientId === item.id, locked: false, draggable: false, onSelect: () => changeBrothIngredient(item.id) },
+      noodle: { selected: activeRecipe.noodles.ingredientId === item.id, locked: false, draggable: false, onSelect: () => changeNoodleIngredient(item.id) },
+    };
+    const behaviour = byCategory[item.category] ?? { selected: false, locked: true, draggable: false, onSelect: () => undefined };
+    return { id: item.id, name: ingredientName(item.id, text), ...(imageSrc ? { imageSrc } : {}), amount, ...behaviour };
+  });
   const tutorialHintKey = snapshot.lastEvaluation
     ? "proto.play.help.improve"
     : occupiedSlots > 0
@@ -857,32 +927,33 @@ export function CookingWorkbenchScreen() {
         </div>
         </div>
         <header className="ks-date" data-role="kitchen.date">
-          <NineSliceFrame role="window.namePlate" scale={0.2} width="100%" height="100%"><div className="ks-date-text"><strong>{text("proto.play.kitchen")}</strong><small>{text("proto.play.title")}</small></div></NineSliceFrame>
+          <MockFrame kind="plate"><div className="ks-date-text"><strong data-role="kitchen.hud-title">{hud.title}</strong>{hud.subtitle ? <small data-role="kitchen.hud-subtitle">{hud.subtitle}</small> : null}</div></MockFrame>
         </header>
         <div className="ks-nav" data-role="kitchen.topnav">
-      <GameTopNav label={text("proto.ui.game_navigation")} cooking={text("proto.ui.nav.cooking")} map={text("proto.ui.nav.map")} shop={text("proto.ui.nav.shop")} events={text("proto.ui.nav.events")} currency={text("proto.ui.currency_unavailable")} />
+      <GameTopNav label={text("proto.ui.game_navigation")} cooking={text("proto.ui.nav.cooking")} map={text("proto.ui.nav.map")} shop={text("proto.ui.nav.shop")} events={text("proto.ui.nav.events")} currency={hud.right} showCoin={hud.showCoin} />
         </div>
         <div className="ks-sign" data-role="kitchen.sign">
-          <NineSliceFrame role="window.namePlate" scale={0.2} width="100%" height="100%"><div className="ks-sign-text"><strong>{text("proto.ui.sign_title")}</strong><small>{text("proto.ui.sign_subtitle")}</small></div></NineSliceFrame>
+          <MockFrame kind="plate"><div className="ks-sign-text"><strong>{text("proto.ui.sign_title")}</strong><small>{text("proto.ui.sign_subtitle")}</small></div></MockFrame>
         </div>
         <div className="ks-tabs" data-role="kitchen.tabs">
-          <CookingTabs selected={KITCHEN_STEP_TAB[kitchenStep]} onSelect={(id: CookingTabId) => jumpTo(KITCHEN_TAB_STEP[id], KITCHEN_STEP_SECTION[KITCHEN_TAB_STEP[id]])} t={kitchenTabText} tabWidth={150} />
+          <StepTabs selected={kitchenStep} onSelect={(id) => jumpTo(id, KITCHEN_STEP_SECTION[id])} label={text("proto.play.kitchen")} labels={stepLabels} />
         </div>
         <CharacterSidebar label={text("proto.ui.koharu_panel")} name={text("proto.ui.koharu_name")} portrait="/assets/characters/portraits/ch001/CH001_base_standing.png">{text(tutorialHintKey)}</CharacterSidebar>
         <GamePanelFrame className="ingredient-panel ks-palette" id="toppings-panel">
-            <div className="panel-title-row"><h2>{text("proto.play.toppings")}</h2><span>{text("proto.ui.palette_hint")}</span></div>
-            <div className="ingredient-category-tabs" role="tablist" aria-label={text("proto.play.select_ingredient")}>
-              <button type="button" role="tab" aria-selected={paletteCategory === "topping"} onClick={() => { setPaletteCategory("topping"); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}>{text("proto.play.toppings")}</button>
-              <button type="button" role="tab" aria-selected={paletteCategory === "seasoning"} onClick={() => { setPaletteCategory("seasoning"); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}>{text("proto.play.seasonings")}</button>
-            </div>
-            <IngredientCardGrid><div className="ingredient-card-grid" role="group" aria-label={text("proto.play.select_ingredient")}>
-              {prototypeCatalog.ingredients.filter((item) => item.category === paletteCategory).map((item) => <SkinIngredientCard key={item.id} id={item.id} name={ingredientName(item.id, text)} {...(visualAssetUrl(item.visualAssetId) ? { imageSrc: visualAssetUrl(item.visualAssetId)! } : {})} amount={snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`} width={122} draggable={paletteCategory === "topping"} selected={paletteCategory === "topping" ? selectedIngredientId === item.id : selectedSeasoningId === item.id} locked={paletteCategory === "topping" && occupiedSlots >= 12} t={skinText} onSelect={() => {
-                if (paletteCategory === "topping") { setSelectedIngredientId(item.id); addToppingNow(item.id); }
-                else { setSelectedSeasoningId(item.id); addSeasoningNow(item.id); }
-              }} />)}
-            </div></IngredientCardGrid>
-            {paletteCategory === "topping" ? <label className="palette-quantity">{text("proto.play.quantity")}<input aria-label={text("proto.play.quantity")} type="number" min="1" step="1" value={addQuantity} onChange={(event) => setAddQuantity(Number(event.target.value))} /></label> : <label className="palette-quantity">{text("proto.play.quantity")}<input aria-label={text("proto.play.quantity")} type="number" min="0.1" max="5" step="0.1" value={seasoningQuantity} onChange={(event) => setSeasoningQuantity(Number(event.target.value))} /></label>}
-            {paletteCategory === "seasoning" && activeRecipe.seasonings.map((line, index) => <div className="seasoning-line" key={`${line.ingredientId}-${index}`}><span>{ingredientName(line.ingredientId, text)}</span><input aria-label={`${ingredientName(line.ingredientId, text)} ${text("proto.play.quantity")}`} type="number" min="0.1" max="5" step="0.1" value={line.quantityGrams} onChange={(event) => changeSeasoningQuantity(index, Number(event.target.value))} />{prototypeCatalog.techniques.filter((technique) => technique.allowedIngredientIds.includes(line.ingredientId)).map((technique) => <button key={technique.id} className="secondary-button" onClick={() => applyTechnique({ kind: "seasoning", index }, technique.id)} disabled={line.techniqueId === technique.id}>{techniqueName(technique.id, text)}</button>)}<button className="danger-button" onClick={() => removeSeasoning(index)}>{text("proto.play.remove_seasoning")}</button></div>)}
+            <div className="panel-title-row"><h2>{text("proto.play.select_ingredient")}</h2><span>{text("proto.ui.palette_hint")}</span></div>
+            <IngredientPalette
+              category={paletteCategory}
+              onCategory={(id) => { setPaletteCategory(id); setPalettePage(1); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}
+              page={palettePage}
+              onPage={setPalettePage}
+              cards={paletteCards}
+              skinText={skinText}
+              labels={{ categories: { all: text("proto.palette.all"), soup: text("proto.palette.soup"), noodle: text("proto.palette.noodle"), seasoning: text("proto.palette.seasoning"), topping: text("proto.palette.topping"), aroma: text("proto.palette.aroma") }, notReady: text("proto.palette.not_ready"), ariaLabel: text("proto.play.select_ingredient"), prev: text("proto.palette.prev"), next: text("proto.palette.next"), selectIngredient: text("proto.play.select_ingredient") }}
+            >
+            {(paletteCategory === "topping" || paletteCategory === "all") && <label className="palette-quantity">{text("proto.play.quantity")}<input aria-label={text("proto.play.quantity")} type="number" min="1" step="1" value={addQuantity} onChange={(event) => setAddQuantity(Number(event.target.value))} /></label>}
+            {(paletteCategory === "seasoning" || paletteCategory === "all") && <label className="palette-quantity">{text("proto.play.seasoning_quantity")}<input aria-label={text("proto.play.seasoning_quantity")} type="number" min="0.1" max="5" step="0.1" value={seasoningQuantity} onChange={(event) => setSeasoningQuantity(Number(event.target.value))} /></label>}
+            {(paletteCategory === "seasoning" || paletteCategory === "all") && activeRecipe.seasonings.map((line, index) => <div className="seasoning-line" key={`${line.ingredientId}-${index}`}><span>{ingredientName(line.ingredientId, text)}</span><input aria-label={`${ingredientName(line.ingredientId, text)} ${text("proto.play.quantity")}`} type="number" min="0.1" max="5" step="0.1" value={line.quantityGrams} onChange={(event) => changeSeasoningQuantity(index, Number(event.target.value))} />{prototypeCatalog.techniques.filter((technique) => technique.allowedIngredientIds.includes(line.ingredientId)).map((technique) => <button key={technique.id} className="secondary-button" onClick={() => applyTechnique({ kind: "seasoning", index }, technique.id)} disabled={line.techniqueId === technique.id}>{techniqueName(technique.id, text)}</button>)}<button className="danger-button" onClick={() => removeSeasoning(index)}>{text("proto.play.remove_seasoning")}</button></div>)}
+            </IngredientPalette>
         </GamePanelFrame>
         <section className="dish-column ks-bowl" id="recipe-panel" aria-label={text("proto.play.kitchen")}>
           <BowlStage><Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
@@ -905,15 +976,25 @@ export function CookingWorkbenchScreen() {
           </div>}
         </section>
         <div className="ks-bowlbar" role="group" aria-label={text("proto.play.bowl")}>
-          <SpriteButton role="button.preview" variant="swapVessel" width={72} disabled ariaLabel={text("proto.ui.vessel_change_unavailable")} />
+          <SpriteButton role="button.preview" variant="swapVessel" width={72} onPress={() => setBowlPanelOpen(true)} ariaLabel={text("proto.bowl.open")} />
           <SpriteButton role="button.preview" variant="sparkle" width={72} disabled={!activeRecipe.slots.some((slot) => slot && !slot.placement.locked)} onPress={autoArrangeNow} ariaLabel={text("proto.cooking.action.auto_arrange")} />
-          <SpriteButton role="button.preview" variant="refresh" width={72} disabled ariaLabel={text("proto.ui.undo_plating")} />
-          <SpriteButton role="button.preview" variant="inspect" width={72} disabled ariaLabel={text("proto.ui.inspect_unavailable")} />
+          <SpriteButton role="button.preview" variant="refresh" width={72} disabled={!differsFromInitialArrangement(activeRecipe, prototypeRecipes.find((candidate) => candidate.id === activeRecipe.id))} onPress={resetPlacementNow} ariaLabel={text("proto.reset.button")} />
+          <SpriteButton role="button.preview" variant="inspect" width={72} onPress={() => setZoomOpen(true)} ariaLabel={text("proto.zoom.open")} />
           <div className="history-actions">
             <button className="secondary-button" onClick={() => applyHistory("undo")} disabled={snapshot.undoRecipes.length === 0}>{text("proto.play.undo")}</button>
             <button className="secondary-button" onClick={() => applyHistory("redo")} disabled={snapshot.redoRecipes.length === 0}>{text("proto.play.redo")}</button>
           </div>
         </div>
+        {bowlPanelOpen ? <BowlSelectPanel title={text("proto.bowl.title")} closeLabel={text("proto.bowl.close")} preparingLabel={text("proto.bowl.preparing")} currentLabel={text("proto.bowl.current")}
+          options={bowlOptions(vesselSource.vessels, activeRecipe.vesselId)} name={text}
+          previewUrl={(assetId, file) => Object.entries(bowlPreviewUrls).find(([path]) => path.endsWith(`/${assetId.toLowerCase()}/${file}`))?.[1]}
+          onSelect={selectBowl} onClose={closeBowlPanel} /> : null}
+        {zoomOpen && activeRecipe ? <BowlZoomModal title={text("proto.zoom.title")} closeLabel={text("proto.zoom.close")} zoomLabel={text("proto.zoom.levels")} zoom={zoomLevel} onZoom={setZoomLevel} onClose={closeZoom}>
+          <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
+            <PlatingCanvasBoundary key={zoomLevel} recipe={activeRecipe} selectedSlotId={null} vesselMask={prototypeVesselMask} vesselLabel={text("proto.zoom.title")}
+              onDragStart={() => false} onDragMove={() => { throw new Error("zoom_view_only"); }} onDragEnd={() => { throw new Error("zoom_view_only"); }} onDragCancel={() => undefined} onSelectSlot={() => undefined} />
+          </Suspense>
+        </BowlZoomModal> : null}
         <aside className="control-column ks-right" aria-label={text("proto.play.score")}>
           <GamePanelFrame className="evaluation-panel" id="evaluation-panel">
             <div className="ks-scroll" ref={rightScrollRef}>
@@ -938,6 +1019,17 @@ export function CookingWorkbenchScreen() {
             </div>
             <div className="cost-row"><span>{text("proto.play.total_cost")}</span><strong>{previewEvaluation?.totalIngredientCostCoins ?? "—"} coin</strong></div>
             {snapshot.lastEvaluation && <p className="improve-hint">{text("proto.play.improve")}</p>}
+            <div className="taste-memo" data-role="taste-memo">
+              <strong>{text("proto.memo.auto_title")}</strong>
+              <p className="taste-memo-auto" data-role="taste-memo-auto">{autoComment.diagnosticTextKey || autoComment.trend ? (<>
+                {autoComment.trend ? <span data-trend={autoComment.trend}>{text(`proto.memo.trend_${autoComment.trend}`)}{autoComment.delta ? ` (${autoComment.delta > 0 ? "+" : ""}${autoComment.delta})` : ""} </span> : null}
+                {autoComment.diagnosticTextKey ? text(autoComment.diagnosticTextKey) : null}
+              </>) : text("proto.memo.auto_empty")}</p>
+              <label className="field-label" htmlFor="player-memo">{text("proto.memo.player_title")}</label>
+              <textarea id="player-memo" data-role="player-memo" maxLength={RECIPE_MEMO_MAX_LENGTH} rows={4} value={memoText} placeholder={text("proto.memo.placeholder")}
+                onChange={(event) => setMemoDraft({ recipeId: snapshot.recipe.id, text: event.target.value.slice(0, RECIPE_MEMO_MAX_LENGTH) })} />
+              <small className="taste-memo-count">{memoText.length} / {RECIPE_MEMO_MAX_LENGTH} · {memoText === storedMemo ? text("proto.memo.saved") : text("proto.memo.unsaved")}</small>
+            </div>
               </section>
               <section className="ks-section" id="ks-sec-plating">
             <div className="used-ingredients-heading"><strong>{text("proto.ui.used_ingredients")}</strong><span>{occupiedSlots} / 12</span></div>
@@ -1030,7 +1122,7 @@ export function CookingWorkbenchScreen() {
         </aside>
         <div className="ks-actions" data-role="kitchen.actions">
           <SpriteButton role="button.action" variant="taste" width={160} label={text("proto.play.taste")} disabled={!previewEvaluation || currentRecipeAlreadyTasted} onPress={() => { tasteNow(); jumpTo("tasting", KITCHEN_STEP_SECTION.tasting); }} className="kitchen-taste" />
-          <SpriteButton role="button.action" variant="save" width={160} label={text("proto.play.save")} onPress={() => persistAndRefresh()} className="kitchen-save" />
+          <SpriteButton role="button.action" variant="save" width={160} label={text("proto.play.save")} onPress={saveNow} className="kitchen-save" />
           <SpriteButton role="button.action" variant="confirm" width={180} label={text("proto.ui.sale_short")} ariaLabel={text("proto.ui.sale_unavailable")} disabled />
         </div>
       </div>
