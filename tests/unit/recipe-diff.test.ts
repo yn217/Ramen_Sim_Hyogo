@@ -19,7 +19,8 @@ it("reports component, topping and technique changes in stable order", () => {
     appliedTechniques: { 2: "roast-onion" },
   };
   after.toppings[0] = "octopus";
-  after.toppings[2] = null;
+  // Replaced (not emptied): a technique on slot 2 is only valid while the slot holds a topping.
+  after.toppings[2] = "octopus";
 
   expect(diffRecipes(before, after)).toEqual([
     "component:soup",
@@ -32,7 +33,8 @@ it("reports component, topping and technique changes in stable order", () => {
 });
 
 it("reports technique removal and replacement by slot", () => {
-  const before = { ...emptyRecipe(), appliedTechniques: { 1: "roast" } };
+  const base = addTopping(emptyRecipe(), 1, "onion");
+  const before = { ...base, appliedTechniques: { 1: "roast" } };
   const after = { ...before, appliedTechniques: { 1: "char" } };
   expect(diffRecipes(before, after)).toEqual(["technique:1"]);
   expect(diffRecipes(before, { ...before, appliedTechniques: {} })).toEqual(["technique:1"]);
