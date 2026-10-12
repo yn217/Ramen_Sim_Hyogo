@@ -437,7 +437,9 @@ export function PlayableApp() {
           <select aria-label={text("proto.play.settings_language")} value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}>
             <option value="ja">日本語</option><option value="en">English</option>
           </select>
-          <span className={`save-indicator ${saveState}`}>{saveState === "saved" ? "●" : saveState === "failed" ? "!" : "○"}</span>
+          <span className={`save-indicator ${saveState}`} role="status" aria-live="polite" aria-label={text(`proto.play.save_state.${saveState}`)} title={text(`proto.play.save_state.${saveState}`)}>
+            {saveState === "saved" ? "●" : saveState === "failed" ? "!" : "○"}
+          </span>
         </div>
       </header>
 

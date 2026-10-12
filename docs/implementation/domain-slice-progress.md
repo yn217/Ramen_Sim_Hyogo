@@ -424,3 +424,10 @@ prototype. Verification: `npm run typecheck`, `npm run data:check` (26 JSON file
 locale pairs, 54 module dependencies, 2 draft layouts), `npm run build`, `git diff --check`,
 and an HTTP 200 response from the running Vite root. Manual visual/browser interaction was
 not verified in this turn because Windows Computer Use could not establish the browser URL.
+
+The browser cooking screen's save-state icon now exposes a localized polite status and
+tooltip for saved, failed, and not-yet-confirmed states, so assistive technology does not
+have to infer persistence from a glyph. `npm run typecheck`, `npm run data:check` (26 JSON
+files, 4 locale pairs, 54 dependencies, 2 draft layouts), and `git diff --check` pass.
+The current in-app browser accessibility snapshot was verified on the title screen; the
+kitchen save-state announcement was not manually exercised.
