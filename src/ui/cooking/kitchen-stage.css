@@ -170,3 +170,8 @@
 .ks-actions { grid-area: actions; align-self: end; display: flex; justify-content: flex-end; gap: calc(var(--u) * 8); }
 .ks-actions .skin-sprite-label { font-size: calc(var(--u) * 16) !important; letter-spacing: 0; }
 .field-label { font-size: calc(var(--u) * 18); }
+
+.taste-memo { display: grid; gap: calc(6 * var(--u)); margin-top: calc(10 * var(--u)); font-size: calc(15 * var(--u)); }
+.taste-memo-auto { margin: 0; line-height: 1.5; }
+.taste-memo textarea { width: 100%; box-sizing: border-box; resize: none; font: inherit; font-size: calc(15 * var(--u)); padding: calc(6 * var(--u)); border-radius: calc(6 * var(--u)); border: 1px solid rgba(90, 60, 30, 0.5); background: rgba(255, 250, 236, 0.9); color: inherit; }
+.taste-memo-count { opacity: 0.75; }

@@ -10,7 +10,11 @@ export interface PrototypeCookingSnapshot {
   undoRecipes: PrototypeRecipe[];
   redoRecipes: PrototypeRecipe[];
   revision: number;
+  /** Player's free-text taste memo per recipe id (max {@link RECIPE_MEMO_MAX_LENGTH}); never affects scoring. Absent in older saves. */
+  recipeMemos?: Record<string, string>;
 }
+
+export const RECIPE_MEMO_MAX_LENGTH = 300;
 
 /** Immutable result of a confirmed tasting; scores are never recalculated from a later ruleset. */
 export interface PrototypeTastingHistoryEntry {

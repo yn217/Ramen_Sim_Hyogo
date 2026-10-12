@@ -202,5 +202,14 @@
   "proto.ui.palette_hint": "食材を選ぶ",
   "proto.ui.used_ingredients": "使用食材",
   "proto.ui.undo_plating": "リセット（準備中）",
-  "proto.ui.sale_unavailable": "販売登録（準備中）"
+  "proto.ui.sale_unavailable": "販売登録（準備中）",
+  "proto.memo.auto_title": "味のメモ(自動評価)",
+  "proto.memo.auto_empty": "まだ評価できる料理がありません。",
+  "proto.memo.trend_up": "前回の試食より良くなりました。",
+  "proto.memo.trend_down": "前回の試食より下がりました。",
+  "proto.memo.trend_same": "前回の試食と同じ評価です。",
+  "proto.memo.player_title": "自分のメモ",
+  "proto.memo.placeholder": "気づいたこと・次に試したいことを書けます(300字まで)",
+  "proto.memo.saved": "保存済み",
+  "proto.memo.unsaved": "未保存(保存ボタンで保存)"
 }

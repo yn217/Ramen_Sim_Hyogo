@@ -27,6 +27,8 @@ import { AudioService } from "../../systems/audio/audio-service.js";
 import { BrowserAudioPlaybackPort } from "../../systems/audio/browser-audio-port.js";
 import { createManifestAvailability } from "../../systems/audio/audio-catalog.js";
 import { StoryKitchenPanel } from "../skin/map/StoryKitchenPanel.js";
+import { describeAutoTasteComment } from "./taste-memo-view-model.js";
+import { RECIPE_MEMO_MAX_LENGTH } from "../../systems/cooking/prototype/session-state.js";
 import { readStoryObjectiveFacts } from "../screens/story-cooking-session.js";
 import { loadContestDefinitions } from "../../systems/economy/contest-data.js";
 import storyContestData from "../../../data/contests/contests.json" with { type: "json" };
@@ -693,10 +695,24 @@ export function CookingWorkbenchScreen() {
 
   const activeRecipe = snapshot?.recipe;
   const currentRecipeAlreadyTasted = Boolean(activeRecipe && snapshot?.tastingHistory.some((entry) => entry.recipeFingerprint === JSON.stringify(activeRecipe)));
+  const [memoDraft, setMemoDraft] = useState<{ recipeId: string; text: string } | null>(null);
+  const storedMemo = snapshot?.recipeMemos?.[snapshot.recipe.id] ?? "";
+  const memoText = memoDraft && memoDraft.recipeId === snapshot?.recipe.id ? memoDraft.text : storedMemo;
+  const saveNow = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    try {
+      if (memoDraft && memoDraft.recipeId === session.snapshot.recipe.id) session.setRecipeMemo(memoDraft.recipeId, memoDraft.text.slice(0, RECIPE_MEMO_MAX_LENGTH));
+    } catch { /* A rejected memo leaves the previous one in place. */ }
+    persistAndRefresh(session);
+    setMemoDraft(null);
+  }, [memoDraft, persistAndRefresh]);
   let previewEvaluation: EvaluationResult | undefined;
   if (sessionRef.current && snapshot) {
     try { previewEvaluation = sessionRef.current.preview().evaluation; } catch { previewEvaluation = snapshot.lastEvaluation; }
   }
+
+  const autoComment = describeAutoTasteComment(previewEvaluation, snapshot?.tastingHistory ?? []);
 
   if (screen === "settings") {
     return (
@@ -955,6 +971,17 @@ export function CookingWorkbenchScreen() {
             </div>
             <div className="cost-row"><span>{text("proto.play.total_cost")}</span><strong>{previewEvaluation?.totalIngredientCostCoins ?? "—"} coin</strong></div>
             {snapshot.lastEvaluation && <p className="improve-hint">{text("proto.play.improve")}</p>}
+            <div className="taste-memo" data-role="taste-memo">
+              <strong>{text("proto.memo.auto_title")}</strong>
+              <p className="taste-memo-auto" data-role="taste-memo-auto">{autoComment.diagnosticTextKey || autoComment.trend ? (<>
+                {autoComment.trend ? <span data-trend={autoComment.trend}>{text(`proto.memo.trend_${autoComment.trend}`)}{autoComment.delta ? ` (${autoComment.delta > 0 ? "+" : ""}${autoComment.delta})` : ""} </span> : null}
+                {autoComment.diagnosticTextKey ? text(autoComment.diagnosticTextKey) : null}
+              </>) : text("proto.memo.auto_empty")}</p>
+              <label className="field-label" htmlFor="player-memo">{text("proto.memo.player_title")}</label>
+              <textarea id="player-memo" data-role="player-memo" maxLength={RECIPE_MEMO_MAX_LENGTH} rows={4} value={memoText} placeholder={text("proto.memo.placeholder")}
+                onChange={(event) => setMemoDraft({ recipeId: snapshot.recipe.id, text: event.target.value.slice(0, RECIPE_MEMO_MAX_LENGTH) })} />
+              <small className="taste-memo-count">{memoText.length} / {RECIPE_MEMO_MAX_LENGTH} · {memoText === storedMemo ? text("proto.memo.saved") : text("proto.memo.unsaved")}</small>
+            </div>
               </section>
               <section className="ks-section" id="ks-sec-plating">
             <div className="used-ingredients-heading"><strong>{text("proto.ui.used_ingredients")}</strong><span>{occupiedSlots} / 12</span></div>
@@ -1047,7 +1074,7 @@ export function CookingWorkbenchScreen() {
         </aside>
         <div className="ks-actions" data-role="kitchen.actions">
           <SpriteButton role="button.action" variant="taste" width={160} label={text("proto.play.taste")} disabled={!previewEvaluation || currentRecipeAlreadyTasted} onPress={() => { tasteNow(); jumpTo("tasting", KITCHEN_STEP_SECTION.tasting); }} className="kitchen-taste" />
-          <SpriteButton role="button.action" variant="save" width={160} label={text("proto.play.save")} onPress={() => persistAndRefresh()} className="kitchen-save" />
+          <SpriteButton role="button.action" variant="save" width={160} label={text("proto.play.save")} onPress={saveNow} className="kitchen-save" />
           <SpriteButton role="button.action" variant="confirm" width={180} label={text("proto.ui.sale_short")} ariaLabel={text("proto.ui.sale_unavailable")} disabled />
         </div>
       </div>
