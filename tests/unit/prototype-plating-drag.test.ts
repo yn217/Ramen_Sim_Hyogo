@@ -76,3 +76,24 @@ it("rejects locked, empty, and stale-revision drags without overwriting newer ed
   expect(drag.release(mask)).toEqual({ accepted: false, slotId: 0, reason: "stale_recipe_revision" });
   expect(session.snapshot).toEqual(afterConcurrentEdit);
 });
+
+it("moves selected toppings with discrete controls as one undoable edit and rejects invalid moves", () => {
+  const session = makeSession();
+  const drag = new PrototypePlatingDrag(session);
+  const before = session.snapshot;
+  const initial = before.recipe.slots[0]!.placement;
+  expect(drag.nudge(0, "right", mask)).toMatchObject({ accepted: true, changed: true, placement: { x: initial.x + 0.02, y: initial.y } });
+  expect(session.snapshot.recipe.slots[0]?.placement.x).toBeCloseTo(initial.x + 0.02);
+  expect(session.undo().recipe.slots[0]?.placement).toEqual(initial);
+  expect(session.redo().recipe.slots[0]?.placement.x).toBeCloseTo(initial.x + 0.02);
+
+  const afterMove = session.snapshot;
+  expect(drag.nudge(0, "right", { center: { x: afterMove.recipe.slots[0]!.placement.x, y: afterMove.recipe.slots[0]!.placement.y }, radii: { x: 0.01, y: 0.01 } })).toMatchObject({ accepted: false, reason: "outside_mask" });
+  expect(session.snapshot).toEqual(afterMove);
+  expect(drag.nudge(1, "up", mask)).toMatchObject({ accepted: false, reason: "empty_slot" });
+
+  const lockedRecipe = structuredClone(recipe);
+  lockedRecipe.slots[0]!.placement.locked = true;
+  const locked = new PrototypeCookingSession(lockedRecipe, {}, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  expect(new PrototypePlatingDrag(locked).nudge(0, "right", mask)).toMatchObject({ accepted: false, reason: "locked" });
+});

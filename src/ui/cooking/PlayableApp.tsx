@@ -15,6 +15,7 @@ import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/s
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
+import type { PlacementNudgeDirection } from "../../systems/plating/interaction/keyboard-nudge.js";
 import {
   getRecipeNameKey,
   prototypeCatalog,
@@ -339,6 +340,17 @@ export function PlayableApp() {
     dragBridgeRef.current?.cancel();
   }, []);
 
+  const nudgeSelected = useCallback((direction: PlacementNudgeDirection) => {
+    if (selectedSlotId === null) return;
+    const result = dragBridgeRef.current?.nudge(selectedSlotId, direction, prototypeVesselMask);
+    if (!result?.accepted) {
+      if (result?.reason === "outside_mask") setNotice(text("proto.play.error.outside"));
+      else if (result?.reason === "locked") setNotice(text("proto.play.error.locked"));
+      return;
+    }
+    if (result.changed) { persistAndRefresh(); setNotice(""); }
+  }, [persistAndRefresh, selectedSlotId, text]);
+
   const activeRecipe = snapshot?.recipe;
   let previewEvaluation: EvaluationResult | undefined;
   if (sessionRef.current && snapshot) {
@@ -527,6 +539,17 @@ export function PlayableApp() {
               <div className="quantity-field">
                 <label className="field-label" htmlFor="selected-quantity">{text("proto.play.quantity")}</label>
                 <input id="selected-quantity" type="number" min="1" step="1" value={selectedSlot.quantityGrams} onChange={(event) => changeToppingQuantity(selectedSlot.slotId, Number(event.target.value))} />
+              </div>
+              <div className="placement-adjustment" role="group" aria-label={text("proto.play.placement_controls")}>
+                <span>{text("proto.play.placement_controls")}</span>
+                <div className="placement-pad">
+                  <span />
+                  <button className="secondary-button" aria-label={text("proto.play.move_up")} onClick={() => nudgeSelected("up")} disabled={selectedSlot.placement.locked}>↑</button>
+                  <span />
+                  <button className="secondary-button" aria-label={text("proto.play.move_left")} onClick={() => nudgeSelected("left")} disabled={selectedSlot.placement.locked}>←</button>
+                  <button className="secondary-button" aria-label={text("proto.play.move_down")} onClick={() => nudgeSelected("down")} disabled={selectedSlot.placement.locked}>↓</button>
+                  <button className="secondary-button" aria-label={text("proto.play.move_right")} onClick={() => nudgeSelected("right")} disabled={selectedSlot.placement.locked}>→</button>
+                </div>
               </div>
               <div className="selected-actions">
                 <button className="secondary-button" onClick={roastSelected} disabled={selectedSlot.ingredientId !== "ingredient.onion" || selectedSlot.variantState === "roasted"}>{text("proto.play.roast")}</button>
