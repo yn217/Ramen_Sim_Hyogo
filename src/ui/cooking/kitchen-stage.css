@@ -284,3 +284,20 @@
 .palette-quantity input { max-width: calc(var(--u) * 110); }
 .ingredient-category-tabs [role="tablist"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ingredient-category-tabs [role="tab"] > span { height: calc(var(--u) * 40) !important; border-radius: calc(var(--u) * 12) !important; font-size: calc(var(--u) * 17) !important; }
+
+/* Right panel, closer to the mockup: recipe name as the title, labelled gauges, boxed taste memo, tidy slot grid. */
+.ks-right .dish-heading { padding-bottom: calc(var(--u) * 6); border-bottom: calc(var(--u) * 3) solid #c99a48; }
+.ks-right .dish-heading .eyebrow { display: none; }
+.ks-right .dish-heading select { width: auto; flex: 1; border: 0; background: transparent; color: #5a3416; font-size: calc(var(--u) * 30); font-weight: 800; appearance: none; padding: 0; cursor: pointer; }
+.ks-right .slot-counter { background: #7a4a22; color: #fff3d6; }
+.ks-right .panel-title-row > span { display: none; }
+.ks-right .panel-title-row h2 { font-size: calc(var(--u) * 24); color: #5a3416; margin: 0; }
+.flat-gauge-label { justify-self: start; padding: calc(var(--u) * 1) calc(var(--u) * 10); border-radius: calc(var(--u) * 999); background: #7a4a22; color: #fff3d6; font-size: calc(var(--u) * 17); white-space: nowrap; }
+.flat-gauge { grid-template-columns: calc(var(--u) * 104) 1fr calc(var(--u) * 44); }
+.flat-gauge-value { font-size: calc(var(--u) * 21); color: #5a3416; }
+.cost-row { padding: calc(var(--u) * 4) calc(var(--u) * 10); border-radius: calc(var(--u) * 10); background: rgba(122, 74, 34, 0.1); font-weight: 700; }
+.taste-memo { padding: calc(var(--u) * 10) calc(var(--u) * 12); border: calc(var(--u) * 2) solid #c99a48; border-radius: calc(var(--u) * 12); background: rgba(255, 250, 236, 0.7); }
+.taste-memo > strong { font-size: calc(var(--u) * 19); color: #5a3416; }
+.used-ingredients-heading { margin-top: calc(var(--u) * 8); font-weight: 800; color: #5a3416; }
+.ks-right .slot-grid { padding-bottom: calc(var(--u) * 6); }
+.flat-gauge-label { justify-self: stretch; text-align: center; }
