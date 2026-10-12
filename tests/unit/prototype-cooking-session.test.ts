@@ -93,6 +93,29 @@ it("saves and restores the full tasting comparison without duplicate transaction
   expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(100);
 });
 
+it("retries a stored tasting as a new editable draft without changing history or inventory", () => {
+  const edited = structuredClone(recipes[2]!);
+  const onion = edited.slots[0]!;
+  onion.techniqueId = null;
+  onion.variantState = "sliced";
+  onion.visualAssetId = "TOP001";
+  const session = new PrototypeCookingSession(edited, { ...stock, "ingredient.salt": 2 }, catalogue, rules, new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]));
+  session.confirmTasting("saved-version");
+  const alternateDraft = structuredClone(session.snapshot.recipe);
+  alternateDraft.slots[0]!.quantityGrams = 18;
+  session.setRecipe(alternateDraft);
+  const beforeRetry = session.snapshot;
+  const retry = session.retryTasting("saved-version");
+
+  expect(retry.recipe.slots[0]?.techniqueId).toBeNull();
+  expect(retry.revision).toBe(beforeRetry.revision + 1);
+  expect(retry.lastEvaluation).toBeUndefined();
+  expect(retry.tastingHistory).toEqual(beforeRetry.tastingHistory);
+  expect(retry.inventory).toEqual(beforeRetry.inventory);
+  expect(session.retryTasting("saved-version")).toEqual(retry);
+  expect(() => session.retryTasting("missing")).toThrow("tasting_revision_not_found");
+});
+
 it("rejects saves produced under a different cooking rules version", () => {
   const port = new MemoryPrototypeCookingSavePort();
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));

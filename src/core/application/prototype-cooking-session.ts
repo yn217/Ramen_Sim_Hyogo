@@ -84,6 +84,14 @@ export class PrototypeCookingSession {
     return this.snapshot;
   }
 
+  /** Restores a saved tasting as an editable draft without changing its history or consuming stock. */
+  retryTasting(transactionId: string): PrototypeCookingSnapshot {
+    const entry = (this.state.tastingHistory ?? []).find((candidate) => candidate.transactionId === transactionId);
+    if (!entry) throw new Error("tasting_revision_not_found");
+    if (JSON.stringify(entry.recipe) === JSON.stringify(this.state.recipe)) return this.snapshot;
+    return this.setRecipe(entry.recipe);
+  }
+
   applyTechnique(target: TechniqueTarget, techniqueId: string): PrototypeCookingSnapshot {
     const recipe = applyTechniqueToTarget(this.state.recipe, target, techniqueId, this.catalogue, this.unlockedEventIds);
     if (JSON.stringify(recipe) === JSON.stringify(this.state.recipe)) return this.snapshot;
