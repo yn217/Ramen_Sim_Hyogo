@@ -19,6 +19,8 @@ asset-tool build --target web --out build/assets/
 asset-tool report --format json --out build/asset-report.json
 ```
 
+Current Node CLI entry points are `npm run assets:check` for the read-only prototype audit and `npm run assets:release-check` for a hard release gate. The release command fails unless every asset is approved/integrated, physically present, explicitly allowed by `releaseAllowed: true`, free of audit findings, and has no non-approved declared license status. It does not generate or modify assets.
+
 未制作plannedは自動生成したplaceholderの参照にフォールバックできるが、`approved`や`integrated`扱いに昇格させない。レポートは素材ID別に missing / draft / ready / invalid / placeholder を区別。違反（重複ID、ファイル欠落、フレーム数不一致、非透明素材に誤alpha指定）はビルド構成でエラー/警告を使い分ける。
 
 ## Codex向け設計制限

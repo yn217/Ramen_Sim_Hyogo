@@ -87,6 +87,12 @@ it("moves selected toppings with discrete controls as one undoable edit and reje
   expect(session.undo().recipe.slots[0]?.placement).toEqual(initial);
   expect(session.redo().recipe.slots[0]?.placement.x).toBeCloseTo(initial.x + 0.02);
 
+  const savePort = new MemoryPrototypeCookingSavePort();
+  session.save(savePort, "nudge-save");
+  const restored = PrototypeCookingSession.load(savePort, "nudge-save", catalogue, rules, new Set(["PRO001", "PRO002"]));
+  expect(restored.snapshot.recipe.slots[0]?.placement.x).toBeCloseTo(initial.x + 0.02);
+  expect(restored.undo().recipe.slots[0]?.placement).toEqual(initial);
+
   const afterMove = session.snapshot;
   expect(drag.nudge(0, "right", { center: { x: afterMove.recipe.slots[0]!.placement.x, y: afterMove.recipe.slots[0]!.placement.y }, radii: { x: 0.01, y: 0.01 } })).toMatchObject({ accepted: false, reason: "outside_mask" });
   expect(session.snapshot).toEqual(afterMove);

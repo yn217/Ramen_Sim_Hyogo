@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - main
+  release:
+    types:
+      - published
 
 permissions:
   contents: read
@@ -14,6 +17,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  release-readiness:
+    if: github.event_name == 'release'
+    name: Release asset gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Reject unapproved or missing release assets
+        run: npm run assets:release-check
+
   focused-validation:
     name: Focused validation
     runs-on: ubuntu-24.04
@@ -44,5 +68,7 @@ jobs:
           tests/unit/command-replay.test.ts
           tests/unit/event-engine.test.ts
           tests/unit/quest-service.test.ts
+          tests/unit/prototype-cooking-session.test.ts
+          tests/unit/prototype-cooking-user-operation.test.ts
           tests/unit/prototype-plating-drag.test.ts
           tests/unit/slot-grid-navigation.test.ts

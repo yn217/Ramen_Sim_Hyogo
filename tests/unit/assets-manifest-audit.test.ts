@@ -1,4 +1,5 @@
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -60,5 +61,33 @@ describe("ASSET03 read-only manifest audit", () => {
     expect(report.assets[0]!.issues).toContain("deliverable_type_mismatch");
     expect(report.assets[0]!.releaseEligible).toBe(false);
     expect(report.assets[1]).toMatchObject({ physical: { exists: true, files: [] }, releaseEligible: false });
+  });
+
+  it("keeps prototype auditing usable but fails an explicit release check for unapproved or unpermitted assets", async () => {
+    const { root, manifestPath } = await fixture();
+    await writeFile(path.join(root, "placeholder.png"), "fixture");
+    await writeFile(path.join(root, "approved.png"), "fixture");
+    await writeFile(path.join(root, "unverified-license.png"), "fixture");
+    await writeFile(path.join(root, "missing-permission.png"), "fixture");
+    await putManifest(manifestPath, [
+      { id: "PLACEHOLDER", status: "planned", deliverable: "placeholder.png", releaseAllowed: false, licenseStatus: "unverified" },
+      { id: "READY", status: "approved", deliverable: "approved.png", releaseAllowed: true },
+      { id: "LICENSE", status: "approved", deliverable: "unverified-license.png", releaseAllowed: true, licenseStatus: "unverified" },
+      { id: "PERMISSION", status: "approved", deliverable: "missing-permission.png" },
+    ]);
+
+    const report = await auditManifest({ manifestPath, repositoryRoot: root });
+    expect(report.assets.map((asset) => asset.releaseEligible)).toEqual([false, true, false, false]);
+    expect(report.assets[0]?.releaseBlockers).toEqual(expect.arrayContaining([
+      "status_not_release_ready", "manifest_release_prohibited", "license_not_approved",
+    ]));
+    expect(report.assets[2]?.releaseBlockers).toContain("license_not_approved");
+    expect(report.assets[3]?.releaseBlockers).toContain("manifest_release_not_explicit");
+
+    const result = spawnSync(process.execPath, [
+      path.resolve("tools/assets/audit-manifest.mjs"), "--manifest", manifestPath, "--root", root, "--release",
+    ], { cwd: process.cwd(), encoding: "utf8" });
+    expect(result.status).toBe(1);
+    expect(JSON.parse(result.stdout).assets.map((asset: { releaseEligible: boolean }) => asset.releaseEligible)).toEqual([false, true, false, false]);
   });
 });
