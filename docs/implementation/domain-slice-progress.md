@@ -339,3 +339,13 @@ visibility/distribution/style scoring, real bowl masks and production footprint 
 remain open. The geometry, alpha-mask and arrangement suites pass (15 tests); typecheck,
 data validation (26 JSON files, 4 locale pairs, 54 module dependencies, two draft templates)
 and `git diff --check` pass. Performance benchmarking and visual validation were not run.
+
+ASSET03 now has a read-only `assets:mask` CLI path for non-interlaced 8-bit RGBA PNGs:
+it validates PNG chunk CRCs and dimensions, decodes PNG scanline filters 0–4, extracts
+alpha, and invokes the shared normalized occupancy conversion. PNG decoding is capped at
+16 megapixels and emits JSON to stdout; it neither edits source art nor persists generated
+masks/status changes. Unsupported PNG encodings are rejected. Focused PNG tests pass (2),
+typecheck passes, and a CLI smoke run read local `top001.png` (1024×1024) into an 8×8 mask.
+That local untracked art was only read and is not approved production data. Indexed-color/other
+bit depths, interlacing, ICC handling, optimized derivatives, and license approval remain
+out of scope.
