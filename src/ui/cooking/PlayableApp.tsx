@@ -43,7 +43,7 @@ import type { RegionalSeasonData } from "../../systems/map/regional-seasons.js";
 import { getSlotGridDestination } from "./slot-grid-navigation.js";
 import { IngredientPalette, type PaletteCardView } from "./IngredientPalette.js";
 import { paletteItems, type PaletteCategoryId } from "./palette-view-model.js";
-import { CookingTabs, type CookingTabId } from "../skin/cooking/CookingTabs.js";
+import { StepTabs } from "./StepTabs.js";
 import { BowlInfoPanel, BowlStage, CharacterSidebar, FlavorMemoPanel, GamePanelFrame, GameTopNav, IngredientCardGrid, RecipeSummaryPanel, UsedIngredientGrid } from "./CookingScreenParts.js";
 import { NineSliceFrame, SpriteButton } from "../skin/primitives.js";
 import { StatusGauge } from "../skin/hud/StatusGauge.js";
@@ -97,9 +97,6 @@ function visualAssetUrl(assetId: string | undefined): string | undefined {
 }
 
 type KitchenStep = "recipe" | "cooking" | "plating" | "tasting";
-/** The four tab sprites (scroll / pot / bowl / spoon) are the recipe, cooking, plating and tasting steps. */
-const KITCHEN_STEP_TAB: Readonly<Record<KitchenStep, CookingTabId>> = { recipe: "recipe", cooking: "broth", plating: "vessel", tasting: "toppings" };
-const KITCHEN_TAB_STEP: Readonly<Record<CookingTabId, KitchenStep>> = { recipe: "recipe", broth: "cooking", vessel: "plating", toppings: "tasting" };
 const KITCHEN_STEP_SECTION: Readonly<Record<KitchenStep, string>> = { recipe: "ks-sec-recipe", cooking: "ks-sec-cooking", plating: "ks-sec-plating", tasting: "ks-sec-tasting" };
 
 export function CookingWorkbenchScreen() {
@@ -508,13 +505,12 @@ export function CookingWorkbenchScreen() {
     if (scroller && section) scroller.scrollTo({ top: section.offsetTop, behavior: settings.reducedMotion ? "auto" : "smooth" });
   }, [settings.reducedMotion]);
 
-  const kitchenTabText = useCallback((key: string): string => ({
-    "cooking.tab.recipe": text("proto.play.recipe"),
-    "cooking.tab.broth": text("proto.ui.step.cooking"),
-    "cooking.tab.vessel": text("proto.ui.step.plating"),
-    "cooking.tab.toppings": text("proto.play.taste"),
-    "cooking.tabs.label": text("proto.play.kitchen"),
-  } as Record<string, string>)[key] ?? key, [text]);
+  const stepLabels = {
+    recipe: text("proto.play.recipe"),
+    cooking: text("proto.ui.step.cooking"),
+    plating: text("proto.ui.step.plating"),
+    tasting: text("proto.ui.step.tasting"),
+  } as const;
 
   const applyTechnique = useCallback((target: TechniqueTarget, techniqueId: string) => {
     const session = sessionRef.current;
@@ -940,7 +936,7 @@ export function CookingWorkbenchScreen() {
           <NineSliceFrame role="window.namePlate" scale={0.2} width="100%" height="100%"><div className="ks-sign-text"><strong>{text("proto.ui.sign_title")}</strong><small>{text("proto.ui.sign_subtitle")}</small></div></NineSliceFrame>
         </div>
         <div className="ks-tabs" data-role="kitchen.tabs">
-          <CookingTabs selected={KITCHEN_STEP_TAB[kitchenStep]} onSelect={(id: CookingTabId) => jumpTo(KITCHEN_TAB_STEP[id], KITCHEN_STEP_SECTION[KITCHEN_TAB_STEP[id]])} t={kitchenTabText} tabWidth={150} />
+          <StepTabs selected={kitchenStep} onSelect={(id) => jumpTo(id, KITCHEN_STEP_SECTION[id])} label={text("proto.play.kitchen")} labels={stepLabels} />
         </div>
         <CharacterSidebar label={text("proto.ui.koharu_panel")} name={text("proto.ui.koharu_name")} portrait="/assets/characters/portraits/ch001/CH001_base_standing.png">{text(tutorialHintKey)}</CharacterSidebar>
         <GamePanelFrame className="ingredient-panel ks-palette" id="toppings-panel">
