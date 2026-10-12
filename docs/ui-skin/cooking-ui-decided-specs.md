@@ -26,4 +26,4 @@ Remade as provisional, code-drawn or script-generated art (none approved as fina
 
 Also remade (CSS / inline SVG in `MockControls.tsx`): round preview buttons, taste / save / sale buttons, status gauges (flat bars).
 
-Ingredient cards (`MockIngredientCard`) and the 12 slot tiles are now flat CSS-drawn too. Nothing on the cooking screen uses the old skin sprites any more except the Koharu portrait, backgrounds, ingredient photos and the UI006 tab icons are replaced by the generated tab plates. All of it is provisional and not approved as final.
+Ingredient cards (`MockIngredientCard`) and the 12 slot tiles are now flat CSS-drawn too. The cooking screen no longer uses the old skin frame/button sprites; what remains as bitmap art is the background, Koharu's portrait, the ingredient photos and the bowl images. All remade UI art is provisional and not approved as final.
