@@ -5,6 +5,9 @@ import uiJa from "../../../locales/ja/ui.json" with { type: "json" };
 import uiEn from "../../../locales/en/ui.json" with { type: "json" };
 import storyJa from "../../../locales/ja/story.json" with { type: "json" };
 import storyEn from "../../../locales/en/story.json" with { type: "json" };
+import titleJa from "../../../locales/ja/title.json" with { type: "json" };
+import titleEn from "../../../locales/en/title.json" with { type: "json" };
+import assetManifest from "../../../data/assets/asset-manifest.json" with { type: "json" };
 import { PrototypeCookingSession } from "../../core/application/prototype-cooking-session.js";
 import { PrototypePlatingDrag } from "../../core/application/prototype-plating-drag.js";
 import type { EvaluationResult, PrototypeRecipe, RecipeSlot, TechniqueTarget } from "../../systems/cooking/prototype/index.js";
@@ -14,9 +17,15 @@ import { MemoryPrototypeCookingSavePort, type PrototypeCookingSavePort } from ".
 import { DEFAULT_SETTINGS, SettingsService, WebStorageSettingsPort, type UserSettings } from "../../systems/shell/settings-service.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
+import { containsPoint } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
+import { screenToVesselPoint } from "../../systems/plating/geometry/coordinate-transform.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { PlacementNudgeDirection } from "../../systems/plating/interaction/keyboard-nudge.js";
+import { createArrangementGeometryScore } from "../../systems/plating/geometry/arrangement-geometry.js";
+import { AudioService } from "../../systems/audio/audio-service.js";
+import { BrowserAudioPlaybackPort } from "../../systems/audio/browser-audio-port.js";
+import { createManifestAvailability } from "../../systems/audio/audio-catalog.js";
 import { getSlotGridDestination } from "./slot-grid-navigation.js";
 import { AutoPlatingButton, BowlInfoPanel, BowlStage, CharacterSidebar, CookingStepTabs, CookingWorkbenchLayout, FlavorMemoPanel, GamePanelFrame, GameTopNav, IngredientCardGrid, PrimaryActionBar, RecipeInspectorPanel, RecipeSummaryPanel, RegisterForSaleButton, ResetPlatingButton, SaveButton, StatBar, TasteButton, TasteStatList, UsedIngredientGrid } from "./CookingScreenParts.js";
 import { FreeCookingModeCard, GameButton, ModeSelectionArea, SaveProgressBadge, StoryModeCard, TitleFooterMenu, TitleHeroCharacter, TitleLogoBlock, TitleScreenLayout } from "../title/TitleScreenComponents.js";
@@ -35,8 +44,12 @@ import {
   prototypeRules,
   prototypeStartingInventory,
   prototypeFreeUnlockedEvents,
+  prototypeArrangementCatalog,
+  prototypeArrangementFootprints,
+  prototypeFootprintCatalog,
   prototypeVesselMask,
 } from "./prototype-data.js";
+import { bowlOpeningViewport } from "./plating-canvas-geometry.js";
 
 type Locale = "ja" | "en";
 type Screen = "title" | "kitchen" | "settings" | "story-entry" | "story-map";
@@ -44,8 +57,8 @@ type SaveAvailability = { exists: boolean; valid: boolean; error?: string; stora
 
 const SAVE_SLOT = "browser-prototype";
 const dictionaries = {
-  ja: { ...uiJa, ...storyJa, ...cookingJa },
-  en: { ...uiEn, ...storyEn, ...cookingEn },
+  ja: { ...uiJa, ...storyJa, ...cookingJa, ...titleJa },
+  en: { ...uiEn, ...storyEn, ...cookingEn, ...titleEn },
 };
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
@@ -53,6 +66,7 @@ const foodImageUrls = import.meta.glob("../../../assets/food/**/*.png", { eager:
 const storyMapImages = import.meta.glob(["../../../assets/backgrounds/harbor-kitchen-20261012.png", "../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyMapBackground = Object.entries(storyMapImages).find(([path]) => path.endsWith("harbor-kitchen-20261012.png"))?.[1];
 const storyMapPortrait = Object.entries(storyMapImages).find(([path]) => path.includes("CH001_base_standing.png"))?.[1];
+const manifestAudioAssets = (assetManifest.assets as { id: string; group: string; status: string; deliverable: string; releaseAllowed?: boolean; licenseStatus?: string; placeholder?: boolean }[]).filter((asset) => asset.group === "audio");
 const toppingSlotSkin = getRole("slot.topping", "stateSprite");
 
 function visualAssetUrl(assetId: string | undefined): string | undefined {
@@ -71,8 +85,11 @@ export function CookingWorkbenchScreen() {
   const [storyProgress, setStoryProgress] = useState<StoryProgress | null>(null);
   const [startNewStory, setStartNewStory] = useState(false);
   const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
+  const [recoveryPort, setRecoveryPort] = useState<LocalStoragePrototypeCookingSavePort | null>(null);
+  const [storageReady, setStorageReady] = useState(false);
   const [persistentStorage, setPersistentStorage] = useState(false);
   const [saveAvailability, setSaveAvailability] = useState<SaveAvailability>({ exists: false, valid: false });
+  const [showLeaveDialog, setShowLeaveDialog] = useState(false);
   const [titleActionPending, setTitleActionPending] = useState(false);
   const [snapshot, setSnapshot] = useState<PrototypeCookingSnapshot | null>(null);
   const [selectedRecipeId, setSelectedRecipeId] = useState(prototypeRecipes[0]!.id);
@@ -87,6 +104,7 @@ export function CookingWorkbenchScreen() {
   const sessionRef = useRef<PrototypeCookingSession | null>(null);
   const titleActionLockRef = useRef(false);
   const settingsServiceRef = useRef<SettingsService | null>(null);
+  const audioServiceRef = useRef<AudioService | null>(null);
   const settingsReturnScreenRef = useRef<Screen>("title");
   const dragBridgeRef = useRef<PrototypePlatingDrag | null>(null);
   const inventory = snapshot?.inventory.quantitiesGrams;
@@ -104,6 +122,12 @@ export function CookingWorkbenchScreen() {
       setSavePort(new MemoryPrototypeCookingSavePort());
       setSaveState("failed");
     }
+    try {
+      setRecoveryPort(new LocalStoragePrototypeCookingSavePort(window.sessionStorage));
+    } catch {
+      setRecoveryPort(null);
+    }
+    setStorageReady(true);
   }, []);
 
   useEffect(() => {
@@ -118,6 +142,46 @@ export function CookingWorkbenchScreen() {
     }
   }, [text]);
 
+  useEffect(() => {
+    const availableById = new Map(manifestAudioAssets.map((asset) => [asset.id, asset] as const));
+    const resolveUrl = (assetId: string): string | undefined => {
+      const asset = availableById.get(assetId);
+      if (!asset || !["approved", "integrated"].includes(asset.status) || asset.releaseAllowed !== true || asset.licenseStatus !== "approved" || asset.placeholder === true) return undefined;
+      return new URL(`${import.meta.env.BASE_URL}${asset.deliverable}`, window.location.href).toString();
+    };
+    const availability = createManifestAvailability(manifestAudioAssets);
+    const audio = new AudioService({
+      port: new BrowserAudioPlaybackPort(resolveUrl),
+      clock: { now: () => performance.now() },
+      isPlayable: (assetId) => availability(assetId) && resolveUrl(assetId) !== undefined,
+      volumes: { master: settings.masterVolume, bgm: settings.bgmVolume, sfx: settings.seVolume, voice: settings.voiceVolume, muted: settings.muted },
+    });
+    audioServiceRef.current = audio;
+    const onVisibilityChange = (): void => audio.pauseForBackground(document.visibilityState === "hidden");
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      audio.dispose();
+      if (audioServiceRef.current === audio) audioServiceRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    audioServiceRef.current?.setVolume("master", settings.masterVolume);
+    audioServiceRef.current?.setVolume("bgm", settings.bgmVolume);
+    audioServiceRef.current?.setVolume("sfx", settings.seVolume);
+    audioServiceRef.current?.setVolume("voice", settings.voiceVolume);
+    audioServiceRef.current?.setMuted(settings.muted);
+  }, [settings.masterVolume, settings.bgmVolume, settings.seVolume, settings.voiceVolume, settings.muted]);
+
+  useEffect(() => {
+    if (screen === "title") {
+      // Attempt title music on entry; if autoplay is denied, the next user-triggered
+      // transition retries this cue through AudioService without blocking the UI.
+      audioServiceRef.current?.transitionBgm("bgm.title", 350, { ownerScene: "title" });
+    }
+  }, [screen]);
+
   const updateSettings = useCallback((patch: Partial<Omit<UserSettings, "schemaVersion">>) => {
     const next = { ...settings, ...patch };
     setSettings(next);
@@ -128,31 +192,76 @@ export function CookingWorkbenchScreen() {
 
   const openSettings = useCallback((from: Screen) => {
     settingsReturnScreenRef.current = from;
+    if (from === "title") audioServiceRef.current?.transitionBgm("bgm.title", 0, { ownerScene: "title" });
+    audioServiceRef.current?.play("sfx.button_confirm", { ownerScene: from === "kitchen" ? "cooking" : "title" });
     setScreen("settings");
     setNotice("");
   }, []);
 
   const closeSettings = useCallback(() => {
+    audioServiceRef.current?.play("sfx.button_cancel", { ownerScene: settingsReturnScreenRef.current === "kitchen" ? "cooking" : "title" });
     setScreen(settingsReturnScreenRef.current);
     setNotice("");
   }, []);
 
   useEffect(() => {
-    if (!savePort) return;
+    if (!savePort || !storageReady) return;
+    let persistentSession: PrototypeCookingSession | null = null;
+    let persistentSavedAt = Number.NEGATIVE_INFINITY;
+    let persistentError: string | undefined;
+    let recoveredSession: PrototypeCookingSession | null = null;
+    let recoveredSavedAt = Number.NEGATIVE_INFINITY;
+    let recoveryError: string | undefined;
     try {
       const record = savePort.read(SAVE_SLOT);
-      if (!record) {
-        setSaveAvailability({ exists: false, valid: false });
-        return;
+      if (record) {
+        persistentSession = PrototypeCookingSession.load(savePort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeFreeUnlockedEvents, "unlimited");
+        persistentSavedAt = Date.parse(record.savedAt);
       }
-      PrototypeCookingSession.load(savePort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeFreeUnlockedEvents, "unlimited");
-      setSaveAvailability({ exists: true, valid: true });
     } catch (error) {
       const code = error instanceof Error ? error.message : "save_load_failed";
-      const storageFailure = code.startsWith("save_storage_");
-      setSaveAvailability({ exists: !storageFailure, valid: false, error: code, storageUnavailable: storageFailure });
+      persistentError = code;
     }
-  }, [savePort]);
+    try {
+      const record = recoveryPort?.read(SAVE_SLOT);
+      if (record && recoveryPort) {
+        recoveredSession = PrototypeCookingSession.load(recoveryPort, SAVE_SLOT, prototypeCatalog, prototypeRules, prototypeFreeUnlockedEvents, "unlimited");
+        recoveredSavedAt = Date.parse(record.savedAt);
+      }
+    } catch (error) {
+      recoveryError = error instanceof Error ? error.message : "save_load_failed";
+    }
+
+    if (recoveredSession && recoveredSavedAt > persistentSavedAt) {
+      sessionRef.current = recoveredSession;
+      dragBridgeRef.current = new PrototypePlatingDrag(recoveredSession);
+      setSnapshot(recoveredSession.snapshot);
+      setSaveAvailability({ exists: true, valid: true });
+      setSaveState("failed");
+      return;
+    }
+    if (persistentSession) {
+      setSaveAvailability({ exists: true, valid: true });
+      return;
+    }
+    if (recoveryError && !persistentError) persistentError = recoveryError;
+    const code = persistentError;
+    const storageFailure = code?.startsWith("save_storage_") ?? false;
+    setSaveAvailability({ exists: Boolean(code && !storageFailure), valid: false, ...(code ? { error: code } : {}), ...(storageFailure ? { storageUnavailable: true } : {}) });
+  }, [recoveryPort, savePort, storageReady]);
+
+  useEffect(() => {
+    if (saveState !== "failed" || !sessionRef.current) return;
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [saveState]);
+
+  const hasResumableDraft = Boolean(sessionRef.current && snapshot && saveState === "failed");
+  const canContinueFree = saveAvailability.valid || hasResumableDraft;
 
   useEffect(() => {
     const loaded = storyPort.load();
@@ -176,20 +285,53 @@ export function CookingWorkbenchScreen() {
     setScreen("story-map");
   }, [text]);
 
-  const persistAndRefresh = useCallback((session = sessionRef.current) => {
-    if (!session) return;
+  const persistAndRefresh = useCallback((session = sessionRef.current): boolean => {
+    if (!session) return false;
+    audioServiceRef.current?.disposeScene("tasting");
     setSnapshot(session.snapshot);
     try {
-      if (!savePort) throw new Error("save_storage_unavailable");
+      if (!savePort || !persistentStorage) throw new Error("save_storage_unavailable");
       session.save(savePort, SAVE_SLOT);
+      try { recoveryPort?.remove(SAVE_SLOT); } catch { /* A newer durable save wins when recovery is read on the next launch. */ }
       setSaveAvailability({ exists: true, valid: true });
-      setSaveState(persistentStorage ? "saved" : "failed");
-      setNotice(persistentStorage ? text("proto.play.save_ok") : text("proto.play.save_failed"));
+      setSaveState("saved");
+      setNotice(text("proto.play.save_ok"));
+      return true;
     } catch {
+      try {
+        if (recoveryPort) {
+          session.save(recoveryPort, SAVE_SLOT);
+          setSaveAvailability((current) => ({ ...current, exists: true, valid: true }));
+        }
+      } catch { /* The in-memory session and unload warning remain the final fallback. */ }
       setSaveState("failed");
       setNotice(text("proto.play.save_failed"));
+      return false;
     }
-  }, [persistentStorage, savePort, text]);
+  }, [persistentStorage, recoveryPort, savePort, text]);
+
+  const returnToTitle = useCallback(() => {
+    if (saveState === "failed" && sessionRef.current) setShowLeaveDialog(true);
+    else setScreen("title");
+  }, [saveState]);
+
+  const saveAndReturnToTitle = useCallback(() => {
+    if (!persistAndRefresh()) return;
+    setShowLeaveDialog(false);
+    setScreen("title");
+  }, [persistAndRefresh]);
+
+  const discardAndReturnToTitle = useCallback(() => {
+    try { recoveryPort?.remove(SAVE_SLOT); }
+    catch { setNotice(text("proto.play.save_failed")); return; }
+    sessionRef.current = null;
+    dragBridgeRef.current = null;
+    setSnapshot(null);
+    setSelectedSlotId(null);
+    setShowLeaveDialog(false);
+    setSaveState("idle");
+    setScreen("title");
+  }, [recoveryPort, text]);
 
   const installSession = useCallback((session: PrototypeCookingSession) => {
     sessionRef.current = session;
@@ -197,6 +339,8 @@ export function CookingWorkbenchScreen() {
     setSnapshot(session.snapshot);
     setSelectedSlotId(null);
     setScreen("kitchen");
+    audioServiceRef.current?.transitionBgm("bgm.title", 0, { ownerScene: "title" });
+    audioServiceRef.current?.transitionBgm("bgm.cooking", 350, { ownerScene: "cooking" });
     setSaveState("idle");
     persistAndRefresh(session);
   }, [persistAndRefresh]);
@@ -220,6 +364,13 @@ export function CookingWorkbenchScreen() {
 
   const continueGame = useCallback(() => {
     if (titleActionLockRef.current) return;
+    if (sessionRef.current && saveState === "failed") {
+      setSnapshot(sessionRef.current.snapshot);
+      setShowLeaveDialog(false);
+      setScreen("kitchen");
+      setNotice(text("proto.play.save_failed"));
+      return;
+    }
     if (!savePort || !saveAvailability.valid) {
       setNotice(text("proto.play.save_missing"));
       return;
@@ -237,7 +388,7 @@ export function CookingWorkbenchScreen() {
       titleActionLockRef.current = false;
       setTitleActionPending(false);
     }
-  }, [installSession, saveAvailability.valid, savePort, text, titleActionPending]);
+  }, [installSession, saveAvailability.valid, savePort, saveState, text, titleActionPending]);
 
   const updateRecipe = useCallback((recipe: PrototypeRecipe) => {
     try {
@@ -322,6 +473,7 @@ export function CookingWorkbenchScreen() {
     if (!session) return;
     try {
       session.applyTechnique(target, techniqueId);
+      if (techniqueId === "tech.roast_onion") audioServiceRef.current?.play("sfx.roast", { ownerScene: "cooking" });
       persistAndRefresh(session);
       setNotice(techniqueId === "tech.roast_onion" ? text("proto.cooking.dialogue.onion") : text("proto.play.technique_applied"));
     } catch { setNotice(text("proto.play.error.locked")); }
@@ -338,6 +490,7 @@ export function CookingWorkbenchScreen() {
         y: 0.5 + Math.sin(angle) * 0.15,
       };
       const next = session.addTopping(ingredientId, Number(addQuantity), placement);
+      audioServiceRef.current?.play("sfx.slot_drop", { ownerScene: "cooking" });
       const addedSlot = next.recipe.slots.find((slot) => slot?.ingredientId === ingredientId && slot.placement.x === placement.x && slot.placement.y === placement.y);
       setSelectedSlotId(addedSlot?.slotId ?? null);
       persistAndRefresh(session);
@@ -347,6 +500,53 @@ export function CookingWorkbenchScreen() {
       setNotice(code === "topping_slots_full" ? text("proto.play.error.slots_full") : code.includes("locked") ? text("proto.play.error.locked") : text("proto.play.error.generic"));
     }
   }, [addQuantity, persistAndRefresh, selectedIngredientId, text]);
+
+  const addToppingAtDrop = useCallback((ingredientId: string, point: Point2, canvasViewport: ViewportRect): void => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const placement = screenToVesselPoint(point, bowlOpeningViewport(canvasViewport));
+    if (!containsPoint(prototypeVesselMask, placement)) {
+      setNotice(text("proto.play.error.outside"));
+      return;
+    }
+    try {
+      const slotId = session.snapshot.recipe.slots.findIndex((slot) => slot === null);
+      session.addTopping(ingredientId, Number(addQuantity), placement);
+      setSelectedIngredientId(ingredientId);
+      setSelectedSlotId(slotId);
+      persistAndRefresh(session);
+      setNotice("");
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "operation_failed";
+      setNotice(code === "topping_slots_full" ? text("proto.play.error.slots_full") : code.includes("locked") ? text("proto.play.error.locked") : text("proto.play.error.generic"));
+    }
+  }, [addQuantity, persistAndRefresh, text]);
+
+  const autoArrangeNow = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const layouts = prototypeArrangementCatalog.vessels["vessel.indigo_bowl"] ?? [];
+    try {
+      const result = session.autoArrange({
+        layoutVersion: prototypeArrangementCatalog.layoutVersion,
+        mask: prototypeVesselMask,
+        templates: layouts,
+        // Alpha footprints are measured from the actual sprites, while vessel geometry and weights
+        // remain explicitly prototype-only. The catalog and score are not production tuning.
+        score: createArrangementGeometryScore({
+          footprints: prototypeArrangementFootprints,
+          vesselMask: prototypeVesselMask,
+          resolution: 48,
+          weights: prototypeFootprintCatalog.geometryLossWeights,
+        }),
+      });
+      if (result.templateId === null) return;
+      if (!persistAndRefresh(session)) return;
+      setNotice(text("proto.play.auto_arrange_draft_notice"));
+    } catch {
+      setNotice(text("proto.play.error.generic"));
+    }
+  }, [persistAndRefresh, text]);
 
   const removeSelectedTopping = useCallback(() => {
     const session = sessionRef.current;
@@ -394,9 +594,11 @@ export function CookingWorkbenchScreen() {
       }
       const requestId = `browser-taste-${session.snapshot.revision}-${crypto.randomUUID()}`;
       session.confirmTasting(requestId);
+      audioServiceRef.current?.play("sfx.taste", { ownerScene: "cooking" });
       const diagnosticKey = session.tastingFeedback().diagnosticTextKey;
-      persistAndRefresh(session);
-      setNotice(`${text("proto.play.confirmed")}${diagnosticKey ? ` ${text(diagnosticKey)}` : ""}`);
+      const persisted = persistAndRefresh(session);
+      if (persisted) audioServiceRef.current?.transitionBgm("bgm.tasting", 450, { ownerScene: "tasting" });
+      setNotice(persisted ? `${text("proto.play.confirmed")}${diagnosticKey ? ` ${text(diagnosticKey)}` : ""}` : text("proto.play.save_failed"));
     } catch (error) {
       const code = error instanceof Error ? error.message : "tasting_failed";
       setNotice(code.startsWith("insufficient_inventory") ? text("proto.play.error.insufficient") : text("proto.play.error.generic"));
@@ -422,9 +624,16 @@ export function CookingWorkbenchScreen() {
     const bridge = dragBridgeRef.current;
     if (!bridge) throw new Error("plating_drag_unavailable");
     const result = bridge.release(prototypeVesselMask);
-    if (result.accepted && result.changed) persistAndRefresh();
-    if (!result.accepted) setNotice(text("proto.play.error.outside"));
-    else if (result.changed) setNotice("");
+    if (result.accepted && result.changed) {
+      audioServiceRef.current?.play("sfx.slot_drop", { ownerScene: "cooking" });
+      persistAndRefresh();
+      setNotice("");
+    } else if (!result.accepted && result.reason === "outside_mask") {
+      audioServiceRef.current?.play("sfx.alert", { ownerScene: "cooking" });
+      setNotice(text("proto.play.error.outside"));
+    } else if (!result.accepted) {
+      setNotice(text("proto.play.error.generic"));
+    }
     return result;
   }, [persistAndRefresh, text]);
 
@@ -463,6 +672,10 @@ export function CookingWorkbenchScreen() {
           <select id="settings-language" value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}>
             <option value="ja">日本語</option><option value="en">English</option>
           </select>
+          <label className="setting-range" htmlFor="settings-master">
+            <span>{text("proto.play.settings_master")}</span><strong>{Math.round(settings.masterVolume * 100)}%</strong>
+            <input id="settings-master" type="range" min="0" max="100" value={Math.round(settings.masterVolume * 100)} onChange={(event) => updateSettings({ masterVolume: Number(event.target.value) / 100 })} />
+          </label>
           <label className="setting-range" htmlFor="settings-bgm">
             <span>{text("proto.play.settings_bgm")}</span><strong>{Math.round(settings.bgmVolume * 100)}%</strong>
             <input id="settings-bgm" type="range" min="0" max="100" value={Math.round(settings.bgmVolume * 100)} onChange={(event) => updateSettings({ bgmVolume: Number(event.target.value) / 100 })} />
@@ -470,6 +683,14 @@ export function CookingWorkbenchScreen() {
           <label className="setting-range" htmlFor="settings-se">
             <span>{text("proto.play.settings_se")}</span><strong>{Math.round(settings.seVolume * 100)}%</strong>
             <input id="settings-se" type="range" min="0" max="100" value={Math.round(settings.seVolume * 100)} onChange={(event) => updateSettings({ seVolume: Number(event.target.value) / 100 })} />
+          </label>
+          <label className="setting-range" htmlFor="settings-voice">
+            <span>{text("proto.play.settings_voice")}</span><strong>{Math.round(settings.voiceVolume * 100)}%</strong>
+            <input id="settings-voice" type="range" min="0" max="100" value={Math.round(settings.voiceVolume * 100)} onChange={(event) => updateSettings({ voiceVolume: Number(event.target.value) / 100 })} />
+          </label>
+          <label className="setting-toggle">
+            <input id="settings-muted" type="checkbox" checked={settings.muted} onChange={(event) => updateSettings({ muted: event.target.checked })} />
+            <span><strong>{text("proto.play.settings_muted")}</strong></span>
           </label>
           <label className="setting-toggle">
             <input type="checkbox" checked={settings.reducedMotion} onChange={(event) => updateSettings({ reducedMotion: event.target.checked })} />
@@ -537,7 +758,7 @@ export function CookingWorkbenchScreen() {
                   label={text(storySave.valid ? "proto.play.story_saved" : storySave.exists ? "proto.play.story_save_needs_check" : "proto.play.story_no_save")}
                   detail={storySave.valid ? `${Object.keys(storyProgress?.visitedRegions ?? {}).length} / 5` : text("proto.play.story_map_intro")}
                 />} />
-                <FreeCookingModeCard action={{ label: titleActionPending ? text("proto.play.loading") : saveAvailability.valid ? text("proto.play.continue") : text("proto.play.free_mode"), onClick: saveAvailability.valid ? continueGame : startNewGame, disabled: Boolean(!savePort || titleActionPending || saveAvailability.storageUnavailable), tone: "primary" }} />
+                <FreeCookingModeCard action={{ label: titleActionPending ? text("proto.play.loading") : canContinueFree ? text("proto.play.continue") : text("proto.play.free_mode"), onClick: canContinueFree ? continueGame : startNewGame, disabled: Boolean(!savePort || titleActionPending || saveAvailability.storageUnavailable), tone: "primary" }} />
               </ModeSelectionArea>
               <div className="title-recipe-choice"><label htmlFor="recipe-choice">{text("proto.play.choose_recipe")}</label><select id="recipe-choice" value={selectedRecipeId} onChange={(event) => setSelectedRecipeId(event.target.value)}>{prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}</select></div>
               {saveAvailability.storageUnavailable && <p className="inline-warning">{text("proto.play.save_storage_unavailable")}</p>}
@@ -569,7 +790,7 @@ export function CookingWorkbenchScreen() {
           <span className="brand-seal" aria-hidden="true">湯</span>
           <div><strong>{text("proto.play.title")}</strong><small>{text("proto.play.kitchen")}</small></div>
         </div>
-        <button className="text-button back-button" onClick={() => setScreen("title")}>← {text("proto.play.back_title")}</button>
+        <button className="text-button back-button" onClick={() => { audioServiceRef.current?.disposeScene("tasting"); audioServiceRef.current?.disposeScene("cooking"); returnToTitle(); }}>← {text("proto.play.back_title")}</button>
         <div className="screen-heading">
           <span className="eyebrow">{text("proto.play.kitchen")}</span>
           <strong>{text(getRecipeNameKey(activeRecipe.id))}</strong>
@@ -620,12 +841,14 @@ export function CookingWorkbenchScreen() {
               onDragEnd={handleDragEnd}
               onDragCancel={handleDragCancel}
               onSelectSlot={setSelectedSlotId}
+              onDropIngredient={addToppingAtDrop}
             />
           </Suspense></BowlStage>
           <div className="preview-actions">
-            <AutoPlatingButton label={text("proto.cooking.action.auto_arrange")} />
+            <AutoPlatingButton label={text("proto.cooking.action.auto_arrange")} disabled={!activeRecipe.slots.some((slot) => slot && !slot.placement.locked)} onClick={autoArrangeNow} />
             <ResetPlatingButton label={text("proto.ui.undo_plating")} />
           </div>
+          <p className="prototype-layout-note" role="note">{text("proto.play.auto_arrange_draft_note")}</p>
           {settings.showInputHelp && <div className="canvas-hint" role="note" aria-live="polite">
             <FlavorMemoPanel><p>{text("proto.play.drag_hint")}</p></FlavorMemoPanel>
           </div>}
@@ -657,11 +880,11 @@ export function CookingWorkbenchScreen() {
         <GamePanelFrame className="ingredient-panel" id="toppings-panel">
             <div className="panel-title-row"><h2>{text("proto.play.toppings")}</h2><span>{text("proto.ui.palette_hint")}</span></div>
             <div className="ingredient-category-tabs" role="tablist" aria-label={text("proto.play.select_ingredient")}>
-              <button type="button" role="tab" aria-selected={paletteCategory === "topping"} onClick={() => setPaletteCategory("topping")}>{text("proto.play.toppings")}</button>
-              <button type="button" role="tab" aria-selected={paletteCategory === "seasoning"} onClick={() => setPaletteCategory("seasoning")}>{text("proto.play.seasonings")}</button>
+              <button type="button" role="tab" aria-selected={paletteCategory === "topping"} onClick={() => { setPaletteCategory("topping"); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}>{text("proto.play.toppings")}</button>
+              <button type="button" role="tab" aria-selected={paletteCategory === "seasoning"} onClick={() => { setPaletteCategory("seasoning"); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}>{text("proto.play.seasonings")}</button>
             </div>
             <IngredientCardGrid><div className="ingredient-card-grid" role="group" aria-label={text("proto.play.select_ingredient")}>
-              {prototypeCatalog.ingredients.filter((item) => item.category === paletteCategory).map((item) => <SkinIngredientCard key={item.id} id={item.id} name={ingredientName(item.id, text)} {...(visualAssetUrl(item.visualAssetId) ? { imageSrc: visualAssetUrl(item.visualAssetId)! } : {})} amount={snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`} width={100} selected={paletteCategory === "topping" ? selectedIngredientId === item.id : selectedSeasoningId === item.id} locked={paletteCategory === "topping" && occupiedSlots >= 12} t={skinText} onSelect={() => {
+              {prototypeCatalog.ingredients.filter((item) => item.category === paletteCategory).map((item) => <SkinIngredientCard key={item.id} id={item.id} name={ingredientName(item.id, text)} {...(visualAssetUrl(item.visualAssetId) ? { imageSrc: visualAssetUrl(item.visualAssetId)! } : {})} amount={snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory[item.id] ?? 0)}g`} width={100} draggable={paletteCategory === "topping"} selected={paletteCategory === "topping" ? selectedIngredientId === item.id : selectedSeasoningId === item.id} locked={paletteCategory === "topping" && occupiedSlots >= 12} t={skinText} onSelect={() => {
                 if (paletteCategory === "topping") { setSelectedIngredientId(item.id); addToppingNow(item.id); }
                 else { setSelectedSeasoningId(item.id); addSeasoningNow(item.id); }
               }} />)}
@@ -750,6 +973,17 @@ export function CookingWorkbenchScreen() {
           </div>
         </RecipeInspectorPanel>
       </CookingWorkbenchLayout>
+      {showLeaveDialog && <div className="save-confirm-backdrop">
+        <section className="save-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="leave-unsaved-title" onKeyDown={(event) => { if (event.key === "Escape") setShowLeaveDialog(false); }}>
+          <h2 id="leave-unsaved-title">{text("title.confirm.leave_unsaved")}</h2>
+          <p>{text("title.error.write_failed")}</p>
+          <div className="save-confirm-actions">
+            <button className="primary-button" type="button" onClick={saveAndReturnToTitle}>{text("title.confirm.save_and_leave")}</button>
+            <button className="secondary-button" type="button" onClick={discardAndReturnToTitle}>{text("title.confirm.discard_and_leave")}</button>
+            <button className="text-button" type="button" autoFocus onClick={() => setShowLeaveDialog(false)}>{text("title.common.cancel")}</button>
+          </div>
+        </section>
+      </div>}
     </main>
   );
 }

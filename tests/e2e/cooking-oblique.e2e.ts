@@ -3,10 +3,15 @@ import { expect, test } from "@playwright/test";
 test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reload and 12-slot limit", async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 940 });
   await page.goto("/");
+  await page.getByRole("button", { name: "設定" }).click();
+  await expect(page.locator("#settings-master")).toBeVisible();
+  await page.getByRole("button", { name: /戻る/ }).click();
   await page.getByRole("button", { name: "ラーメン制作モード（自由制作）" }).click();
 
   const dish = page.locator(".dish-canvas");
   await expect(dish).toHaveAttribute("data-bowl-loaded", "true");
+  await expect(dish).toHaveAttribute("data-toppings-loaded", "true");
+  await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
   const canvas = dish.locator("canvas");
   await expect(canvas).toBeVisible();
   await expect(page.locator(".character-panel img")).toBeVisible();
@@ -19,14 +24,34 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await expect(page.locator(".top-game-nav .coin-display > .skin-img")).toBeVisible();
   await expect(page.locator(".slot-tile")).toHaveCount(12);
   await expect(page.locator(".top-game-nav nav .skin-sprite-button")).toHaveCount(4);
+  const toppingTab = page.getByRole("tab", { name: "具材スロット" });
+  const seasoningTab = page.getByRole("tab", { name: "タレ・調味料" });
+  await seasoningTab.click();
+  await expect(seasoningTab).toHaveAttribute("aria-selected", "true");
+  await toppingTab.click();
+  await expect(toppingTab).toHaveAttribute("aria-selected", "true");
   const columns = await page.evaluate(() => [".character-panel", ".ingredient-panel", ".dish-column", ".control-column"].map((selector) => document.querySelector(selector)!.getBoundingClientRect().x));
   expect(columns[0]).toBeLessThan(columns[1]!);
   expect(columns[1]).toBeLessThan(columns[2]!);
   expect(columns[2]).toBeLessThan(columns[3]!);
   await page.screenshot({ path: "docs/screenshots/cooking-workbench-after-skin.png", fullPage: true });
 
+  // A palette card can be dragged directly into the bowl; it occupies one slot at the drop position.
   const bounds = await canvas.boundingBox();
   if (!bounds) throw new Error("dish_canvas_bounds_missing");
+  const onionCardForDrop = page.locator(".ingredient-panel").getByRole("button", { name: /潮凪の玉ねぎ/ });
+  await onionCardForDrop.dragTo(canvas, { targetPosition: { x: bounds.width * 0.52, y: bounds.height * 0.49 } });
+  await expect(page.locator(".dish-heading .slot-counter")).toHaveText("2 / 12");
+  await expect(page.locator(".slot-tile.occupied")).toHaveCount(2);
+  await page.screenshot({ path: "docs/screenshots/cooking-palette-drop.jpg", type: "jpeg", quality: 85, fullPage: true });
+  const octopusCardForDrop = page.locator(".ingredient-panel").getByRole("button", { name: /港のタコ/ });
+  await octopusCardForDrop.dragTo(canvas, { targetPosition: { x: bounds.width * 0.52, y: bounds.height * 0.1 } });
+  await expect(page.locator(".dish-heading .slot-counter")).toHaveText("2 / 12");
+  await page.getByRole("button", { name: "元に戻す" }).click();
+  await expect(page.locator(".dish-heading .slot-counter")).toHaveText("1 / 12");
+  await page.getByRole("button", { name: "やり直す" }).click();
+  await expect(page.locator(".dish-heading .slot-counter")).toHaveText("2 / 12");
+
   await page.mouse.move(bounds.x + bounds.width * 0.516, bounds.y + bounds.height * 0.4492);
   await page.mouse.down();
   await page.mouse.move(bounds.x + bounds.width * 0.596, bounds.y + bounds.height * 0.4492);
@@ -59,11 +84,11 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await expect(continueButton).toBeEnabled();
   await continueButton.click();
   await expect(page.locator(".tasting-history li")).toHaveCount(2);
-  await page.locator(".slot-tile").filter({ hasText: "潮凪の玉ねぎ" }).click();
+  await page.getByRole("button", { name: /^03 潮凪の玉ねぎ/ }).click();
   await expect(page.locator("#selected-quantity")).toHaveValue("18");
 
   const onionCard = page.locator(".ingredient-panel").getByRole("button", { name: /潮凪の玉ねぎ/ });
-  for (let count = 0; count < 10; count += 1) await onionCard.click();
+  for (let count = 0; count < 9; count += 1) await onionCard.click();
   await expect(page.locator(".dish-heading .slot-counter")).toHaveText("12 / 12");
   await expect(onionCard).toBeDisabled();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -71,4 +96,28 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await expect(page.locator(".ingredient-panel")).toBeVisible();
   await expect(page.locator(".dish-column")).toBeVisible();
   await expect(page.locator(".evaluation-panel")).toBeVisible();
+
+  await page.getByRole("button", { name: "設定" }).click();
+  const masterVolume = page.locator("#settings-master");
+  await masterVolume.evaluate((element) => {
+    const input = element as HTMLInputElement;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "35");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.locator("#settings-voice").evaluate((element) => {
+    const input = element as HTMLInputElement;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "40");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.locator("#settings-muted").check();
+  await expect(masterVolume).toHaveValue("35");
+  await page.getByRole("button", { name: /戻る/ }).click();
+  await page.reload();
+  await page.locator(".mode-card-button.primary").click();
+  await page.getByRole("button", { name: "設定" }).click();
+  await expect(page.locator("#settings-master")).toHaveValue("35");
+  await expect(page.locator("#settings-voice")).toHaveValue("40");
+  await expect(page.locator("#settings-muted")).toBeChecked();
 });
