@@ -446,9 +446,16 @@ export function CookingWorkbenchScreen() {
     const bridge = dragBridgeRef.current;
     if (!bridge) throw new Error("plating_drag_unavailable");
     const result = bridge.release(prototypeVesselMask);
-    if (result.accepted && result.changed) persistAndRefresh();
-    if (!result.accepted) setNotice(text("proto.play.error.outside"));
-    else if (result.changed) setNotice("");
+    if (result.accepted && result.changed) {
+      audioServiceRef.current?.play("sfx.slot_drop", { ownerScene: "cooking" });
+      persistAndRefresh();
+      setNotice("");
+    } else if (!result.accepted && result.reason === "outside_mask") {
+      audioServiceRef.current?.play("sfx.alert", { ownerScene: "cooking" });
+      setNotice(text("proto.play.error.outside"));
+    } else if (!result.accepted) {
+      setNotice(text("proto.play.error.generic"));
+    }
     return result;
   }, [persistAndRefresh, text]);
 
