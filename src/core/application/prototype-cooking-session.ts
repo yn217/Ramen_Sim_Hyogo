@@ -124,6 +124,17 @@ export class PrototypeCookingSession {
     return this.setRecipe(recipe);
   }
 
+  setBrothSourceIngredient(sourceIndex: number, ingredientId: string): PrototypeCookingSnapshot {
+    if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex >= this.state.recipe.broth.sourceItems.length) throw new Error("broth_source_out_of_range");
+    const item = this.requireUnlockedIngredient(ingredientId, "broth_source");
+    const current = this.state.recipe.broth.sourceItems[sourceIndex]!;
+    if (current.ingredientId === ingredientId) return this.snapshot;
+    const techniqueId = this.isTechniqueCompatible(current.techniqueId, ingredientId) ? current.techniqueId : "";
+    const recipe = structuredClone(this.state.recipe);
+    recipe.broth.sourceItems[sourceIndex] = { ...current, ingredientId, techniqueId };
+    return this.setRecipe(recipe);
+  }
+
   setBrothVolume(volumeMl: number): PrototypeCookingSnapshot {
     if (!Number.isFinite(volumeMl) || volumeMl <= 0) throw new Error("invalid_quantity");
     if (this.state.recipe.broth.volumeMl === volumeMl) return this.snapshot;
@@ -134,6 +145,50 @@ export class PrototypeCookingSession {
     if (!Number.isFinite(quantityGrams) || quantityGrams <= 0) throw new Error("invalid_quantity");
     if (this.state.recipe.noodles.quantityGrams === quantityGrams) return this.snapshot;
     return this.setRecipe({ ...this.state.recipe, noodles: { ...this.state.recipe.noodles, quantityGrams } });
+  }
+
+  setNoodleIngredient(ingredientId: string): PrototypeCookingSnapshot {
+    const item = this.requireUnlockedIngredient(ingredientId, "noodle");
+    if (this.state.recipe.noodles.ingredientId === ingredientId) return this.snapshot;
+    return this.setRecipe({ ...this.state.recipe, noodles: { ...this.state.recipe.noodles, ingredientId, visualAssetId: item.visualAssetId } });
+  }
+
+  addSeasoning(ingredientId: string, quantityGrams: number): PrototypeCookingSnapshot {
+    this.requireUnlockedIngredient(ingredientId, "seasoning");
+    validateSeasoningQuantity(quantityGrams);
+    const existingTotal = this.state.recipe.seasonings
+      .filter((line) => line.ingredientId === ingredientId)
+      .reduce((total, line) => total + line.quantityGrams, 0);
+    if (existingTotal + quantityGrams > 5) throw new Error("invalid_quantity");
+    const recipe = structuredClone(this.state.recipe);
+    const existingIndex = recipe.seasonings.findIndex((line) => line.ingredientId === ingredientId);
+    if (existingIndex < 0) {
+      recipe.seasonings.push({ ingredientId, quantityGrams, techniqueId: "" });
+    } else {
+      recipe.seasonings[existingIndex]!.quantityGrams += quantityGrams;
+      recipe.seasonings = recipe.seasonings.filter((line, index) => line.ingredientId !== ingredientId || index === existingIndex);
+    }
+    return this.setRecipe(recipe);
+  }
+
+  setSeasoningQuantity(index: number, quantityGrams: number): PrototypeCookingSnapshot {
+    const current = this.requireSeasoning(index);
+    validateSeasoningQuantity(quantityGrams);
+    const otherTotal = this.state.recipe.seasonings
+      .filter((line, currentIndex) => currentIndex !== index && line.ingredientId === current.ingredientId)
+      .reduce((total, line) => total + line.quantityGrams, 0);
+    if (otherTotal + quantityGrams > 5) throw new Error("invalid_quantity");
+    if (current.quantityGrams === quantityGrams) return this.snapshot;
+    const recipe = structuredClone(this.state.recipe);
+    recipe.seasonings[index] = { ...current, quantityGrams };
+    return this.setRecipe(recipe);
+  }
+
+  removeSeasoning(index: number): PrototypeCookingSnapshot {
+    this.requireSeasoning(index);
+    const recipe = structuredClone(this.state.recipe);
+    recipe.seasonings.splice(index, 1);
+    return this.setRecipe(recipe);
   }
 
   /** Restores a saved tasting as an editable draft without changing its history or consuming stock. */
@@ -273,6 +328,25 @@ export class PrototypeCookingSession {
     if (!this.state.lastEvaluation) throw new Error("tasting_not_confirmed");
     return createTasteFeedback(this.state.lastEvaluation, options);
   }
+
+  private requireUnlockedIngredient(ingredientId: string, expectedCategory: string) {
+    const item = this.catalogue.ingredients.find((candidate) => candidate.id === ingredientId);
+    if (!item) throw new Error(`unknown_ingredient:${ingredientId}`);
+    if (item.category !== expectedCategory) throw new Error(`ingredient_not_${expectedCategory}`);
+    if (!this.unlockedEventIds.has(item.unlockEventId)) throw new Error(`ingredient_locked:${ingredientId}`);
+    return item;
+  }
+
+  private isTechniqueCompatible(techniqueId: string, ingredientId: string): boolean {
+    if (!techniqueId) return true;
+    const technique = this.catalogue.techniques.find((candidate) => candidate.id === techniqueId);
+    return technique?.allowedIngredientIds.includes(ingredientId) ?? false;
+  }
+
+  private requireSeasoning(index: number) {
+    if (!Number.isInteger(index) || index < 0 || index >= this.state.recipe.seasonings.length) throw new Error("seasoning_index_out_of_range");
+    return this.state.recipe.seasonings[index]!;
+  }
 }
 
 function diffRecipe(previous: PrototypeCookingSnapshot["recipe"], current: PrototypeCookingSnapshot["recipe"]): string[] {
@@ -307,4 +381,8 @@ function requireToppingSlot(recipe: PrototypeRecipe, slotId: number): RecipeSlot
   const slot = recipe.slots[slotId];
   if (!slot) throw new Error("topping_slot_empty");
   return slot;
+}
+
+function validateSeasoningQuantity(quantityGrams: number): void {
+  if (!Number.isFinite(quantityGrams) || quantityGrams <= 0 || quantityGrams > 5) throw new Error("invalid_quantity");
 }

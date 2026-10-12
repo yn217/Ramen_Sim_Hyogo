@@ -52,6 +52,8 @@ export function PlayableApp() {
   const [selectedRecipeId, setSelectedRecipeId] = useState(prototypeRecipes[0]!.id);
   const [selectedIngredientId, setSelectedIngredientId] = useState("ingredient.scallion");
   const [addQuantity, setAddQuantity] = useState(8);
+  const [selectedSeasoningId, setSelectedSeasoningId] = useState("ingredient.salt");
+  const [seasoningQuantity, setSeasoningQuantity] = useState(1);
   const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
@@ -217,6 +219,66 @@ export function PlayableApp() {
     }
   }, [persistAndRefresh, text]);
 
+  const changeBrothIngredient = useCallback((ingredientId: string) => {
+    const session = sessionRef.current;
+    if (!session) return;
+    try {
+      session.setBrothSourceIngredient(0, ingredientId);
+      persistAndRefresh(session);
+      setNotice("");
+    } catch { setNotice(text("proto.play.error.generic")); }
+  }, [persistAndRefresh, text]);
+
+  const changeNoodleIngredient = useCallback((ingredientId: string) => {
+    const session = sessionRef.current;
+    if (!session) return;
+    try {
+      session.setNoodleIngredient(ingredientId);
+      persistAndRefresh(session);
+      setNotice("");
+    } catch { setNotice(text("proto.play.error.generic")); }
+  }, [persistAndRefresh, text]);
+
+  const addSeasoningNow = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    try {
+      session.addSeasoning(selectedSeasoningId, Number(seasoningQuantity));
+      persistAndRefresh(session);
+      setNotice("");
+    } catch { setNotice(text("proto.play.error.generic")); }
+  }, [persistAndRefresh, seasoningQuantity, selectedSeasoningId, text]);
+
+  const changeSeasoningQuantity = useCallback((index: number, quantity: number) => {
+    const session = sessionRef.current;
+    if (!session || !Number.isFinite(quantity) || quantity <= 0) return;
+    try {
+      session.setSeasoningQuantity(index, quantity);
+      persistAndRefresh(session);
+      setNotice("");
+    } catch { setNotice(text("proto.play.error.generic")); }
+  }, [persistAndRefresh, text]);
+
+  const removeSeasoning = useCallback((index: number) => {
+    const session = sessionRef.current;
+    if (!session) return;
+    try {
+      session.removeSeasoning(index);
+      persistAndRefresh(session);
+      setNotice("");
+    } catch { setNotice(text("proto.play.error.generic")); }
+  }, [persistAndRefresh, text]);
+
+  const applyTechnique = useCallback((target: TechniqueTarget, techniqueId: string) => {
+    const session = sessionRef.current;
+    if (!session) return;
+    try {
+      session.applyTechnique(target, techniqueId);
+      persistAndRefresh(session);
+      setNotice(techniqueId === "tech.roast_onion" ? text("proto.cooking.dialogue.onion") : text("proto.play.technique_applied"));
+    } catch { setNotice(text("proto.play.error.locked")); }
+  }, [persistAndRefresh, text]);
+
   const addToppingNow = useCallback(() => {
     const session = sessionRef.current;
     if (!session) return;
@@ -248,23 +310,6 @@ export function PlayableApp() {
       setNotice("");
     } catch {
       setNotice(text("proto.play.error.generic"));
-    }
-  }, [persistAndRefresh, selectedSlotId, text]);
-
-  const roastSelected = useCallback(() => {
-    const session = sessionRef.current;
-    if (!session || selectedSlotId === null) return;
-    const slot = session.snapshot.recipe.slots[selectedSlotId];
-    if (slot?.ingredientId !== "ingredient.onion") {
-      setNotice(text("proto.play.error.choose_onion"));
-      return;
-    }
-    try {
-      session.applyTechnique({ kind: "topping", slotId: selectedSlotId } satisfies TechniqueTarget, "tech.roast_onion");
-      persistAndRefresh(session);
-      setNotice(text("proto.cooking.dialogue.onion"));
-    } catch {
-      setNotice(text("proto.play.error.locked"));
     }
   }, [persistAndRefresh, selectedSlotId, text]);
 
@@ -507,13 +552,22 @@ export function PlayableApp() {
             <div><span>{text("proto.play.bowl")}</span><strong>{text("proto.play.vessel.indigo")}</strong></div>
             <div className="component-editor">
               <span>{text("proto.play.broth")}</span>
-              <strong>{componentName(activeRecipe.broth.sourceItems[0]?.ingredientId ?? "", text)}</strong>
+              <select aria-label={text("proto.play.broth_ingredient")} value={activeRecipe.broth.sourceItems[0]?.ingredientId ?? ""} onChange={(event) => changeBrothIngredient(event.target.value)}>
+                {prototypeCatalog.ingredients.filter((item) => item.category === "broth_source").map((item) => <option key={item.id} value={item.id}>{ingredientName(item.id, text)}</option>)}
+              </select>
               <label><span>{text("proto.play.broth_source_quantity")}</span><input type="number" min="1" step="1" value={activeRecipe.broth.sourceItems[0]?.quantityGrams ?? 1} onChange={(event) => changeComponentQuantity("brothSource", Number(event.target.value))} /></label>
               <label><span>{text("proto.play.broth_volume")}</span><input type="number" min="1" step="1" value={activeRecipe.broth.volumeMl} onChange={(event) => changeComponentQuantity("brothVolume", Number(event.target.value))} /></label>
+              <div className="technique-actions">
+                {prototypeCatalog.techniques.filter((technique) => technique.allowedIngredientIds.includes(activeRecipe.broth.sourceItems[0]?.ingredientId ?? "")).map((technique) => (
+                  <button key={technique.id} className="secondary-button" onClick={() => applyTechnique({ kind: "broth", sourceIndex: 0 }, technique.id)} disabled={activeRecipe.broth.sourceItems[0]?.techniqueId === technique.id}>{techniqueName(technique.id, text)}</button>
+                ))}
+              </div>
             </div>
             <div className="component-editor">
               <span>{text("proto.play.noodles")}</span>
-              <strong>{ingredientName(activeRecipe.noodles.ingredientId, text)}</strong>
+              <select aria-label={text("proto.play.noodles")} value={activeRecipe.noodles.ingredientId} onChange={(event) => changeNoodleIngredient(event.target.value)}>
+                {prototypeCatalog.ingredients.filter((item) => item.category === "noodle").map((item) => <option key={item.id} value={item.id}>{ingredientName(item.id, text)}</option>)}
+              </select>
               <label><span>{text("proto.play.noodle_quantity")}</span><input type="number" min="1" step="1" value={activeRecipe.noodles.quantityGrams} onChange={(event) => changeComponentQuantity("noodles", Number(event.target.value))} /></label>
             </div>
           </div>
@@ -564,10 +618,33 @@ export function PlayableApp() {
                 </div>
               </div>
               <div className="selected-actions">
-                <button className="secondary-button" onClick={roastSelected} disabled={selectedSlot.ingredientId !== "ingredient.onion" || selectedSlot.variantState === "roasted"}>{text("proto.play.roast")}</button>
+                {prototypeCatalog.techniques.filter((technique) => technique.allowedIngredientIds.includes(selectedSlot.ingredientId)).map((technique) => (
+                  <button key={technique.id} className="secondary-button" onClick={() => applyTechnique({ kind: "topping", slotId: selectedSlot.slotId }, technique.id)} disabled={selectedSlot.techniqueId === technique.id}>{technique.id === "tech.roast_onion" ? text("proto.play.roast") : techniqueName(technique.id, text)}</button>
+                ))}
                 <button className="danger-button" onClick={removeSelectedTopping}>{text("proto.play.remove_topping")}</button>
               </div>
             </div>}
+          </section>
+
+          <section className="panel seasoning-panel">
+            <div className="panel-title-row"><h2>{text("proto.play.seasonings")}</h2><span>{activeRecipe.seasonings.length}</span></div>
+            <div className="add-row seasoning-add-row">
+              <select aria-label={text("proto.play.seasoning_ingredient")} value={selectedSeasoningId} onChange={(event) => setSelectedSeasoningId(event.target.value)}>
+                {prototypeCatalog.ingredients.filter((item) => item.category === "seasoning").map((item) => <option key={item.id} value={item.id}>{ingredientName(item.id, text)}</option>)}
+              </select>
+              <input aria-label={text("proto.play.quantity")} type="number" min="0.1" max="5" step="0.1" value={seasoningQuantity} onChange={(event) => setSeasoningQuantity(Number(event.target.value))} />
+              <button className="primary-button compact-button" onClick={addSeasoningNow}>{text("proto.play.add_seasoning")}</button>
+            </div>
+            {activeRecipe.seasonings.map((line, index) => (
+              <div className="seasoning-line" key={`${line.ingredientId}-${index}`}>
+                <span>{ingredientName(line.ingredientId, text)}</span>
+                <input aria-label={`${ingredientName(line.ingredientId, text)} ${text("proto.play.quantity")}`} type="number" min="0.1" max="5" step="0.1" value={line.quantityGrams} onChange={(event) => changeSeasoningQuantity(index, Number(event.target.value))} />
+                {prototypeCatalog.techniques.filter((technique) => technique.allowedIngredientIds.includes(line.ingredientId)).map((technique) => (
+                  <button key={technique.id} className="secondary-button" onClick={() => applyTechnique({ kind: "seasoning", index }, technique.id)} disabled={line.techniqueId === technique.id}>{techniqueName(technique.id, text)}</button>
+                ))}
+                <button className="danger-button" onClick={() => removeSeasoning(index)}>{text("proto.play.remove_seasoning")}</button>
+              </div>
+            ))}
           </section>
 
           <section className="panel inventory-panel">
@@ -612,10 +689,15 @@ function ingredientName(ingredientId: string, text: (key: string) => string): st
   return seed ? text(seed.nameKey) : ingredientId;
 }
 
-function componentName(ingredientId: string, text: (key: string) => string): string {
-  return ingredientId ? ingredientName(ingredientId, text) : "—";
-}
-
 function formatQuantity(quantity: number): string {
   return Number.isInteger(quantity) ? String(quantity) : quantity.toFixed(1);
+}
+
+function techniqueName(techniqueId: string, text: (key: string) => string): string {
+  const keys: Readonly<Record<string, string>> = {
+    "tech.clear_stock": "proto.play.technique.clear_stock",
+    "tech.roast_onion": "proto.play.technique.roast_onion",
+    "tech.salt_balance": "proto.play.technique.salt_balance",
+  };
+  return text(keys[techniqueId] ?? techniqueId);
 }
