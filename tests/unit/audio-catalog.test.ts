@@ -19,6 +19,23 @@ describe("cue catalog against the real ASSET01 manifest", () => {
     }
   });
 
+  it("maps every authored BGM and SFX asset to a cue with matching game meaning", () => {
+    const mappings = new Map(AUDIO_CUES.filter((cue) => cue.assetId !== null).map((cue) => [cue.assetId!, cue.id]));
+    expect([...mappings.keys()].filter((id) => id.startsWith("BGM")).sort()).toEqual(["BGM001", "BGM002", "BGM003", "BGM004", "BGM005", "BGM006"]);
+    expect([...mappings.keys()].filter((id) => id.startsWith("SFX")).sort()).toEqual(["SFX001", "SFX002", "SFX003", "SFX004", "SFX005", "SFX006", "SFX007", "SFX008", "SFX009", "SFX010", "SFX011", "SFX012"]);
+    expect(mappings.get("BGM004")).toBe("bgm.tasting");
+    expect(mappings.get("BGM005")).toBe("bgm.contest");
+    expect(mappings.get("BGM006")).toBe("bgm.story_event");
+    expect(mappings.get("SFX003")).toBe("sfx.tab_switch");
+    expect(mappings.get("SFX005")).toBe("sfx.broth_pour");
+    expect(mappings.get("SFX006")).toBe("sfx.noodle_boil");
+    expect(mappings.get("SFX007")).toBe("sfx.chop");
+    expect(mappings.get("SFX010")).toBe("sfx.ingredient_unlock");
+    expect(mappings.get("SFX011")).toBe("sfx.contest_award");
+    expect(mappings.get("SFX012")).toBe("sfx.low_score");
+    expect(AUDIO_CUES.find((cue) => cue.id === "bgm.title")?.assetId).toBe("BGM001");
+  });
+
   it("cue ids are unique and bus matches kind", () => {
     const ids = AUDIO_CUES.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -80,14 +97,16 @@ describe("mixer", () => {
 
 describe("volume persistence adapter over UserSettings", () => {
   it("maps bgmVolume and seVolume and keeps other settings untouched", () => {
-    expect(volumesFromUserSettings({ bgmVolume: 0.3, seVolume: 0 })).toEqual({ bgm: 0.3, sfx: 0 });
+    expect(volumesFromUserSettings({ masterVolume: 0.8, bgmVolume: 0.3, seVolume: 0, voiceVolume: 0.45, muted: true })).toEqual({ master: 0.8, bgm: 0.3, sfx: 0, voice: 0.45, muted: true });
     const updated = applyVolumesToUserSettings(DEFAULT_SETTINGS, { bgm: 0.25, sfx: 0.6 });
     expect(updated).toEqual({ ...DEFAULT_SETTINGS, bgmVolume: 0.25, seVolume: 0.6 });
   });
 
   it("invalid volumes keep the existing setting instead of corrupting it", () => {
-    const updated = applyVolumesToUserSettings(DEFAULT_SETTINGS, { bgm: Number.NaN, sfx: 0.5 });
+    const updated = applyVolumesToUserSettings(DEFAULT_SETTINGS, { master: Number.NaN, bgm: Number.NaN, sfx: 0.5, voice: 2 });
+    expect(updated.masterVolume).toBe(DEFAULT_SETTINGS.masterVolume);
     expect(updated.bgmVolume).toBe(DEFAULT_SETTINGS.bgmVolume);
     expect(updated.seVolume).toBe(0.5);
+    expect(updated.voiceVolume).toBe(DEFAULT_SETTINGS.voiceVolume);
   });
 });

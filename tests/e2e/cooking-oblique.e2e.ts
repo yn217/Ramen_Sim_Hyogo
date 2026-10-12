@@ -3,6 +3,9 @@ import { expect, test } from "@playwright/test";
 test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reload and 12-slot limit", async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 940 });
   await page.goto("/");
+  await page.getByRole("button", { name: "設定" }).click();
+  await expect(page.locator("#settings-master")).toBeVisible();
+  await page.getByRole("button", { name: /戻る/ }).click();
   await page.getByRole("button", { name: "ラーメン制作モード（自由制作）" }).click();
 
   const dish = page.locator(".dish-canvas");
@@ -21,6 +24,12 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await expect(page.locator(".top-game-nav .coin-display > .skin-img")).toBeVisible();
   await expect(page.locator(".slot-tile")).toHaveCount(12);
   await expect(page.locator(".top-game-nav nav .skin-sprite-button")).toHaveCount(4);
+  const toppingTab = page.getByRole("tab", { name: "具材スロット" });
+  const seasoningTab = page.getByRole("tab", { name: "タレ・調味料" });
+  await seasoningTab.click();
+  await expect(seasoningTab).toHaveAttribute("aria-selected", "true");
+  await toppingTab.click();
+  await expect(toppingTab).toHaveAttribute("aria-selected", "true");
   const columns = await page.evaluate(() => [".character-panel", ".ingredient-panel", ".dish-column", ".control-column"].map((selector) => document.querySelector(selector)!.getBoundingClientRect().x));
   expect(columns[0]).toBeLessThan(columns[1]!);
   expect(columns[1]).toBeLessThan(columns[2]!);
@@ -87,4 +96,28 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await expect(page.locator(".ingredient-panel")).toBeVisible();
   await expect(page.locator(".dish-column")).toBeVisible();
   await expect(page.locator(".evaluation-panel")).toBeVisible();
+
+  await page.getByRole("button", { name: "設定" }).click();
+  const masterVolume = page.locator("#settings-master");
+  await masterVolume.evaluate((element) => {
+    const input = element as HTMLInputElement;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "35");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.locator("#settings-voice").evaluate((element) => {
+    const input = element as HTMLInputElement;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "40");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.locator("#settings-muted").check();
+  await expect(masterVolume).toHaveValue("35");
+  await page.getByRole("button", { name: /戻る/ }).click();
+  await page.reload();
+  await page.locator(".mode-card-button.primary").click();
+  await page.getByRole("button", { name: "設定" }).click();
+  await expect(page.locator("#settings-master")).toHaveValue("35");
+  await expect(page.locator("#settings-voice")).toHaveValue("40");
+  await expect(page.locator("#settings-muted")).toBeChecked();
 });
