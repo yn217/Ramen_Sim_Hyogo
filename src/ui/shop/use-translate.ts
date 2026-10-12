@@ -3,7 +3,8 @@
  *
  * Dictionaries: locales/<lang>/shop.json (screens.md keys owned by the shop
  * view models) merged with locales/<lang>/shop-screen.json (screen labels and
- * archetype name aliases that the existing locale files do not provide).
+ * archetype name aliases that the existing locale files do not provide), and shop-names.json
+ * (recipe and ingredient display names, keyed by the emitted recipe.<id>.name / ingredient.<id>.name).
  * A missing key resolves to the key itself so the gap stays visible.
  */
 import { useMemo } from "react";
@@ -11,6 +12,8 @@ import shopJa from "../../../locales/ja/shop.json" with { type: "json" };
 import shopEn from "../../../locales/en/shop.json" with { type: "json" };
 import shopScreenJa from "../../../locales/ja/shop-screen.json" with { type: "json" };
 import shopScreenEn from "../../../locales/en/shop-screen.json" with { type: "json" };
+import shopNamesJa from "../../../locales/ja/shop-names.json" with { type: "json" };
+import shopNamesEn from "../../../locales/en/shop-names.json" with { type: "json" };
 
 export type UiLocale = "ja" | "en";
 export type Dictionary = Readonly<Record<string, string>>;
@@ -18,8 +21,8 @@ export type TranslateParams = Readonly<Record<string, string | number>>;
 export type Translate = (key: string, params?: TranslateParams) => string;
 
 export const SHOP_DICTIONARIES: Readonly<Record<UiLocale, Dictionary>> = {
-  ja: { ...shopJa, ...shopScreenJa },
-  en: { ...shopEn, ...shopScreenEn },
+  ja: { ...shopJa, ...shopScreenJa, ...shopNamesJa },
+  en: { ...shopEn, ...shopScreenEn, ...shopNamesEn },
 };
 
 const INTL_LOCALE: Readonly<Record<UiLocale, string>> = { ja: "ja-JP", en: "en-US" };

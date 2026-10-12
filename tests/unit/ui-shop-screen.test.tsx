@@ -17,19 +17,20 @@ const score = (total: number): TasteScore => ({ total, umami: 7, salt: 4, aroma:
 const archetypes: CustomerArchetype[] = [
   { id: "local", nameKey: "customer.local", weights: { umami: 1 }, priceSensitivity: 0.5, regionPreferences: [] },
 ];
-const menu: MenuItem[] = [{ recipeId: "shoyu", price: 800, score: score(80), requirements: { noodle: 1, broth: 1 } }];
+// Real data ids, so the emitted recipe/ingredient name keys resolve in shop-names.json.
+const menu: MenuItem[] = [{ recipeId: "recipe.prototype.clear_chicken", price: 800, score: score(80), requirements: { "ingredient.noodles": 1, "ingredient.chicken_bones": 1 } }];
 const catalog = { offers: {}, ingredients: {}, techniques: {} };
 
 const simulation = (items: MenuItem[] = menu): ShopSimulation => new ShopSimulation({
   menu: items,
   archetypes,
-  ingredientUnitCosts: { noodle: 100, broth: 150 },
+  ingredientUnitCosts: { "ingredient.noodles": 100, "ingredient.chicken_bones": 150 },
   customerRules: { ...DEFAULT_CUSTOMER_RULES, baseCustomers: 6 },
 });
 
 const freshGame = (): GameState => {
   const game = createNewGame(catalog, 1000);
-  return { ...game, inventory: { ...game.inventory, quantities: { noodle: 10, broth: 10 } } };
+  return { ...game, inventory: { ...game.inventory, quantities: { "ingredient.noodles": 10, "ingredient.chicken_bones": 10 } } };
 };
 
 const advance = (session: GameSession, transactionId: string, from: "explore" | "research", to: "research" | "service"): CommandResult =>
@@ -186,7 +187,7 @@ describe("DayResultScreen (SSR)", () => {
     const session = serviceSession();
     const controller = controllerFor(session, simulation());
     const state = withDayRecords(freshGame(), {
-      1: record({ gameDay: 1, servedCount: 3, revenue: 2400, costOfGoods: 900, profit: 1500, fameBefore: 0, fameAfter: 1, reputationAfter: 0, stockDelta: { noodle: -3 }, feedbackKeys: ["customer.feedback.local.love", "customer.feedback.local.love"] }),
+      1: record({ gameDay: 1, servedCount: 3, revenue: 2400, costOfGoods: 900, profit: 1500, fameBefore: 0, fameAfter: 1, reputationAfter: 0, stockDelta: { "ingredient.noodles": -3 }, feedbackKeys: ["customer.feedback.local.love", "customer.feedback.local.love"] }),
       2: record({ gameDay: 2, serviceStatus: "failed", failureCode: "insufficient_stock" }),
       3: record({ gameDay: 3, serviceStatus: "none", reputationBefore: 4, reputationAfter: 5, reputationDelta: 1 }),
     });
@@ -242,12 +243,9 @@ describe("localization coverage", () => {
     }
     expect(emitted.size).toBeGreaterThan(20);
 
-    // Recipe and ingredient display names are data ids. The repository has no name data for them yet,
-    // so they are the only keys allowed to be missing. Everything else must resolve.
-    const isDataNameKey = (key: string) => /^(recipe|ingredient)\.[^.]+\.name$/.test(key);
+    // Recipe, ingredient and archetype display names are included too: every emitted key must resolve.
     for (const locale of LOCALES) {
-      const missing = findMissingKeys(locale, emitted);
-      expect(missing.filter((key) => !isDataNameKey(key))).toEqual([]);
+      expect(findMissingKeys(locale, emitted)).toEqual([]);
     }
   });
 

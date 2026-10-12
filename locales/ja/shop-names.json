@@ -1,0 +1,11 @@
+{
+  "recipe.recipe.prototype.clear_chicken.name": "港の基本鶏清湯",
+  "recipe.recipe.prototype.roasted_onion.name": "潮凪ロースト玉ねぎラーメン",
+  "recipe.recipe.prototype.sea_breeze.name": "タコと玉ねぎの潮風ラーメン",
+  "ingredient.ingredient.chicken_bones.name": "鶏ガラ",
+  "ingredient.ingredient.noodles.name": "細麺",
+  "ingredient.ingredient.scallion.name": "青ねぎ",
+  "ingredient.ingredient.onion.name": "潮凪の玉ねぎ",
+  "ingredient.ingredient.octopus.name": "港のタコ",
+  "ingredient.ingredient.salt.name": "白塩の海塩"
+}
