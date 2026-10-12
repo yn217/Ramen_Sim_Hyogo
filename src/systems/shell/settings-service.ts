@@ -1,0 +1,88 @@
+export type LocaleId = "ja" | "en";
+
+export interface UserSettings {
+  schemaVersion: 1;
+  locale: LocaleId;
+  bgmVolume: number;
+  seVolume: number;
+  reducedMotion: boolean;
+  showInputHelp: boolean;
+}
+
+export interface SettingsPort {
+  read(): string | undefined;
+  write(serialized: string): void;
+}
+
+export interface WebStorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+const SETTINGS_KEY = "ramen-sim-hyogo.settings.v1";
+
+export const DEFAULT_SETTINGS: UserSettings = {
+  schemaVersion: 1,
+  locale: "ja",
+  bgmVolume: 1,
+  seVolume: 1,
+  reducedMotion: false,
+  showInputHelp: true,
+};
+
+export function validateSettings(value: unknown): UserSettings {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_settings");
+  const candidate = value as Partial<UserSettings>;
+  if (candidate.schemaVersion !== 1 || (candidate.locale !== "ja" && candidate.locale !== "en") ||
+    typeof candidate.bgmVolume !== "number" || !Number.isFinite(candidate.bgmVolume) || candidate.bgmVolume < 0 || candidate.bgmVolume > 1 ||
+    typeof candidate.seVolume !== "number" || !Number.isFinite(candidate.seVolume) || candidate.seVolume < 0 || candidate.seVolume > 1 ||
+    typeof candidate.reducedMotion !== "boolean" || typeof candidate.showInputHelp !== "boolean") {
+    throw new Error("invalid_settings");
+  }
+  return {
+    schemaVersion: 1,
+    locale: candidate.locale,
+    bgmVolume: candidate.bgmVolume,
+    seVolume: candidate.seVolume,
+    reducedMotion: candidate.reducedMotion,
+    showInputHelp: candidate.showInputHelp,
+  };
+}
+
+/** Persistent app preferences are deliberately isolated from progress SavePort/GameState. */
+export class SettingsService {
+  constructor(private readonly port: SettingsPort) {}
+
+  load(): { ok: true; settings: UserSettings; source: "stored" | "default" } | { ok: false; code: "invalid_settings" } {
+    try {
+      const serialized = this.port.read();
+      if (serialized === undefined) return { ok: true, settings: structuredClone(DEFAULT_SETTINGS), source: "default" };
+      return { ok: true, settings: validateSettings(JSON.parse(serialized)), source: "stored" };
+    } catch {
+      return { ok: false, code: "invalid_settings" };
+    }
+  }
+
+  save(settings: UserSettings): { ok: true; settings: UserSettings } | { ok: false; code: "invalid_settings" } {
+    try {
+      const validated = validateSettings(settings);
+      this.port.write(JSON.stringify(validated));
+      return { ok: true, settings: validated };
+    } catch {
+      return { ok: false, code: "invalid_settings" };
+    }
+  }
+
+  reset(): { ok: true; settings: UserSettings } {
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    this.port.write(JSON.stringify(settings));
+    return { ok: true, settings };
+  }
+}
+
+/** Web Storage adapter; Storage is injected so domain code never reads a browser global. */
+export class WebStorageSettingsPort implements SettingsPort {
+  constructor(private readonly storage: WebStorageLike, private readonly key = SETTINGS_KEY) {}
+  read(): string | undefined { return this.storage.getItem(this.key) ?? undefined; }
+  write(serialized: string): void { this.storage.setItem(this.key, serialized); }
+}

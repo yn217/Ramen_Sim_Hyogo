@@ -147,3 +147,9 @@ navigation return engine-neutral scene intents. This is not a rendered title UI;
 storage, platform-specific controls, prologue scene and user-operation tests remain.
 Save validation now also classifies invalid timestamps as corrupt. Verification: 5 focused
 suites/21 tests, typecheck, data check and diff check passed.
+SYS01 preferences now have a versioned settings model and injected Web Storage adapter
+for locale (ja/en), BGM/SE volume, reduced motion and input-help visibility. Values are
+validated before write; corrupt JSON is reported without silent reset. Preference storage
+is independent of GameState progress saves. Persistence-across-service-recreation and
+validation tests pass. This is a storage/domain contract, not rendered settings UI or
+device-level restart verification.
