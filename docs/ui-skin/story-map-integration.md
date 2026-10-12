@@ -71,3 +71,7 @@ Display information only: a season never unlocks an ingredient, never removes ow
 ## Plugging into the game's own save
 
 `createHostSlotPort({ read, write, quarantine? })` turns the game's save slot into a `StoryProgressPort`. The slot value is `{ schemaVersion, state }` (validated like the localStorage port); a throwing `read` counts as corrupt, a throwing `write` rolls the command back and raises `onSaveError`. Free-cooking data must stay in its own slot.
+
+## Result and money hand-off (shell side)
+
+`story-objective-adapter.ts`: `recordContestResult` / `recordTechniqueUse` turn real results into `objectiveFacts`; `reconcileStoryMoney(story.money, credited)` returns the unpaid `credit` and the new `credited` value to store in the game save, so replaying `onChange` or reloading never pays twice.
