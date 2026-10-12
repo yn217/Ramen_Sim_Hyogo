@@ -10,6 +10,7 @@ import { PrototypePlatingDrag } from "../../core/application/prototype-plating-d
 import type { EvaluationResult, PrototypeRecipe, RecipeSlot, TechniqueTarget } from "../../systems/cooking/prototype/index.js";
 import { LocalStoragePrototypeCookingSavePort } from "../../systems/save/local-storage-prototype-save.js";
 import { MemoryPrototypeCookingSavePort, type PrototypeCookingSavePort } from "../../systems/save/prototype-cooking-save.js";
+import { DEFAULT_SETTINGS, SettingsService, WebStorageSettingsPort, type UserSettings } from "../../systems/shell/settings-service.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
@@ -26,7 +27,7 @@ import {
 } from "./prototype-data.js";
 
 type Locale = "ja" | "en";
-type Screen = "title" | "kitchen";
+type Screen = "title" | "kitchen" | "settings";
 type SaveAvailability = { exists: boolean; valid: boolean; error?: string };
 
 const SAVE_SLOT = "browser-prototype";
@@ -38,7 +39,8 @@ const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", 
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
 
 export function PlayableApp() {
-  const [locale, setLocale] = useState<Locale>("ja");
+  const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
+  const locale = settings.locale;
   const [screen, setScreen] = useState<Screen>("title");
   const [savePort, setSavePort] = useState<PrototypeCookingSavePort | null>(null);
   const [persistentStorage, setPersistentStorage] = useState(false);
@@ -51,6 +53,8 @@ export function PlayableApp() {
   const [notice, setNotice] = useState("");
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
   const sessionRef = useRef<PrototypeCookingSession | null>(null);
+  const settingsServiceRef = useRef<SettingsService | null>(null);
+  const settingsReturnScreenRef = useRef<Screen>("title");
   const dragBridgeRef = useRef<PrototypePlatingDrag | null>(null);
   const lastTastedRevisionRef = useRef<number>(-1);
   const inventory = snapshot?.inventory.quantitiesGrams;
@@ -68,6 +72,37 @@ export function PlayableApp() {
       setSavePort(new MemoryPrototypeCookingSavePort());
       setSaveState("failed");
     }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const service = new SettingsService(new WebStorageSettingsPort(window.localStorage));
+      settingsServiceRef.current = service;
+      const loaded = service.load();
+      if (loaded.ok) setSettings(loaded.settings);
+      else setNotice(text("proto.play.settings_load_failed"));
+    } catch {
+      setNotice(text("proto.play.settings_storage_failed"));
+    }
+  }, [text]);
+
+  const updateSettings = useCallback((patch: Partial<Omit<UserSettings, "schemaVersion">>) => {
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    const result = settingsServiceRef.current?.save(next);
+    if (result && !result.ok) setNotice(text("proto.play.settings_save_failed"));
+    else setNotice("");
+  }, [settings, text]);
+
+  const openSettings = useCallback((from: Screen) => {
+    settingsReturnScreenRef.current = from;
+    setScreen("settings");
+    setNotice("");
+  }, []);
+
+  const closeSettings = useCallback(() => {
+    setScreen(settingsReturnScreenRef.current);
+    setNotice("");
   }, []);
 
   useEffect(() => {
@@ -283,15 +318,51 @@ export function PlayableApp() {
     try { previewEvaluation = sessionRef.current.preview().evaluation; } catch { previewEvaluation = snapshot.lastEvaluation; }
   }
 
+  if (screen === "settings") {
+    return (
+      <main className="settings-screen" data-reduced-motion={settings.reducedMotion}>
+        <header className="topbar">
+          <button className="text-button" onClick={closeSettings}>← {text("proto.play.settings_back")}</button>
+          <strong>{text("proto.play.settings_title")}</strong>
+          <span />
+        </header>
+        <section className="settings-card">
+          <label className="field-label" htmlFor="settings-language">{text("proto.play.settings_language")}</label>
+          <select id="settings-language" value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}>
+            <option value="ja">日本語</option><option value="en">English</option>
+          </select>
+          <label className="setting-range" htmlFor="settings-bgm">
+            <span>{text("proto.play.settings_bgm")}</span><strong>{Math.round(settings.bgmVolume * 100)}%</strong>
+            <input id="settings-bgm" type="range" min="0" max="100" value={Math.round(settings.bgmVolume * 100)} onChange={(event) => updateSettings({ bgmVolume: Number(event.target.value) / 100 })} />
+          </label>
+          <label className="setting-range" htmlFor="settings-se">
+            <span>{text("proto.play.settings_se")}</span><strong>{Math.round(settings.seVolume * 100)}%</strong>
+            <input id="settings-se" type="range" min="0" max="100" value={Math.round(settings.seVolume * 100)} onChange={(event) => updateSettings({ seVolume: Number(event.target.value) / 100 })} />
+          </label>
+          <label className="setting-toggle">
+            <input type="checkbox" checked={settings.reducedMotion} onChange={(event) => updateSettings({ reducedMotion: event.target.checked })} />
+            <span><strong>{text("proto.play.settings_reduced_motion")}</strong><small>{text("proto.play.settings_reduced_motion_help")}</small></span>
+          </label>
+          <label className="setting-toggle">
+            <input type="checkbox" checked={settings.showInputHelp} onChange={(event) => updateSettings({ showInputHelp: event.target.checked })} />
+            <span><strong>{text("proto.play.settings_input_help")}</strong><small>{text("proto.play.settings_input_help_desc")}</small></span>
+          </label>
+          {notice && <p className="inline-notice" role="status">{notice}</p>}
+          <p className="settings-save-note">{text("proto.play.settings_saved_separately")}</p>
+        </section>
+      </main>
+    );
+  }
+
   if (screen === "title") {
     return (
-      <main className="title-screen">
+      <main className="title-screen" data-reduced-motion={settings.reducedMotion}>
         <header className="topbar">
           <span className="brand-mark" aria-hidden="true">麺</span>
           <span>{text("proto.play.title")}</span>
           <label className="language-picker">
             <span className="sr-only">Language</span>
-            <select aria-label="Language" value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
+            <select aria-label="Language" value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}>
               <option value="ja">日本語</option>
               <option value="en">English</option>
             </select>
@@ -318,6 +389,7 @@ export function PlayableApp() {
             <div className="title-actions">
               <button className="primary-button" onClick={startNewGame} disabled={!savePort}>{text("proto.play.new_game")}</button>
               <button className="secondary-button" onClick={continueGame} disabled={!saveAvailability.valid}>{text("proto.play.continue")}</button>
+              <button className="secondary-button" onClick={() => openSettings("title")}>{text("proto.play.settings_open")}</button>
             </div>
             {saveAvailability.exists && !saveAvailability.valid && <p className="inline-warning">{text("proto.play.save_corrupt")}</p>}
             {notice && <p className="inline-notice">{notice}</p>}
@@ -334,7 +406,7 @@ export function PlayableApp() {
   const occupiedSlots = activeRecipe.slots.filter(Boolean).length;
 
   return (
-    <main className="kitchen-screen">
+    <main className="kitchen-screen" data-reduced-motion={settings.reducedMotion}>
       <header className="topbar">
         <button className="text-button" onClick={() => setScreen("title")}>← {text("proto.play.back_title")}</button>
         <div className="screen-heading">
@@ -342,7 +414,8 @@ export function PlayableApp() {
           <strong>{text(getRecipeNameKey(activeRecipe.id))}</strong>
         </div>
         <div className="header-actions">
-          <select aria-label="Language" value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
+          <button className="text-button" onClick={() => openSettings("kitchen")}>{text("proto.play.settings_open")}</button>
+          <select aria-label={text("proto.play.settings_language")} value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}>
             <option value="ja">日本語</option><option value="en">English</option>
           </select>
           <span className={`save-indicator ${saveState}`}>{saveState === "saved" ? "●" : saveState === "failed" ? "!" : "○"}</span>
@@ -376,7 +449,7 @@ export function PlayableApp() {
               onSelectSlot={setSelectedSlotId}
             />
           </Suspense>
-          <p className="canvas-hint">{text("proto.play.drag_hint")}</p>
+          {settings.showInputHelp && <p className="canvas-hint">{text("proto.play.drag_hint")}</p>}
           <div className="dish-components">
             <div><span>{text("proto.play.bowl")}</span><strong>{text("proto.play.vessel.indigo")}</strong></div>
             <div><span>{text("proto.play.broth")}</span><strong>{componentName(activeRecipe.broth.sourceItems[0]?.ingredientId ?? "", text)}</strong></div>

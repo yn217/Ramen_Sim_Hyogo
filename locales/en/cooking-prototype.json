@@ -93,5 +93,19 @@
   "proto.play.error.locked": "This ingredient or technique is not available yet.",
   "proto.play.error.outside": "That position is outside the vessel's plating area. The topping was returned.",
   "proto.play.error.generic": "That action could not be completed. Check the input and try again.",
-  "proto.play.error.choose_onion": "Roasting is available for onion. Select an onion topping first."
+  "proto.play.error.choose_onion": "Roasting is available for onion. Select an onion topping first.",
+  "proto.play.settings_open": "Settings",
+  "proto.play.settings_title": "Settings",
+  "proto.play.settings_back": "Back",
+  "proto.play.settings_language": "Display language",
+  "proto.play.settings_bgm": "Music volume",
+  "proto.play.settings_se": "Sound effects volume",
+  "proto.play.settings_reduced_motion": "Reduce motion",
+  "proto.play.settings_reduced_motion_help": "Use gentler animation effects.",
+  "proto.play.settings_input_help": "Show control hints",
+  "proto.play.settings_input_help_desc": "Show operation guidance on the cooking screen.",
+  "proto.play.settings_saved_separately": "Settings are stored in this browser separately from game progress.",
+  "proto.play.settings_load_failed": "Saved settings could not be read. Change a value to replace them.",
+  "proto.play.settings_storage_failed": "Settings storage is unavailable; changes may not persist.",
+  "proto.play.settings_save_failed": "Settings could not be saved. Check browser storage availability."
 }
