@@ -266,3 +266,14 @@ load cancellation, stronger-effect replacement, same-line dedupe/retry, dynamic 
 motion preference changes, pointer non-interference, and loader failure recovery. Actual
 manifest-backed asset loading/static-frame selection, DialogueRunner integration, browser
 rendering, and performance/reduced-motion visual validation remain pending.
+
+TRADE01 now includes `loadVendorOffers`, a pure adapter for already-loaded offer records.
+It validates unique offer IDs, vendor/ingredient references, safe-integer nonnegative
+prices, finite/unlimited stock, unlock flags, and localization reason keys, then returns a
+detached map compatible with `GameState.catalog.offers`. A user-operation contract test
+loads records, lists a vendor, quotes a purchase, and confirms the atomic receipt/wallet/
+stock update. No vendor JSON or price/stock values are supplied because BAL01/TRADE01
+production values and operating schedules remain unspecified; the complete purchase UI,
+official data, and persistent cross-process concurrency remain open. Verification:
+`npm exec vitest run tests/unit/vendor-catalog.test.ts tests/unit/procurement-service.test.ts tests/unit/basic-stock-restock.test.ts`
+(3 files, 34 tests), `npm run typecheck`, and `git diff --check` passed.
