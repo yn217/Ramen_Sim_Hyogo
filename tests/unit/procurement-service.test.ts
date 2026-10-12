@@ -1,0 +1,64 @@
+import { expect, it } from "vitest";
+import { dispatch } from "../../src/core/state/commands.js";
+import { createNewGame } from "../../src/systems/shell/title-menu.js";
+import { CatalogProcurementService } from "../../src/systems/trade/procurement-service.js";
+import { GameSession } from "../../src/core/application/game-session.js";
+import { MemorySavePort } from "../../src/systems/save/save.js";
+
+const game = (overrides: Record<string, unknown> = {}) => createNewGame({
+  ingredients: {}, techniques: {}, offers: {
+    onion: { id: "onion", vendorId: "harbor", ingredientId: "ingredient.onion", unitPrice: 3, stock: 4, ...overrides },
+  },
+}, 10);
+
+it("lists vendor offers and atomically returns a receipt while decrementing finite stock", () => {
+  const service = new CatalogProcurementService();
+  const initial = game();
+  expect(service.offers("harbor", initial)).toMatchObject([{ offerId: "onion", stock: 4, available: true }]);
+  expect(service.offers("other", initial)).toEqual([]);
+  const bought = service.purchase(initial, { transactionId: "buy-1", offerId: "onion", quantity: 2 });
+  expect(bought.result).toEqual({ ok: true, receipt: { transactionId: "buy-1", cost: 6, items: [{ id: "ingredient.onion", quantity: 2 }] } });
+  expect(bought.state.inventory).toMatchObject({ money: 4, quantities: { "ingredient.onion": 2 } });
+  expect(bought.state.catalog.offers.onion?.stock).toBe(2);
+  expect(initial.catalog.offers.onion?.stock).toBe(4);
+});
+
+it.each([
+  [{ stock: 1 }, 2, "out_of_stock"],
+  [{ available: false }, 1, "locked"],
+  [{ unitPrice: 6 }, 2, "insufficient_funds"],
+  [{ unitPrice: Number.MAX_SAFE_INTEGER }, 2, "conflict"],
+] as const)("rejects purchases atomically", (overrides, quantity, reason) => {
+  const initial = game(overrides);
+  const before = structuredClone(initial);
+  const result = new CatalogProcurementService().purchase(initial, { transactionId: "bad", offerId: "onion", quantity });
+  expect(result.result).toEqual({ ok: false, reason });
+  expect(result.state).toEqual(before);
+});
+
+it("rejects invalid quantities and replays a persisted purchase without a second stock or wallet change", () => {
+  const initial = game();
+  const service = new CatalogProcurementService();
+  for (const quantity of [0, -1, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
+    expect(service.purchase(initial, { transactionId: "bad", offerId: "onion", quantity }).result).toEqual({ ok: false, reason: "invalid_quantity" });
+  }
+  const first = dispatch(initial, { type: "BUY_INGREDIENTS", transactionId: "once", offerId: "onion", quantity: 2 });
+  const replay = dispatch(first.state, { type: "BUY_INGREDIENTS", transactionId: "once", offerId: "onion", quantity: 2 });
+  expect(first.result).toMatchObject({ ok: true, receipt: { cost: 6 } });
+  expect(replay.result).toMatchObject({ ok: true, code: "already_applied", events: [], receipt: { cost: 6 } });
+  expect(replay.state.inventory).toEqual(first.state.inventory);
+  expect(replay.state.catalog.offers.onion?.stock).toBe(2);
+});
+
+it("preserves finite stock and the purchase receipt across save/load", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(game(), port);
+  const command = { type: "BUY_INGREDIENTS" as const, transactionId: "saved-buy", offerId: "onion", quantity: 1 };
+  expect(session.dispatch(command)).toMatchObject({ ok: true, receipt: { cost: 3 } });
+  session.save();
+  const loaded = GameSession.load(port);
+  expect(loaded.snapshot.catalog.offers.onion?.stock).toBe(3);
+  expect(loaded.dispatch(command)).toMatchObject({ ok: true, code: "already_applied", receipt: { transactionId: "saved-buy", cost: 3 } });
+  expect(loaded.snapshot.inventory).toEqual(session.snapshot.inventory);
+  expect(loaded.snapshot.catalog.offers.onion?.stock).toBe(3);
+});

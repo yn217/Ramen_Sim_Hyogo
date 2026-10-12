@@ -7,10 +7,10 @@ export interface InventoryState {
 }
 
 export type TransactionRecord =
-  | { kind: "purchase"; offerId: string; quantity: number; cost: number }
+  | { kind: "purchase"; offerId: string; quantity: number; cost: number; ingredientId?: IngredientId }
   | { kind: "tasting"; recipeFingerprint: string; ingredientIds: IngredientId[] };
 
-export interface IngredientOffer { id: string; ingredientId: IngredientId; unitPrice: number; vendorId?: string; }
+export interface IngredientOffer { id: string; ingredientId: IngredientId; unitPrice: number; vendorId?: string; stock?: number | null; available?: boolean; reasonKey?: string; }
 
 export const createInventory = (money = 0): InventoryState => ({ money, quantities: {}, appliedTransactions: {} });
 
@@ -21,19 +21,19 @@ const clone = (state: InventoryState): InventoryState => ({
 });
 
 export function buyIngredients(state: InventoryState, transactionId: string, offer: IngredientOffer, quantity: number): InventoryState {
-  if (!Number.isInteger(quantity) || quantity <= 0) throw new Error("invalid_quantity");
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error("invalid_quantity");
   const previous = state.appliedTransactions[transactionId];
   if (previous) {
     if (previous.kind !== "purchase" || previous.offerId !== offer.id || previous.quantity !== quantity) throw new Error("transaction_mismatch");
     return state;
   }
   const cost = offer.unitPrice * quantity;
-  if (!Number.isFinite(cost) || cost < 0) throw new Error("invalid_cost");
+  if (!Number.isSafeInteger(offer.unitPrice) || offer.unitPrice < 0 || !Number.isSafeInteger(cost) || cost < 0) throw new Error("invalid_cost");
   if (state.money < cost) throw new Error("insufficient_money");
   const next = clone(state);
   next.money -= cost;
   next.quantities[offer.ingredientId] = (next.quantities[offer.ingredientId] ?? 0) + quantity;
-  next.appliedTransactions[transactionId] = { kind: "purchase", offerId: offer.id, quantity, cost };
+  next.appliedTransactions[transactionId] = { kind: "purchase", offerId: offer.id, quantity, cost, ingredientId: offer.ingredientId };
   return next;
 }
 

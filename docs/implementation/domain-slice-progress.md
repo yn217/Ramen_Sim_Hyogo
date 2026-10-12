@@ -90,3 +90,15 @@ Known limitations:
   disabled-reason presentation, animation skip/cancel and concurrent UI input need a GUI.
 - Review is deferred at the user's request. No modules or assets are marked complete.
 - Existing local artwork is excluded from this code change.
+
+TRADE01 procurement domain slice (focused implementation; not complete): added an
+injected catalog-backed procurement service with vendor offer listing, availability,
+finite or unlimited stock semantics, safe-integer quantity/currency checks, atomic
+wallet/inventory/stock updates, receipts, and idempotent replay. The existing purchase
+command now uses the service and persists receipt/stock in GameState saves. No production
+vendor, price, unlock, seasonal schedule, restock or rescue data was invented; the
+service consumes declared catalog fields only. Shop UI, confirmation UX, simultaneous
+multi-client coordination and all remaining TRADE01 acceptance criteria remain open.
+Validation: `npm run typecheck`, 15 focused tests across procurement/command replay/game
+session, `npm run data:check` (24 JSON files, 4 locale pairs, 54 module dependencies),
+and `git diff --check` passed. Performance was not measured; this is pure domain logic.

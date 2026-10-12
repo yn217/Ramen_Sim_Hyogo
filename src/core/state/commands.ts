@@ -1,5 +1,6 @@
 import { evaluateRecipe } from "../../systems/cooking/domain.js";
-import { buyIngredients, consumeRecipe } from "../../systems/ingredients/inventory.js";
+import { consumeRecipe } from "../../systems/ingredients/inventory.js";
+import { CatalogProcurementService } from "../../systems/trade/procurement-service.js";
 import type { GameState, CommandResult, DomainEvent } from "./types.js";
 
 export type GameCommand =
@@ -8,6 +9,7 @@ export type GameCommand =
 
 const clone = (state: GameState): GameState => structuredClone(state);
 const failure = (code: string): CommandResult => ({ ok: false, code, events: [] });
+const procurement = new CatalogProcurementService();
 
 export function dispatch(state: GameState, command: GameCommand): { state: GameState; result: CommandResult } {
   const key = command.transactionId;
@@ -27,9 +29,12 @@ export function dispatch(state: GameState, command: GameCommand): { state: GameS
     if (command.type === "BUY_INGREDIENTS") {
       const offer = state.catalog.offers[command.offerId];
       if (!offer) return { state, result: failure("offer_not_found") };
-      next.inventory = buyIngredients(state.inventory, key, offer, command.quantity);
+      const purchase = procurement.purchase(state, command);
+      if (!purchase.result.ok) return { state, result: failure(purchase.result.reason) };
+      next.inventory = purchase.state.inventory;
+      next.catalog = purchase.state.catalog;
       const event: DomainEvent = { type: "IngredientPurchased", transactionId: key, ingredientId: offer.ingredientId, quantity: command.quantity };
-      result = { ok: true, code: "applied", transactionId: key, events: [event] };
+      result = { ok: true, code: "applied", transactionId: key, events: [event], receipt: purchase.result.receipt };
     } else {
       if (command.recipeRevision !== state.recipeRevision) return { state, result: failure("recipe_revision_mismatch") };
       next.inventory = consumeRecipe(state.inventory, key, state.recipe);

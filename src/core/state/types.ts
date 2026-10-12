@@ -23,7 +23,7 @@ export interface GameState {
 }
 
 export type CommandResult =
-  | { ok: true; code: "applied" | "already_applied"; transactionId?: string; events: DomainEvent[]; score?: TasteScore }
+  | { ok: true; code: "applied" | "already_applied"; transactionId?: string; events: DomainEvent[]; score?: TasteScore; receipt?: { transactionId: string; cost: number; items: { id: string; quantity: number }[] } }
   | { ok: false; code: string; events: [] };
 
 export type DomainEvent =
