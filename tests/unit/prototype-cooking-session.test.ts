@@ -112,6 +112,18 @@ it("plays preview then confirms a tasting with exactly one gram-based inventory 
   expect(session.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
 });
 
+it("rejects a tasting replay that reuses its transaction ID with a different improvement reason", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  session.confirmTasting("reason-bound-taste", "proto.cooking.improvement.add_aroma");
+  const committed = session.snapshot;
+
+  expect(() => session.confirmTasting("reason-bound-taste", "proto.cooking.improvement.add_texture"))
+    .toThrow("transaction_mismatch");
+  expect(session.confirmTasting("reason-bound-taste", "proto.cooking.improvement.add_aroma").scores)
+    .toEqual(committed.lastEvaluation?.scores);
+  expect(session.snapshot).toEqual(committed);
+});
+
 it("exposes localized tasting feedback only after confirmation without changing score or inventory", () => {
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
   expect(() => session.tastingFeedback()).toThrow("tasting_not_confirmed");

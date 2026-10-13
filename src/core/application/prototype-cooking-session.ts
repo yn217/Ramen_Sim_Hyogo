@@ -301,6 +301,8 @@ export class PrototypeCookingSession {
       ? this.state.inventory.appliedTransactions[transactionId]
       : undefined;
     if (previous && previous.recipeFingerprint !== JSON.stringify(this.state.recipe)) throw new Error("transaction_mismatch");
+    const previousEntry = (this.state.tastingHistory ?? []).find((entry) => entry.transactionId === transactionId);
+    if (previousEntry && previousEntry.improvementReasonKey !== improvementReasonKey) throw new Error("transaction_mismatch");
     validateRecipeUnlocks(this.state.recipe, this.catalogue, this.unlockedEventIds);
     const evaluation = evaluateRecipe(this.state.recipe, this.catalogue, this.rules);
     const inventory = confirmPrototypeTasting(this.state.inventory, transactionId, this.state.recipe, this.catalogue, this.state.inventoryPolicy === "unlimited");
