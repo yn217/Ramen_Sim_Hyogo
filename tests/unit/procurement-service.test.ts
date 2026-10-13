@@ -40,6 +40,18 @@ it("quotes owned quantity, finite stock, total and failure reasons without mutat
   expect(initial.inventory.money).toBe(10);
 });
 
+it("does not resolve inherited object properties as catalog offers", () => {
+  const initial = game();
+  const service = new CatalogProcurementService();
+
+  for (const offerId of ["toString", "constructor", "__proto__"]) {
+    expect(service.quote(offerId, 1, initial)).toBeUndefined();
+    const result = service.purchase(initial, { transactionId: `unknown-${offerId}`, offerId, quantity: 1 });
+    expect(result.result).toEqual({ ok: false, reason: "conflict" });
+    expect(result.state).toBe(initial);
+  }
+});
+
 it.each([
   [{ stock: 1 }, 2, "out_of_stock"],
   [{ available: false }, 1, "locked"],

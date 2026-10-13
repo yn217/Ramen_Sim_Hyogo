@@ -39,7 +39,7 @@ export function dispatch(state: GameState, command: GameCommand, restock?: Basic
     next.shopStocks ??= Object.fromEntries(Object.values(state.catalog.offers).map((offer) => [offer.id, offer.stock ?? null]));
     let result: CommandResult;
     if (command.type === "BUY_INGREDIENTS") {
-      const offer = state.catalog.offers[command.offerId];
+      const offer = Object.hasOwn(state.catalog.offers, command.offerId) ? state.catalog.offers[command.offerId] : undefined;
       if (!offer) return { state, result: failure("offer_not_found") };
       const purchase = procurement.purchase(next, command);
       if (!purchase.result.ok) return { state, result: failure(purchase.result.reason) };

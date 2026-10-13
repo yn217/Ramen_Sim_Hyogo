@@ -58,7 +58,7 @@ export class CatalogProcurementService implements ProcurementService {
   }
 
   quote(offerId: string, quantity: number, state: GameState): PurchaseQuote | undefined {
-    const offer = state.catalog.offers[offerId];
+    const offer = Object.hasOwn(state.catalog.offers, offerId) ? state.catalog.offers[offerId] : undefined;
     if (!offer) return undefined;
     const stock = state.shopStocks && Object.hasOwn(state.shopStocks, offerId) ? state.shopStocks[offerId]! : (offer.stock ?? null);
     const totalCost = Number.isSafeInteger(quantity) && quantity > 0 && Number.isSafeInteger(offer.unitPrice) && offer.unitPrice >= 0 && Number.isSafeInteger(offer.unitPrice * quantity)
@@ -86,7 +86,7 @@ export class CatalogProcurementService implements ProcurementService {
 
   purchase(state: GameState, request: PurchaseRequest): { state: GameState; result: PurchaseResult } {
     const { transactionId, offerId, quantity } = request;
-    const offer: IngredientOffer | undefined = state.catalog.offers[offerId];
+    const offer: IngredientOffer | undefined = Object.hasOwn(state.catalog.offers, offerId) ? state.catalog.offers[offerId] : undefined;
     if (!offer) return fail(state, "conflict");
     const previous = Object.hasOwn(state.inventory.appliedTransactions, transactionId)
       ? state.inventory.appliedTransactions[transactionId]

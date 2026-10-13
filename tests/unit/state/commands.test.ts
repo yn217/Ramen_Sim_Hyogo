@@ -29,6 +29,14 @@ describe("core state commands", () => {
     expect(retry.state.inventory.money).toBe(80);
   });
 
+  it("does not treat inherited object properties as purchase offers", () => {
+    const before = state();
+    const result = dispatch(before, { type: "BUY_INGREDIENTS", transactionId: "unknown-offer", offerId: "toString", quantity: 1 });
+
+    expect(result.result).toMatchObject({ ok: false, code: "offer_not_found" });
+    expect(result.state).toBe(before);
+  });
+
   it("does not mutate state when tasting cannot consume ingredients", () => {
     const before = state(); before.inventory.quantities = {};
     const result = dispatch(before, { type: "CONFIRM_TASTING", transactionId: "taste-1", recipeId: "r1", recipeRevision: 1 });
