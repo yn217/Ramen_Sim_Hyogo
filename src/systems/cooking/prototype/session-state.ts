@@ -12,6 +12,7 @@ export interface PrototypeCookingSnapshot {
   revision: number;
 }
 
+
 /** Immutable result of a confirmed tasting; scores are never recalculated from a later ruleset. */
 export interface PrototypeTastingHistoryEntry {
   transactionId: string;

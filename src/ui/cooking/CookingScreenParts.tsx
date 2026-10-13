@@ -1,21 +1,26 @@
 import type { ReactNode } from "react";
-import { NineSliceFrame } from "../skin/primitives.js";
-import { SkinImage } from "../skin/primitives.js";
-import { TopMenuTabs } from "../skin/hud/TopMenuTabs.js";
 
-export function GamePanelFrame({ children, className = "", id, ariaLabel }: { children: ReactNode; className?: string; id?: string; ariaLabel?: string }) {
-  return <section id={id} aria-label={ariaLabel} className={`ks-window ${className}`}><NineSliceFrame role="window.dialogue" scale={0.11} width="100%" height="100%" className="game-panel-skin">{children}</NineSliceFrame></section>;
+/** Mockup-style frame drawn from a generated SVG 9-slice (assets/ui-parts/frames); see scripts/generate_mockup_frames.py. */
+export function MockFrame({ kind, className = "", children }: { kind: "panel" | "plate" | "dark"; className?: string; children?: ReactNode }) {
+  return <div className={`skin-nine mock-frame mock-${kind} ${className}`}><div className="skin-nine-content">{children}</div></div>;
 }
 
-export function GameTopNav({ label, cooking, map, shop, events, currency }: { label: string; cooking: string; map: string; shop: string; events: string; currency: string }) {
+export function GamePanelFrame({ children, className = "", id, ariaLabel }: { children: ReactNode; className?: string; id?: string; ariaLabel?: string }) {
+  return <section id={id} aria-label={ariaLabel} className={`ks-window ${className}`}><MockFrame kind="panel" className="game-panel-skin">{children}</MockFrame></section>;
+}
+
+export function GameTopNav({ label, cooking, map, shop, events, currency, showCoin = true }: { label: string; cooking: string; map: string; shop: string; events: string; currency: string; showCoin?: boolean }) {
+  const items = [{ id: "map", text: map, icon: "🗺" }, { id: "cooking", text: cooking, icon: "🍜" }, { id: "shop", text: shop, icon: "🏪" }, { id: "events", text: events, icon: "⚑" }] as const;
   return <div className="top-game-nav">
-    <TopMenuTabs navLabel={label} selected="cooking" disabledTabs={["map", "shop", "festival"]} labels={{ map, cooking, shop, festival: events }} tabWidth={150} />
-    <span className="coin-display"><SkinImage partId="ui005-r1c0" /><span>{currency}</span></span>
+    <nav aria-label={label} className="mock-nav">
+      {items.map((item) => <button key={item.id} type="button" className="mock-nav-item" data-id={item.id} aria-current={item.id === "cooking" ? "page" : undefined} disabled={item.id !== "cooking"}><span aria-hidden="true">{item.icon}</span>{item.text}</button>)}
+    </nav>
+    <span className="coin-display" data-role="kitchen.currency"><MockFrame kind="dark"><span className="coin-label">{showCoin ? <><span aria-hidden="true" className="coin-glyph">●</span>{currency}</> : currency}</span></MockFrame></span>
   </div>;
 }
 
 export function DialoguePanel({ name, children }: { name: string; children: ReactNode }) {
-  return <div className="dialogue-bubble"><NineSliceFrame role="window.dialogue" scale={0.09} width="100%" className="dialogue-skin"><strong>{name}</strong><p>{children}</p></NineSliceFrame></div>;
+  return <div className="dialogue-bubble"><MockFrame kind="panel" className="dialogue-skin"><strong>{name}</strong><p>{children}</p></MockFrame></div>;
 }
 
 export function CharacterSidebar({ label, name, portrait, children }: { label: string; name: string; portrait: string; children: ReactNode }) {
@@ -97,6 +102,3 @@ export function RegisterForSaleButton({ label }: { label: string }) {
   return <GameButton disabled>{label}</GameButton>;
 }
 
-export function PalettePager({ children }: { children: ReactNode }) {
-  return <div className="palette-pager">{children}</div>;
-}

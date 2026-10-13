@@ -90,7 +90,7 @@ export function CookingScreenPreview({ lang }: { lang: PreviewLang }) {
       {/* Recipe tabs */}
       <Box x={400} y={200} z={5}><CookingTabs selected={tab} onSelect={setTab} t={t} tabWidth={112} /></Box>
 
-      <Box x={392} y={338} z={5}><CategoryChips selected={category} onSelect={setCategory} labels={{ all: s["cat.all"] ?? "", tare: s["cat.tare"] ?? "", aroma: s["cat.aroma"] ?? "", noodle: s["cat.noodle"] ?? "", topping: s["cat.topping"] ?? "" }} chipWidth={90} /></Box>
+      <Box x={392} y={338} z={5}><CategoryChips selected={category} onSelect={(id) => setCategory(id as CategoryId)} labels={{ all: s["cat.all"] ?? "", tare: s["cat.tare"] ?? "", aroma: s["cat.aroma"] ?? "", noodle: s["cat.noodle"] ?? "", topping: s["cat.topping"] ?? "" }} chipWidth={90} /></Box>
       {/* Left: ingredient list */}
       <Box x={388} y={380} w={470} h={610} z={3}>
         <NineSliceFrame role="window.dialogue" scale={0.14} width={470} height={610}>
