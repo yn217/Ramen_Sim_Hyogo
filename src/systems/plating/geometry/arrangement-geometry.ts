@@ -1,4 +1,5 @@
 import type { PrototypeRecipe, RecipeSlot } from "../../cooking/prototype/index.js";
+import type { AutoArrangeScore } from "../auto/auto-arrange.js";
 import { validateOccupiedBitmapMask } from "./alpha-occupancy-mask.js";
 import { createNormalizedMaskPointTester, type NormalizedPlatingMask, type NormalizedSpriteFootprint } from "./normalized-mask.js";
 
@@ -182,13 +183,21 @@ export function scoreArrangementGeometryLoss(geometry: ArrangementGeometry, weig
 }
 
 /** Creates the candidate-score callback consumed by autoArrangeRecipe. */
-export function createArrangementGeometryScore(options: ArrangementGeometryScoreOptions): (
-  recipe: PrototypeRecipe,
-  placements: Readonly<Record<number, RecipeSlot["placement"]>>,
-) => number {
+export function createArrangementGeometryScore(options: ArrangementGeometryScoreOptions): AutoArrangeScore {
   if (!Number.isSafeInteger(options.resolution) || options.resolution < 1 || options.resolution > 512) throw new Error("invalid_arrangement_geometry_options");
-  return (recipe, placements) => scoreArrangementGeometryLoss(
+  const score: AutoArrangeScore = (recipe, placements) => scoreArrangementGeometryLoss(
     measureArrangementGeometry(recipe.slots, placements, options.footprints, options.vesselMask, options.resolution),
     options.weights,
   );
+  score.isFeasible = (recipe, placements) => {
+    for (const slot of recipe.slots) {
+      if (!slot) continue;
+      const placement = placements[slot.slotId];
+      const variantKey = `${slot.ingredientId}:${slot.variantState}`;
+      const footprint = options.footprints[variantKey] ?? options.footprints[slot.ingredientId];
+      if (!placement || !footprint || !createFootprintContainmentTester(footprint, options.vesselMask)(placement)) return false;
+    }
+    return true;
+  };
+  return score;
 }

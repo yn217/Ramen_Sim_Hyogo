@@ -5,7 +5,7 @@ import type { PrototypeRecipe, PrototypeRules } from "../../src/systems/cooking/
 import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
 import { autoArrangeRecipe, type ArrangementTemplate } from "../../src/systems/plating/auto/auto-arrange.js";
 import { loadArrangementTemplateCatalog } from "../../src/systems/plating/auto/template-catalog.js";
-import { createFootprintContainmentTester } from "../../src/systems/plating/geometry/arrangement-geometry.js";
+import { createArrangementGeometryScore, createFootprintContainmentTester } from "../../src/systems/plating/geometry/arrangement-geometry.js";
 import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
 import { loadPrototypeFootprintCatalog, toPrototypePlatingFootprints } from "../../src/systems/plating/geometry/prototype-footprint-catalog.js";
 
@@ -143,6 +143,31 @@ it("rejects layout catalogs with unknown vessels, incomplete templates, or place
   const outside = structuredClone(layoutData);
   outside.vessels[0].templates[0].placements[0].x = 0.995;
   expect(() => loadArrangementTemplateCatalog(outside, vesselMasks)).toThrow("arrangement_placement_outside_mask");
+});
+
+it("keeps the cooking session and edit history unchanged when no alpha-feasible arrangement exists", () => {
+  const empty = structuredClone(recipe);
+  empty.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(empty, {}, catalogue, rules, unlocked);
+  session.addTopping("ingredient.scallion", 8);
+  const before = session.snapshot;
+  const spillScore = createArrangementGeometryScore({
+    footprints,
+    vesselMask: mask,
+    resolution: 20,
+    weights: footprintCatalog.geometryLossWeights,
+  });
+
+  expect(() => session.autoArrange({
+    layoutVersion: "session-spill-test",
+    mask,
+    templates: [
+      { id: "spill-right", placements: { 0: { x: 0.85, y: 0.5, rotationDeg: 0, scale: 1 } } },
+      { id: "spill-left", placements: { 0: { x: 0.15, y: 0.5, rotationDeg: 0, scale: 1 } } },
+    ],
+    score: spillScore,
+  })).toThrow("no_valid_auto_arrangement");
+  expect(session.snapshot).toEqual(before);
 });
 
 it("selects only arrangement templates whose centers occupy opaque bitmap vessel cells", () => {

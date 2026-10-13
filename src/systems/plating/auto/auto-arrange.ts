@@ -14,7 +14,14 @@ export interface AutoArrangeOptions {
   mask: NormalizedPlatingMask;
   templates: readonly ArrangementTemplate[];
   /** Calculates the project/data-defined loss (overlap, visibility, distribution, etc.). */
-  score: (recipe: PrototypeRecipe, placements: Readonly<Record<number, RecipeSlot["placement"]>>) => number;
+  score: AutoArrangeScore;
+}
+
+/** Scores candidates and may expose a hard geometry-feasibility check. */
+export interface AutoArrangeScore {
+  (recipe: PrototypeRecipe, placements: Readonly<Record<number, RecipeSlot["placement"]>>): number;
+  /** Rejects candidates that violate hard constraints; soft score penalties alone are not sufficient. */
+  isFeasible?: (recipe: PrototypeRecipe, placements: Readonly<Record<number, RecipeSlot["placement"]>>) => boolean;
 }
 
 export interface AutoArrangeResult {
@@ -55,7 +62,10 @@ export function autoArrangeRecipe(recipe: PrototypeRecipe, options: AutoArrangeO
     }
     if (!inMask) continue;
 
-    const score = options.score(structuredClone(recipe), structuredClone(placements));
+    const candidateRecipe = structuredClone(recipe);
+    const candidatePlacements = structuredClone(placements);
+    if (options.score.isFeasible && !options.score.isFeasible(candidateRecipe, candidatePlacements)) continue;
+    const score = options.score(candidateRecipe, candidatePlacements);
     if (!Number.isFinite(score)) throw new Error(`invalid_auto_arrange_score:${template.id}`);
     const rank = stableHash(`${recipe.id}\u0000${options.layoutVersion}\u0000${template.id}`);
     if (!best || score < best.score || (score === best.score && rank < best.rank)) best = { id: template.id, score, rank, placements };
