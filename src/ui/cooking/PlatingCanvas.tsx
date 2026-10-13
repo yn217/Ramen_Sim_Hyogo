@@ -127,6 +127,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe);
       if (cancelled) return;
       dishTexturesRef.current = textureByUrl;
+      updateTextureStatus(host, renderPropsRef.current.recipe, textureByUrl);
       host.dataset.bowlLoaded = "true";
       host.dataset.ready = "true";
       host.dataset.toppingsLoaded = "true";
@@ -201,7 +202,11 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     void loadDishTextures(renderPropsRef.current.recipe).then((textures) => {
       if (cancelled || appRef.current !== app) return;
       dishTexturesRef.current = textures;
-      hostRef.current?.setAttribute("data-toppings-loaded", "true");
+      const host = hostRef.current;
+      if (host) {
+        updateTextureStatus(host, renderPropsRef.current.recipe, textures);
+        host.setAttribute("data-toppings-loaded", "true");
+      }
       drawDish(app, renderPropsRef.current, textures, toppingsRef, originRef, dragRef);
     }).catch(() => {
       if (!cancelled && hostRef.current) hostRef.current.dataset.textureError = "ingredient_asset_load_failed";
@@ -256,14 +261,17 @@ function drawDish(
   const toppingGraphics = new Map<number, Container>();
   const origins = new Map<number, Point2>();
 
-  const bowl = new Container();
-  const bowlArt = new Sprite(dishTextures.get(bowlAssetUrl)!);
-  bowlArt.anchor.set(0.5);
-  bowlArt.width = size * 1.1;
-  bowlArt.height = size * 0.74;
-  bowlArt.position.set(cx, dishLayout.bowlCenterY);
-  bowl.addChild(bowlArt);
-  app.stage.addChild(bowl);
+  const bowlTexture = dishTextures.get(bowlAssetUrl);
+  if (bowlTexture) {
+    const bowl = new Sprite(bowlTexture);
+    bowl.anchor.set(0.5);
+    bowl.width = size * 1.1;
+    bowl.height = size * 0.74;
+    bowl.position.set(cx, dishLayout.bowlCenterY);
+    app.stage.addChild(bowl);
+  } else {
+    drawFallbackBowlBack(app, cx, dishLayout.bowlCenterY, size);
+  }
 
   if (brothTexture) {
     const broth = new Sprite(brothTexture);
@@ -278,6 +286,8 @@ function drawDish(
     broth.height = fit.height;
     broth.position.set(fit.centerX, fit.centerY);
     app.stage.addChild(broth);
+  } else {
+    drawFallbackBroth(app, cx, foodY + size * 0.015, openingSize.width, openingSize.height, props.recipe.broth.visualAssetId);
   }
   if (noodleTexture) {
     const noodles = new Sprite(noodleTexture);
@@ -286,6 +296,8 @@ function drawDish(
     noodles.height = size * 0.38;
     noodles.position.set(cx, foodY);
     app.stage.addChild(noodles);
+  } else {
+    drawFallbackNoodles(app, cx, foodY, size);
   }
 
   const toppingLayer = new Container();
@@ -321,7 +333,8 @@ function drawDish(
       sprite.hitArea = hitArea;
       topping.addChild(sprite);
     } else {
-      topping.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.28, footprintHeight * 0.28).fill({ color: 0x9a8063 }));
+      topping.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.28, footprintHeight * 0.28)
+        .fill({ color: fallbackToppingColor(slot) }));
     }
     if (slot.placement.locked) {
       topping.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.42, footprintHeight * 0.42)
@@ -361,25 +374,29 @@ function drawDish(
   // Reuse the exact vessel texture and transform as a foreground occluder.
   // This keeps toppings and broth behind the near wall without a mismatched
   // separately-authored rim asset for the current oblique prototype bowl.
-  const frontMask = new Graphics();
   const bowlLeft = cx - size * 0.55;
   const bowlTop = dishLayout.bowlCenterY - size * 0.37;
   const bowlWidth = size * 1.1;
   const bowlHeight = size * 0.74;
-  frontMask
-    .moveTo(bowlLeft + bowlWidth * 0.025, bowlTop + bowlHeight * 0.57)
-    .quadraticCurveTo(cx, bowlTop + bowlHeight * 0.95, bowlLeft + bowlWidth * 0.975, bowlTop + bowlHeight * 0.57)
-    .lineTo(bowlLeft + bowlWidth, bowlTop + bowlHeight)
-    .lineTo(bowlLeft, bowlTop + bowlHeight)
-    .closePath()
-    .fill({ color: 0xffffff });
-  const frontRim = new Sprite(dishTextures.get(bowlAssetUrl)!);
-  frontRim.anchor.set(0.5);
-  frontRim.width = bowlWidth;
-  frontRim.height = bowlHeight;
-  frontRim.position.set(cx, dishLayout.bowlCenterY);
-  frontRim.mask = frontMask;
-  app.stage.addChild(frontMask, frontRim);
+  if (bowlTexture) {
+    const frontMask = new Graphics();
+    frontMask
+      .moveTo(bowlLeft + bowlWidth * 0.025, bowlTop + bowlHeight * 0.57)
+      .quadraticCurveTo(cx, bowlTop + bowlHeight * 0.95, bowlLeft + bowlWidth * 0.975, bowlTop + bowlHeight * 0.57)
+      .lineTo(bowlLeft + bowlWidth, bowlTop + bowlHeight)
+      .lineTo(bowlLeft, bowlTop + bowlHeight)
+      .closePath()
+      .fill({ color: 0xffffff });
+    const frontRim = new Sprite(bowlTexture);
+    frontRim.anchor.set(0.5);
+    frontRim.width = bowlWidth;
+    frontRim.height = bowlHeight;
+    frontRim.position.set(cx, dishLayout.bowlCenterY);
+    frontRim.mask = frontMask;
+    app.stage.addChild(frontMask, frontRim);
+  } else {
+    drawFallbackBowlFront(app, bowlLeft, bowlTop, bowlWidth, bowlHeight, cx);
+  }
 
   if (props.selectedSlotId !== null) {
     const selected = occupied.find((slot) => slot.slotId === props.selectedSlotId);
@@ -402,15 +419,100 @@ function drawDish(
 }
 
 async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<string, Texture>> {
+  const urls = dishAssetUrls(recipe);
+  const textures = new Map<string, Texture>();
+  await Promise.all([...urls].map(async (url) => {
+    try {
+      textures.set(url, await Assets.load<Texture>(url));
+    } catch {
+      // Missing art uses deterministic Pixi shapes so recipe editing remains available.
+    }
+  }));
+  return textures;
+}
+
+function dishAssetUrls(recipe: PrototypeRecipe): Set<string> {
   const urls = new Set([bowlAssetUrl, resolveBrothAsset(recipe.broth.visualAssetId).url, resolveNoodleAsset(recipe.noodles.visualAssetId)]);
   for (const slot of recipe.slots) {
     if (!slot) continue;
     const url = resolveToppingAsset(slot);
     if (url) urls.add(url);
   }
-  const textures = new Map<string, Texture>();
-  await Promise.all([...urls].map(async (url) => textures.set(url, await Assets.load<Texture>(url))));
-  return textures;
+  return urls;
+}
+
+function updateTextureStatus(host: HTMLElement, recipe: PrototypeRecipe, textures: ReadonlyMap<string, Texture>): void {
+  const missingCount = [...dishAssetUrls(recipe)].filter((url) => !textures.has(url)).length;
+  if (missingCount) {
+    host.dataset.textureError = "asset_load_failed";
+    host.dataset.assetFallbackCount = String(missingCount);
+  } else {
+    delete host.dataset.textureError;
+    delete host.dataset.assetFallbackCount;
+  }
+}
+
+function drawFallbackBowlBack(app: Application, centerX: number, centerY: number, size: number): void {
+  const art = new Graphics()
+    .ellipse(centerX, centerY, size * 0.55, size * 0.37).fill({ color: 0x23477d })
+    .ellipse(centerX, centerY - size * 0.018, size * 0.515, size * 0.32).fill({ color: 0xf3ead4 })
+    .ellipse(centerX, centerY - size * 0.055, size * 0.455, size * 0.255)
+    .stroke({ color: 0x173b70, width: Math.max(2, size * 0.012) });
+  app.stage.addChild(art);
+}
+
+function drawFallbackBroth(app: Application, centerX: number, centerY: number, width: number, height: number, visualAssetId: string): void {
+  const colors: Readonly<Record<string, number>> = {
+    BRO001: 0xd9a84e, BRO002: 0xf0dfb7, BRO003: 0xe8d8ac, BRO004: 0xd8bd78,
+    BRO005: 0xc89448, BRO006: 0xb7783f, BRO007: 0xdcc987, BRO008: 0x99613a,
+  };
+  const color = colors[visualAssetId] ?? colors.BRO001!;
+  const soup = new Graphics()
+    .ellipse(centerX, centerY, width * 0.5, height * 0.5).fill({ color })
+    .ellipse(centerX - width * 0.08, centerY - height * 0.12, width * 0.29, height * 0.12)
+    .fill({ color: 0xfff4d1, alpha: 0.12 });
+  app.stage.addChild(soup);
+}
+
+function drawFallbackNoodles(app: Application, centerX: number, centerY: number, size: number): void {
+  const noodles = new Graphics();
+  const left = centerX - size * 0.18;
+  const right = centerX + size * 0.18;
+  const stroke = { color: 0xf4d16f, width: Math.max(2, size * 0.012), cap: "round" as const };
+  for (let row = -3; row <= 3; row += 1) {
+    const y = centerY + row * size * 0.026;
+    noodles.moveTo(left, y)
+      .bezierCurveTo(centerX - size * 0.08, y - size * 0.055, centerX - size * 0.04, y + size * 0.055, centerX, y)
+      .bezierCurveTo(centerX + size * 0.04, y - size * 0.055, centerX + size * 0.08, y + size * 0.055, right, y)
+      .stroke(stroke);
+  }
+  app.stage.addChild(noodles);
+}
+
+function drawFallbackBowlFront(app: Application, left: number, top: number, width: number, height: number, centerX: number): void {
+  const front = new Graphics()
+    .moveTo(left + width * 0.025, top + height * 0.57)
+    .quadraticCurveTo(centerX, top + height * 0.95, left + width * 0.975, top + height * 0.57)
+    .lineTo(left + width * 0.91, top + height * 0.9)
+    .quadraticCurveTo(centerX, top + height * 1.04, left + width * 0.09, top + height * 0.9)
+    .closePath()
+    .fill({ color: 0x315887 })
+    .stroke({ color: 0x153968, width: Math.max(2, height * 0.012) });
+  front.moveTo(left + width * 0.04, top + height * 0.595)
+    .quadraticCurveTo(centerX, top + height * 0.97, left + width * 0.96, top + height * 0.595)
+    .stroke({ color: 0xf0e4c4, width: Math.max(2, height * 0.018) });
+  app.stage.addChild(front);
+}
+
+function fallbackToppingColor(slot: RecipeSlot): number {
+  const preparedColors: Readonly<Record<string, number>> = {
+    TOP001: 0xcba76d,
+    TOP002: 0xc8752f,
+    TOP005: 0xc94735,
+    TOP008: 0x518a45,
+  };
+  const preparedColor = slot.visualAssetId ? preparedColors[slot.visualAssetId] : undefined;
+  return preparedColor ?? (slot.variantState === "roasted" ? 0xc8752f : 0x9a8063);
 }
 
 /** Projects normalized recipe coordinates into the bowl's visible elliptical opening. */
