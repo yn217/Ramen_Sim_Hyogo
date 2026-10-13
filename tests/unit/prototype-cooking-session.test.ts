@@ -79,6 +79,15 @@ it("rejects duplicate seasoning additions over the 5g total atomically", () => {
   expect(session.snapshot).toEqual(before);
 });
 
+it("keeps revision, tasting result, and edit history unchanged when replacing a recipe with itself", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  session.confirmTasting("same-recipe-taste");
+  const before = session.snapshot;
+
+  expect(session.setRecipe(structuredClone(before.recipe))).toEqual(before);
+  expect(session.snapshot).toEqual(before);
+});
+
 it("clears an incompatible applied technique when replacing a component", () => {
   const unlocked = new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]);
   const alternateCatalogue = structuredClone(catalogue);

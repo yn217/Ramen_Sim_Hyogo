@@ -109,6 +109,7 @@ export class PrototypeCookingSession {
   setRecipe(recipe: PrototypeRecipe): PrototypeCookingSnapshot {
     validateRecipe(recipe, this.catalogue, this.rules);
     validateRecipeUnlocks(recipe, this.catalogue, this.unlockedEventIds);
+    if (JSON.stringify(recipe) === JSON.stringify(this.state.recipe)) return this.snapshot;
     const next: PrototypeCookingSnapshot = { ...this.state, recipe: structuredClone(recipe), undoRecipes: [...this.state.undoRecipes, structuredClone(this.state.recipe)], redoRecipes: [], revision: this.state.revision + 1 };
     delete next.lastEvaluation;
     this.state = next;
