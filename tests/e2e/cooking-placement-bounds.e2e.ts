@@ -13,8 +13,8 @@ test("a drag with its anchor inside but visible topping beyond the bowl rim is c
   if (!bounds) throw new Error("dish_canvas_bounds_missing");
 
   const [startX, startY] = projectBowlPoint({ x: 0.52, y: 0.33 }, bounds.width, bounds.height);
-  // x=.85 is within the prototype vessel ellipse, but the full-width scallion sprite spills past it.
-  const [targetX, targetY] = projectBowlPoint({ x: 0.85, y: 0.5 }, bounds.width, bounds.height);
+  // The anchor is inside the editable liquid ellipse, but the full-width scallion sprite spills past its rim.
+  const [targetX, targetY] = projectBowlPoint({ x: 0.7, y: 0.5 }, bounds.width, bounds.height);
   await page.mouse.move(bounds.x + startX, bounds.y + startY);
   await page.mouse.down();
   await page.mouse.move(bounds.x + targetX, bounds.y + targetY, { steps: 8 });

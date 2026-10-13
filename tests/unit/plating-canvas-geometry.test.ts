@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
 import { bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
-import { prototypeVessel } from "../../src/ui/cooking/prototype-data.js";
+import { prototypeVessel, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
 it.each([
@@ -60,6 +60,8 @@ it.each([
   expect(openingRect.width).toBeCloseTo(layout.scale * 0.91, 12);
   expect(openingRect.height).toBeCloseTo(layout.scale * 0.52, 12);
   expect(prototypeVessel.liquidSurfaceMask.center.y).toBeCloseTo(0.43918918918918914, 12);
+  expect(prototypeVesselMask.center).toEqual({ x: 0.5, y: 0.5 });
+  expect(prototypeVesselMask.radii).toEqual({ x: 0.49, y: 0.49 });
 });
 
 it("fits the measured broth alpha bounds exactly to the editable bowl opening", () => {
