@@ -88,7 +88,9 @@ export class CatalogProcurementService implements ProcurementService {
     const { transactionId, offerId, quantity } = request;
     const offer: IngredientOffer | undefined = state.catalog.offers[offerId];
     if (!offer) return fail(state, "conflict");
-    const previous = state.inventory.appliedTransactions[transactionId];
+    const previous = Object.hasOwn(state.inventory.appliedTransactions, transactionId)
+      ? state.inventory.appliedTransactions[transactionId]
+      : undefined;
     if (previous) {
       if (previous.kind !== "purchase" || previous.offerId !== offerId || previous.quantity !== quantity) return fail(state, "conflict");
       const ingredientId = previous.ingredientId ?? offer.ingredientId;

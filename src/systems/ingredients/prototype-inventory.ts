@@ -53,7 +53,7 @@ export function previewPrototypeTasting(state: PrototypeInventoryState, recipe: 
 
 export function confirmPrototypeTasting(state: PrototypeInventoryState, transactionId: string, recipe: PrototypeRecipe, catalogue?: PrototypeCatalogue, unlimited = false): PrototypeInventoryState {
   const recipeFingerprint = fingerprint(recipe);
-  const previous = state.appliedTransactions[transactionId];
+  const previous = Object.hasOwn(state.appliedTransactions, transactionId) ? state.appliedTransactions[transactionId] : undefined;
   if (previous) {
     if (previous.kind !== "prototype-tasting" || previous.recipeFingerprint !== recipeFingerprint) throw new Error("transaction_mismatch");
     return state;
@@ -64,6 +64,9 @@ export function confirmPrototypeTasting(state: PrototypeInventoryState, transact
   if (!unlimited) {
     for (const [id, grams] of Object.entries(preview.requirements)) next.quantitiesGrams[id] = (next.quantitiesGrams[id] ?? 0) - grams;
   }
-  next.appliedTransactions[transactionId] = { kind: "prototype-tasting", recipeFingerprint, requirements: { ...preview.requirements } };
+  next.appliedTransactions = {
+    ...next.appliedTransactions,
+    [transactionId]: { kind: "prototype-tasting", recipeFingerprint, requirements: { ...preview.requirements } },
+  };
   return next;
 }

@@ -80,7 +80,8 @@ export class PrototypeCookingSession {
     const tastingHistory = snapshot.tastingHistory ?? [];
     const historyTransactions = new Set<string>();
     for (const entry of tastingHistory) {
-      if (!entry.transactionId || historyTransactions.has(entry.transactionId) || !entry.rulesVersion || entry.evaluation.rulesVersion !== entry.rulesVersion || !snapshot.inventory.appliedTransactions[entry.transactionId]) throw new Error("invalid_tasting_history");
+      if (!entry.transactionId || historyTransactions.has(entry.transactionId) || !entry.rulesVersion || entry.evaluation.rulesVersion !== entry.rulesVersion ||
+          !Object.hasOwn(snapshot.inventory.appliedTransactions, entry.transactionId)) throw new Error("invalid_tasting_history");
       validateRecipe(entry.recipe, this.catalogue, this.rules);
       validateRecipeUnlocks(entry.recipe, this.catalogue, this.unlockedEventIds);
       const transaction = snapshot.inventory.appliedTransactions[entry.transactionId]!;
@@ -296,7 +297,9 @@ export class PrototypeCookingSession {
   confirmTasting(transactionId: string, improvementReasonKey?: string): EvaluationResult {
     if (!transactionId) throw new Error("transaction_id_required");
     if (improvementReasonKey !== undefined && !improvementReasonKey.trim()) throw new Error("invalid_improvement_reason_key");
-    const previous = this.state.inventory.appliedTransactions[transactionId];
+    const previous = Object.hasOwn(this.state.inventory.appliedTransactions, transactionId)
+      ? this.state.inventory.appliedTransactions[transactionId]
+      : undefined;
     if (previous && previous.recipeFingerprint !== JSON.stringify(this.state.recipe)) throw new Error("transaction_mismatch");
     validateRecipeUnlocks(this.state.recipe, this.catalogue, this.unlockedEventIds);
     const evaluation = evaluateRecipe(this.state.recipe, this.catalogue, this.rules);

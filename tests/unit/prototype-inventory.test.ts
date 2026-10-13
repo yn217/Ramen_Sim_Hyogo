@@ -25,4 +25,11 @@ describe("prototype mass inventory", () => {
     expect(state.quantitiesGrams.stock).toBe(499);
     expect(state.appliedTransactions).toEqual({});
   });
+
+  it("records a tasting whose transaction ID matches an inherited object property", () => {
+    const state = createPrototypeInventory({ stock: 500, noodle: 120, salt: 5 });
+    const next = confirmPrototypeTasting(state, "toString", recipe());
+    expect(Object.hasOwn(next.appliedTransactions, "toString")).toBe(true);
+    expect(confirmPrototypeTasting(next, "toString", recipe())).toBe(next);
+  });
 });

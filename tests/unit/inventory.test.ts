@@ -17,3 +17,17 @@ it("consumes a recipe atomically and cannot consume twice", () => {
   expect(consumeRecipe(consumed, "taste-1", recipe)).toBe(consumed);
   expect(() => consumeRecipe(consumed, "taste-2", recipe)).toThrow("insufficient_inventory:onion");
 });
+
+it("treats inherited object property names as ordinary transaction IDs", () => {
+  const offer = { id: "onion-offer", ingredientId: "onion", unitPrice: 2 };
+  const purchased = buyIngredients(createInventory(10), "toString", offer, 2);
+  expect(purchased.money).toBe(6);
+  expect(purchased.appliedTransactions.toString).toMatchObject({ kind: "purchase", quantity: 2 });
+  expect(buyIngredients(purchased, "toString", offer, 2)).toBe(purchased);
+
+  const recipe = addTopping(emptyRecipe(), 0, "onion");
+  const stock = { ...createInventory(), quantities: { onion: 1 } };
+  const consumed = consumeRecipe(stock, "constructor", recipe);
+  expect(consumed.quantities.onion).toBe(0);
+  expect(consumeRecipe(consumed, "constructor", recipe)).toBe(consumed);
+});
