@@ -153,6 +153,27 @@ it("restores an edited recipe, consumed grams, last tasting and transaction idem
   expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
 });
 
+it("saves and restores tasting requirements for ingredient IDs matching inherited properties", () => {
+  const topping = catalogue.ingredients.find((item) => item.category === "topping")!;
+  const reservedTopping = { ...topping, id: "toString" };
+  const reservedCatalogue = { ...catalogue, ingredients: [...catalogue.ingredients, reservedTopping] };
+  const reservedRecipe = structuredClone(recipes[0]!);
+  const slotId = reservedRecipe.slots.findIndex((slot) => slot !== null);
+  const slot = reservedRecipe.slots[slotId]!;
+  reservedRecipe.slots[slotId] = { ...slot, ingredientId: reservedTopping.id, portion: slot.quantityGrams / reservedTopping.referenceQuantityGrams };
+  const unlocked = new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]);
+  const initialStock = { ...stock, [reservedTopping.id]: slot.quantityGrams };
+  const session = new PrototypeCookingSession(reservedRecipe, initialStock, reservedCatalogue, rules, unlocked);
+
+  session.confirmTasting("reserved-ingredient-id");
+  expect(session.snapshot.inventory.quantitiesGrams.toString).toBe(0);
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "reserved-ingredient-id");
+  const restored = PrototypeCookingSession.load(port, "reserved-ingredient-id", reservedCatalogue, rules, unlocked);
+  expect(restored.snapshot.tastingHistory[0]?.evaluation).toEqual(session.snapshot.tastingHistory[0]?.evaluation);
+  expect(restored.snapshot.inventory.appliedTransactions["reserved-ingredient-id"]?.requirements.toString).toBe(slot.quantityGrams);
+});
+
 it("records same-ingredient improvement from one-press technique and preserves comparable historical evaluations", () => {
   const edited = structuredClone(recipes[2]!);
   const onion = edited.slots[0]!;

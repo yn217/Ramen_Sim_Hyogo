@@ -365,8 +365,11 @@ function diffRecipe(previous: PrototypeCookingSnapshot["recipe"], current: Proto
 }
 
 function recipeRequirements(recipe: PrototypeRecipe): MassInventory {
-  const requirements: MassInventory = {};
-  const add = (ingredientId: string, quantityGrams: number) => { requirements[ingredientId] = (requirements[ingredientId] ?? 0) + quantityGrams; };
+  let requirements: MassInventory = {};
+  const add = (ingredientId: string, quantityGrams: number) => {
+    const current = Object.hasOwn(requirements, ingredientId) ? requirements[ingredientId]! : 0;
+    requirements = { ...requirements, [ingredientId]: current + quantityGrams };
+  };
   recipe.broth.sourceItems.forEach((line) => add(line.ingredientId, line.quantityGrams));
   recipe.seasonings.forEach((line) => add(line.ingredientId, line.quantityGrams));
   add(recipe.noodles.ingredientId, recipe.noodles.quantityGrams);
