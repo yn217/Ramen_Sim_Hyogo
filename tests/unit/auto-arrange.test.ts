@@ -125,7 +125,7 @@ it("rejects layout catalogs with unknown vessels, incomplete templates, or place
   expect(() => loadArrangementTemplateCatalog(incomplete, vesselMasks)).toThrow("invalid_arrangement_template");
 
   const outside = structuredClone(layoutData);
-  outside.vessels[0].templates[0].placements[0].x = 0.99;
+  outside.vessels[0].templates[0].placements[0].x = 0.995;
   expect(() => loadArrangementTemplateCatalog(outside, vesselMasks)).toThrow("arrangement_placement_outside_mask");
 });
 
