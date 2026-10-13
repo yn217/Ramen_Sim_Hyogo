@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import type { PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
 import { autoArrangeRecipe, type ArrangementTemplate } from "../../src/systems/plating/auto/auto-arrange.js";
-import { createArrangementGeometryScore, measureArrangementGeometry, scoreArrangementGeometryLoss, type PlatingFootprint } from "../../src/systems/plating/geometry/arrangement-geometry.js";
+import { createArrangementGeometryScore, createFootprintContainmentTester, measureArrangementGeometry, scoreArrangementGeometryLoss, type PlatingFootprint } from "../../src/systems/plating/geometry/arrangement-geometry.js";
 import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
 
 const recipe = JSON.parse(readFileSync("data/recipes/examples.prototype.json", "utf8")).recipes[0] as PrototypeRecipe;
@@ -47,6 +47,18 @@ it("uses a non-center sprite anchor for transformed bounds and outside-mask scor
   const anchored: PlatingFootprint = { mask: { width: 1, height: 1, rows: ["1"] }, width: 0.2, height: 0.2, anchorX: 0, anchorY: 0.5 };
   const result = measureArrangementGeometry(slots, { 0: placement(0.86, 0.5) }, { [source.ingredientId]: anchored }, vessel, 10);
   expect(result.outsideVesselCells).toBe(4);
+});
+
+it("rejects a center-in-vessel drag when occupied alpha would cross the rim", () => {
+  const fullSprite: PlatingFootprint = { mask: { width: 2, height: 2, rows: ["11", "11"] }, width: 0.2, height: 0.2 };
+  const contains = createFootprintContainmentTester(fullSprite, vessel);
+  expect(contains(placement(0.85, 0.5))).toBe(false); // center is inside; right edge is not
+});
+
+it("does not reject transparent sprite padding that crosses the rim", () => {
+  const sparseSprite: PlatingFootprint = { mask: { width: 2, height: 2, rows: ["10", "10"] }, width: 0.4, height: 0.2 };
+  const contains = createFootprintContainmentTester(sparseSprite, vessel);
+  expect(contains(placement(0.78, 0.5))).toBe(true); // occupied half stays inside; transparent half does not
 });
 
 it("uses only explicit weights and caller-resolved allowed-overlap pairs", () => {

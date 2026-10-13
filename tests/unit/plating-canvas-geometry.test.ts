@@ -1,0 +1,85 @@
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
+import { bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
+
+it.each([
+  [441, 564],
+  [600, 720],
+  [900, 560],
+])("fits the authored bowl ratio in a %i×%i Pixi viewport", (width, height) => {
+  const layout = fitObliqueDish(width, height);
+  const bowlWidth = layout.scale * 1.1;
+  const bowlHeight = layout.scale * 0.74;
+  expect(bowlWidth).toBeLessThanOrEqual(width + 1e-8);
+  expect(bowlHeight).toBeLessThanOrEqual(height + 1e-8);
+  expect(bowlWidth / bowlHeight).toBeCloseTo(1.1 / 0.74, 12);
+  expect(layout.centerX).toBe(width / 2);
+  expect(layout.bowlCenterY - layout.foodCenterY).toBeCloseTo(layout.scale * 0.06, 12);
+});
+
+it("rejects an empty Pixi viewport instead of emitting invalid sprite bounds", () => {
+  expect(() => fitObliqueDish(0, 720)).toThrow("invalid_dish_viewport");
+});
+
+it.each([
+  [441, 564],
+  [900, 560],
+])("keeps topping anchors and pointer coordinates aligned in a %i×%i Pixi viewport", (width, height) => {
+  const canvas = { left: 37, top: 83, width, height };
+  const opening = bowlOpeningViewport(canvas);
+  const point = { x: 0.23, y: 0.71 };
+  const [localX, localY] = projectBowlPoint(point, width, height);
+  const recovered = screenToVesselPoint(
+    { x: canvas.left + localX, y: canvas.top + localY },
+    opening,
+  );
+  const absolute = vesselToScreenPoint(point, opening);
+
+  expect(recovered.x).toBeCloseTo(point.x, 12);
+  expect(recovered.y).toBeCloseTo(point.y, 12);
+  expect(absolute.x - canvas.left).toBeCloseTo(localX, 12);
+  expect(absolute.y - canvas.top).toBeCloseTo(localY, 12);
+});
+
+it.each([
+  [441, 564],
+  [900, 560],
+])("scales normalized ingredient bounds with the rendered opening at %i×%i", (width, height) => {
+  const layout = fitObliqueDish(width, height);
+  const opening = bowlOpeningSize(width, height);
+  const footprint = { width: 0.24, height: 0.34 };
+
+  expect(opening.width * footprint.width).toBeCloseTo(layout.scale * 0.91 * 0.24, 12);
+  expect(opening.height * footprint.height).toBeCloseTo(layout.scale * 0.52 * 0.34, 12);
+});
+
+it("fits the measured broth alpha bounds exactly to the editable bowl opening", () => {
+  const opening = { centerX: 400, centerY: 250, width: 364, height: 208 };
+  const fit = fitAlphaContentToRect(opening, OBLIQUE_BROTH_ALPHA_BOUNDS);
+  expect((fit.width * (OBLIQUE_BROTH_ALPHA_BOUNDS.right - OBLIQUE_BROTH_ALPHA_BOUNDS.left))).toBeCloseTo(opening.width, 10);
+  expect((fit.height * (OBLIQUE_BROTH_ALPHA_BOUNDS.bottom - OBLIQUE_BROTH_ALPHA_BOUNDS.top))).toBeCloseTo(opening.height, 10);
+  expect(fit.centerX + (OBLIQUE_BROTH_ALPHA_BOUNDS.left + OBLIQUE_BROTH_ALPHA_BOUNDS.right - 1) * fit.width / 2).toBeCloseTo(opening.centerX, 10);
+  expect(fit.centerY + (OBLIQUE_BROTH_ALPHA_BOUNDS.top + OBLIQUE_BROTH_ALPHA_BOUNDS.bottom - 1) * fit.height / 2).toBeCloseTo(opening.centerY, 10);
+});
+
+it("keeps the cached broth alpha bounds synchronized with the registered PNG", () => {
+  const { width, height, alpha } = decodeRgbaPngAlpha(readFileSync("assets/food/broths/bro001-oblique-v5.png"));
+  let left = width;
+  let top = height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+    if (alpha[y * width + x]! <= 8) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  expect(OBLIQUE_BROTH_ALPHA_BOUNDS).toEqual({ left: left / width, top: top / height, right: (right + 1) / width, bottom: (bottom + 1) / height });
+});
+
+it("rejects malformed alpha bounds rather than emitting invalid renderer geometry", () => {
+  expect(() => fitAlphaContentToRect({ centerX: 0, centerY: 0, width: 1, height: 1 }, { left: 0.7, top: 0, right: 0.6, bottom: 1 })).toThrow("invalid_alpha_content_fit");
+});

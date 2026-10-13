@@ -60,6 +60,23 @@ export function containsNormalizedMaskPoint(mask: NormalizedPlatingMask, point: 
   return !!point && createNormalizedMaskPointTester(mask)(point.x, point.y);
 }
 
+/** Builds an alpha-aware local hit tester, validating/copying its mask once for the pointer-move hot path. */
+export function createSpriteFootprintHitTester(footprint: NormalizedSpriteFootprint): (x: number, y: number) => boolean {
+  if (!footprint || ![footprint.width, footprint.height].every(Number.isFinite) || footprint.width <= 0 || footprint.height <= 0) {
+    throw new Error("invalid_sprite_footprint_hit_test");
+  }
+  const anchorX = footprint.anchorX ?? 0.5;
+  const anchorY = footprint.anchorY ?? 0.5;
+  if (![anchorX, anchorY].every(Number.isFinite) || anchorX < 0 || anchorX > 1 || anchorY < 0 || anchorY > 1) {
+    throw new Error("invalid_masked_sprite_anchor");
+  }
+  const contains = createNormalizedMaskPointTester(footprint.mask);
+  return (x, y) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) throw new RangeError("invalid_sprite_footprint_point");
+    return contains(x / footprint.width + anchorX, y / footprint.height + anchorY);
+  };
+}
+
 /** Projects to an occupied cell center for bitmap masks, or to the ellipse boundary. */
 export function nearestNormalizedMaskPoint(mask: NormalizedPlatingMask, point: Point2): Point2 {
   if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new RangeError("invalid_mask_point");

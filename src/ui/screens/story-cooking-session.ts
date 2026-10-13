@@ -152,6 +152,20 @@ export function objectiveFactsFromSnapshot(snapshot: PrototypeCookingSnapshot | 
 /** What the map needs without opening the kitchen. */
 export const readStoryObjectiveFacts = (host: Pick<StoryKitchenHost, "readKitchen">): StoryObjectiveFacts => objectiveFactsFromSnapshot(host.readKitchen());
 
+/**
+ * A live, editable cooking session for the shared kitchen screen, resumed from the committed story kitchen (or the starter
+ * recipe). Edits are committed by the caller through `StoryKitchenHost.commitKitchen`; this never writes anything itself.
+ */
+export function openLiveStorySession(deps: StoryCookingDeps): StoryCookingResult<PrototypeCookingSession> {
+  if (!isStoryKitchenUnlocked(deps.completedEventIds())) return { ok: false, reason: "story_kitchen_locked" };
+  try {
+    const stored = deps.host.readKitchen();
+    return { ok: true, value: stored ? hydrate(stored, deps) : new PrototypeCookingSession(deps.startingRecipe, {}, deps.catalogue, deps.rules, new Set(deps.completedEventIds()), "unlimited") };
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : "story_cooking_load_failed" };
+  }
+}
+
 /** Rebuild a cooking session from a snapshot with the CURRENT story unlocks (the shared session validates everything). */
 function hydrate(snapshot: PrototypeCookingSnapshot, deps: StoryCookingDeps): PrototypeCookingSession {
   const memory = new MemoryPrototypeCookingSavePort();

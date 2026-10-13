@@ -2,7 +2,7 @@
 
 すべて制作待ち。各プロンプトは独立して使う。共通仕様は [制作仕様](../production-spec.md) を参照。
 
-合計 **10 件**。
+合計 **11 件**。
 
 ---
 
@@ -24,6 +24,25 @@ Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate
 Target deliverable: PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered.
 
 Quality constraints / negative prompt: No noodles, soup, garnish, hands, lettering, logo or character; preserve repeatable registration across layers.
+```
+
+<a id="bwl016"></a>
+
+## BWL016 — 藍波文様の斜め器・手前縁レイヤー v2
+
+- **優先度:** P0 / **状態:** 試作候補・Pixi重ね合わせ確認待ち
+- **保存先:** `assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png`
+- **参照:** BWL015 (`bowl-oblique-v6.png`)
+- **形式:** PNG RGBA; 斜め器の手前壁・前縁だけを切り出した透過レイヤー
+
+```text
+Image 1 is the existing BWL015 bowl and is the edit target. Preserve its exact 1312x1199
+canvas, object position, scale, color and pixels. Change only alpha: retain the near/front
+wall and foot below the bowl's near inner-lip boundary; make the back rim, bowl interior and
+background above that boundary transparent. The cut follows the existing ellipse's near
+arc. This registered layer is composited above soup, noodles and toppings in PixiJS. Do not
+redraw, shift, resize, crop or invent ornament. Keep draft status until Pixi alignment,
+visual quality and release rights are reviewed.
 ```
 
 <a id="bwl002"></a>

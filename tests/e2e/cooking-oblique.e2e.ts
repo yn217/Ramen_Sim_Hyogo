@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reload and 12-slot limit", async ({ page }) => {
+  test.setTimeout(90_000); // long end-to-end journey (~45 s with the Pixi oblique render); assertions unchanged
   await page.setViewportSize({ width: 1680, height: 940 });
   await page.goto("/");
   await page.getByRole("button", { name: "設定" }).click();
@@ -65,8 +66,10 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await page.locator(".ingredient-panel").getByRole("button", { name: /潮凪の玉ねぎ/ }).click();
   const roast = page.getByRole("button", { name: "ロースト（1回押す）" });
   await expect(roast).toBeEnabled();
+  const beforeRoast = await canvas.screenshot();
   await roast.click();
   await expect(roast).toBeDisabled();
+  await expect.poll(async () => Buffer.compare(beforeRoast, await canvas.screenshot()), { timeout: 5_000 }).not.toBe(0);
 
   const taste = page.getByRole("button", { name: "試食する" });
   await taste.click();
