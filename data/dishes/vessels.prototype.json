@@ -5,7 +5,7 @@
     {
       "id": "vessel.indigo_bowl",
       "nameJa": "藍色の伝統ラーメン鉢",
-      "visualAssetId": "BWL011",
+      "visualAssetId": "BWL015",
       "allowedStyles": [
         "ramen"
       ],
@@ -31,8 +31,8 @@
           "y": 0.3
         }
       },
-      "frontOcclusionMaskAssetId": null,
-      "note": "BWL011 is the oblique visual prototype; placement and liquid ellipses remain temporary geometry tuned for bowl-oblique-v6."
+      "frontOcclusionMaskAssetId": "BWL016",
+      "note": "BWL015 is the current oblique bowl layer and BWL016 its registered near-wall overlay; placement and liquid ellipses remain prototype geometry tuned for bowl-oblique-v6."
     }
   ]
 }

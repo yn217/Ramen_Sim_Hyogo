@@ -8,8 +8,8 @@ import type { ViewportRect } from "../../systems/plating/geometry/coordinate-tra
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
 import { bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, projectBowlPoint } from "./plating-canvas-geometry.js";
-import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset } from "./plating-asset-resolver.js";
-import { prototypeArrangementFootprints, prototypeFootprintCatalog } from "./prototype-data.js";
+import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
+import { prototypeArrangementFootprints, prototypeFootprintCatalog, prototypeVessel } from "./prototype-data.js";
 
 export interface PlatingCanvasProps {
   recipe: PrototypeRecipe;
@@ -32,8 +32,10 @@ type DragState = {
   invalidMarker: Graphics;
 };
 
-const bowlAssetUrl = new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v6.png", import.meta.url).href;
-const bowlFrontAssetUrl = new URL("../../../assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png", import.meta.url).href;
+const bowlAssetUrl = resolveVesselLayerAsset(prototypeVessel.visualAssetId);
+const bowlFrontAssetUrl = prototypeVessel.frontOcclusionMaskAssetId
+  ? resolveVesselLayerAsset(prototypeVessel.frontOcclusionMaskAssetId)
+  : undefined;
 
 /** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
 export function PlatingCanvas(props: PlatingCanvasProps) {
@@ -136,7 +138,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       }
       dishTexturesRef.current = textureByUrl;
       updateTextureStatus(host, renderPropsRef.current.recipe, textureByUrl);
-      const hasBowlTexture = textureByUrl.has(bowlAssetUrl);
+      const hasBowlTexture = bowlAssetUrl !== undefined && textureByUrl.has(bowlAssetUrl);
       host.dataset.bowlLoaded = String(hasBowlTexture);
       host.dataset.bowlFallback = String(!hasBowlTexture);
       host.dataset.ready = "true";
@@ -277,8 +279,8 @@ function drawDish(
   const toppingGraphics = new Map<number, Container>();
   const origins = new Map<number, Point2>();
 
-  const bowlTexture = dishTextures.get(bowlAssetUrl);
-  const bowlFrontTexture = dishTextures.get(bowlFrontAssetUrl);
+  const bowlTexture = bowlAssetUrl ? dishTextures.get(bowlAssetUrl) : undefined;
+  const bowlFrontTexture = bowlFrontAssetUrl ? dishTextures.get(bowlFrontAssetUrl) : undefined;
   if (bowlTexture) {
     const bowl = new Sprite(bowlTexture);
     bowl.anchor.set(0.5);
@@ -462,7 +464,9 @@ async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<st
 }
 
 function dishAssetUrls(recipe: PrototypeRecipe): Set<string> {
-  const urls = new Set([bowlAssetUrl, bowlFrontAssetUrl, resolveBrothAsset(recipe.broth.visualAssetId).url, resolveNoodleAsset(recipe.noodles.visualAssetId)]);
+  const urls = new Set([resolveBrothAsset(recipe.broth.visualAssetId).url, resolveNoodleAsset(recipe.noodles.visualAssetId)]);
+  if (bowlAssetUrl) urls.add(bowlAssetUrl);
+  if (bowlFrontAssetUrl) urls.add(bowlFrontAssetUrl);
   for (const slot of recipe.slots) {
     if (!slot) continue;
     const url = resolveToppingAsset(slot);

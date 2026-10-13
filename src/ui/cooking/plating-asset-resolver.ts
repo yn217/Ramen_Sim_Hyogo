@@ -6,6 +6,15 @@ export interface ResolvedBrothAsset {
   alphaBounds: NormalizedAlphaBounds;
 }
 
+const vesselLayerAssets: Readonly<Record<string, string>> = {
+  BWL015: new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v6.png", import.meta.url).href,
+  BWL016: new URL("../../../assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png", import.meta.url).href,
+};
+
+export function resolveVesselLayerAsset(assetId: string): string | undefined {
+  return vesselLayerAssets[assetId];
+}
+
 const brothAssets: Readonly<Record<string, ResolvedBrothAsset>> = {
   BRO001: {
     url: new URL("../../../assets/food/broths/bro001-oblique-v5.png", import.meta.url).href,
