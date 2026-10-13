@@ -34,19 +34,21 @@ describe("prototype mass inventory", () => {
   });
 
   it("reads and consumes mass inventory keys that match inherited object properties", () => {
-    const withReservedIngredient = recipe({
-      slots: [{ slotId: 0, ingredientId: "toString", quantityGrams: 10, portion: 1, techniqueId: null, variantState: "raw", visualAssetId: null,
-        placement: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false } }, ...Array(11).fill(null)],
-    });
-    const stocked = createPrototypeInventory({ stock: 500, noodle: 120, salt: 5, ["toString"]: 10 });
-    const empty = createPrototypeInventory({ stock: 500, noodle: 120, salt: 5 });
+    for (const ingredientId of ["toString", "constructor", "__proto__"]) {
+      const withReservedIngredient = recipe({
+        slots: [{ slotId: 0, ingredientId, quantityGrams: 10, portion: 1, techniqueId: null, variantState: "raw", visualAssetId: null,
+          placement: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false } }, ...Array(11).fill(null)],
+      });
+      const stocked = createPrototypeInventory({ stock: 500, noodle: 120, salt: 5, [ingredientId]: 10 });
+      const empty = createPrototypeInventory({ stock: 500, noodle: 120, salt: 5 });
 
-    expect(previewPrototypeTasting(stocked, withReservedIngredient).requirements["toString"]).toBe(10);
-    expect(previewPrototypeTasting(stocked, withReservedIngredient).sufficient).toBe(true);
-    expect(previewPrototypeTasting(empty, withReservedIngredient).sufficient).toBe(false);
-    const consumed = confirmPrototypeTasting(stocked, "reserved-ingredient", withReservedIngredient);
-    expect(Object.hasOwn(consumed.quantitiesGrams, "toString")).toBe(true);
-    expect(consumed.quantitiesGrams.toString).toBe(0);
-    expect(stocked.quantitiesGrams.toString).toBe(10);
+      expect(previewPrototypeTasting(stocked, withReservedIngredient).requirements[ingredientId]).toBe(10);
+      expect(previewPrototypeTasting(stocked, withReservedIngredient).sufficient).toBe(true);
+      expect(previewPrototypeTasting(empty, withReservedIngredient).sufficient).toBe(false);
+      const consumed = confirmPrototypeTasting(stocked, `reserved-${ingredientId}`, withReservedIngredient);
+      expect(Object.hasOwn(consumed.quantitiesGrams, ingredientId)).toBe(true);
+      expect(consumed.quantitiesGrams[ingredientId]).toBe(0);
+      expect(stocked.quantitiesGrams[ingredientId]).toBe(10);
+    }
   });
 });
