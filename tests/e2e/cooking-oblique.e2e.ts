@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reload and 12-slot limit", async ({ page }) => {
+  test.setTimeout(90_000); // long end-to-end journey (~45 s with the Pixi oblique render); assertions unchanged
   await page.setViewportSize({ width: 1680, height: 940 });
   await page.goto("/");
   await page.getByRole("button", { name: "設定" }).click();
