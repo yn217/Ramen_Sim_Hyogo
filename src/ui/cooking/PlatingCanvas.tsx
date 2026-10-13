@@ -38,6 +38,9 @@ type DragState = {
 type DragLiftParts = { art: Container; shadow: Graphics; offsetY: number };
 type InvalidDropFeedback = { topping: Container; marker: Graphics; origin: Point2; ticker: (ticker: Ticker) => void };
 type DropSettleAnimation = { visual: Container; ticker: (ticker: Ticker) => void };
+type ToppingVisualSnapshot = { ingredientId: string; variantState: string; visualAssetId: string | null; texture: Texture | null };
+type CookingTransition = { ingredientId: string; variantState: string; visualAssetId: string | null; fromTexture: Texture; startedAt: number };
+type CookingTransitionAnimation = { sprite: Sprite; ticker: (ticker: Ticker) => void };
 
 const bowlAssetUrl = resolveVesselLayerAsset(prototypeVessel.visualAssetId);
 const bowlFrontAssetUrl = prototypeVessel.frontOcclusionMaskAssetId
@@ -56,6 +59,9 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   const invalidFeedbackRef = useRef(new Map<number, InvalidDropFeedback>());
   const pendingSettleFrameRef = useRef<number | null>(null);
   const settleAnimationsRef = useRef(new Map<number, DropSettleAnimation>());
+  const toppingSnapshotsRef = useRef(new Map<number, ToppingVisualSnapshot>());
+  const cookingTransitionsRef = useRef(new Map<number, CookingTransition>());
+  const cookingTransitionAnimationsRef = useRef(new Map<number, CookingTransitionAnimation>());
   const toppingsRef = useRef(new Map<number, Container>());
   const toppingVisualsRef = useRef(new Map<number, Container>());
   const originRef = useRef(new Map<number, Point2>());
@@ -197,7 +203,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       host.dataset.ready = "true";
       host.dataset.toppingsLoaded = "true";
       host.dataset.dishAssetsLoaded = "true";
-      drawDish(app, host, renderPropsRef.current, textureByUrl, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef);
+      drawDish(app, host, renderPropsRef.current, textureByUrl, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef);
 
       // resizeTo updates the renderer's screen, not the dimensions baked into Graphics.
       // Observe the host (including layout-only changes) and redraw in the new coordinate
@@ -223,7 +229,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
           resizeFrame = 0;
           if (!cancelled && appRef.current === app) {
             const latestTextures = dishTexturesRef.current;
-            if (latestTextures) drawDish(app, host, renderPropsRef.current, latestTextures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef);
+            if (latestTextures) drawDish(app, host, renderPropsRef.current, latestTextures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef);
           }
         });
       };
@@ -259,6 +265,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       }
       clearInvalidDropFeedback(app, invalidFeedbackRef.current);
       clearDropSettleAnimations(app, host, settleAnimationsRef.current);
+      clearCookingTransitionAnimations(app, host, cookingTransitionAnimationsRef.current);
       if (pendingSettleFrameRef.current !== null) cancelAnimationFrame(pendingSettleFrameRef.current);
       dragRef.current = null;
       app.stage.off("globalpointermove", onMove);
@@ -289,7 +296,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         updateTextureStatus(host, renderPropsRef.current.recipe, textures);
         host.setAttribute("data-toppings-loaded", "true");
       }
-      if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef);
+      if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef);
     }).catch(() => {
       if (!cancelled && hostRef.current) hostRef.current.dataset.textureError = "ingredient_asset_load_failed";
     });
@@ -302,7 +309,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     const textures = dishTexturesRef.current;
     if (!app?.renderer || !textures || settledTextureRevisionRef.current !== textureRevision) return;
     const host = hostRef.current;
-    if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef);
+    if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef);
   }, [renderRevision, props.selectedSlotId, textureRevision]);
 
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
@@ -337,9 +344,13 @@ function drawDish(
   dragRef: { current: DragState | null },
   invalidFeedbackRef: { current: Map<number, InvalidDropFeedback> },
   settleAnimationsRef: { current: Map<number, DropSettleAnimation> },
+  toppingSnapshotsRef: { current: Map<number, ToppingVisualSnapshot> },
+  cookingTransitionsRef: { current: Map<number, CookingTransition> },
+  cookingTransitionAnimationsRef: { current: Map<number, CookingTransitionAnimation> },
 ): void {
   clearInvalidDropFeedback(app, invalidFeedbackRef.current);
   clearDropSettleAnimations(app, host, settleAnimationsRef.current);
+  clearCookingTransitionAnimations(app, host, cookingTransitionAnimationsRef.current);
   app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
   const width = app.screen.width;
   const height = app.screen.height;
@@ -425,6 +436,26 @@ function drawDish(
     const containsPlacement = createFootprintContainmentTester(containmentFootprint, props.vesselMask);
     const assetUrl = resolveToppingAsset(slot);
     const texture = assetUrl ? dishTextures.get(assetUrl) : undefined;
+    const previousVisual = toppingSnapshotsRef.current.get(slot.slotId);
+    if (previousVisual && previousVisual.ingredientId === slot.ingredientId
+      && previousVisual.variantState !== slot.variantState
+      && previousVisual.visualAssetId !== slot.visualAssetId
+      && previousVisual.texture && texture
+      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      cookingTransitionsRef.current.set(slot.slotId, {
+        ingredientId: slot.ingredientId,
+        variantState: slot.variantState,
+        visualAssetId: slot.visualAssetId,
+        fromTexture: previousVisual.texture,
+        startedAt: performance.now(),
+      });
+    }
+    toppingSnapshotsRef.current.set(slot.slotId, {
+      ingredientId: slot.ingredientId,
+      variantState: slot.variantState,
+      visualAssetId: slot.visualAssetId,
+      texture: texture ?? null,
+    });
     // Keep the recipe transform in normalized bowl space: rotate the sprite first,
     // then project that local rotation through the bowl's non-uniform screen scale.
     // Rotating this outer container instead would produce a different footprint
@@ -452,6 +483,24 @@ function drawDish(
       // Keep interaction centered on the food, not the transparent square around its artwork.
       sprite.hitArea = hitArea;
       visualArt.addChild(sprite);
+      const transition = cookingTransitionsRef.current.get(slot.slotId);
+      if (transition && transition.ingredientId === slot.ingredientId
+        && transition.variantState === slot.variantState
+        && transition.visualAssetId === slot.visualAssetId) {
+        const elapsedMs = performance.now() - transition.startedAt;
+        if (elapsedMs < 700 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const previousSprite = new Sprite(transition.fromTexture);
+          previousSprite.eventMode = "none";
+          previousSprite.anchor.set(0.5);
+          previousSprite.width = footprintWidth;
+          previousSprite.height = footprintHeight;
+          previousSprite.alpha = 1 - elapsedMs / 700;
+          visualArt.addChildAt(previousSprite, 0);
+          startCookingTransitionAnimation(app, host, slot.slotId, previousSprite, transition, cookingTransitionsRef.current, cookingTransitionAnimationsRef.current);
+        } else {
+          cookingTransitionsRef.current.delete(slot.slotId);
+        }
+      }
     } else {
       const fallback = new Graphics().ellipse(0, 0, footprintWidth * 0.28, footprintHeight * 0.28)
         .fill({ color: fallbackToppingColor(slot) });
@@ -581,6 +630,49 @@ function drawDish(
   toppingsRef.current = toppingGraphics;
   toppingVisualsRef.current = toppingVisuals;
   originRef.current = origins;
+  for (const slotId of toppingSnapshotsRef.current.keys()) {
+    if (!props.recipe.slots[slotId]) {
+      toppingSnapshotsRef.current.delete(slotId);
+      cookingTransitionsRef.current.delete(slotId);
+    }
+  }
+}
+
+/** CFX007 commits the prepared asset before this display-only 0.7s crossfade begins. */
+function startCookingTransitionAnimation(
+  app: Application,
+  host: HTMLDivElement,
+  slotId: number,
+  previousSprite: Sprite,
+  transition: CookingTransition,
+  transitions: Map<number, CookingTransition>,
+  animations: Map<number, CookingTransitionAnimation>,
+): void {
+  const animate = (_ticker: Ticker) => {
+    const progress = Math.min(1, (performance.now() - transition.startedAt) / 700);
+    previousSprite.alpha = 1 - progress;
+    if (progress >= 1) {
+      app.ticker.remove(ticker);
+      previousSprite.destroy();
+      animations.delete(slotId);
+      if (transitions.get(slotId) === transition) transitions.delete(slotId);
+      host.dataset.cookingTransitionActive = String(animations.size > 0);
+    }
+  };
+  const ticker = (frame: Ticker) => animate(frame);
+  animations.set(slotId, { sprite: previousSprite, ticker });
+  host.dataset.cookingTransitionActive = "true";
+  app.ticker.add(ticker);
+}
+
+function clearCookingTransitionAnimations(
+  app: Application,
+  host: HTMLDivElement,
+  animations: Map<number, CookingTransitionAnimation>,
+): void {
+  for (const animation of animations.values()) app.ticker.remove(animation.ticker);
+  animations.clear();
+  host.dataset.cookingTransitionActive = "false";
 }
 
 /** CFX001 affects only Pixi display objects; the recipe-space transform stays untouched. */
