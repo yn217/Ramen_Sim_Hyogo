@@ -397,6 +397,23 @@ function drawDish(
   }
   app.stage.addChild(toppingLayer);
 
+  // The selection outline belongs to the food layer too: the near wall must
+  // occlude it just like it occludes the topping beneath it.
+  if (props.selectedSlotId !== null) {
+    const selected = occupied.find((slot) => slot.slotId === props.selectedSlotId);
+    if (selected) {
+      const selectedFootprint = prototypeArrangementFootprints[`${selected.ingredientId}:${selected.variantState}`]
+        ?? prototypeArrangementFootprints[selected.ingredientId];
+      const footprintWidth = selectedFootprint?.width ?? prototypeFootprintCatalog.prototypeRenderBounds.width;
+      const footprintHeight = selectedFootprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
+      const ring = new Graphics()
+        .ellipse(0, 0, openingSize.width * footprintWidth * 0.56 * selected.placement.scale, openingSize.height * footprintHeight * 0.56 * selected.placement.scale)
+        .stroke({ color: 0xf8f1df, width: Math.max(2, size * 0.007) });
+      ring.position.set(...projectCanvasPoint(selected.placement, width, height));
+      toppingLayer.addChild(ring);
+    }
+  }
+
   // A matching oblique foreground asset covers the near wall after all food layers.
   // The old same-texture mask remains a fallback until this candidate is reviewed.
   const bowlWidth = size * OBLIQUE_BOWL_ART_BOUNDS.width;
@@ -428,21 +445,6 @@ function drawDish(
     app.stage.addChild(frontMask, frontRim);
   } else {
     drawFallbackBowlFront(app, bowlLeft, bowlTop, bowlWidth, bowlHeight, cx);
-  }
-
-  if (props.selectedSlotId !== null) {
-    const selected = occupied.find((slot) => slot.slotId === props.selectedSlotId);
-    if (selected) {
-      const selectedFootprint = prototypeArrangementFootprints[`${selected.ingredientId}:${selected.variantState}`]
-        ?? prototypeArrangementFootprints[selected.ingredientId];
-      const footprintWidth = selectedFootprint?.width ?? prototypeFootprintCatalog.prototypeRenderBounds.width;
-      const footprintHeight = selectedFootprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
-      const ring = new Graphics()
-        .ellipse(0, 0, openingSize.width * footprintWidth * 0.56 * selected.placement.scale, openingSize.height * footprintHeight * 0.56 * selected.placement.scale)
-        .stroke({ color: 0xf8f1df, width: Math.max(2, size * 0.007) });
-      ring.position.set(...projectCanvasPoint(selected.placement, width, height));
-      app.stage.addChild(ring);
-    }
   }
 
   // Give global pointer handlers the current render maps/callbacks after a recipe change.
