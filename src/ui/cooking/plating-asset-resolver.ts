@@ -40,6 +40,10 @@ const brothAssets: Readonly<Record<string, ResolvedBrothAsset>> = {
     alphaBounds: { left: 37 / 1024, top: 44 / 1024, right: 992 / 1024, bottom: 980 / 1024 },
   },
 };
+// Manifest IDs for the registered oblique prototype derivative of BRO001.
+const brothAssetAliases: Readonly<Record<string, ResolvedBrothAsset>> = {
+  BRO009: brothAssets.BRO001!,
+};
 
 const noodleAssets: Readonly<Record<string, string>> = {
   NDL001: new URL("../../../assets/food/noodles/ndl001-oblique-v5.png", import.meta.url).href,
@@ -47,6 +51,13 @@ const noodleAssets: Readonly<Record<string, string>> = {
   NDL003: new URL("../../../assets/food/noodles/ndl003-oblique-v5.png", import.meta.url).href,
   NDL004: new URL("../../../assets/food/noodles/ndl004-oblique-v5.png", import.meta.url).href,
   NDL005: new URL("../../../assets/food/noodles/ndl005-oblique-v5.png", import.meta.url).href,
+};
+const noodleAssetAliases: Readonly<Record<string, string>> = {
+  NDL006: noodleAssets.NDL001!,
+  NDL007: noodleAssets.NDL002!,
+  NDL008: noodleAssets.NDL003!,
+  NDL009: noodleAssets.NDL004!,
+  NDL010: noodleAssets.NDL005!,
 };
 
 const toppingAssetsByVisualId: Readonly<Record<string, string>> = {
@@ -62,6 +73,20 @@ const toppingAssetsByVisualId: Readonly<Record<string, string>> = {
   TOP010: new URL("../../../assets/food/toppings/top010-oblique-v5.png", import.meta.url).href,
   TOP011: new URL("../../../assets/food/toppings/top011-oblique-v5.png", import.meta.url).href,
   TOP012: new URL("../../../assets/food/toppings/top012-oblique-v5.png", import.meta.url).href,
+  TOP013: new URL("../../../assets/food/toppings/top013-oblique-v5.png", import.meta.url).href,
+  TOP025: new URL("../../../assets/food/toppings/top001-oblique-v5.png", import.meta.url).href,
+  TOP026: new URL("../../../assets/food/toppings/top005-oblique-v5.png", import.meta.url).href,
+  TOP027: new URL("../../../assets/food/toppings/top008-oblique-v5.png", import.meta.url).href,
+  TOP028: new URL("../../../assets/food/toppings/top009-oblique-v5.png", import.meta.url).href,
+  TOP029: new URL("../../../assets/food/toppings/top002-oblique-v5.png", import.meta.url).href,
+  TOP030: new URL("../../../assets/food/toppings/top003-oblique-v5.png", import.meta.url).href,
+  TOP031: new URL("../../../assets/food/toppings/top004-oblique-v5.png", import.meta.url).href,
+  TOP032: new URL("../../../assets/food/toppings/top006-oblique-v5.png", import.meta.url).href,
+  TOP033: new URL("../../../assets/food/toppings/top007-oblique-v5.png", import.meta.url).href,
+  TOP034: new URL("../../../assets/food/toppings/top010-oblique-v5.png", import.meta.url).href,
+  TOP035: new URL("../../../assets/food/toppings/top011-oblique-v5.png", import.meta.url).href,
+  TOP036: new URL("../../../assets/food/toppings/top012-oblique-v5.png", import.meta.url).href,
+  TOP037: new URL("../../../assets/food/toppings/top013-oblique-v5.png", import.meta.url).href,
 };
 
 const toppingFallbacks: Readonly<Record<string, string>> = {
@@ -73,11 +98,11 @@ const toppingFallbacks: Readonly<Record<string, string>> = {
 
 /** Resolves recipe visual IDs to oblique prototype art; unknown IDs keep a deterministic prototype fallback. */
 export function resolveBrothAsset(visualAssetId: string): ResolvedBrothAsset {
-  return brothAssets[visualAssetId] ?? brothAssets.BRO001!;
+  return brothAssets[visualAssetId] ?? brothAssetAliases[visualAssetId] ?? brothAssets.BRO001!;
 }
 
 export function resolveNoodleAsset(visualAssetId: string): string {
-  return noodleAssets[visualAssetId] ?? noodleAssets.NDL001!;
+  return noodleAssets[visualAssetId] ?? noodleAssetAliases[visualAssetId] ?? noodleAssets.NDL001!;
 }
 
 export function resolveToppingAsset(slot: Pick<RecipeSlot, "visualAssetId" | "ingredientId" | "variantState">): string | undefined {

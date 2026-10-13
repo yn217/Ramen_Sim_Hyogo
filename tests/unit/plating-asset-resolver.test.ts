@@ -51,6 +51,18 @@ it("selects oblique noodle artwork from the recipe visual asset ID", () => {
   }
 });
 
+it.each([
+  ["NDL006", "ndl001"], ["NDL007", "ndl002"], ["NDL008", "ndl003"], ["NDL009", "ndl004"], ["NDL010", "ndl005"],
+])("resolves registered oblique noodle variant %s to its matching art", (id, stem) => {
+  const url = resolveNoodleAsset(id);
+  expect(url).toContain(`${stem}-oblique-v5.png`);
+  expect(readFileSync(fileURLToPath(url)).byteLength).toBeGreaterThan(0);
+});
+
+it("resolves registered oblique broth variant BRO009 to the oblique broth art", () => {
+  expect(resolveBrothAsset("BRO009")).toEqual(resolveBrothAsset("BRO001"));
+});
+
 it("prefers a prepared topping visual asset ID over the generic ingredient fallback", () => {
   expect(resolveToppingAsset({ visualAssetId: "TOP002", ingredientId: "ingredient.onion", variantState: "raw" }))
     .toContain("top002-oblique-v5.png");
@@ -60,4 +72,14 @@ it("prefers a prepared topping visual asset ID over the generic ingredient fallb
     .toContain("top002-oblique-v5.png");
   expect(resolveToppingAsset({ visualAssetId: "TOP999", ingredientId: "ingredient.unknown", variantState: "raw" }))
     .toBeUndefined();
+});
+
+it.each([
+  ["TOP025", "top001"], ["TOP026", "top005"], ["TOP027", "top008"], ["TOP028", "top009"],
+  ["TOP029", "top002"], ["TOP030", "top003"], ["TOP031", "top004"], ["TOP032", "top006"],
+  ["TOP033", "top007"], ["TOP034", "top010"], ["TOP035", "top011"], ["TOP036", "top012"], ["TOP037", "top013"],
+])("resolves registered oblique topping variant %s to its matching art", (id, stem) => {
+  const url = resolveToppingAsset({ visualAssetId: id, ingredientId: "ingredient.unknown", variantState: "raw" });
+  expect(url).toContain(`${stem}-oblique-v5.png`);
+  expect(readFileSync(fileURLToPath(url!)).byteLength).toBeGreaterThan(0);
 });
