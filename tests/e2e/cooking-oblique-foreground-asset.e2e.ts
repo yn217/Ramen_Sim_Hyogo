@@ -3,9 +3,13 @@ import { expect, test } from "@playwright/test";
 test("loads the registered oblique foreground bowl layer at target 16:9 sizes", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/");
+  await page.locator("#recipe-choice").selectOption("recipe.prototype.sea_breeze");
   await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
 
   const dish = page.locator(".dish-canvas");
+  const foregroundTopping = page.locator(".slot-tile.occupied").nth(1);
+  await foregroundTopping.click();
+  await expect(foregroundTopping).toHaveAttribute("aria-pressed", "true");
   for (const size of [
     { width: 1920, height: 1080 },
     { width: 1600, height: 900 },

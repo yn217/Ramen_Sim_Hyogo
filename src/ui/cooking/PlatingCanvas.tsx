@@ -426,8 +426,7 @@ function drawDish(
   }
   app.stage.addChild(toppingLayer);
 
-  // The selection outline belongs to the food layer too: the near wall must
-  // occlude it just like it occludes the topping beneath it.
+  let selectionGizmo: Container | null = null;
   if (props.selectedSlotId !== null) {
     const selected = occupied.find((slot) => slot.slotId === props.selectedSlotId);
     if (selected) {
@@ -443,7 +442,7 @@ function drawDish(
         .stroke({ color: 0xf8f1df, width: 0.014 });
       ring.rotation = selected.placement.rotationDeg * Math.PI / 180;
       ringTransform.addChild(ring);
-      toppingLayer.addChild(ringTransform);
+      selectionGizmo = ringTransform;
     }
   }
 
@@ -479,6 +478,10 @@ function drawDish(
   } else {
     drawFallbackBowlFront(app, bowlLeft, bowlTop, bowlWidth, bowlHeight, cx);
   }
+
+  // Match the cooking scene-graph contract: food is occluded by the near rim,
+  // while the selected-only transform gizmo remains visible above the vessel.
+  if (selectionGizmo) app.stage.addChild(selectionGizmo);
 
   // Give global pointer handlers the current render maps/callbacks after a recipe change.
   toppingsRef.current = toppingGraphics;
