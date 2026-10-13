@@ -11,7 +11,7 @@ import {
   type TechniqueTarget,
 } from "../../systems/cooking/prototype/index.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
-import { RECIPE_MEMO_MAX_LENGTH, type PrototypeTastingHistoryEntry } from "../../systems/cooking/prototype/session-state.js";
+import type { PrototypeTastingHistoryEntry } from "../../systems/cooking/prototype/session-state.js";
 import {
   confirmPrototypeTasting,
   createPrototypeInventory,
@@ -77,9 +77,6 @@ export class PrototypeCookingSession {
         if (!this.catalogue.ingredients.some((item) => item.id === ingredientId) || !Number.isFinite(quantity) || quantity <= 0) throw new Error("invalid_tasting_transaction");
       }
     }
-    for (const [memoRecipeId, memo] of Object.entries(snapshot.recipeMemos ?? {})) {
-      if (!memoRecipeId || typeof memo !== "string" || memo.length > RECIPE_MEMO_MAX_LENGTH) throw new Error("invalid_recipe_memo");
-    }
     const tastingHistory = snapshot.tastingHistory ?? [];
     const historyTransactions = new Set<string>();
     for (const entry of tastingHistory) {
@@ -106,16 +103,6 @@ export class PrototypeCookingSession {
       validateRecipeUnlocks(previous, this.catalogue, this.unlockedEventIds);
     }
     this.state = { ...structuredClone(snapshot), tastingHistory: structuredClone(tastingHistory), undoRecipes: structuredClone(undoRecipes), redoRecipes: structuredClone(redoRecipes) };
-  }
-
-  /** Stores the player's memo for a recipe. Not a recipe edit: no revision bump, no undo entry, no effect on evaluation. */
-  setRecipeMemo(recipeId: string, memo: string): PrototypeCookingSnapshot {
-    if (!recipeId) throw new Error("invalid_recipe_memo");
-    if (typeof memo !== "string" || memo.length > RECIPE_MEMO_MAX_LENGTH) throw new Error("invalid_recipe_memo");
-    const memos = { ...(this.state.recipeMemos ?? {}) };
-    if (memo) memos[recipeId] = memo; else delete memos[recipeId];
-    this.state = { ...this.state, recipeMemos: memos };
-    return this.snapshot;
   }
 
   setRecipe(recipe: PrototypeRecipe): PrototypeCookingSnapshot {

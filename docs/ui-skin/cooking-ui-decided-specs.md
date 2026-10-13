@@ -6,7 +6,7 @@ Branch `claude/cooking-ui-spec2`. Screenshots (real browser, Playwright, 1920x10
 | # | Feature | Where | Notes |
 | --- | --- | --- | --- |
 | 2 | Category chips + 3x3 paging | `palette-view-model.ts`, `IngredientPalette.tsx`, `CategoryChips.tsx` | Classified by catalogue `category` only. Aroma oil chip is "準備中" and disabled (no cooking data). Soup/noodle cards edit the base, never a topping slot. |
-| 3 | Taste memo | `taste-memo-view-model.ts`, `PlayableApp.tsx`, `session-state.ts` (`recipeMemos`) | Auto comment = existing `createTasteFeedback` hint key + score trend vs the previous tasting. Player memo <= 300 chars, per recipe id, stored in the cooking snapshot, written by the Save button, never touches revision/undo/score. Old saves have no `recipeMemos` (empty). Corrupt memo => `invalid_recipe_memo` on load. Story and free cooking use separate snapshots/slots, so memos are separate. |
+| 3 | Taste memo | removed | Removed on request: it was not in the original mockup and a dish cannot actually be eaten, so there is nothing to write about. The code, save field and locale keys were deleted (old saves are unaffected). |
 | 4 | Mode HUD | `kitchen-hud-view-model.ts` | Free: "自由制作" / "食材無制限", no coin art, never a date or "0 G". Story variant reads `GameSession.gameDay` + `money` (+ calendar season); it is unit-tested and ready, but the cooking screen is only entered from free cooking today (the story kitchen is still `StoryKitchenPanel`). Wiring = pass `{ kind: "story", ... }` as `hudSource`. |
 | 5 | Zoom | `BowlZoomModal.tsx` | 100/125/150 %, view-only. Reuses `PlatingCanvas` (no-op edit handlers, canvas `pointer-events: none`). `PlatingCanvas` does not resize its Pixi canvas when only the host element changes, so the modal remounts it with `key={zoomLevel}`; if Codex adds host-resize handling that `key` can go. |
 | 6 | Reset to initial arrangement | `systems/cooking/prototype/initial-arrangement.ts` | Not auto-arrange: no scoring. Each unlocked topping returns to the recipe's own placement for that slot (same ingredient) or the add-order spiral; locked toppings untouched; one `setRecipe` = one Undo; confirm dialog first. Button disabled when nothing would move. |
@@ -20,12 +20,10 @@ Branch `claude/cooking-ui-spec2`. Screenshots (real browser, Playwright, 1920x10
 - The enlarged canvas clips the bowl's left/right edges at some sizes (bowl art wider than the square canvas); that is the Pixi fit in PR #30's area (`PlatingCanvas.tsx`, `plating-canvas-geometry.ts`), which this branch does not touch.
 - Flat tab art, bowl previews at the oblique angle for BWL002-BWL010 (panel currently shows their top-down `*-base.png`), aroma-oil category data.
 
-## Assets that still differ from the mockup (to be re-made)
+## Assets that still differ from the mockup
 
-These are drawn from existing provisional skin parts, not from the mockup; code only references them by part id, so re-made art drops in through `data/ui-skin/skin.json` without UI changes.
+Remade as provisional, code-drawn or script-generated art (none approved as final): step tab plates, parchment panel / plate / dark pill frames (`assets/ui-parts/frames/`, `scripts/generate_mockup_frames.py`), category chips (flat CSS pills), top nav (dark pill bar with text buttons; icons are emoji glyphs), money / free-cooking plate, zoom and bowl-select modal frames.
 
-- Step tabs: now provisional flat SVG plates (`assets/ui-parts/step-tabs-flat/`, from `scripts/generate_flat_step_tabs.py`, not approved); the glyphs are placeholders, final art swaps via `STEP_TAB_IMAGE` in `StepTabs.tsx`.
-- Panels / frames: remade as provisional generated SVG 9-slice frames in the mockup's style (`assets/ui-parts/frames/`, `scripts/generate_mockup_frames.py`, class `MockFrame`): parchment panel (palette, right panel, speech bubble), parchment plate (date/title/sign), dark pill (money / free-cooking label). Not approved as final. Category-chip frames still use the old skin.
-- Category chips / pager buttons / zoom, bowl-change, reset buttons (`button.preview`): stand-in art.
-- Top nav (`tab.topMenu`) and money plate (`ui005`): not the mockup's.
-- Modal frames (bowl zoom, bowl select) are plain CSS parchment boxes with no art.
+Also remade (CSS / inline SVG in `MockControls.tsx`): round preview buttons, taste / save / sale buttons, status gauges (flat bars).
+
+Ingredient cards (`MockIngredientCard`) and the 12 slot tiles are now flat CSS-drawn too. The cooking screen no longer uses the old skin frame/button sprites; what remains as bitmap art is the background, Koharu's portrait, the ingredient photos and the bowl images. All remade UI art is provisional and not approved as final.
