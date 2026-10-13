@@ -80,6 +80,20 @@ export class PrototypePlatingDrag {
     const snapshot = this.cooking.snapshot;
     if (snapshot.revision !== expectedRevision) return { accepted: false, slotId: result.slotId, reason: "stale_recipe_revision" };
     const changed = JSON.stringify(original) !== JSON.stringify(result.candidate);
+    const slot = snapshot.recipe.slots[result.slotId];
+    if (changed && slot) {
+      const containsPlacement = createFootprintContainmentTester(prototypePlatingFootprintFor(slot), mask);
+      if (!containsPlacement(result.candidate)) {
+        const nearestBoundarySuggestion = nearestFeasiblePlacement(original, result.candidate, containsPlacement);
+        return {
+          accepted: false,
+          slotId: result.slotId,
+          reason: "outside_mask",
+          candidate: result.candidate,
+          nearestBoundarySuggestion,
+        };
+      }
+    }
     const committed = changed ? this.cooking.setToppingPlacement(result.slotId, result.candidate) : snapshot;
     return { accepted: true, slotId: result.slotId, changed, placement: result.candidate, revision: committed.revision };
   }
@@ -97,4 +111,28 @@ export class PrototypePlatingDrag {
     this.recipeRevision = -1;
     this.original = undefined;
   }
+}
+
+function nearestFeasiblePlacement(
+  original: DragPlacement,
+  candidate: DragPlacement,
+  containsPlacement: (placement: DragPlacement) => boolean,
+): Point2 {
+  if (!containsPlacement(original)) return { x: original.x, y: original.y };
+  let inside = 0;
+  let outside = 1;
+  for (let iteration = 0; iteration < 24; iteration += 1) {
+    const progress = (inside + outside) / 2;
+    const probe = {
+      ...original,
+      x: original.x + (candidate.x - original.x) * progress,
+      y: original.y + (candidate.y - original.y) * progress,
+    };
+    if (containsPlacement(probe)) inside = progress;
+    else outside = progress;
+  }
+  return {
+    x: original.x + (candidate.x - original.x) * inside,
+    y: original.y + (candidate.y - original.y) * inside,
+  };
 }

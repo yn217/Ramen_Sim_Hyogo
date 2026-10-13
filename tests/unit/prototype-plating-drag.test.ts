@@ -58,6 +58,33 @@ it("keeps cancellation and outside-mask release non-mutating", () => {
   expect(session.snapshot).toEqual(before);
 });
 
+it("returns an outside-mask rejection when the anchor is inside but the visible topping footprint spills", () => {
+  const emptyRecipe = structuredClone(recipe);
+  emptyRecipe.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(emptyRecipe, { "ingredient.scallion": 20 }, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  session.addTopping("ingredient.scallion", 8);
+  const before = session.snapshot;
+  const drag = new PrototypePlatingDrag(session);
+  const start = { x: viewport.left + 0.5 * viewport.width, y: viewport.top + 0.5 * viewport.height };
+
+  drag.begin(0, start, viewport);
+  const preview = drag.move({ x: viewport.left + 0.89 * viewport.width, y: start.y }, mask);
+  expect(preview.x).toBeCloseTo(0.89);
+  expect(preview.x).toBeLessThan(mask.center.x + mask.radii.x); // anchor remains inside the bowl
+
+  const result = drag.release(mask);
+  expect(result).toMatchObject({
+    accepted: false,
+    slotId: 0,
+    reason: "outside_mask",
+    candidate: preview,
+  });
+  if (result.accepted || result.reason !== "outside_mask") throw new Error("expected_outside_mask_rejection");
+  expect(result.nearestBoundarySuggestion.x).toBeGreaterThan(before.recipe.slots[0]!.placement.x);
+  expect(result.nearestBoundarySuggestion.x).toBeLessThan(preview.x);
+  expect(session.snapshot).toEqual(before);
+});
+
 it("rejects locked, empty, and stale-revision drags without overwriting newer edits", () => {
   const session = makeSession();
   const drag = new PrototypePlatingDrag(session);
