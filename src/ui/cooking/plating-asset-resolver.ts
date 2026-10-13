@@ -1,0 +1,89 @@
+import type { RecipeSlot } from "../../systems/cooking/prototype/index.js";
+import type { NormalizedAlphaBounds } from "./plating-canvas-geometry.js";
+
+export interface ResolvedBrothAsset {
+  url: string;
+  alphaBounds: NormalizedAlphaBounds;
+}
+
+const brothAssets: Readonly<Record<string, ResolvedBrothAsset>> = {
+  BRO001: {
+    url: new URL("../../../assets/food/broths/bro001-oblique-v5.png", import.meta.url).href,
+    alphaBounds: { left: 9 / 1254, top: 236 / 1254, right: 1247 / 1254, bottom: 1068 / 1254 },
+  },
+  BRO002: {
+    url: new URL("../../../assets/food/broths/bro002.png", import.meta.url).href,
+    alphaBounds: { left: 13 / 1024, top: 9 / 1024, right: 1016 / 1024, bottom: 1016 / 1024 },
+  },
+  BRO003: {
+    url: new URL("../../../assets/food/broths/bro003.png", import.meta.url).href,
+    alphaBounds: { left: 0, top: 0, right: 1, bottom: 1 },
+  },
+  BRO004: {
+    url: new URL("../../../assets/food/broths/bro004.png", import.meta.url).href,
+    alphaBounds: { left: 4 / 1024, top: 0, right: 1, bottom: 1012 / 1024 },
+  },
+  BRO005: {
+    url: new URL("../../../assets/food/broths/bro005.png", import.meta.url).href,
+    alphaBounds: { left: 0, top: 0, right: 1, bottom: 1 },
+  },
+  BRO006: {
+    url: new URL("../../../assets/food/broths/bro006.png", import.meta.url).href,
+    alphaBounds: { left: 41 / 1024, top: 45 / 1024, right: 983 / 1024, bottom: 975 / 1024 },
+  },
+  BRO007: {
+    url: new URL("../../../assets/food/broths/bro007.png", import.meta.url).href,
+    alphaBounds: { left: 22 / 1024, top: 29 / 1024, right: 1003 / 1024, bottom: 998 / 1024 },
+  },
+  BRO008: {
+    url: new URL("../../../assets/food/broths/bro008.png", import.meta.url).href,
+    alphaBounds: { left: 37 / 1024, top: 44 / 1024, right: 992 / 1024, bottom: 980 / 1024 },
+  },
+};
+
+const noodleAssets: Readonly<Record<string, string>> = {
+  NDL001: new URL("../../../assets/food/noodles/ndl001-oblique-v5.png", import.meta.url).href,
+  NDL002: new URL("../../../assets/food/noodles/ndl002-oblique-v5.png", import.meta.url).href,
+  NDL003: new URL("../../../assets/food/noodles/ndl003-oblique-v5.png", import.meta.url).href,
+  NDL004: new URL("../../../assets/food/noodles/ndl004-oblique-v5.png", import.meta.url).href,
+  NDL005: new URL("../../../assets/food/noodles/ndl005-oblique-v5.png", import.meta.url).href,
+};
+
+const toppingAssetsByVisualId: Readonly<Record<string, string>> = {
+  TOP001: new URL("../../../assets/food/toppings/top001-oblique-v5.png", import.meta.url).href,
+  TOP002: new URL("../../../assets/food/toppings/top002-oblique-v5.png", import.meta.url).href,
+  TOP003: new URL("../../../assets/food/toppings/top003-oblique-v5.png", import.meta.url).href,
+  TOP004: new URL("../../../assets/food/toppings/top004-oblique-v5.png", import.meta.url).href,
+  TOP005: new URL("../../../assets/food/toppings/top005-oblique-v5.png", import.meta.url).href,
+  TOP006: new URL("../../../assets/food/toppings/top006-oblique-v5.png", import.meta.url).href,
+  TOP007: new URL("../../../assets/food/toppings/top007-oblique-v5.png", import.meta.url).href,
+  TOP008: new URL("../../../assets/food/toppings/top008-oblique-v5.png", import.meta.url).href,
+  TOP009: new URL("../../../assets/food/toppings/top009-oblique-v5.png", import.meta.url).href,
+  TOP010: new URL("../../../assets/food/toppings/top010-oblique-v5.png", import.meta.url).href,
+  TOP011: new URL("../../../assets/food/toppings/top011-oblique-v5.png", import.meta.url).href,
+  TOP012: new URL("../../../assets/food/toppings/top012-oblique-v5.png", import.meta.url).href,
+};
+
+const toppingFallbacks: Readonly<Record<string, string>> = {
+  "ingredient.scallion": toppingAssetsByVisualId.TOP008!,
+  "ingredient.onion": toppingAssetsByVisualId.TOP001!,
+  "ingredient.onion:roasted": toppingAssetsByVisualId.TOP002!,
+  "ingredient.octopus": toppingAssetsByVisualId.TOP005!,
+};
+
+/** Resolves recipe visual IDs to oblique prototype art; unknown IDs keep a deterministic prototype fallback. */
+export function resolveBrothAsset(visualAssetId: string): ResolvedBrothAsset {
+  return brothAssets[visualAssetId] ?? brothAssets.BRO001!;
+}
+
+export function resolveNoodleAsset(visualAssetId: string): string {
+  return noodleAssets[visualAssetId] ?? noodleAssets.NDL001!;
+}
+
+export function resolveToppingAsset(slot: Pick<RecipeSlot, "visualAssetId" | "ingredientId" | "variantState">): string | undefined {
+  if (slot.visualAssetId) {
+    const byVisualId = toppingAssetsByVisualId[slot.visualAssetId];
+    if (byVisualId) return byVisualId;
+  }
+  return toppingFallbacks[slot.variantState === "roasted" ? `${slot.ingredientId}:roasted` : slot.ingredientId];
+}

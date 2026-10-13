@@ -7,7 +7,8 @@ import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
-import { bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset } from "./plating-asset-resolver.js";
 import { prototypeArrangementFootprints, prototypeFootprintCatalog } from "./prototype-data.js";
 
 export interface PlatingCanvasProps {
@@ -31,16 +32,7 @@ type DragState = {
   invalidMarker: Graphics;
 };
 
-const toppingAssetUrls: Readonly<Record<string, string>> = {
-  "ingredient.scallion": new URL("../../../assets/food/toppings/top008-oblique-v5.png", import.meta.url).href,
-  "ingredient.onion": new URL("../../../assets/food/toppings/top001-oblique-v5.png", import.meta.url).href,
-  "ingredient.onion:roasted": new URL("../../../assets/food/toppings/top002-oblique-v5.png", import.meta.url).href,
-  "ingredient.octopus": new URL("../../../assets/food/toppings/top005-oblique-v5.png", import.meta.url).href,
-};
-const brothAssetUrl = new URL("../../../assets/food/broths/bro001-oblique-v5.png", import.meta.url).href;
-const noodleAssetUrl = new URL("../../../assets/food/noodles/ndl001-oblique-v5.png", import.meta.url).href;
 const bowlAssetUrl = new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v6.png", import.meta.url).href;
-const baseDishAssetUrls = [bowlAssetUrl, brothAssetUrl, noodleAssetUrl];
 
 /** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
 export function PlatingCanvas(props: PlatingCanvasProps) {
@@ -57,6 +49,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   renderPropsRef.current = props;
   const recipeId = props.recipe.id;
   const recipeRevision = props.recipe.slots;
+  const brothVisualAssetId = props.recipe.broth.visualAssetId;
+  const noodleVisualAssetId = props.recipe.noodles.visualAssetId;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -214,7 +208,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     });
     return () => { cancelled = true; };
     // Recipe identity and slot content are the authoritative render inputs.
-  }, [recipeId, recipeRevision, props.selectedSlotId]);
+  }, [recipeId, recipeRevision, brothVisualAssetId, noodleVisualAssetId, props.selectedSlotId]);
 
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
     if (!event.dataTransfer.types.includes("application/x-ramen-ingredient")) return;
@@ -255,7 +249,9 @@ function drawDish(
   const openingSize = bowlOpeningSize(width, height);
   // The editor plate is mapped into the visible opening of this oblique three-quarter bowl.
   const foodY = dishLayout.foodCenterY;
-  const brothTexture = dishTextures.get(brothAssetUrl);
+  const brothAsset = resolveBrothAsset(props.recipe.broth.visualAssetId);
+  const noodleAssetUrl = resolveNoodleAsset(props.recipe.noodles.visualAssetId);
+  const brothTexture = dishTextures.get(brothAsset.url);
   const noodleTexture = dishTextures.get(noodleAssetUrl);
   const toppingGraphics = new Map<number, Container>();
   const origins = new Map<number, Point2>();
@@ -277,7 +273,7 @@ function drawDish(
       centerY: foodY + size * 0.015,
       width: openingSize.width,
       height: openingSize.height,
-    }, OBLIQUE_BROTH_ALPHA_BOUNDS);
+    }, brothAsset.alphaBounds);
     broth.width = fit.width;
     broth.height = fit.height;
     broth.position.set(fit.centerX, fit.centerY);
@@ -306,7 +302,7 @@ function drawDish(
       mask: { width: 1, height: 1, rows: ["1"] },
     };
     const containsPlacement = createFootprintContainmentTester(containmentFootprint, props.vesselMask);
-    const assetUrl = toppingAssetUrls[footprintKey] ?? toppingAssetUrls[slot.ingredientId];
+    const assetUrl = resolveToppingAsset(slot);
     const texture = assetUrl ? dishTextures.get(assetUrl) : undefined;
     const topping = new Container();
     const alphaHitTest = footprint
@@ -406,10 +402,10 @@ function drawDish(
 }
 
 async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<string, Texture>> {
-  const urls = new Set(baseDishAssetUrls);
+  const urls = new Set([bowlAssetUrl, resolveBrothAsset(recipe.broth.visualAssetId).url, resolveNoodleAsset(recipe.noodles.visualAssetId)]);
   for (const slot of recipe.slots) {
     if (!slot) continue;
-    const url = toppingAssetUrls[slot.variantState === "roasted" ? `${slot.ingredientId}:roasted` : slot.ingredientId];
+    const url = resolveToppingAsset(slot);
     if (url) urls.add(url);
   }
   const textures = new Map<string, Texture>();
