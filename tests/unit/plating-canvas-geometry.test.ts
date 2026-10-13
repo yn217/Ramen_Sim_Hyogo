@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVessel, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
@@ -11,11 +11,11 @@ it.each([
   [900, 560],
 ])("fits the authored bowl ratio in a %i×%i Pixi viewport", (width, height) => {
   const layout = fitObliqueDish(width, height);
-  const bowlWidth = layout.scale * 1.1;
-  const bowlHeight = layout.scale * 0.74;
+  const bowlWidth = layout.scale * OBLIQUE_BOWL_ART_BOUNDS.width;
+  const bowlHeight = layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height;
   expect(bowlWidth).toBeLessThanOrEqual(width + 1e-8);
   expect(bowlHeight).toBeLessThanOrEqual(height + 1e-8);
-  expect(bowlWidth / bowlHeight).toBeCloseTo(1.1 / 0.74, 12);
+  expect(bowlWidth / bowlHeight).toBeCloseTo(OBLIQUE_BOWL_ART_BOUNDS.width / OBLIQUE_BOWL_ART_BOUNDS.height, 12);
   expect(layout.centerX).toBe(width / 2);
   expect(layout.foodCenterY).toBeCloseTo(bowlOpeningInCanvas(width, height).centerY, 12);
 });
@@ -56,9 +56,9 @@ it.each([
   expect(opening.width * footprint.width).toBeCloseTo(layout.scale * 0.91 * 0.24, 12);
   expect(opening.height * footprint.height).toBeCloseTo(layout.scale * 0.52 * 0.34, 12);
   expect(openingRect.centerX).toBeCloseTo(width / 2, 12);
-  expect(openingRect.centerY).toBeCloseTo(layout.bowlCenterY - layout.scale * 0.045, 12);
-  expect(openingRect.width).toBeCloseTo(layout.scale * 0.91, 12);
-  expect(openingRect.height).toBeCloseTo(layout.scale * 0.52, 12);
+  expect(openingRect.centerY).toBeCloseTo(layout.bowlCenterY + layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height * (prototypeVessel.liquidSurfaceMask.center.y - 0.5), 12);
+  expect(openingRect.width).toBeCloseTo(layout.scale * OBLIQUE_BOWL_ART_BOUNDS.width * prototypeVessel.liquidSurfaceMask.radii.x * 2, 12);
+  expect(openingRect.height).toBeCloseTo(layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height * prototypeVessel.liquidSurfaceMask.radii.y * 2, 12);
   expect(prototypeVessel.liquidSurfaceMask.center.y).toBeCloseTo(0.43918918918918914, 12);
   expect(prototypeVesselMask.center).toEqual({ x: 0.5, y: 0.5 });
   expect(prototypeVesselMask.radii).toEqual({ x: 0.49, y: 0.49 });

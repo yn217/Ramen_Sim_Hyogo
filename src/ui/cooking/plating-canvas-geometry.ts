@@ -2,7 +2,7 @@ import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { prototypeVessel } from "./prototype-data.js";
 
-const BOWL_ART_BOUNDS = { width: 1.1, height: 0.74 } as const;
+export const OBLIQUE_BOWL_ART_BOUNDS = { width: 1.1, height: 0.74 } as const;
 
 export interface ObliqueDishLayout {
   centerX: number;
@@ -55,9 +55,9 @@ export const OBLIQUE_BROTH_ALPHA_BOUNDS: NormalizedAlphaBounds = {
 /** Keeps the oblique bowl art at its authored 1.1:0.74 ratio inside any Pixi viewport. */
 export function fitObliqueDish(width: number, height: number): ObliqueDishLayout {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) throw new Error("invalid_dish_viewport");
-  const scale = Math.min(width / 1.1, height / 0.74);
+  const scale = Math.min(width / OBLIQUE_BOWL_ART_BOUNDS.width, height / OBLIQUE_BOWL_ART_BOUNDS.height);
   const bowlCenterY = height * 0.56;
-  const liquidCenterY = bowlCenterY + scale * BOWL_ART_BOUNDS.height * (prototypeVessel.liquidSurfaceMask.center.y - 0.5);
+  const liquidCenterY = bowlCenterY + scale * OBLIQUE_BOWL_ART_BOUNDS.height * (prototypeVessel.liquidSurfaceMask.center.y - 0.5);
   return {
     centerX: width / 2,
     // Keep noodles on the same vessel-defined plane as the broth and placement coordinates.
@@ -94,8 +94,8 @@ export function bowlOpeningSize(width: number, height: number): BowlOpeningSize 
 
 export function bowlOpeningInCanvas(width: number, height: number): BowlOpeningRect {
   const layout = fitObliqueDish(width, height);
-  const bowlWidth = layout.scale * BOWL_ART_BOUNDS.width;
-  const bowlHeight = layout.scale * BOWL_ART_BOUNDS.height;
+  const bowlWidth = layout.scale * OBLIQUE_BOWL_ART_BOUNDS.width;
+  const bowlHeight = layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height;
   const bowlLeft = layout.centerX - bowlWidth / 2;
   const bowlTop = layout.bowlCenterY - bowlHeight / 2;
   const mask = prototypeVessel.liquidSurfaceMask;

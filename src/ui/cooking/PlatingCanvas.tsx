@@ -7,7 +7,7 @@ import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
-import { bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BOWL_ART_BOUNDS, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
 import { prototypeArrangementFootprints, prototypeFootprintCatalog, prototypeVessel } from "./prototype-data.js";
 
@@ -285,8 +285,8 @@ function drawDish(
   if (bowlTexture) {
     const bowl = new Sprite(bowlTexture);
     bowl.anchor.set(0.5);
-    bowl.width = size * 1.1;
-    bowl.height = size * 0.74;
+    bowl.width = size * OBLIQUE_BOWL_ART_BOUNDS.width;
+    bowl.height = size * OBLIQUE_BOWL_ART_BOUNDS.height;
     bowl.position.set(cx, dishLayout.bowlCenterY);
     app.stage.addChild(bowl);
   } else {
@@ -399,10 +399,10 @@ function drawDish(
 
   // A matching oblique foreground asset covers the near wall after all food layers.
   // The old same-texture mask remains a fallback until this candidate is reviewed.
-  const bowlLeft = cx - size * 0.55;
-  const bowlTop = dishLayout.bowlCenterY - size * 0.37;
-  const bowlWidth = size * 1.1;
-  const bowlHeight = size * 0.74;
+  const bowlWidth = size * OBLIQUE_BOWL_ART_BOUNDS.width;
+  const bowlHeight = size * OBLIQUE_BOWL_ART_BOUNDS.height;
+  const bowlLeft = cx - bowlWidth / 2;
+  const bowlTop = dishLayout.bowlCenterY - bowlHeight / 2;
   if (bowlFrontTexture) {
     const frontRim = new Sprite(bowlFrontTexture);
     frontRim.anchor.set(0.5);
