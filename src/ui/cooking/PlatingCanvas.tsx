@@ -43,6 +43,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   const [dropActive, setDropActive] = useState(false);
   const appRef = useRef<Application | null>(null);
   const dishTexturesRef = useRef<ReadonlyMap<string, Texture> | null>(null);
+  const settledTextureRevisionRef = useRef<string | null>(null);
   const textureLoadRevisionRef = useRef(0);
   const dragRef = useRef<DragState | null>(null);
   const toppingsRef = useRef(new Map<number, Container>());
@@ -52,9 +53,22 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   callbacksRef.current = props;
   renderPropsRef.current = props;
   const recipeId = props.recipe.id;
-  const recipeRevision = props.recipe.slots;
   const brothVisualAssetId = props.recipe.broth.visualAssetId;
   const noodleVisualAssetId = props.recipe.noodles.visualAssetId;
+  const textureRevision = dishTextureRevision(props.recipe);
+  const renderRevision = JSON.stringify({
+    recipeId,
+    brothVisualAssetId,
+    noodleVisualAssetId,
+    vesselMask: props.vesselMask,
+    slots: props.recipe.slots.map((slot) => slot ? {
+      slotId: slot.slotId,
+      ingredientId: slot.ingredientId,
+      variantState: slot.variantState,
+      visualAssetId: slot.visualAssetId,
+      placement: slot.placement,
+    } : null),
+  });
 
   useEffect(() => {
     const host = hostRef.current;
@@ -137,6 +151,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         return;
       }
       dishTexturesRef.current = textureByUrl;
+      settledTextureRevisionRef.current = dishTextureRevision(renderPropsRef.current.recipe);
       updateTextureStatus(host, renderPropsRef.current.recipe, textureByUrl);
       const hasBowlTexture = bowlAssetUrl !== undefined && textureByUrl.has(bowlAssetUrl);
       host.dataset.bowlLoaded = String(hasBowlTexture);
@@ -221,6 +236,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         return;
       }
       dishTexturesRef.current = textures;
+      settledTextureRevisionRef.current = textureRevision;
       if (host) {
         updateTextureStatus(host, renderPropsRef.current.recipe, textures);
         host.setAttribute("data-toppings-loaded", "true");
@@ -230,8 +246,15 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       if (!cancelled && hostRef.current) hostRef.current.dataset.textureError = "ingredient_asset_load_failed";
     });
     return () => { cancelled = true; };
-    // Recipe identity and slot content are the authoritative render inputs.
-  }, [recipeId, recipeRevision, brothVisualAssetId, noodleVisualAssetId, props.selectedSlotId]);
+    // Reload image data only when the rendered asset set changes.
+  }, [textureRevision]);
+
+  useEffect(() => {
+    const app = appRef.current;
+    const textures = dishTexturesRef.current;
+    if (!app?.renderer || !textures || settledTextureRevisionRef.current !== textureRevision) return;
+    drawDish(app, renderPropsRef.current, textures, toppingsRef, originRef, dragRef);
+  }, [renderRevision, props.selectedSlotId, textureRevision]);
 
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
     if (!event.dataTransfer.types.includes("application/x-ramen-ingredient")) return;
@@ -476,6 +499,10 @@ function dishAssetUrls(recipe: PrototypeRecipe): Set<string> {
     if (url) urls.add(url);
   }
   return urls;
+}
+
+function dishTextureRevision(recipe: PrototypeRecipe): string {
+  return JSON.stringify([...dishAssetUrls(recipe)].sort());
 }
 
 function updateTextureStatus(host: HTMLElement, recipe: PrototypeRecipe, textures: ReadonlyMap<string, Texture>): void {
