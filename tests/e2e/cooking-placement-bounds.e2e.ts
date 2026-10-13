@@ -23,6 +23,40 @@ test("a drag with its anchor inside but visible topping beyond the bowl rim is c
   await expect(undo).toBeDisabled();
 });
 
+test("CFX001 lifts a dragged topping immediately and restores it after an invalid release", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
+
+  const canvas = page.locator(".dish-canvas canvas");
+  const usedSlot = page.locator(".slot-tile.occupied").first();
+  await expect(usedSlot).toBeVisible();
+  await usedSlot.click();
+  await expect(usedSlot).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error("dish_canvas_bounds_missing");
+
+  const [startX, startY] = projectBowlPoint({ x: 0.52, y: 0.33 }, bounds.width, bounds.height);
+  const pointerPoint = { x: bounds.x + startX, y: bounds.y + startY };
+  await page.mouse.move(pointerPoint.x, pointerPoint.y);
+  const dish = page.locator(".dish-canvas");
+  const captureDish = () => page.screenshot({ clip: bounds, animations: "disabled" });
+  const before = await captureDish();
+  await page.mouse.down();
+  await expect(dish).toHaveAttribute("data-drag-active", "true");
+  await page.waitForTimeout(50);
+  // A page-level clip avoids locator.screenshot() scrolling the Pixi canvas while the pointer is held.
+  const lifted = await captureDish();
+  expect(Buffer.compare(before, lifted)).not.toBe(0);
+
+  const [outsideX, outsideY] = projectBowlPoint({ x: 0.98, y: 0.49 }, bounds.width, bounds.height);
+  await page.mouse.move(bounds.x + outsideX, bounds.y + outsideY, { steps: 4 });
+  await page.mouse.up();
+  await expect(dish).toHaveAttribute("data-drag-active", "false");
+  await expect.poll(async () => Buffer.compare(before, await captureDish()), { timeout: 2_000 }).toBe(0);
+});
+
 test("keyboard nudges stop before the visible topping footprint crosses the bowl rim", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/");

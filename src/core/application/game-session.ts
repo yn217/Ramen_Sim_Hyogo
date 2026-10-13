@@ -65,6 +65,12 @@ export class GameSession {
   commitStoryKitchen(input: { cooking: PrototypeCookingSnapshot; consume: Record<string, number>; transactionId: string | null }, slotId: string): { ok: true; code: "applied" | "already_applied" } | { ok: false; reason: string } {
     if (!slotId.trim()) return { ok: false, reason: "save_slot_required" };
     const { cooking, consume, transactionId } = input;
+    if (transactionId !== null && (typeof transactionId !== "string" || !transactionId.trim())) {
+      return { ok: false, reason: "transaction_id_required" };
+    }
+    if (transactionId === null && Object.keys(consume).length > 0) {
+      return { ok: false, reason: "transaction_id_required" };
+    }
     const applied = this.state.storyKitchenApplied ?? {};
     const repeated = transactionId !== null && Object.hasOwn(applied, transactionId);
     // A replay must be a true no-op. In particular, do not let a stale retry overwrite

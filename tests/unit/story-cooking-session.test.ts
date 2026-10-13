@@ -75,6 +75,21 @@ describe("StoryCookingSession (single story save, finite stock)", () => {
     expect(kitchen.snapshot).toEqual(record(savePort).storyCooking);
   });
 
+  it("requires a transaction id whenever story cooking consumes packs", () => {
+    const savePort = new MemorySavePort();
+    const port = seededPort(savePort);
+    const kitchen = open(deps(port, PROLOGUE));
+    const cooking = kitchen.snapshot;
+    const before = JSON.stringify(record(savePort));
+
+    expect(port.commitKitchen({ cooking, consume: { "ingredient.noodles": 1 }, transactionId: null }))
+      .toEqual({ ok: false, reason: "transaction_id_required" });
+    expect(port.commitKitchen({ cooking, consume: {}, transactionId: "   " }))
+      .toEqual({ ok: false, reason: "transaction_id_required" });
+    expect(JSON.stringify(record(savePort))).toBe(before);
+    expect(port.stock()["ingredient.noodles"]).toBe(5);
+  });
+
   it("refuses to taste without enough packs and changes nothing", () => {
     const savePort = new MemorySavePort();
     const port = seededPort(savePort, { "ingredient.chicken_bones": 1, "ingredient.noodles": 0, "ingredient.scallion": 1 });
