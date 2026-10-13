@@ -14,7 +14,8 @@ test("a drag with its anchor inside but visible topping beyond the bowl rim is c
 
   const [startX, startY] = projectBowlPoint({ x: 0.52, y: 0.33 }, bounds.width, bounds.height);
   // The anchor is inside the editable liquid ellipse, but the full-width scallion sprite spills past its rim.
-  const [targetX, targetY] = projectBowlPoint({ x: 0.7, y: 0.5 }, bounds.width, bounds.height);
+  // Keep the anchor inside the vessel mask while moving the full-width sprite beyond it.
+  const [targetX, targetY] = projectBowlPoint({ x: 0.98, y: 0.5 }, bounds.width, bounds.height);
   await page.mouse.move(bounds.x + startX, bounds.y + startY);
   await page.mouse.down();
   await page.mouse.move(bounds.x + targetX, bounds.y + targetY, { steps: 8 });

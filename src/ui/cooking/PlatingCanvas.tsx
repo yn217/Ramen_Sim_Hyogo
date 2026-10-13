@@ -40,7 +40,7 @@ type InvalidDropFeedback = { topping: Container; marker: Graphics; origin: Point
 type DropSettleAnimation = { visual: Container; ticker: (ticker: Ticker) => void };
 type ToppingVisualSnapshot = { ingredientId: string; variantState: string; visualAssetId: string | null; texture: Texture | null };
 type CookingTransition = { ingredientId: string; variantState: string; visualAssetId: string | null; fromTexture: Texture; startedAt: number };
-type CookingTransitionAnimation = { sprite: Sprite; ticker: (ticker: Ticker) => void };
+type CookingTransitionAnimation = { ticker: (ticker: Ticker) => void };
 
 const bowlAssetUrl = resolveVesselLayerAsset(prototypeVessel.visualAssetId);
 const bowlFrontAssetUrl = prototypeVessel.frontOcclusionMaskAssetId
@@ -653,6 +653,7 @@ function startCookingTransitionAnimation(
     previousSprite.alpha = 1 - progress;
     if (progress >= 1) {
       app.ticker.remove(ticker);
+      previousSprite.removeFromParent();
       previousSprite.destroy();
       animations.delete(slotId);
       if (transitions.get(slotId) === transition) transitions.delete(slotId);
@@ -660,7 +661,7 @@ function startCookingTransitionAnimation(
     }
   };
   const ticker = (frame: Ticker) => animate(frame);
-  animations.set(slotId, { sprite: previousSprite, ticker });
+  animations.set(slotId, { ticker });
   host.dataset.cookingTransitionActive = "true";
   app.ticker.add(ticker);
 }
