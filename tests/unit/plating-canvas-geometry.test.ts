@@ -17,7 +17,7 @@ it.each([
   expect(bowlHeight).toBeLessThanOrEqual(height + 1e-8);
   expect(bowlWidth / bowlHeight).toBeCloseTo(1.1 / 0.74, 12);
   expect(layout.centerX).toBe(width / 2);
-  expect(layout.bowlCenterY - layout.foodCenterY).toBeCloseTo(layout.scale * 0.06, 12);
+  expect(layout.foodCenterY).toBeCloseTo(bowlOpeningInCanvas(width, height).centerY, 12);
 });
 
 it("rejects an empty Pixi viewport instead of emitting invalid sprite bounds", () => {

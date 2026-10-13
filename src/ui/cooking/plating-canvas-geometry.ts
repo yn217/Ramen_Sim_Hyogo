@@ -57,10 +57,11 @@ export function fitObliqueDish(width: number, height: number): ObliqueDishLayout
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) throw new Error("invalid_dish_viewport");
   const scale = Math.min(width / 1.1, height / 0.74);
   const bowlCenterY = height * 0.56;
+  const liquidCenterY = bowlCenterY + scale * BOWL_ART_BOUNDS.height * (prototypeVessel.liquidSurfaceMask.center.y - 0.5);
   return {
     centerX: width / 2,
-    // The liquid plane sits above the bowl's overall center in this elevated view.
-    foodCenterY: bowlCenterY - scale * 0.06,
+    // Keep noodles on the same vessel-defined plane as the broth and placement coordinates.
+    foodCenterY: liquidCenterY,
     bowlCenterY,
     scale,
   };
