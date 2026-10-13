@@ -410,6 +410,7 @@ function drawDish(
         .ellipse(0, 0, openingSize.width * footprintWidth * 0.56 * selected.placement.scale, openingSize.height * footprintHeight * 0.56 * selected.placement.scale)
         .stroke({ color: 0xf8f1df, width: Math.max(2, size * 0.007) });
       ring.position.set(...projectCanvasPoint(selected.placement, width, height));
+      ring.rotation = selected.placement.rotationDeg * Math.PI / 180;
       toppingLayer.addChild(ring);
     }
   }
