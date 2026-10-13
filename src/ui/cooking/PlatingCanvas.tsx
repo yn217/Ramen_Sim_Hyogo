@@ -109,10 +109,9 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       try { app.canvas.releasePointerCapture(native.pointerId); } catch { /* capture may already be released */ }
     };
 
-    const cancelDrag = (event: FederatedPointerEvent) => {
-      const native = event.nativeEvent as PointerEvent;
+    const cancelActiveDrag = (pointerId?: number, releaseCapture = false) => {
       const drag = dragRef.current;
-      if (!drag || native.pointerId !== drag.pointerId) return;
+      if (!drag || (pointerId !== undefined && pointerId !== drag.pointerId)) return;
       dragRef.current = null;
       callbacksRef.current.onDragCancel();
       drag.invalidMarker.visible = false;
@@ -120,7 +119,23 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       const topping = toppingsRef.current.get(drag.slotId);
       if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
       stopDragLift(app, dragLiftVisualsRef.current.get(drag.slotId));
-      app.canvas.dataset.dragLiftActive = "false";
+      if (initialized) app.canvas.dataset.dragLiftActive = "false";
+      if (releaseCapture) {
+        try { app.canvas.releasePointerCapture(drag.pointerId); } catch { /* capture may already be released */ }
+      }
+    };
+
+    const cancelDrag = (event: FederatedPointerEvent) => {
+      const native = event.nativeEvent as PointerEvent;
+      cancelActiveDrag(native.pointerId);
+    };
+
+    const onLostPointerCapture = (event: PointerEvent) => {
+      cancelActiveDrag(event.pointerId);
+    };
+
+    const onWindowBlur = () => {
+      cancelActiveDrag(undefined, true);
     };
 
     const onCanvasPointerDown = (native: PointerEvent) => {
@@ -183,6 +198,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       app.stage.on("pointercancel", cancelDrag);
       host.appendChild(app.canvas);
       app.canvas.addEventListener("pointerdown", onCanvasPointerDown);
+      app.canvas.addEventListener("lostpointercapture", onLostPointerCapture);
+      window.addEventListener("blur", onWindowBlur);
       appRef.current = app;
       host.dataset.toppingsLoaded = "false";
       const textureLoadRevision = ++textureLoadRevisionRef.current;
@@ -208,19 +225,6 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       // space using the newest recipe/selection props.
       let resizeFrame = 0;
       let previousSize = { width: host.clientWidth, height: host.clientHeight };
-      const cancelActiveDrag = () => {
-        const drag = dragRef.current;
-        if (!drag) return;
-        dragRef.current = null;
-        callbacksRef.current.onDragCancel();
-        drag.invalidMarker.visible = false;
-        const origin = originRef.current.get(drag.slotId);
-        const topping = toppingsRef.current.get(drag.slotId);
-        if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
-        stopDragLift(app, dragLiftVisualsRef.current.get(drag.slotId));
-        app.canvas.dataset.dragLiftActive = "false";
-        try { app.canvas.releasePointerCapture(drag.pointerId); } catch { /* capture may already be released */ }
-      };
       const scheduleRedraw = () => {
         if (resizeFrame) cancelAnimationFrame(resizeFrame);
         resizeFrame = requestAnimationFrame(() => {
@@ -235,16 +239,17 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         const nextSize = { width: host.clientWidth, height: host.clientHeight };
         if (nextSize.width === previousSize.width && nextSize.height === previousSize.height) return;
         previousSize = nextSize;
-        cancelActiveDrag();
+        cancelActiveDrag(undefined, true);
         scheduleRedraw();
       });
       resizeObserver.observe(host);
-      app.renderer.on("resize", cancelActiveDrag);
+      const cancelDragOnResize = () => cancelActiveDrag(undefined, true);
+      app.renderer.on("resize", cancelDragOnResize);
       app.renderer.on("resize", scheduleRedraw);
 
       cleanupResize = () => {
         resizeObserver.disconnect();
-        app.renderer.off("resize", cancelActiveDrag);
+        app.renderer.off("resize", cancelDragOnResize);
         app.renderer.off("resize", scheduleRedraw);
         if (resizeFrame) cancelAnimationFrame(resizeFrame);
       };
@@ -262,6 +267,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       app.stage.off("pointerupoutside", finishDrag);
       app.stage.off("pointercancel", cancelDrag);
       app.canvas.removeEventListener("pointerdown", onCanvasPointerDown);
+      app.canvas.removeEventListener("lostpointercapture", onLostPointerCapture);
+      window.removeEventListener("blur", onWindowBlur);
       clearDragLiftVisuals(app, dragLiftVisualsRef.current);
       if (appRef.current === app) appRef.current = null;
       if (initialized) app.destroy({ removeView: true }, { children: true });
