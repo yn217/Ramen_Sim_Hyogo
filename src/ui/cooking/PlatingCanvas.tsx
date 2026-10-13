@@ -33,6 +33,7 @@ type DragState = {
 };
 
 const bowlAssetUrl = new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v6.png", import.meta.url).href;
+const bowlFrontAssetUrl = new URL("../../../assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png", import.meta.url).href;
 
 /** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
 export function PlatingCanvas(props: PlatingCanvasProps) {
@@ -275,6 +276,7 @@ function drawDish(
   const origins = new Map<number, Point2>();
 
   const bowlTexture = dishTextures.get(bowlAssetUrl);
+  const bowlFrontTexture = dishTextures.get(bowlFrontAssetUrl);
   if (bowlTexture) {
     const bowl = new Sprite(bowlTexture);
     bowl.anchor.set(0.5);
@@ -384,14 +386,20 @@ function drawDish(
   }
   app.stage.addChild(toppingLayer);
 
-  // Reuse the exact vessel texture and transform as a foreground occluder.
-  // This keeps toppings and broth behind the near wall without a mismatched
-  // separately-authored rim asset for the current oblique prototype bowl.
+  // A matching oblique foreground asset covers the near wall after all food layers.
+  // The old same-texture mask remains a fallback until this candidate is reviewed.
   const bowlLeft = cx - size * 0.55;
   const bowlTop = dishLayout.bowlCenterY - size * 0.37;
   const bowlWidth = size * 1.1;
   const bowlHeight = size * 0.74;
-  if (bowlTexture) {
+  if (bowlFrontTexture) {
+    const frontRim = new Sprite(bowlFrontTexture);
+    frontRim.anchor.set(0.5);
+    frontRim.width = bowlWidth;
+    frontRim.height = bowlHeight;
+    frontRim.position.set(cx, dishLayout.bowlCenterY);
+    app.stage.addChild(frontRim);
+  } else if (bowlTexture) {
     const frontMask = new Graphics();
     frontMask
       .moveTo(bowlLeft + bowlWidth * 0.025, bowlTop + bowlHeight * 0.57)
@@ -445,7 +453,7 @@ async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<st
 }
 
 function dishAssetUrls(recipe: PrototypeRecipe): Set<string> {
-  const urls = new Set([bowlAssetUrl, resolveBrothAsset(recipe.broth.visualAssetId).url, resolveNoodleAsset(recipe.noodles.visualAssetId)]);
+  const urls = new Set([bowlAssetUrl, bowlFrontAssetUrl, resolveBrothAsset(recipe.broth.visualAssetId).url, resolveNoodleAsset(recipe.noodles.visualAssetId)]);
   for (const slot of recipe.slots) {
     if (!slot) continue;
     const url = resolveToppingAsset(slot);
