@@ -347,12 +347,12 @@ it("edits twelve topping slots, rejects a thirteenth atomically, and restores un
   expect(session.snapshot.recipe.slots[11]?.ingredientId).toBe("ingredient.scallion");
 
   session.setToppingQuantity(0, 4);
-  session.setToppingPlacement(0, { x: 0.2, y: 0.3, rotationDeg: 45, scale: 1.2, locked: true });
+  session.setToppingPlacement(0, { x: 0.5, y: 0.5, rotationDeg: 45, scale: 1.2, locked: true });
   const port = new MemoryPrototypeCookingSavePort();
   session.save(port, "edit-slot");
   const loaded = PrototypeCookingSession.load(port, "edit-slot", catalogue, rules, unlocked);
   expect(loaded.snapshot.recipe.slots[0]?.quantityGrams).toBe(4);
-  expect(loaded.snapshot.recipe.slots[0]?.placement).toEqual({ x: 0.2, y: 0.3, rotationDeg: 45, scale: 1.2, locked: true });
+  expect(loaded.snapshot.recipe.slots[0]?.placement).toEqual({ x: 0.5, y: 0.5, rotationDeg: 45, scale: 1.2, locked: true });
   loaded.undo();
   expect(loaded.snapshot.recipe.slots[0]?.placement.x).toBe(0.5);
   loaded.undo();
@@ -364,6 +364,17 @@ it("rejects a newly added topping whose visible footprint crosses the vessel wit
   const before = session.snapshot;
 
   expect(() => session.addTopping("ingredient.scallion", 8, { x: 0.93, y: 0.5 })).toThrow("topping_outside_vessel");
+  expect(session.snapshot).toEqual(before);
+});
+
+it("rejects dragging an existing topping beyond the vessel without changing the recipe or edit history", () => {
+  const emptyToppings = structuredClone(recipes[0]!);
+  emptyToppings.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(emptyToppings, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  session.addTopping("ingredient.scallion", 8);
+  const before = session.snapshot;
+
+  expect(() => session.setToppingPlacement(0, { ...before.recipe.slots[0]!.placement, x: 0.93 })).toThrow("topping_outside_vessel");
   expect(session.snapshot).toEqual(before);
 });
 

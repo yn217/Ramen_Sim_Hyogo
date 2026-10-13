@@ -259,6 +259,10 @@ export class PrototypeCookingSession {
     if (![placement.x, placement.y, placement.rotationDeg, placement.scale].every(Number.isFinite) || placement.x < 0 || placement.x > 1 || placement.y < 0 || placement.y > 1 || placement.scale <= 0) throw new Error("invalid_topping_placement");
     if (typeof placement.locked !== "boolean") throw new Error("invalid_topping_placement");
     if (JSON.stringify(placement) === JSON.stringify(current.placement)) return this.snapshot;
+    const vesselMask = prototypeVesselMaskFor(this.state.recipe.vesselId);
+    if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(current), vesselMask)(placement)) {
+      throw new Error("topping_outside_vessel");
+    }
     const recipe = structuredClone(this.state.recipe);
     recipe.slots[slotId] = { ...current, placement: structuredClone(placement) };
     return this.setRecipe(recipe);
