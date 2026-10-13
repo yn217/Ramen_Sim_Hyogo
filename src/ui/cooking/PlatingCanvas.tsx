@@ -4,6 +4,7 @@ import type { PrototypeRecipe, RecipeSlot } from "../../systems/cooking/prototyp
 import type { DragPlacement } from "../../systems/plating/interaction/pointer-drag.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
+import type { OccupiedBitmapMask } from "../../systems/plating/geometry/alpha-occupancy-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { bowlOpeningViewport, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { prototypeArrangementFootprints, prototypeFootprintCatalog } from "./prototype-data.js";
@@ -272,19 +273,23 @@ function drawDish(
   for (const slot of occupied) {
     const footprintKey = `${slot.ingredientId}:${slot.variantState}`;
     const footprint = prototypeArrangementFootprints[footprintKey] ?? prototypeArrangementFootprints[slot.ingredientId];
+    const alphaMask = prototypeFootprintCatalog.footprints[footprintKey]?.mask
+      ?? prototypeFootprintCatalog.footprints[slot.ingredientId]?.mask;
     const footprintWidth = footprint?.width ?? prototypeFootprintCatalog.prototypeRenderBounds.width;
     const footprintHeight = footprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
     const assetUrl = toppingAssetUrls[footprintKey] ?? toppingAssetUrls[slot.ingredientId];
     const texture = assetUrl ? dishTextures.get(assetUrl) : undefined;
     const topping = new Container();
-    topping.hitArea = new Ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.34);
+    const hitArea = alphaMask
+      ? createAlphaHitArea(alphaMask, footprintWidth, footprintHeight)
+      : new Ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.34);
+    topping.hitArea = hitArea;
     if (texture) {
       const sprite = new Sprite(texture);
       sprite.anchor.set(0.5);
       sprite.width = footprintWidth;
       sprite.height = footprintHeight;
-      // Keep interaction centered on the food, not the transparent square around its artwork.
-      sprite.hitArea = new Ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.34);
+      // The parent container owns pointer hit testing, so transparent sprite bounds aren't clickable.
       topping.addChild(sprite);
     } else {
       topping.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.28, footprintHeight * 0.28).fill({ color: 0x9a8063 }));
@@ -348,4 +353,14 @@ async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<st
 /** Projects normalized recipe coordinates into the bowl's visible elliptical opening. */
 function projectCanvasPoint(point: Point2, width: number, height: number): [number, number] {
   return projectBowlPoint(point, width, height);
+}
+
+export function createAlphaHitArea(mask: OccupiedBitmapMask, boundsWidth: number, boundsHeight: number) {
+  return {
+    contains(x: number, y: number): boolean {
+      const column = Math.floor((x / boundsWidth + 0.5) * mask.width);
+      const row = Math.floor((y / boundsHeight + 0.5) * mask.height);
+      return row >= 0 && row < mask.height && column >= 0 && column < mask.width && mask.rows[row]?.[column] === "1";
+    },
+  };
 }
