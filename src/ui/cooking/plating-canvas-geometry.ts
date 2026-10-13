@@ -1,21 +1,117 @@
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 
-const BOWL_OPENING = { left: 0.1, top: 0.37, width: 0.8, height: 0.24 } as const;
+const EDITABLE_SURFACE = { width: 0.91, height: 0.52, centerYOffset: 0.015 } as const;
+
+export interface ObliqueDishLayout {
+  centerX: number;
+  foodCenterY: number;
+  bowlCenterY: number;
+  scale: number;
+}
+
+export interface BowlOpeningSize {
+  width: number;
+  height: number;
+}
+
+export interface NormalizedAlphaBounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface ContentFitTarget {
+  centerX: number;
+  centerY: number;
+  width: number;
+  height: number;
+}
+
+export interface ContentFit {
+  width: number;
+  height: number;
+  centerX: number;
+  centerY: number;
+}
+
+/** Measured from bro001-oblique-v5.png at alpha > 8; exclusive right/bottom pixel edges. */
+export const OBLIQUE_BROTH_ALPHA_BOUNDS: NormalizedAlphaBounds = {
+  left: 9 / 1254,
+  top: 236 / 1254,
+  right: 1247 / 1254,
+  bottom: 1068 / 1254,
+};
+
+/** Keeps the oblique bowl art at its authored 1.1:0.74 ratio inside any Pixi viewport. */
+export function fitObliqueDish(width: number, height: number): ObliqueDishLayout {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) throw new Error("invalid_dish_viewport");
+  const scale = Math.min(width / 1.1, height / 0.74);
+  const bowlCenterY = height * 0.56;
+  return {
+    centerX: width / 2,
+    // The liquid plane sits above the bowl's overall center in this elevated view.
+    foodCenterY: bowlCenterY - scale * 0.06,
+    bowlCenterY,
+    scale,
+  };
+}
 
 /** One shared transform for rendering ingredient anchors and mapping pointer drops into the editable bowl opening. */
 export function bowlOpeningViewport(rect: ViewportRect): ViewportRect {
+  const opening = openingInCanvas(rect.width, rect.height);
   return {
-    left: rect.left + rect.width * BOWL_OPENING.left,
-    top: rect.top + rect.height * BOWL_OPENING.top,
-    width: rect.width * BOWL_OPENING.width,
-    height: rect.height * BOWL_OPENING.height,
+    left: rect.left + opening.left,
+    top: rect.top + opening.top,
+    width: opening.width,
+    height: opening.height,
   };
 }
 
 export function projectBowlPoint(point: Point2, width: number, height: number): [number, number] {
+  const opening = openingInCanvas(width, height);
   return [
-    width * (BOWL_OPENING.left + point.x * BOWL_OPENING.width),
-    height * (BOWL_OPENING.top + point.y * BOWL_OPENING.height),
+    opening.left + point.x * opening.width,
+    opening.top + point.y * opening.height,
   ];
+}
+
+/** Returns the pixel dimensions shared by normalized topping bounds and placement anchors. */
+export function bowlOpeningSize(width: number, height: number): BowlOpeningSize {
+  const opening = openingInCanvas(width, height);
+  return { width: opening.width, height: opening.height };
+}
+
+/** Maps a texture's visible alpha bounds to its intended surface while accounting for transparent margins. */
+export function fitAlphaContentToRect(target: ContentFitTarget, alpha: NormalizedAlphaBounds): ContentFit {
+  if (!target || !alpha || ![target.centerX, target.centerY, target.width, target.height, alpha.left, alpha.top, alpha.right, alpha.bottom].every(Number.isFinite) ||
+      target.width <= 0 || target.height <= 0 || alpha.left < 0 || alpha.top < 0 || alpha.right > 1 || alpha.bottom > 1 ||
+      alpha.right <= alpha.left || alpha.bottom <= alpha.top) throw new Error("invalid_alpha_content_fit");
+  const alphaWidth = alpha.right - alpha.left;
+  const alphaHeight = alpha.bottom - alpha.top;
+  const width = target.width / alphaWidth;
+  const height = target.height / alphaHeight;
+  const alphaCenterX = (alpha.left + alpha.right) / 2;
+  const alphaCenterY = (alpha.top + alpha.bottom) / 2;
+  return {
+    width,
+    height,
+    centerX: target.centerX - (alphaCenterX - 0.5) * width,
+    centerY: target.centerY - (alphaCenterY - 0.5) * height,
+  };
+}
+
+/** The pointer domain follows the rendered soup ellipse instead of the host element's aspect ratio. */
+function openingInCanvas(width: number, height: number): ViewportRect {
+  const layout = fitObliqueDish(width, height);
+  const openingWidth = layout.scale * EDITABLE_SURFACE.width;
+  const openingHeight = layout.scale * EDITABLE_SURFACE.height;
+  const centerY = layout.foodCenterY + layout.scale * EDITABLE_SURFACE.centerYOffset;
+  return {
+    left: layout.centerX - openingWidth / 2,
+    top: centerY - openingHeight / 2,
+    width: openingWidth,
+    height: openingHeight,
+  };
 }

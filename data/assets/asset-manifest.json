@@ -4136,6 +4136,20 @@
       "depends_on": ["BWL001"]
     },
     {
+      "id": "BWL016",
+      "group": "tableware",
+      "name_ja": "藍波文様の斜め器・手前縁レイヤー v2",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png",
+      "format": "PNG RGBA 1312x1199; alpha cutout in the exact BWL015 canvas registration, near wall retained",
+      "production_method": "generated_illustration",
+      "prompt_document": "docs/assets/prompts/tableware.md#bwl016",
+      "prompt_en": "Pixel-registered alpha cutout derived from the BWL015 bowl image. Preserve the original bowl's exact pixels and canvas position, retaining the near/front wall and foot while making the back rim, interior and background transparent. Prototype compositing candidate requiring visual and release-license review.",
+      "releaseAllowed": false,
+      "depends_on": ["BWL015"]
+    },
+    {
       "id": "TOP025",
       "group": "toppings",
       "name_ja": "玉ねぎ・v5基準斜め上視点",

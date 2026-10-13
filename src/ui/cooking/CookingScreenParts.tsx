@@ -9,11 +9,11 @@ export function GamePanelFrame({ children, className = "", id, ariaLabel }: { ch
   return <section id={id} aria-label={ariaLabel} className={`ks-window ${className}`}><MockFrame kind="panel" className="game-panel-skin">{children}</MockFrame></section>;
 }
 
-export function GameTopNav({ label, cooking, map, shop, events, currency, showCoin = true }: { label: string; cooking: string; map: string; shop: string; events: string; currency: string; showCoin?: boolean }) {
+export function GameTopNav({ label, cooking, map, shop, events, currency, showCoin = true, onMap, onShop }: { label: string; cooking: string; map: string; shop: string; events: string; currency: string; showCoin?: boolean; onMap?: () => void; onShop?: () => void }) {
   const items = [{ id: "map", text: map, icon: "🗺" }, { id: "cooking", text: cooking, icon: "🍜" }, { id: "shop", text: shop, icon: "🏪" }, { id: "events", text: events, icon: "⚑" }] as const;
   return <div className="top-game-nav">
     <nav aria-label={label} className="mock-nav">
-      {items.map((item) => <button key={item.id} type="button" className="mock-nav-item" data-id={item.id} aria-current={item.id === "cooking" ? "page" : undefined} disabled={item.id !== "cooking"}><span aria-hidden="true">{item.icon}</span>{item.text}</button>)}
+      {items.map((item) => <button key={item.id} type="button" className="mock-nav-item" data-id={item.id} aria-current={item.id === "cooking" ? "page" : undefined} disabled={item.id === "events" || (item.id === "map" && !onMap) || (item.id === "shop" && !onShop)} onClick={item.id === "map" ? onMap : item.id === "shop" ? onShop : undefined}><span aria-hidden="true">{item.icon}</span>{item.text}</button>)}
     </nav>
     <span className="coin-display" data-role="kitchen.currency"><MockFrame kind="dark"><span className="coin-label">{showCoin ? <><span aria-hidden="true" className="coin-glyph">●</span>{currency}</> : currency}</span></MockFrame></span>
   </div>;

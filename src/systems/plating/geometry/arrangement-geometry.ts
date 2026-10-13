@@ -21,6 +21,51 @@ export interface ArrangementGeometryWeights {
   permittedOverlapPairs?: readonly string[];
 }
 
+/**
+ * Builds an exact occupied-cell containment check for pointer placement.
+ * Unlike anchor-only checks, this rejects a sprite whose visible alpha extends
+ * beyond the vessel. Each occupied alpha cell is treated as a filled rectangle;
+ * checking its transformed corners is exact for convex masks such as the bowl
+ * ellipse and conservative for raster masks.
+ */
+export function createFootprintContainmentTester(
+  footprint: PlatingFootprint,
+  vesselMask: NormalizedPlatingMask,
+): (placement: RecipeSlot["placement"]) => boolean {
+  if (!footprint || ![footprint.width, footprint.height].every(Number.isFinite) || footprint.width <= 0 || footprint.height <= 0) {
+    throw new Error("invalid_arrangement_footprint");
+  }
+  const anchorX = footprint.anchorX ?? 0.5;
+  const anchorY = footprint.anchorY ?? 0.5;
+  if (![anchorX, anchorY].every(Number.isFinite) || anchorX < 0 || anchorX > 1 || anchorY < 0 || anchorY > 1) {
+    throw new Error("invalid_arrangement_anchor");
+  }
+  const mask = validateOccupiedBitmapMask(footprint.mask);
+  const isInsideVessel = createNormalizedMaskPointTester(vesselMask);
+
+  return (placement) => {
+    if (!placement || ![placement.x, placement.y, placement.rotationDeg, placement.scale].every(Number.isFinite) || placement.scale <= 0) return false;
+    const radians = -placement.rotationDeg * Math.PI / 180;
+    const cos = Math.cos(radians);
+    const sin = Math.sin(radians);
+    for (let y = 0; y < mask.height; y += 1) {
+      for (let x = 0; x < mask.width; x += 1) {
+        if (mask.rows[y]![x] !== "1") continue;
+        const left = (x / mask.width - anchorX) * footprint.width * placement.scale;
+        const right = ((x + 1) / mask.width - anchorX) * footprint.width * placement.scale;
+        const top = (y / mask.height - anchorY) * footprint.height * placement.scale;
+        const bottom = ((y + 1) / mask.height - anchorY) * footprint.height * placement.scale;
+        for (const [localX, localY] of [[left, top], [right, top], [left, bottom], [right, bottom]] as const) {
+          const worldX = placement.x + cos * localX + sin * localY;
+          const worldY = placement.y - sin * localX + cos * localY;
+          if (!isInsideVessel(worldX, worldY)) return false;
+        }
+      }
+    }
+    return true;
+  };
+}
+
 export interface ArrangementGeometryScoreOptions {
   footprints: Readonly<Record<string, PlatingFootprint>>;
   vesselMask: NormalizedPlatingMask;
