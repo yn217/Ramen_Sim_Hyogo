@@ -37,6 +37,7 @@ type DragState = {
 
 type DragLiftParts = { art: Container; shadow: Graphics; offsetY: number };
 type InvalidDropFeedback = { topping: Container; marker: Graphics; origin: Point2; ticker: (ticker: Ticker) => void };
+type DropSettleAnimation = { visual: Container; ticker: (ticker: Ticker) => void };
 
 const bowlAssetUrl = resolveVesselLayerAsset(prototypeVessel.visualAssetId);
 const bowlFrontAssetUrl = prototypeVessel.frontOcclusionMaskAssetId
@@ -53,7 +54,10 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   const textureLoadRevisionRef = useRef(0);
   const dragRef = useRef<DragState | null>(null);
   const invalidFeedbackRef = useRef(new Map<number, InvalidDropFeedback>());
+  const pendingSettleFrameRef = useRef<number | null>(null);
+  const settleAnimationsRef = useRef(new Map<number, DropSettleAnimation>());
   const toppingsRef = useRef(new Map<number, Container>());
+  const toppingVisualsRef = useRef(new Map<number, Container>());
   const originRef = useRef(new Map<number, Point2>());
   const callbacksRef = useRef(props);
   const renderPropsRef = useRef(props);
@@ -115,6 +119,25 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
           topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
           startInvalidDropFeedback(app, invalidFeedbackRef.current, drag.slotId, topping, drag.invalidMarker, origin);
         }
+      } else if (result.changed) {
+        if (pendingSettleFrameRef.current !== null) cancelAnimationFrame(pendingSettleFrameRef.current);
+        const originalTopping = toppingsRef.current.get(drag.slotId);
+        let waitFrames = 0;
+        const waitForCommittedRender = () => {
+          const committedTopping = toppingsRef.current.get(drag.slotId);
+          const committedVisual = toppingVisualsRef.current.get(drag.slotId);
+          if (committedTopping && committedVisual && committedTopping !== originalTopping) {
+            pendingSettleFrameRef.current = null;
+            startDropSettleAnimation(app, host, settleAnimationsRef.current, drag.slotId, committedVisual);
+            return;
+          }
+          if (waitFrames++ < 4) pendingSettleFrameRef.current = requestAnimationFrame(waitForCommittedRender);
+          else {
+            pendingSettleFrameRef.current = null;
+            if (committedVisual) startDropSettleAnimation(app, host, settleAnimationsRef.current, drag.slotId, committedVisual);
+          }
+        };
+        pendingSettleFrameRef.current = requestAnimationFrame(waitForCommittedRender);
       }
       if (result.accepted) drag.invalidMarker.visible = false;
       callbacksRef.current.onSelectSlot(drag.slotId);
@@ -156,6 +179,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       host.appendChild(app.canvas);
       appRef.current = app;
       host.dataset.dragActive = "false";
+      host.dataset.settleActive = "false";
       host.dataset.toppingsLoaded = "false";
       const textureLoadRevision = ++textureLoadRevisionRef.current;
       const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe);
@@ -173,7 +197,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       host.dataset.ready = "true";
       host.dataset.toppingsLoaded = "true";
       host.dataset.dishAssetsLoaded = "true";
-      drawDish(app, host, renderPropsRef.current, textureByUrl, toppingsRef, originRef, dragRef, invalidFeedbackRef);
+      drawDish(app, host, renderPropsRef.current, textureByUrl, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef);
 
       // resizeTo updates the renderer's screen, not the dimensions baked into Graphics.
       // Observe the host (including layout-only changes) and redraw in the new coordinate
@@ -199,7 +223,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
           resizeFrame = 0;
           if (!cancelled && appRef.current === app) {
             const latestTextures = dishTexturesRef.current;
-            if (latestTextures) drawDish(app, host, renderPropsRef.current, latestTextures, toppingsRef, originRef, dragRef, invalidFeedbackRef);
+            if (latestTextures) drawDish(app, host, renderPropsRef.current, latestTextures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef);
           }
         });
       };
@@ -234,6 +258,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         stopDragLift(app, drag);
       }
       clearInvalidDropFeedback(app, invalidFeedbackRef.current);
+      clearDropSettleAnimations(app, host, settleAnimationsRef.current);
+      if (pendingSettleFrameRef.current !== null) cancelAnimationFrame(pendingSettleFrameRef.current);
       dragRef.current = null;
       app.stage.off("globalpointermove", onMove);
       app.stage.off("pointerup", finishDrag);
@@ -263,7 +289,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         updateTextureStatus(host, renderPropsRef.current.recipe, textures);
         host.setAttribute("data-toppings-loaded", "true");
       }
-      if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, originRef, dragRef, invalidFeedbackRef);
+      if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef);
     }).catch(() => {
       if (!cancelled && hostRef.current) hostRef.current.dataset.textureError = "ingredient_asset_load_failed";
     });
@@ -276,7 +302,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     const textures = dishTexturesRef.current;
     if (!app?.renderer || !textures || settledTextureRevisionRef.current !== textureRevision) return;
     const host = hostRef.current;
-    if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, originRef, dragRef, invalidFeedbackRef);
+    if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef);
   }, [renderRevision, props.selectedSlotId, textureRevision]);
 
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
@@ -306,11 +332,14 @@ function drawDish(
   props: PlatingCanvasProps,
   dishTextures: ReadonlyMap<string, Texture>,
   toppingsRef: { current: Map<number, Container> },
+  toppingVisualsRef: { current: Map<number, Container> },
   originRef: { current: Map<number, Point2> },
   dragRef: { current: DragState | null },
   invalidFeedbackRef: { current: Map<number, InvalidDropFeedback> },
+  settleAnimationsRef: { current: Map<number, DropSettleAnimation> },
 ): void {
   clearInvalidDropFeedback(app, invalidFeedbackRef.current);
+  clearDropSettleAnimations(app, host, settleAnimationsRef.current);
   app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
   const width = app.screen.width;
   const height = app.screen.height;
@@ -327,6 +356,7 @@ function drawDish(
   const brothTexture = dishTextures.get(brothAsset.url);
   const noodleTexture = dishTextures.get(noodleAssetUrl);
   const toppingGraphics = new Map<number, Container>();
+  const toppingVisuals = new Map<number, Container>();
   const origins = new Map<number, Point2>();
 
   const bowlTexture = bowlAssetUrl ? dishTextures.get(bowlAssetUrl) : undefined;
@@ -401,6 +431,8 @@ function drawDish(
     // whenever the Pixi viewport aspect ratio differs from the bowl opening.
     const topping = new Container();
     const toppingArt = new Container();
+    const visualArt = new Container();
+    visualArt.eventMode = "none";
     toppingArt.rotation = slot.placement.rotationDeg * Math.PI / 180;
     const alphaHitTest = footprint
       ? createSpriteFootprintHitTester({ mask: footprint.mask, width: footprintWidth, height: footprintHeight })
@@ -413,25 +445,32 @@ function drawDish(
     toppingArt.cursor = slot.placement.locked ? "pointer" : "grab";
     if (texture) {
       const sprite = new Sprite(texture);
+      sprite.eventMode = "none";
       sprite.anchor.set(0.5);
       sprite.width = footprintWidth;
       sprite.height = footprintHeight;
       // Keep interaction centered on the food, not the transparent square around its artwork.
       sprite.hitArea = hitArea;
-      toppingArt.addChild(sprite);
+      visualArt.addChild(sprite);
     } else {
-      toppingArt.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.28, footprintHeight * 0.28)
-        .fill({ color: fallbackToppingColor(slot) }));
+      const fallback = new Graphics().ellipse(0, 0, footprintWidth * 0.28, footprintHeight * 0.28)
+        .fill({ color: fallbackToppingColor(slot) });
+      fallback.eventMode = "none";
+      visualArt.addChild(fallback);
     }
     if (slot.placement.locked) {
-      toppingArt.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.42, footprintHeight * 0.42)
-        .stroke({ color: 0x427d85, width: 0.014 }));
+      const lockRing = new Graphics().ellipse(0, 0, footprintWidth * 0.42, footprintHeight * 0.42)
+        .stroke({ color: 0x427d85, width: 0.014 });
+      lockRing.eventMode = "none";
+      visualArt.addChild(lockRing);
     }
     const invalidMarker = new Graphics()
       .ellipse(0, 0, footprintWidth * 0.58, footprintHeight * 0.58)
       .stroke({ color: 0xe34b38, width: 0.018 });
     invalidMarker.visible = false;
-    toppingArt.addChild(invalidMarker);
+    invalidMarker.eventMode = "none";
+    visualArt.addChild(invalidMarker);
+    toppingArt.addChild(visualArt);
     const liftShadow = new Graphics()
       .ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.17).fill({ color: 0x241b12, alpha: 0.07 })
       .ellipse(0, 0, footprintWidth * 0.25, footprintHeight * 0.12).fill({ color: 0x241b12, alpha: 0.09 })
@@ -443,7 +482,7 @@ function drawDish(
     topping.scale.set(openingSize.width * slot.placement.scale, openingSize.height * slot.placement.scale);
     // The topping container is scaled in bowl space; convert the desired screen lift
     // back into its local coordinates so it remains only a few pixels at any zoom.
-    const liftParts = { art: toppingArt, shadow: liftShadow, offsetY: 4 / Math.max(1, openingSize.height * slot.placement.scale) };
+    const liftParts = { art: visualArt, shadow: liftShadow, offsetY: 4 / Math.max(1, openingSize.height * slot.placement.scale) };
     if (dragRef.current?.slotId === slot.slotId) {
       dragRef.current.liftParts = liftParts;
       applyDragLift(dragRef.current, dragRef.current.liftElapsedMs);
@@ -471,6 +510,7 @@ function drawDish(
     });
     toppingLayer.addChild(topping);
     toppingGraphics.set(slot.slotId, topping);
+    toppingVisuals.set(slot.slotId, visualArt);
     origins.set(slot.slotId, { x: slot.placement.x, y: slot.placement.y });
   }
   app.stage.addChild(toppingLayer);
@@ -539,6 +579,7 @@ function drawDish(
 
   // Give global pointer handlers the current render maps/callbacks after a recipe change.
   toppingsRef.current = toppingGraphics;
+  toppingVisualsRef.current = toppingVisuals;
   originRef.current = origins;
 }
 
@@ -621,6 +662,56 @@ function stopInvalidDropFeedback(app: Application, feedbackBySlot: Map<number, I
 
 function clearInvalidDropFeedback(app: Application, feedbackBySlot: Map<number, InvalidDropFeedback>): void {
   for (const slotId of feedbackBySlot.keys()) stopInvalidDropFeedback(app, feedbackBySlot, slotId);
+}
+
+/** CFX002 bounces only the newly committed visual; it does not write recipe state. */
+function startDropSettleAnimation(
+  app: Application,
+  host: HTMLDivElement,
+  animationsBySlot: Map<number, DropSettleAnimation>,
+  slotId: number,
+  visual: Container,
+): void {
+  stopDropSettleAnimation(app, host, animationsBySlot, slotId);
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let elapsedMs = 0;
+  let animation: DropSettleAnimation;
+  const animate = (ticker: Ticker) => {
+    // Avoid a throttled/just-resumed ticker skipping this brief feedback in one frame.
+    elapsedMs += Math.min(ticker.deltaMS, 34);
+    const progress = Math.min(1, elapsedMs / 200);
+    const scale = progress < 0.5
+      ? 0.9 + 0.16 * (progress * 2)
+      : 1.06 - 0.06 * ((progress - 0.5) * 2);
+    visual.scale.set(scale, scale);
+    if (progress >= 1) stopDropSettleAnimation(app, host, animationsBySlot, slotId);
+  };
+  animation = { visual, ticker: animate };
+  animationsBySlot.set(slotId, animation);
+  host.dataset.settleActive = "true";
+  app.ticker.add(animate);
+}
+
+function stopDropSettleAnimation(
+  app: Application,
+  host: HTMLDivElement,
+  animationsBySlot: Map<number, DropSettleAnimation>,
+  slotId: number,
+): void {
+  const animation = animationsBySlot.get(slotId);
+  if (!animation) return;
+  app.ticker.remove(animation.ticker);
+  animation.visual.scale.set(1, 1);
+  animationsBySlot.delete(slotId);
+  if (animationsBySlot.size === 0) host.dataset.settleActive = "false";
+}
+
+function clearDropSettleAnimations(
+  app: Application,
+  host: HTMLDivElement,
+  animationsBySlot: Map<number, DropSettleAnimation>,
+): void {
+  for (const slotId of animationsBySlot.keys()) stopDropSettleAnimation(app, host, animationsBySlot, slotId);
 }
 
 async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<string, Texture>> {
