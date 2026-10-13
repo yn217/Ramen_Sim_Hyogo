@@ -136,7 +136,9 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       }
       dishTexturesRef.current = textureByUrl;
       updateTextureStatus(host, renderPropsRef.current.recipe, textureByUrl);
-      host.dataset.bowlLoaded = "true";
+      const hasBowlTexture = textureByUrl.has(bowlAssetUrl);
+      host.dataset.bowlLoaded = String(hasBowlTexture);
+      host.dataset.bowlFallback = String(!hasBowlTexture);
       host.dataset.ready = "true";
       host.dataset.toppingsLoaded = "true";
       host.dataset.dishAssetsLoaded = "true";
@@ -291,16 +293,23 @@ function drawDish(
   if (brothTexture) {
     const broth = new Sprite(brothTexture);
     broth.anchor.set(0.5);
+    const brothCenterY = foodY + size * 0.015;
     const fit = fitAlphaContentToRect({
       centerX: cx,
-      centerY: foodY + size * 0.015,
+      centerY: brothCenterY,
       width: openingSize.width,
       height: openingSize.height,
     }, brothAsset.alphaBounds);
     broth.width = fit.width;
     broth.height = fit.height;
     broth.position.set(fit.centerX, fit.centerY);
-    app.stage.addChild(broth);
+    // Some catalog broth textures have square opaque bounds; clip every broth to
+    // the same oblique liquid opening so alternate recipes cannot cover the rim.
+    const brothMask = new Graphics()
+      .ellipse(cx, brothCenterY, openingSize.width / 2, openingSize.height / 2)
+      .fill({ color: 0xffffff });
+    broth.mask = brothMask;
+    app.stage.addChild(brothMask, broth);
   } else {
     drawFallbackBroth(app, cx, foodY + size * 0.015, openingSize.width, openingSize.height, props.recipe.broth.visualAssetId);
   }

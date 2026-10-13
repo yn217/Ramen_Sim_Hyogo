@@ -13,6 +13,8 @@ test("keeps the dish editable with state-aware Pixi placeholders when food art i
   const canvas = dish.locator("canvas");
   await expect(canvas).toBeVisible();
   await expect(dish).toHaveAttribute("data-ready", "true");
+  await expect(dish).toHaveAttribute("data-bowl-loaded", "false");
+  await expect(dish).toHaveAttribute("data-bowl-fallback", "true");
   await expect(dish).toHaveAttribute("data-texture-error", "asset_load_failed");
   await expect(dish).toHaveAttribute("data-asset-fallback-count", /[1-9]/);
   const rawOnionFrame = await canvas.screenshot();
