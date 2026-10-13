@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { Application, Assets, Container, Ellipse, Graphics, Sprite, type FederatedPointerEvent, type Texture } from "pixi.js";
+import { Application, Assets, Container, Ellipse, Graphics, Sprite, type FederatedPointerEvent, type Texture, type Ticker } from "pixi.js";
 import type { PrototypeRecipe, RecipeSlot } from "../../systems/cooking/prototype/index.js";
 import type { DragPlacement } from "../../systems/plating/interaction/pointer-drag.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
@@ -23,6 +23,14 @@ export interface PlatingCanvasProps {
 }
 
 type DragState = { slotId: number; pointerId: number };
+type DragLiftVisual = {
+  container: Container;
+  art: Container;
+  shadow: Graphics;
+  footprintHeight: number;
+  baseZIndex: number;
+  tickerCallback: ((ticker: Ticker) => void) | null;
+};
 
 const toppingAssetUrls: Readonly<Record<string, string>> = {
   "ingredient.scallion": new URL("../../../assets/food/toppings/top008-oblique-v5.png", import.meta.url).href,
@@ -42,6 +50,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   const appRef = useRef<Application | null>(null);
   const dishTexturesRef = useRef<ReadonlyMap<string, Texture> | null>(null);
   const dragRef = useRef<DragState | null>(null);
+  const dragLiftVisualsRef = useRef(new Map<number, DragLiftVisual>());
   const toppingsRef = useRef(new Map<number, Container>());
   const originRef = useRef(new Map<number, Point2>());
   const callbacksRef = useRef(props);
@@ -79,6 +88,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         const topping = toppingsRef.current.get(drag.slotId);
         if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
       }
+      stopDragLift(app, dragLiftVisualsRef.current.get(drag.slotId));
+      app.canvas.dataset.dragLiftActive = "false";
       callbacksRef.current.onSelectSlot(drag.slotId);
       try { app.canvas.releasePointerCapture(native.pointerId); } catch { /* capture may already be released */ }
     };
@@ -92,6 +103,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       const origin = originRef.current.get(drag.slotId);
       const topping = toppingsRef.current.get(drag.slotId);
       if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
+      stopDragLift(app, dragLiftVisualsRef.current.get(drag.slotId));
+      app.canvas.dataset.dragLiftActive = "false";
     };
 
     void app.init({
@@ -121,7 +134,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       host.dataset.ready = "true";
       host.dataset.toppingsLoaded = "true";
       host.dataset.dishAssetsLoaded = "true";
-      drawDish(app, renderPropsRef.current, textureByUrl, toppingsRef, originRef, dragRef);
+      app.canvas.dataset.dragLiftActive = "false";
+      drawDish(app, renderPropsRef.current, textureByUrl, toppingsRef, originRef, dragRef, dragLiftVisualsRef);
 
       // resizeTo updates the renderer's screen, not the dimensions baked into Graphics.
       // Observe the host (including layout-only changes) and redraw in the new coordinate
@@ -136,6 +150,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         const origin = originRef.current.get(drag.slotId);
         const topping = toppingsRef.current.get(drag.slotId);
         if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
+        stopDragLift(app, dragLiftVisualsRef.current.get(drag.slotId));
+        app.canvas.dataset.dragLiftActive = "false";
         try { app.canvas.releasePointerCapture(drag.pointerId); } catch { /* capture may already be released */ }
       };
       const scheduleRedraw = () => {
@@ -144,7 +160,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
           resizeFrame = 0;
           if (!cancelled && appRef.current === app) {
             const latestTextures = dishTexturesRef.current;
-            if (latestTextures) drawDish(app, renderPropsRef.current, latestTextures, toppingsRef, originRef, dragRef);
+            if (latestTextures) drawDish(app, renderPropsRef.current, latestTextures, toppingsRef, originRef, dragRef, dragLiftVisualsRef);
           }
         });
       };
@@ -178,6 +194,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       app.stage.off("pointerup", finishDrag);
       app.stage.off("pointerupoutside", finishDrag);
       app.stage.off("pointercancel", cancelDrag);
+      clearDragLiftVisuals(app, dragLiftVisualsRef.current);
       if (appRef.current === app) appRef.current = null;
       if (initialized) app.destroy({ removeView: true }, { children: true });
     };
@@ -191,7 +208,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       if (cancelled || appRef.current !== app) return;
       dishTexturesRef.current = textures;
       hostRef.current?.setAttribute("data-toppings-loaded", "true");
-      drawDish(app, renderPropsRef.current, textures, toppingsRef, originRef, dragRef);
+      drawDish(app, renderPropsRef.current, textures, toppingsRef, originRef, dragRef, dragLiftVisualsRef);
     }).catch(() => {
       if (!cancelled && hostRef.current) hostRef.current.dataset.textureError = "ingredient_asset_load_failed";
     });
@@ -227,7 +244,9 @@ function drawDish(
   toppingsRef: { current: Map<number, Container> },
   originRef: { current: Map<number, Point2> },
   dragRef: { current: DragState | null },
+  dragLiftVisualsRef: { current: Map<number, DragLiftVisual> },
 ): void {
+  clearDragLiftVisuals(app, dragLiftVisualsRef.current);
   app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
   const width = app.screen.width;
   const height = app.screen.height;
@@ -268,9 +287,10 @@ function drawDish(
   }
 
   const toppingLayer = new Container();
+  toppingLayer.sortableChildren = true;
   const occupied = props.recipe.slots.filter((slot): slot is RecipeSlot => slot !== null)
     .sort((a, b) => a.placement.y - b.placement.y || a.slotId - b.slotId);
-  for (const slot of occupied) {
+  for (const [depthIndex, slot] of occupied.entries()) {
     const footprintKey = `${slot.ingredientId}:${slot.variantState}`;
     const footprint = prototypeArrangementFootprints[footprintKey] ?? prototypeArrangementFootprints[slot.ingredientId];
     const alphaMask = prototypeFootprintCatalog.footprints[footprintKey]?.mask
@@ -280,24 +300,32 @@ function drawDish(
     const assetUrl = toppingAssetUrls[footprintKey] ?? toppingAssetUrls[slot.ingredientId];
     const texture = assetUrl ? dishTextures.get(assetUrl) : undefined;
     const topping = new Container();
+    topping.zIndex = depthIndex;
     const hitArea = alphaMask
       ? createAlphaHitArea(alphaMask, footprintWidth, footprintHeight)
       : new Ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.34);
     topping.hitArea = hitArea;
+    const shadow = new Graphics()
+      .ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.12)
+      .fill({ color: 0x241a14 });
+    shadow.position.y = footprintHeight * 0.14;
+    shadow.alpha = 0;
+    const art = new Container();
     if (texture) {
       const sprite = new Sprite(texture);
       sprite.anchor.set(0.5);
       sprite.width = footprintWidth;
       sprite.height = footprintHeight;
       // The parent container owns pointer hit testing, so transparent sprite bounds aren't clickable.
-      topping.addChild(sprite);
+      art.addChild(sprite);
     } else {
-      topping.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.28, footprintHeight * 0.28).fill({ color: 0x9a8063 }));
+      art.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.28, footprintHeight * 0.28).fill({ color: 0x9a8063 }));
     }
     if (slot.placement.locked) {
-      topping.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.42, footprintHeight * 0.42)
+      art.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.42, footprintHeight * 0.42)
         .stroke({ color: 0x427d85, width: 0.014 }));
     }
+    topping.addChild(shadow, art);
     topping.position.set(...projectCanvasPoint(slot.placement, width, height));
     topping.rotation = slot.placement.rotationDeg * Math.PI / 180;
     topping.scale.set(width * 0.8 * slot.placement.scale, height * 0.24 * slot.placement.scale);
@@ -310,9 +338,24 @@ function drawDish(
       const point = { x: native.clientX, y: native.clientY };
       if (!props.onDragStart(slot.slotId, point, bowlOpeningViewport({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }))) return;
       dragRef.current = { slotId: slot.slotId, pointerId: native.pointerId };
+      const liftVisual = dragLiftVisualsRef.current.get(slot.slotId);
+      if (liftVisual) {
+        topping.zIndex = Number.MAX_SAFE_INTEGER;
+        toppingLayer.sortChildren();
+        startDragLift(app, liftVisual);
+        app.canvas.dataset.dragLiftActive = "true";
+      }
       try { app.canvas.setPointerCapture(native.pointerId); } catch { /* stage events still handle pointer movement */ }
     });
     toppingLayer.addChild(topping);
+    dragLiftVisualsRef.current.set(slot.slotId, {
+      container: topping,
+      art,
+      shadow,
+      footprintHeight,
+      baseZIndex: depthIndex,
+      tickerCallback: null,
+    });
     toppingGraphics.set(slot.slotId, topping);
     origins.set(slot.slotId, { x: slot.placement.x, y: slot.placement.y });
   }
@@ -363,4 +406,53 @@ export function createAlphaHitArea(mask: OccupiedBitmapMask, boundsWidth: number
       return row >= 0 && row < mask.height && column >= 0 && column < mask.width && mask.rows[row]?.[column] === "1";
     },
   };
+}
+
+export function sampleDragLift(progress: number, footprintHeight: number): { y: number; scale: number; shadowAlpha: number } {
+  const t = Math.max(0, Math.min(1, progress));
+  const eased = t * (2 - t);
+  return { y: eased === 0 ? 0 : -footprintHeight * 0.2 * eased, scale: 1 + 0.06 * eased, shadowAlpha: 0.22 * eased };
+}
+
+function startDragLift(app: Application, visual: DragLiftVisual): void {
+  stopDragLift(app, visual);
+  const apply = (progress: number) => {
+    const values = sampleDragLift(progress, visual.footprintHeight);
+    visual.art.y = values.y;
+    visual.art.scale.set(values.scale);
+    visual.shadow.alpha = values.shadowAlpha;
+  };
+  const reducedMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reducedMotion) {
+    apply(1);
+    return;
+  }
+  let elapsedMs = 0;
+  const animate = (ticker: Ticker) => {
+    elapsedMs += Math.min(ticker.deltaMS, 34);
+    const progress = Math.min(1, elapsedMs / 120);
+    apply(progress);
+    if (progress >= 1) {
+      app.ticker.remove(animate);
+      visual.tickerCallback = null;
+    }
+  };
+  visual.tickerCallback = animate;
+  app.ticker.add(animate);
+}
+
+function stopDragLift(app: Application, visual: DragLiftVisual | undefined): void {
+  if (!visual) return;
+  if (visual.tickerCallback) app.ticker.remove(visual.tickerCallback);
+  visual.tickerCallback = null;
+  visual.art.position.set(0, 0);
+  visual.art.scale.set(1);
+  visual.shadow.alpha = 0;
+  visual.container.zIndex = visual.baseZIndex;
+  visual.container.parent?.sortChildren();
+}
+
+function clearDragLiftVisuals(app: Application, visuals: Map<number, DragLiftVisual>): void {
+  for (const visual of visuals.values()) stopDragLift(app, visual);
+  visuals.clear();
 }
