@@ -94,6 +94,26 @@ it("rejects invalid quantities and replays a persisted purchase without a second
   expect(replay.state.shopStocks?.onion).toBe(2);
 });
 
+it.each(["", "   ", "\t\n"]) ("rejects an empty transaction ID (%j) before idempotency lookup without mutating state", (transactionId) => {
+  const initial = game();
+  const service = new CatalogProcurementService();
+  // Even a matching persisted key must not turn an invalid ID into a replay.
+  initial.inventory.appliedTransactions[transactionId] = {
+    kind: "purchase",
+    offerId: "onion",
+    ingredientId: "ingredient.onion",
+    quantity: 1,
+    cost: 3,
+  };
+  const before = structuredClone(initial);
+
+  const result = service.purchase(initial, { transactionId, offerId: "onion", quantity: 1 });
+
+  expect(result.result).toEqual({ ok: false, reason: "invalid_transaction_id" });
+  expect(result.state).toBe(initial);
+  expect(initial).toEqual(before);
+});
+
 it("preserves finite stock and the purchase receipt across save/load", () => {
   const port = new MemorySavePort();
   const session = new GameSession(game(), port);
