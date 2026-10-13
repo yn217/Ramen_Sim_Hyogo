@@ -22,3 +22,24 @@ test("a drag with its anchor inside but visible topping beyond the bowl rim is c
 
   await expect(undo).toBeDisabled();
 });
+
+test("keyboard nudges stop before the visible topping footprint crosses the bowl rim", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
+  await page.locator(".slot-tile.occupied").first().click();
+
+  const undo = page.getByRole("button", { name: "元に戻す" });
+  const moveRight = page.getByRole("button", { name: "具材を右へ移動" });
+  let attempts = 0;
+  while (attempts < 30) {
+    await moveRight.click();
+    attempts += 1;
+    if ((await page.locator(".notice-area").innerText()).includes("器の盛り付け範囲から外れました")) break;
+  }
+
+  expect(attempts).toBeGreaterThan(0);
+  expect(attempts).toBeLessThan(20); // The center-only guard allowed the scallion to reach the far rim.
+  await expect(undo).toBeEnabled();
+  await expect(page.locator(".notice-area")).toContainText("器の盛り付け範囲から外れました");
+});

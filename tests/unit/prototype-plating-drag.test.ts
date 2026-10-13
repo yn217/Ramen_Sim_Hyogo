@@ -103,3 +103,28 @@ it("moves selected toppings with discrete controls as one undoable edit and reje
   const locked = new PrototypeCookingSession(lockedRecipe, {}, catalogue, rules, new Set(["PRO001", "PRO002"]));
   expect(new PrototypePlatingDrag(locked).nudge(0, "right", mask)).toMatchObject({ accepted: false, reason: "locked" });
 });
+
+it("does not let keyboard nudges move a visible topping footprint beyond the bowl", () => {
+  const edgeRecipe = structuredClone(recipe);
+  edgeRecipe.slots[0]!.placement = { ...edgeRecipe.slots[0]!.placement, x: 0.62, y: 0.5 };
+  const session = new PrototypeCookingSession(edgeRecipe, {
+    "ingredient.chicken_bones": 200,
+    "ingredient.noodles": 240,
+    "ingredient.scallion": 20,
+  }, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const drag = new PrototypePlatingDrag(session);
+  const initialMask: EllipseMask = { center: { x: 0.5, y: 0.5 }, radii: { x: 0.4, y: 0.4 } };
+
+  let acceptedNudges = 0;
+  let result = drag.nudge(0, "right", initialMask);
+  while (result.accepted && acceptedNudges < 30) {
+    acceptedNudges += 1;
+    result = drag.nudge(0, "right", initialMask);
+  }
+  expect(acceptedNudges).toBeGreaterThan(0);
+  expect(acceptedNudges).toBeLessThan(20);
+  expect(result).toMatchObject({ accepted: false, reason: "outside_mask" });
+  const beforeRejectedNudge = session.snapshot;
+  expect(drag.nudge(0, "right", initialMask)).toMatchObject({ accepted: false, reason: "outside_mask" });
+  expect(session.snapshot).toEqual(beforeRejectedNudge);
+});

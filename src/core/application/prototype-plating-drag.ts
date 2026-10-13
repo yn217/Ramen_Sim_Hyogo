@@ -3,6 +3,8 @@ import { screenToVesselPoint } from "../../systems/plating/geometry/coordinate-t
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { NormalizedPlatingMask } from "../../systems/plating/geometry/normalized-mask.js";
+import { createFootprintContainmentTester } from "../../systems/plating/geometry/arrangement-geometry.js";
+import { prototypePlatingFootprintFor } from "../../systems/plating/geometry/prototype-footprints.js";
 import { beginPointerDrag } from "../../systems/plating/interaction/pointer-drag.js";
 import type { DragPlacement, PointerDragGesture } from "../../systems/plating/interaction/pointer-drag.js";
 import { nudgeVesselPoint, type PlacementNudgeDirection } from "../../systems/plating/interaction/keyboard-nudge.js";
@@ -39,6 +41,9 @@ export class PrototypePlatingDrag {
     const moved = nudgeVesselPoint({ x: slot.placement.x, y: slot.placement.y }, direction, mask);
     if (!moved.accepted) return { accepted: false, slotId, reason: moved.reason };
     const placement = { ...slot.placement, ...moved.point };
+    if (!createFootprintContainmentTester(prototypePlatingFootprintFor(slot), mask)(placement)) {
+      return { accepted: false, slotId, reason: "outside_mask" };
+    }
     const changed = placement.x !== slot.placement.x || placement.y !== slot.placement.y;
     const committed = changed ? this.cooking.setToppingPlacement(slotId, placement) : snapshot;
     return { accepted: true, slotId, changed, placement, revision: committed.revision };
