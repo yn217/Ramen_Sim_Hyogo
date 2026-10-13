@@ -54,6 +54,7 @@ test("CFX001 lifts a dragged topping immediately and restores it after an invali
   await page.mouse.move(bounds.x + outsideX, bounds.y + outsideY, { steps: 4 });
   await page.mouse.up();
   await expect(dish).toHaveAttribute("data-drag-active", "false");
+  await expect(page.locator(".notice-area")).toContainText("器の盛り付け範囲から外れました");
   await expect.poll(async () => Buffer.compare(before, await captureDish()), { timeout: 2_000 }).toBe(0);
 });
 
