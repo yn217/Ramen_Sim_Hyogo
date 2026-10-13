@@ -60,11 +60,19 @@ describe("StoryCookingSession (single story save, finite stock)", () => {
     expect(saved.inventory.quantities).toMatchObject({ "ingredient.chicken_bones": 4, "ingredient.noodles": 4, "ingredient.scallion": 4 });
     expect(saved.storyKitchenApplied?.["story-taste-1"]).toEqual({ "ingredient.chicken_bones": 1, "ingredient.noodles": 1, "ingredient.scallion": 1 });
 
-    // repeating the same tasting (double click, replay, second tab) consumes nothing more
+    // Replaying an old transaction cannot consume again or overwrite a newer kitchen draft.
     expect(kitchen.confirmTasting("story-taste-1").ok).toBe(true);
-    expect(port.commitKitchen({ cooking: kitchen.snapshot, consume: { "ingredient.noodles": 1 }, transactionId: "story-taste-1" })).toEqual({ ok: true, code: "already_applied" });
+    const latestKitchen = structuredClone(kitchen.snapshot);
+    latestKitchen.recipe.slots[0]!.placement.x = 0.61;
+    expect(port.commitKitchen({ cooking: latestKitchen, consume: {}, transactionId: null })).toEqual({ ok: true, code: "applied" });
+    expect(port.commitKitchen({ cooking: saved.storyCooking!, consume: { "ingredient.noodles": 1 }, transactionId: "story-taste-1" })).toEqual({ ok: true, code: "already_applied" });
     expect(record(savePort).inventory.quantities["ingredient.noodles"]).toBe(4);
     expect(record(savePort).storyCooking?.tastingHistory).toHaveLength(1);
+    expect(record(savePort).storyCooking?.recipe.slots[0]?.placement.x).toBe(0.61);
+
+    // The in-memory wrapper also resynchronizes to the authoritative committed kitchen after replay.
+    expect(kitchen.confirmTasting("story-taste-1").ok).toBe(true);
+    expect(kitchen.snapshot).toEqual(record(savePort).storyCooking);
   });
 
   it("refuses to taste without enough packs and changes nothing", () => {
