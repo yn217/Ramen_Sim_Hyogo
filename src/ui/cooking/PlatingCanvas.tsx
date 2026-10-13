@@ -40,6 +40,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   const [dropActive, setDropActive] = useState(false);
   const appRef = useRef<Application | null>(null);
   const dishTexturesRef = useRef<ReadonlyMap<string, Texture> | null>(null);
+  const textureLoadRevisionRef = useRef(0);
   const dragRef = useRef<DragState | null>(null);
   const toppingsRef = useRef(new Map<number, Container>());
   const originRef = useRef(new Map<number, Point2>());
@@ -124,8 +125,14 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       app.stage.on("pointercancel", cancelDrag);
       host.appendChild(app.canvas);
       appRef.current = app;
+      host.dataset.toppingsLoaded = "false";
+      const textureLoadRevision = ++textureLoadRevisionRef.current;
       const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe);
       if (cancelled) return;
+      if (textureLoadRevision !== textureLoadRevisionRef.current) {
+        recordDiscardedTextureLoad(host);
+        return;
+      }
       dishTexturesRef.current = textureByUrl;
       updateTextureStatus(host, renderPropsRef.current.recipe, textureByUrl);
       host.dataset.bowlLoaded = "true";
@@ -199,10 +206,16 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     const app = appRef.current;
     if (!app?.renderer) return;
     let cancelled = false;
+    const host = hostRef.current;
+    if (host) host.dataset.toppingsLoaded = "false";
+    const textureLoadRevision = ++textureLoadRevisionRef.current;
     void loadDishTextures(renderPropsRef.current.recipe).then((textures) => {
       if (cancelled || appRef.current !== app) return;
+      if (textureLoadRevision !== textureLoadRevisionRef.current) {
+        if (host) recordDiscardedTextureLoad(host);
+        return;
+      }
       dishTexturesRef.current = textures;
-      const host = hostRef.current;
       if (host) {
         updateTextureStatus(host, renderPropsRef.current.recipe, textures);
         host.setAttribute("data-toppings-loaded", "true");
@@ -450,6 +463,10 @@ function updateTextureStatus(host: HTMLElement, recipe: PrototypeRecipe, texture
     delete host.dataset.textureError;
     delete host.dataset.assetFallbackCount;
   }
+}
+
+function recordDiscardedTextureLoad(host: HTMLElement): void {
+  host.dataset.staleTextureLoadsDiscarded = String(Number(host.dataset.staleTextureLoadsDiscarded ?? 0) + 1);
 }
 
 function drawFallbackBowlBack(app: Application, centerX: number, centerY: number, size: number): void {
