@@ -23,6 +23,8 @@ import {
 import { loadPrototypeCooking, savePrototypeCooking, type PrototypeCookingSavePort, type PrototypeCookingSaveRecord } from "../../systems/save/prototype-cooking-save.js";
 import { createTasteFeedback, type PreferenceProfile, type TasteFeedback, type TasteFeedbackPolicies } from "../../systems/cooking/tasting/taste-feedback.js";
 import { autoArrangeRecipe, type AutoArrangeOptions } from "../../systems/plating/auto/auto-arrange.js";
+import { createFootprintContainmentTester } from "../../systems/plating/geometry/arrangement-geometry.js";
+import { prototypePlatingFootprintFor, prototypeVesselMaskFor } from "../../systems/plating/geometry/prototype-footprints.js";
 
 export class PrototypeCookingSession {
   private state: PrototypeCookingSnapshot;
@@ -216,7 +218,7 @@ export class PrototypeCookingSession {
     const slotId = this.state.recipe.slots.findIndex((slot) => slot === null);
     if (slotId < 0) throw new Error("topping_slots_full");
     const recipe = structuredClone(this.state.recipe);
-    recipe.slots[slotId] = {
+    const newSlot: RecipeSlot = {
       slotId,
       ingredientId,
       quantityGrams,
@@ -226,6 +228,11 @@ export class PrototypeCookingSession {
       visualAssetId: item.visualAssetId,
       placement: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false, ...placement },
     };
+    const vesselMask = prototypeVesselMaskFor(this.state.recipe.vesselId);
+    if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(newSlot), vesselMask)(newSlot.placement)) {
+      throw new Error("topping_outside_vessel");
+    }
+    recipe.slots[slotId] = newSlot;
     return this.setRecipe(recipe);
   }
 

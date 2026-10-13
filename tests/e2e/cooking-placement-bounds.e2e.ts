@@ -43,3 +43,21 @@ test("keyboard nudges stop before the visible topping footprint crosses the bowl
   await expect(undo).toBeEnabled();
   await expect(page.locator(".notice-area")).toContainText("器の盛り付け範囲から外れました");
 });
+
+test("palette drop rejects a new topping when its visible artwork would cross the bowl rim", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
+
+  const undo = page.getByRole("button", { name: "元に戻す" });
+  await expect(undo).toBeDisabled();
+  const canvas = page.locator(".dish-canvas canvas");
+  const bounds = await canvas.boundingBox();
+  if (!bounds) throw new Error("dish_canvas_bounds_missing");
+  const [dropX, dropY] = projectBowlPoint({ x: 0.93, y: 0.5 }, bounds.width, bounds.height);
+  const scallion = page.locator(".ingredient-panel").getByRole("button", { name: /青ねぎ/ });
+  await scallion.dragTo(canvas, { targetPosition: { x: dropX, y: dropY } });
+
+  await expect(page.locator(".slot-tile.occupied")).toHaveCount(1);
+  await expect(undo).toBeDisabled();
+});

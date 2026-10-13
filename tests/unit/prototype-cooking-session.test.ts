@@ -332,7 +332,7 @@ it("edits twelve topping slots, rejects a thirteenth atomically, and restores un
   emptyToppings.slots = Array.from({ length: 12 }, () => null);
   const unlocked = new Set(["PRO001", "PRO002"]);
   const session = new PrototypeCookingSession(emptyToppings, stock, catalogue, rules, unlocked);
-  for (let index = 0; index < 12; index++) session.addTopping("ingredient.scallion", 2, { x: (index % 6) / 5, y: Math.floor(index / 6) });
+  for (let index = 0; index < 12; index++) session.addTopping("ingredient.scallion", 2, { x: 0.5, y: 0.5 });
   const full = session.snapshot;
   expect(full.recipe.slots).toHaveLength(12);
   expect(full.recipe.slots.every((slot, index) => slot?.slotId === index)).toBe(true);
@@ -354,9 +354,17 @@ it("edits twelve topping slots, rejects a thirteenth atomically, and restores un
   expect(loaded.snapshot.recipe.slots[0]?.quantityGrams).toBe(4);
   expect(loaded.snapshot.recipe.slots[0]?.placement).toEqual({ x: 0.2, y: 0.3, rotationDeg: 45, scale: 1.2, locked: true });
   loaded.undo();
-  expect(loaded.snapshot.recipe.slots[0]?.placement.x).toBe(0);
+  expect(loaded.snapshot.recipe.slots[0]?.placement.x).toBe(0.5);
   loaded.undo();
   expect(loaded.snapshot.recipe.slots[0]?.quantityGrams).toBe(2);
+});
+
+it("rejects a newly added topping whose visible footprint crosses the vessel without changing state", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const before = session.snapshot;
+
+  expect(() => session.addTopping("ingredient.scallion", 8, { x: 0.93, y: 0.5 })).toThrow("topping_outside_vessel");
+  expect(session.snapshot).toEqual(before);
 });
 
 it("keeps tasting commits outside recipe undo and rejects non-topping or locked additions", () => {
