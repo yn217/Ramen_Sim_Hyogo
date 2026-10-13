@@ -5,7 +5,9 @@ import type { PrototypeRecipe, PrototypeRules } from "../../src/systems/cooking/
 import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
 import { autoArrangeRecipe, type ArrangementTemplate } from "../../src/systems/plating/auto/auto-arrange.js";
 import { loadArrangementTemplateCatalog } from "../../src/systems/plating/auto/template-catalog.js";
+import { createFootprintContainmentTester } from "../../src/systems/plating/geometry/arrangement-geometry.js";
 import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
+import { loadPrototypeFootprintCatalog, toPrototypePlatingFootprints } from "../../src/systems/plating/geometry/prototype-footprint-catalog.js";
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 const catalogue = loadPrototypeCatalog("data/ingredients/catalog.prototype.json", "data/techniques/catalog.prototype.json");
@@ -16,6 +18,8 @@ const unlocked = new Set(["PRO001", "PRO002", "AW001"]);
 const vesselData = readJson("data/dishes/vessels.prototype.json");
 const layoutData = readJson("data/dishes/auto-layouts.prototype.json");
 const vesselMasks = Object.fromEntries(vesselData.vessels.map((vessel: { id: string; placementMask: EllipseMask }) => [vessel.id, vessel.placementMask]));
+const footprintCatalog = loadPrototypeFootprintCatalog(readJson("data/dishes/ingredient-footprints.prototype.json"));
+const footprints = toPrototypePlatingFootprints(footprintCatalog);
 
 const templates = (): ArrangementTemplate[] => [
   { id: "candidate-a", placements: { 1: { x: 0.65, y: 0.5, rotationDeg: 0, scale: 1 } } },
@@ -113,6 +117,18 @@ it("loads the checked-in vessel templates and feeds them to the arrangement sess
   expect(catalog.status).toBe("prototype_layout_draft");
   expect(result.templateId).toBe("ring12-b");
   expect(result.snapshot.recipe.slots[0]?.placement).toMatchObject({ x: 0.7511, y: 0.5544, scale: 0.95 });
+});
+
+it("keeps every visible ingredient footprint inside both oblique-bowl layout templates", () => {
+  const catalog = loadArrangementTemplateCatalog(layoutData, vesselMasks);
+  const mask = vesselMasks["vessel.indigo_bowl"]!;
+  const contains = Object.values(footprints).map((footprint) => createFootprintContainmentTester(footprint, mask));
+
+  for (const template of catalog.vessels["vessel.indigo_bowl"]!) {
+    for (const candidate of Object.values(template.placements)) {
+      for (const fits of contains) expect(fits({ ...candidate, locked: false })).toBe(true);
+    }
+  }
 });
 
 it("rejects layout catalogs with unknown vessels, incomplete templates, or placements outside the vessel mask", () => {
