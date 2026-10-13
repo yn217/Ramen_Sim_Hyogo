@@ -365,14 +365,22 @@ function drawDish(
     const containsPlacement = createFootprintContainmentTester(containmentFootprint, props.vesselMask);
     const assetUrl = resolveToppingAsset(slot);
     const texture = assetUrl ? dishTextures.get(assetUrl) : undefined;
+    // Keep the recipe transform in normalized bowl space: rotate the sprite first,
+    // then project that local rotation through the bowl's non-uniform screen scale.
+    // Rotating this outer container instead would produce a different footprint
+    // whenever the Pixi viewport aspect ratio differs from the bowl opening.
     const topping = new Container();
+    const toppingArt = new Container();
+    toppingArt.rotation = slot.placement.rotationDeg * Math.PI / 180;
     const alphaHitTest = footprint
       ? createSpriteFootprintHitTester({ mask: footprint.mask, width: footprintWidth, height: footprintHeight })
       : null;
     const hitArea = alphaHitTest
       ? { contains: alphaHitTest }
       : new Ellipse(0, 0, footprintWidth * 0.34, footprintHeight * 0.34);
-    topping.hitArea = hitArea;
+    toppingArt.hitArea = hitArea;
+    toppingArt.eventMode = "static";
+    toppingArt.cursor = slot.placement.locked ? "pointer" : "grab";
     if (texture) {
       const sprite = new Sprite(texture);
       sprite.anchor.set(0.5);
@@ -380,26 +388,24 @@ function drawDish(
       sprite.height = footprintHeight;
       // Keep interaction centered on the food, not the transparent square around its artwork.
       sprite.hitArea = hitArea;
-      topping.addChild(sprite);
+      toppingArt.addChild(sprite);
     } else {
-      topping.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.28, footprintHeight * 0.28)
+      toppingArt.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.28, footprintHeight * 0.28)
         .fill({ color: fallbackToppingColor(slot) }));
     }
     if (slot.placement.locked) {
-      topping.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.42, footprintHeight * 0.42)
+      toppingArt.addChild(new Graphics().ellipse(0, 0, footprintWidth * 0.42, footprintHeight * 0.42)
         .stroke({ color: 0x427d85, width: 0.014 }));
     }
     const invalidMarker = new Graphics()
       .ellipse(0, 0, footprintWidth * 0.58, footprintHeight * 0.58)
       .stroke({ color: 0xe34b38, width: 0.018 });
     invalidMarker.visible = false;
-    topping.addChild(invalidMarker);
+    toppingArt.addChild(invalidMarker);
+    topping.addChild(toppingArt);
     topping.position.set(...projectCanvasPoint(slot.placement, width, height));
-    topping.rotation = slot.placement.rotationDeg * Math.PI / 180;
     topping.scale.set(openingSize.width * slot.placement.scale, openingSize.height * slot.placement.scale);
-    topping.eventMode = "static";
-    topping.cursor = slot.placement.locked ? "pointer" : "grab";
-    topping.on("pointerdown", (event: FederatedPointerEvent) => {
+    toppingArt.on("pointerdown", (event: FederatedPointerEvent) => {
       if (dragRef.current) return;
       const native = event.nativeEvent as PointerEvent;
       const rect = app.canvas.getBoundingClientRect();
@@ -429,12 +435,15 @@ function drawDish(
         ?? prototypeArrangementFootprints[selected.ingredientId];
       const footprintWidth = selectedFootprint?.width ?? prototypeFootprintCatalog.prototypeRenderBounds.width;
       const footprintHeight = selectedFootprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
+      const ringTransform = new Container();
+      ringTransform.position.set(...projectCanvasPoint(selected.placement, width, height));
+      ringTransform.scale.set(openingSize.width * selected.placement.scale, openingSize.height * selected.placement.scale);
       const ring = new Graphics()
-        .ellipse(0, 0, openingSize.width * footprintWidth * 0.56 * selected.placement.scale, openingSize.height * footprintHeight * 0.56 * selected.placement.scale)
-        .stroke({ color: 0xf8f1df, width: Math.max(2, size * 0.007) });
-      ring.position.set(...projectCanvasPoint(selected.placement, width, height));
+        .ellipse(0, 0, footprintWidth * 0.56, footprintHeight * 0.56)
+        .stroke({ color: 0xf8f1df, width: 0.014 });
       ring.rotation = selected.placement.rotationDeg * Math.PI / 180;
-      toppingLayer.addChild(ring);
+      ringTransform.addChild(ring);
+      toppingLayer.addChild(ringTransform);
     }
   }
 
