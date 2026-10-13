@@ -7,7 +7,7 @@ import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
-import { bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
 import { prototypeArrangementFootprints, prototypeFootprintCatalog, prototypeVessel } from "./prototype-data.js";
 
@@ -269,6 +269,7 @@ function drawDish(
   const dishLayout = fitObliqueDish(width, height);
   const size = dishLayout.scale;
   const cx = dishLayout.centerX;
+  const opening = bowlOpeningInCanvas(width, height);
   const openingSize = bowlOpeningSize(width, height);
   // The editor plate is mapped into the visible opening of this oblique three-quarter bowl.
   const foodY = dishLayout.foodCenterY;
@@ -295,10 +296,9 @@ function drawDish(
   if (brothTexture) {
     const broth = new Sprite(brothTexture);
     broth.anchor.set(0.5);
-    const brothCenterY = foodY + size * 0.015;
     const fit = fitAlphaContentToRect({
-      centerX: cx,
-      centerY: brothCenterY,
+      centerX: opening.centerX,
+      centerY: opening.centerY,
       width: openingSize.width,
       height: openingSize.height,
     }, brothAsset.alphaBounds);
@@ -308,12 +308,12 @@ function drawDish(
     // Some catalog broth textures have square opaque bounds; clip every broth to
     // the same oblique liquid opening so alternate recipes cannot cover the rim.
     const brothMask = new Graphics()
-      .ellipse(cx, brothCenterY, openingSize.width / 2, openingSize.height / 2)
+      .ellipse(opening.centerX, opening.centerY, openingSize.width / 2, openingSize.height / 2)
       .fill({ color: 0xffffff });
     broth.mask = brothMask;
     app.stage.addChild(brothMask, broth);
   } else {
-    drawFallbackBroth(app, cx, foodY + size * 0.015, openingSize.width, openingSize.height, props.recipe.broth.visualAssetId);
+    drawFallbackBroth(app, opening.centerX, opening.centerY, openingSize.width, openingSize.height, props.recipe.broth.visualAssetId);
   }
   if (noodleTexture) {
     const noodles = new Sprite(noodleTexture);

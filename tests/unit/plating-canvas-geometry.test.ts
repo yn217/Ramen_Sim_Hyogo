@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { prototypeVessel } from "../../src/ui/cooking/prototype-data.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
 it.each([
@@ -48,11 +49,17 @@ it.each([
   [900, 560],
 ])("scales normalized ingredient bounds with the rendered opening at %i×%i", (width, height) => {
   const layout = fitObliqueDish(width, height);
+  const openingRect = bowlOpeningInCanvas(width, height);
   const opening = bowlOpeningSize(width, height);
   const footprint = { width: 0.24, height: 0.34 };
 
   expect(opening.width * footprint.width).toBeCloseTo(layout.scale * 0.91 * 0.24, 12);
   expect(opening.height * footprint.height).toBeCloseTo(layout.scale * 0.52 * 0.34, 12);
+  expect(openingRect.centerX).toBeCloseTo(width / 2, 12);
+  expect(openingRect.centerY).toBeCloseTo(layout.bowlCenterY - layout.scale * 0.045, 12);
+  expect(openingRect.width).toBeCloseTo(layout.scale * 0.91, 12);
+  expect(openingRect.height).toBeCloseTo(layout.scale * 0.52, 12);
+  expect(prototypeVessel.liquidSurfaceMask.center.y).toBeCloseTo(0.43918918918918914, 12);
 });
 
 it("fits the measured broth alpha bounds exactly to the editable bowl opening", () => {
