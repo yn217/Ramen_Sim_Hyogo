@@ -48,7 +48,7 @@ it.each(["BRO001", "BRO002", "BRO003", "BRO004", "BRO005", "BRO006", "BRO007", "
 );
 
 it("selects oblique noodle artwork from the recipe visual asset ID", () => {
-  expect(resolveNoodleAsset("NDL001")).toContain("ndl001-oblique-v7.png");
+  expect(resolveNoodleAsset("NDL001")).toContain("ndl001-oblique-v8.png");
   for (const id of ["NDL002", "NDL003", "NDL004", "NDL005"]) {
     expect(resolveNoodleAsset(id)).toContain(`${id.toLowerCase()}-oblique-v5.png`);
   }
@@ -89,9 +89,10 @@ it("resolves the aligned fine-noodle draft asset used by prototype recipes", () 
 });
 
 it("validates the new parallel fine-noodle draft as transparent, versioned runtime art", () => {
+  expect(resolveNoodleAsset("NDL013")).toContain("ndl001-oblique-v8.png");
   expect(resolveNoodleAsset("NDL012")).toContain("ndl001-oblique-v7.png");
-  const asset = readFileSync("assets/food/noodles/ndl001-oblique-v7.png");
-  const metadata = JSON.parse(readFileSync("assets/food/noodles/ndl001-oblique-v7.json", "utf8")) as {
+  const asset = readFileSync("assets/food/noodles/ndl001-oblique-v8.png");
+  const metadata = JSON.parse(readFileSync("assets/food/noodles/ndl001-oblique-v8.json", "utf8")) as {
     id: string;
     status: string;
     runtimeUse: boolean;
@@ -112,7 +113,7 @@ it("validates the new parallel fine-noodle draft as transparent, versioned runti
     right = Math.max(right, x);
     bottom = Math.max(bottom, y);
   }
-  expect(metadata).toMatchObject({ id: "NDL012", status: "draft", runtimeUse: true, releaseAllowed: false });
+  expect(metadata).toMatchObject({ id: "NDL013", status: "draft", runtimeUse: true, releaseAllowed: false });
   expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
   expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
   expect(asset.byteLength).toBe(metadata.bytes);
