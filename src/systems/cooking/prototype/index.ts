@@ -102,14 +102,28 @@ function addLine(flavor: Flavor, item: PrototypeIngredient, quantity: number, te
 export function validateRecipe(recipe: PrototypeRecipe, catalogue: PrototypeCatalogue, rules: PrototypeRules): void {
   if (recipe.style !== "ramen" || recipe.slots.length !== rules.limits.toppingSlots) throw new Error("topping_slots_must_be_exactly_12");
   validateQuantity(recipe.broth.volumeMl);
-  for (const line of [...recipe.broth.sourceItems, ...recipe.seasonings, recipe.noodles]) { const item = ingredient(catalogue, line.ingredientId); validateQuantity(line.quantityGrams, item.category === "seasoning" ? 5 : undefined); if ("techniqueId" in line && line.techniqueId) { const t = technique(catalogue, line.techniqueId); if (!t.allowedIngredientIds.includes(item.id)) throw new Error("technique_not_compatible"); } }
+  for (const line of recipe.broth.sourceItems) validateRecipeLine(line, "broth_source", catalogue);
+  for (const line of recipe.seasonings) validateRecipeLine(line, "seasoning", catalogue);
+  validateRecipeLine(recipe.noodles, "noodle", catalogue);
   recipe.slots.forEach((slot, i) => { if (!slot) return; if (slot.slotId !== i) throw new Error("slot_id_mismatch"); const item = ingredient(catalogue, slot.ingredientId); if (item.category !== "topping") throw new Error("ingredient_not_topping"); validateQuantity(slot.quantityGrams); if (!Number.isFinite(slot.portion) || slot.portion !== slot.quantityGrams / item.referenceQuantityGrams) throw new Error("topping_portion_mismatch"); const p = slot.placement; if (![p.x, p.y, p.rotationDeg, p.scale].every(Number.isFinite) || p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1 || p.scale <= 0 || typeof p.locked !== "boolean") throw new Error("invalid_topping_placement"); if (slot.techniqueId) { const t = technique(catalogue, slot.techniqueId); if (!t.allowedIngredientIds.includes(item.id)) throw new Error("technique_not_compatible"); } });
 }
+function validateRecipeLine(line: { ingredientId: string; quantityGrams: number; techniqueId?: string | null }, expectedCategory: string, catalogue: PrototypeCatalogue): void {
+  const item = ingredient(catalogue, line.ingredientId);
+  if (item.category !== expectedCategory) throw new Error(`ingredient_category_mismatch:${expectedCategory}`);
+  validateQuantity(line.quantityGrams, expectedCategory === "seasoning" ? 5 : undefined);
+  if (line.techniqueId) {
+    const applied = technique(catalogue, line.techniqueId);
+    if (!applied.allowedIngredientIds.includes(item.id)) throw new Error("technique_not_compatible");
+  }
+}
 export function applyTechnique(recipe: PrototypeRecipe, slotId: number, techniqueId: string, catalogue: PrototypeCatalogue, unlockedEventIds: ReadonlySet<string> = new Set()): PrototypeRecipe {
+  if (recipe.slots.length !== 12) throw new Error("topping_slots_must_be_exactly_12");
   if (!Number.isInteger(slotId) || slotId < 0 || slotId >= 12) throw new Error("technique_slot_out_of_range");
   const slot = recipe.slots[slotId];
   if (!slot) throw new Error("ingredient_not_in_slot");
+  if (slot.slotId !== slotId) throw new Error("slot_id_mismatch");
   const item = ingredient(catalogue, slot.ingredientId);
+  if (item.category !== "topping") throw new Error("ingredient_not_topping");
   const rule = technique(catalogue, techniqueId);
   if (rule.unlockEventId && !unlockedEventIds.has(rule.unlockEventId)) throw new Error(`technique_locked:${techniqueId}`);
   if (!rule.allowedIngredientIds.includes(slot.ingredientId)) throw new Error("technique_not_compatible");
@@ -129,6 +143,7 @@ export function applyTechniqueToTarget(recipe: PrototypeRecipe, target: Techniqu
     const index = target.sourceIndex;
     const line = recipe.broth.sourceItems[index];
     if (!Number.isInteger(index) || !line) throw new Error("technique_target_out_of_range");
+    if (ingredient(catalogue, line.ingredientId).category !== "broth_source") throw new Error("ingredient_category_mismatch:broth_source");
     if (!rule.allowedIngredientIds.includes(line.ingredientId)) throw new Error("technique_not_compatible");
     return { ...recipe, broth: { ...recipe.broth, visualAssetId: rule.visualAssetId ?? recipe.broth.visualAssetId, sourceItems: recipe.broth.sourceItems.map((entry, i) => i === index ? { ...entry, techniqueId } : entry) } };
   }
@@ -136,6 +151,7 @@ export function applyTechniqueToTarget(recipe: PrototypeRecipe, target: Techniqu
     const index = target.index;
     const line = recipe.seasonings[index];
     if (!Number.isInteger(index) || !line) throw new Error("technique_target_out_of_range");
+    if (ingredient(catalogue, line.ingredientId).category !== "seasoning") throw new Error("ingredient_category_mismatch:seasoning");
     if (!rule.allowedIngredientIds.includes(line.ingredientId)) throw new Error("technique_not_compatible");
     return { ...recipe, seasonings: recipe.seasonings.map((entry, i) => i === index ? { ...entry, techniqueId } : entry) };
   }
