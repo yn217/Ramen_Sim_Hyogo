@@ -107,6 +107,10 @@ export async function validateCookingAssetLinks({ root, assets, ingredients, tec
 
   for (const vessel of vessels?.vessels ?? []) {
     if (!assetsById.has(vessel?.visualAssetId)) add("error", "missing_vessel_visual_asset", vessel?.id, vessel?.visualAssetId, "data/dishes/vessels.prototype.json");
+    if (typeof vessel?.cameraVersion !== "string" || !vessel.cameraVersion.trim()) add("error", "missing_vessel_camera_version", vessel?.id, "vessel cameraVersion must be a non-empty string", "data/dishes/vessels.prototype.json");
+    if (!vessel?.anchor || ![vessel.anchor.x, vessel.anchor.y].every((value) => Number.isFinite(value) && value >= 0 && value <= 1)) add("error", "invalid_vessel_anchor", vessel?.id, "vessel anchor must be normalized x/y", "data/dishes/vessels.prototype.json");
+    if (!vessel?.imageBounds || ![vessel.imageBounds.left, vessel.imageBounds.top, vessel.imageBounds.right, vessel.imageBounds.bottom].every(Number.isFinite) || vessel.imageBounds.left < 0 || vessel.imageBounds.top < 0 || vessel.imageBounds.right > 1 || vessel.imageBounds.bottom > 1 || vessel.imageBounds.right <= vessel.imageBounds.left || vessel.imageBounds.bottom <= vessel.imageBounds.top) add("error", "invalid_vessel_image_bounds", vessel?.id, "vessel imageBounds must be ordered normalized bounds", "data/dishes/vessels.prototype.json");
+    validateNormalizedShape(vessel?.placementArea, vessel?.id, "placement_area", add);
     validateNormalizedShape(vessel?.placementMask, vessel?.id, "placement", add);
     validateNormalizedShape(vessel?.liquidSurfaceMask, vessel?.id, "liquid_surface", add);
     if (vessel?.frontOcclusionMaskAssetId != null && !assetsById.has(vessel.frontOcclusionMaskAssetId)) add("error", "missing_front_occlusion_mask_asset", vessel?.id, vessel.frontOcclusionMaskAssetId, "data/dishes/vessels.prototype.json");

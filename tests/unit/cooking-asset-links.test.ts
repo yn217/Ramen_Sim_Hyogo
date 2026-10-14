@@ -34,7 +34,7 @@ function validData() {
       broths: [{ id: "broth.clear", sourceIngredientId: "ingredient.chicken_bones", techniqueId: "tech.clear_stock", visualAssetId: "BRO001" }],
     },
     footprints: { footprints: { "ingredient.onion": { assetId: "TOP027", source: "assets/food/toppings/top027.png", mask: { width: 2, height: 2, rows: ["10", "11"] } } } },
-    vessels: { vessels: [{ id: "vessel.bowl", visualAssetId: "BWL011", placementMask: { kind: "ellipse", center: { x: 0.5, y: 0.5 }, radii: { x: 0.4, y: 0.5 } }, liquidSurfaceMask: { kind: "ellipse", center: { x: 0.5, y: 0.5 }, radii: { x: 0.3, y: 0.3 } }, frontOcclusionMaskAssetId: null }] },
+    vessels: { vessels: [{ id: "vessel.bowl", visualAssetId: "BWL011", cameraVersion: "oblique-test-v1", anchor: { x: 0.5, y: 0.5 }, imageBounds: { left: 0, top: 0, right: 1, bottom: 1 }, placementArea: { kind: "ellipse", center: { x: 0.5, y: 0.5 }, radii: { x: 0.45, y: 0.4 } }, placementMask: { kind: "ellipse", center: { x: 0.5, y: 0.5 }, radii: { x: 0.4, y: 0.5 } }, liquidSurfaceMask: { kind: "ellipse", center: { x: 0.5, y: 0.5 }, radii: { x: 0.3, y: 0.3 } }, frontOcclusionMaskAssetId: null }] },
     regions: { regions: ["tajima", "tamba", "harima", "settsu", "awaji"].map((mapArea, index) => ({ id: `region.${index}`, mapArea })) },
     mapSvg: `<svg viewBox="0 0 100 100">${["tajima", "tamba", "harima", "settsu", "awaji"].map((area) => `<g id="${area}"><path d="M0 0 L1 1 Z"/></g>`).join("")}</svg>`,
   };
@@ -63,6 +63,17 @@ describe("cooking and world asset cross-references", () => {
     expect(result.ok).toBe(false);
     expect(result.findings.map(({ code }) => code)).toEqual(expect.arrayContaining([
       "variant_technique_asset_mismatch", "missing_footprint_source", "map_selection_geometry_missing", "region_map_area_missing",
+    ]));
+  });
+
+  it("rejects vessels missing their camera registration and separate placement area", async () => {
+    const data = validData();
+    const vessel = data.vessels.vessels[0]! as unknown as Record<string, unknown>;
+    delete vessel.cameraVersion;
+    delete vessel.placementArea;
+    const result = await validateCookingAssetLinks({ ...data, root: process.cwd() });
+    expect(result.findings.map(({ code }) => code)).toEqual(expect.arrayContaining([
+      "missing_vessel_camera_version", "invalid_vessel_mask_geometry",
     ]));
   });
 });

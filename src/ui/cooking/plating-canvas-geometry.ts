@@ -67,7 +67,7 @@ export function fitObliqueDish(width: number, height: number): ObliqueDishLayout
   };
 }
 
-/** One shared transform for rendering ingredient anchors and mapping pointer drops into the editable bowl opening. */
+/** Maps the normalized editor placement plane to the vessel's registered placement area. */
 export function bowlOpeningViewport(rect: ViewportRect): ViewportRect {
   const opening = bowlOpeningInCanvas(rect.width, rect.height);
   return {
@@ -93,16 +93,28 @@ export function bowlOpeningSize(width: number, height: number): BowlOpeningSize 
 }
 
 export function bowlOpeningInCanvas(width: number, height: number): BowlOpeningRect {
+  return bowlAreaInCanvas(width, height, prototypeVessel.placementArea);
+}
+
+/** Returns the separately registered liquid surface used only for broth and noodle rendering. */
+export function bowlLiquidSurfaceInCanvas(width: number, height: number): BowlOpeningRect {
+  return bowlAreaInCanvas(width, height, prototypeVessel.liquidSurfaceMask);
+}
+
+function bowlAreaInCanvas(
+  width: number,
+  height: number,
+  area: { center: Point2; radii: Point2 },
+): BowlOpeningRect {
   const layout = fitObliqueDish(width, height);
   const bowlWidth = layout.scale * OBLIQUE_BOWL_ART_BOUNDS.width;
   const bowlHeight = layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height;
   const bowlLeft = layout.centerX - bowlWidth / 2;
   const bowlTop = layout.bowlCenterY - bowlHeight / 2;
-  const mask = prototypeVessel.liquidSurfaceMask;
-  const centerX = bowlLeft + mask.center.x * bowlWidth;
-  const centerY = bowlTop + mask.center.y * bowlHeight;
-  const openingWidth = mask.radii.x * 2 * bowlWidth;
-  const openingHeight = mask.radii.y * 2 * bowlHeight;
+  const centerX = bowlLeft + area.center.x * bowlWidth;
+  const centerY = bowlTop + area.center.y * bowlHeight;
+  const openingWidth = area.radii.x * 2 * bowlWidth;
+  const openingHeight = area.radii.y * 2 * bowlHeight;
   return {
     left: centerX - openingWidth / 2,
     top: centerY - openingHeight / 2,

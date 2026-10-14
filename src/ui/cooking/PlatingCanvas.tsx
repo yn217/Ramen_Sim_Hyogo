@@ -7,7 +7,7 @@ import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
-import { bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BOWL_ART_BOUNDS, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BOWL_ART_BOUNDS, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
 import { prototypeArrangementFootprints, prototypeFootprintCatalog, prototypeVessel } from "./prototype-data.js";
 
@@ -390,9 +390,9 @@ function drawDish(
   const dishLayout = fitObliqueDish(width, height);
   const size = dishLayout.scale;
   const cx = dishLayout.centerX;
-  const opening = bowlOpeningInCanvas(width, height);
   const openingSize = bowlOpeningSize(width, height);
-  // The editor plate is mapped into the visible opening of this oblique three-quarter bowl.
+  const liquidSurface = bowlLiquidSurfaceInCanvas(width, height);
+  const liquidSurfaceSize = { width: liquidSurface.width, height: liquidSurface.height };
   const foodY = dishLayout.foodCenterY;
   const brothAsset = resolveBrothAsset(props.recipe.broth.visualAssetId);
   const noodleAssetUrl = resolveNoodleAsset(props.recipe.noodles.visualAssetId);
@@ -439,10 +439,10 @@ function drawDish(
     broth.eventMode = "none";
     broth.anchor.set(0.5);
     const fit = fitAlphaContentToRect({
-      centerX: opening.centerX,
-      centerY: opening.centerY,
-      width: openingSize.width,
-      height: openingSize.height,
+      centerX: liquidSurface.centerX,
+      centerY: liquidSurface.centerY,
+      width: liquidSurfaceSize.width,
+      height: liquidSurfaceSize.height,
     }, brothAsset.alphaBounds);
     broth.width = fit.width;
     broth.height = fit.height;
@@ -450,7 +450,7 @@ function drawDish(
     // Some catalog broth textures have square opaque bounds; clip every broth to
     // the same oblique liquid opening so alternate recipes cannot cover the rim.
     const brothMask = new Graphics()
-      .ellipse(opening.centerX, opening.centerY, openingSize.width / 2, openingSize.height / 2)
+      .ellipse(liquidSurface.centerX, liquidSurface.centerY, liquidSurfaceSize.width / 2, liquidSurfaceSize.height / 2)
       .fill({ color: 0xffffff });
     brothMask.eventMode = "none";
     broth.mask = brothMask;
@@ -461,10 +461,10 @@ function drawDish(
       if (elapsedMs < 600 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const fromBounds = resolveBrothAsset(transition.fromVisualAssetId).alphaBounds;
         const previousFit = fitAlphaContentToRect({
-          centerX: opening.centerX,
-          centerY: opening.centerY,
-          width: openingSize.width,
-          height: openingSize.height,
+          centerX: liquidSurface.centerX,
+          centerY: liquidSurface.centerY,
+          width: liquidSurfaceSize.width,
+          height: liquidSurfaceSize.height,
         }, fromBounds);
         const previousBrothSprite = new Sprite(transition.fromTexture);
         previousBrothSprite.eventMode = "none";
@@ -482,7 +482,7 @@ function drawDish(
     }
   } else {
     brothTransitionRef.current = null;
-    drawFallbackBroth(app, opening.centerX, opening.centerY, openingSize.width, openingSize.height, props.recipe.broth.visualAssetId);
+    drawFallbackBroth(app, liquidSurface.centerX, liquidSurface.centerY, liquidSurfaceSize.width, liquidSurfaceSize.height, props.recipe.broth.visualAssetId);
   }
   if (noodleTexture) {
     const noodles = new Sprite(noodleTexture);
@@ -490,8 +490,8 @@ function drawDish(
     noodles.anchor.set(0.5);
     // Size the noodle nest against the liquid surface, not the entire bowl art.
     // This keeps the strands immersed in the inset broth when the vessel mask changes.
-    noodles.width = openingSize.width * 0.74;
-    noodles.height = openingSize.height * 0.75;
+    noodles.width = liquidSurfaceSize.width * 0.74;
+    noodles.height = liquidSurfaceSize.height * 0.75;
     noodles.position.set(cx, foodY);
     app.stage.addChild(noodles);
   } else {

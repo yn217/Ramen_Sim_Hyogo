@@ -6,9 +6,31 @@
       "id": "vessel.indigo_bowl",
       "nameJa": "藍色の伝統ラーメン鉢",
       "visualAssetId": "BWL015",
+      "cameraVersion": "oblique-3q-v1",
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "imageBounds": {
+        "left": 0.013719512195121951,
+        "top": 0.027522935779816515,
+        "right": 0.9862804878048781,
+        "bottom": 0.9824854045037531
+      },
       "allowedStyles": [
         "ramen"
       ],
+      "placementArea": {
+        "kind": "ellipse",
+        "center": {
+          "x": 0.5,
+          "y": 0.51
+        },
+        "radii": {
+          "x": 0.38,
+          "y": 0.25
+        }
+      },
       "placementMask": {
         "kind": "ellipse",
         "center": {
@@ -32,7 +54,7 @@
         }
       },
       "frontOcclusionMaskAssetId": "BWL016",
-      "note": "BWL015 is the current oblique bowl layer and BWL016 its registered near-wall overlay. LiquidSurfaceMask is a draft visual calibration normalized to BWL015's full canvas; it is intentionally inset and lower than the rim to retain visible inner wall and basin depth. PlacementMask remains the independent normalized ingredient-containment rule. Review alignment in the rendered Pixi composite before approval."
+      "note": "BWL015 and BWL016 use the same canvas dimensions; pixel-level registration between their artwork has not been verified. cameraVersion identifies the intended oblique view, anchor is the provisional canvas origin, and imageBounds are BWL015 alpha bounds at alpha>8. placementArea projects normalized editor coordinates into the visible basin, placementMask independently constrains logical ingredient anchors, and liquidSurfaceMask independently clips broth and sizes noodles. These are provisional visual calibrations and require rendered review."
     }
   ]
 }

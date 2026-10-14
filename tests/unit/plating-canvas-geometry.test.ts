@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVessel, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
@@ -17,7 +17,7 @@ it.each([
   expect(bowlHeight).toBeLessThanOrEqual(height + 1e-8);
   expect(bowlWidth / bowlHeight).toBeCloseTo(OBLIQUE_BOWL_ART_BOUNDS.width / OBLIQUE_BOWL_ART_BOUNDS.height, 12);
   expect(layout.centerX).toBe(width / 2);
-  expect(layout.foodCenterY).toBeCloseTo(bowlOpeningInCanvas(width, height).centerY, 12);
+  expect(layout.foodCenterY).toBeCloseTo(bowlLiquidSurfaceInCanvas(width, height).centerY, 12);
 });
 
 it("rejects an empty Pixi viewport instead of emitting invalid sprite bounds", () => {
@@ -50,15 +50,21 @@ it.each([
 ])("scales normalized ingredient bounds with the rendered opening at %i×%i", (width, height) => {
   const layout = fitObliqueDish(width, height);
   const openingRect = bowlOpeningInCanvas(width, height);
+  const liquidRect = bowlLiquidSurfaceInCanvas(width, height);
   const opening = bowlOpeningSize(width, height);
   const footprint = { width: 0.24, height: 0.34 };
 
-  expect(opening.width * footprint.width).toBeCloseTo(layout.scale * (OBLIQUE_BOWL_ART_BOUNDS.width * 0.7) * 0.24, 12);
-  expect(opening.height * footprint.height).toBeCloseTo(layout.scale * (OBLIQUE_BOWL_ART_BOUNDS.height * 0.46) * 0.34, 12);
+  expect(opening.width * footprint.width).toBeCloseTo(layout.scale * (OBLIQUE_BOWL_ART_BOUNDS.width * 0.76) * 0.24, 12);
+  expect(opening.height * footprint.height).toBeCloseTo(layout.scale * (OBLIQUE_BOWL_ART_BOUNDS.height * 0.5) * 0.34, 12);
   expect(openingRect.centerX).toBeCloseTo(width / 2, 12);
-  expect(openingRect.centerY).toBeCloseTo(layout.bowlCenterY + layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height * (prototypeVessel.liquidSurfaceMask.center.y - 0.5), 12);
-  expect(openingRect.width).toBeCloseTo(layout.scale * OBLIQUE_BOWL_ART_BOUNDS.width * prototypeVessel.liquidSurfaceMask.radii.x * 2, 12);
-  expect(openingRect.height).toBeCloseTo(layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height * prototypeVessel.liquidSurfaceMask.radii.y * 2, 12);
+  expect(openingRect.centerY).toBeCloseTo(layout.bowlCenterY + layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height * (prototypeVessel.placementArea.center.y - 0.5), 12);
+  expect(openingRect.width).toBeCloseTo(layout.scale * OBLIQUE_BOWL_ART_BOUNDS.width * prototypeVessel.placementArea.radii.x * 2, 12);
+  expect(openingRect.height).toBeCloseTo(layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height * prototypeVessel.placementArea.radii.y * 2, 12);
+  expect(liquidRect.centerY).toBeCloseTo(layout.bowlCenterY + layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height * (prototypeVessel.liquidSurfaceMask.center.y - 0.5), 12);
+  expect(liquidRect.width).toBeLessThan(openingRect.width);
+  expect(liquidRect.height).toBeLessThan(openingRect.height);
+  expect(liquidRect.left).toBeGreaterThan(openingRect.left);
+  expect(liquidRect.top).toBeGreaterThan(openingRect.top);
   expect(prototypeVessel.liquidSurfaceMask.center).toEqual({ x: 0.5, y: 0.52 });
   expect(prototypeVessel.liquidSurfaceMask.radii).toEqual({ x: 0.35, y: 0.23 });
   expect(prototypeVessel.liquidSurfaceMask.radii.x).toBeLessThan(prototypeVessel.placementMask.radii.x);
@@ -90,6 +96,24 @@ it("keeps the cached broth alpha bounds synchronized with the registered PNG", (
     bottom = Math.max(bottom, y);
   }
   expect(OBLIQUE_BROTH_ALPHA_BOUNDS).toEqual({ left: left / width, top: top / height, right: (right + 1) / width, bottom: (bottom + 1) / height });
+});
+
+it("keeps vessel image bounds and front-occlusion registration synchronized with BWL015/BWL016", () => {
+  const bowl = decodeRgbaPngAlpha(readFileSync("assets/food/bowls/bwl001/bowl-oblique-v6.png"));
+  const front = decodeRgbaPngAlpha(readFileSync("assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png"));
+  let left = bowl.width;
+  let top = bowl.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < bowl.height; y += 1) for (let x = 0; x < bowl.width; x += 1) {
+    if (bowl.alpha[y * bowl.width + x]! <= 8) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  expect(prototypeVessel.imageBounds).toEqual({ left: left / bowl.width, top: top / bowl.height, right: (right + 1) / bowl.width, bottom: (bottom + 1) / bowl.height });
+  expect({ width: front.width, height: front.height }).toEqual({ width: bowl.width, height: bowl.height });
 });
 
 it("rejects malformed alpha bounds rather than emitting invalid renderer geometry", () => {
