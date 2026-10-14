@@ -47,7 +47,8 @@ it.each(["BRO001", "BRO002", "BRO003", "BRO004", "BRO005", "BRO006", "BRO007", "
 );
 
 it("selects oblique noodle artwork from the recipe visual asset ID", () => {
-  for (const id of ["NDL001", "NDL002", "NDL003", "NDL004", "NDL005"]) {
+  expect(resolveNoodleAsset("NDL001")).toContain("ndl001-oblique-v6.png");
+  for (const id of ["NDL002", "NDL003", "NDL004", "NDL005"]) {
     expect(resolveNoodleAsset(id)).toContain(`${id.toLowerCase()}-oblique-v5.png`);
   }
 });

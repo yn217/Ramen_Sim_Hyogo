@@ -56,7 +56,9 @@ const brothAssetAliases: Readonly<Record<string, ResolvedBrothAsset>> = {
 };
 
 const noodleAssets: Readonly<Record<string, string>> = {
-  NDL001: new URL("../../../assets/food/noodles/ndl001-oblique-v5.png", import.meta.url).href,
+  // NDL001 remains on saved prototypes; resolve it to the current fine-noodle art
+  // without rewriting the player's saved recipe. The old art remains available as NDL006.
+  NDL001: new URL("../../../assets/food/noodles/ndl001-oblique-v6.png", import.meta.url).href,
   NDL011: new URL("../../../assets/food/noodles/ndl001-oblique-v6.png", import.meta.url).href,
   NDL002: new URL("../../../assets/food/noodles/ndl002-oblique-v5.png", import.meta.url).href,
   NDL003: new URL("../../../assets/food/noodles/ndl003-oblique-v5.png", import.meta.url).href,
@@ -64,7 +66,7 @@ const noodleAssets: Readonly<Record<string, string>> = {
   NDL005: new URL("../../../assets/food/noodles/ndl005-oblique-v5.png", import.meta.url).href,
 };
 const noodleAssetAliases: Readonly<Record<string, string>> = {
-  NDL006: noodleAssets.NDL001!,
+  NDL006: new URL("../../../assets/food/noodles/ndl001-oblique-v5.png", import.meta.url).href,
   NDL007: noodleAssets.NDL002!,
   NDL008: noodleAssets.NDL003!,
   NDL009: noodleAssets.NDL004!,
