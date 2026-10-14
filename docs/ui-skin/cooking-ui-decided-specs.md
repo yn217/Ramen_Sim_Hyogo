@@ -1,4 +1,6 @@
-# Cooking UI: decided specs (palette, taste memo, HUD, zoom, reset, bowl panel, step tabs)
+# Cooking UI: decided specs (palette, HUD, zoom, reset, bowl panel, step tabs)
+
+**2026-10-14改定：** [最新モックアップによる現行仕様](../game-design/cooking-mockup-2026-10-14.md)を優先。自由入力メモ廃止／具材はマウスドラッグのみ／調味料は使用回数／小春は上半身の料理案内ポーズ／器・具材は共通の斜め視点。以下の既存実装メモはそのまま完成仕様とみなさない。
 
 Branch `claude/cooking-ui-spec2`. Screenshots (real browser, Playwright, 1920x1080 / 1600x900 / 1280x720, no page scroll):
 `docs/ui-skin/screenshots/cooking-ui2/`. Tests: `tests/e2e/cooking-{palette,memo,hud,zoom,reset,bowl-panel,step-tabs}.e2e.ts`.
@@ -6,7 +8,7 @@ Branch `claude/cooking-ui-spec2`. Screenshots (real browser, Playwright, 1920x10
 | # | Feature | Where | Notes |
 | --- | --- | --- | --- |
 | 2 | Category chips + 3x3 paging | `palette-view-model.ts`, `IngredientPalette.tsx`, `CategoryChips.tsx` | Classified by catalogue `category` only. Aroma oil chip is "準備中" and disabled (no cooking data). Soup/noodle cards edit the base, never a topping slot. |
-| 3 | Taste memo | removed | Removed on request: it was not in the original mockup and a dish cannot actually be eaten, so there is nothing to write about. The code, save field and locale keys were deleted (old saves are unaffected). |
+| 3 | Free-form taste memo | removed | **No free-text player memo**. The recipe evaluation-derived cooking hint remains display-only. Old saves must be readable without recreating the memo field. |
 | 4 | Mode HUD | `kitchen-hud-view-model.ts` | Free: "自由制作" / "食材無制限", no coin art, never a date or "0 G". Story variant reads `GameSession.gameDay` + `money` (+ calendar season); it is unit-tested and ready, Now wired: the story map opens the shared cooking screen (`PlayableApp` `openStoryKitchen`). Edits commit through the story port (never the free-cooking slot), tasting consumes packs once, and the nav "shop" button opens the pack / contest / end-day panel. |
 | 5 | Zoom | `BowlZoomModal.tsx` | 100/125/150 %, view-only. Reuses `PlatingCanvas` (no-op edit handlers, canvas `pointer-events: none`). `PlatingCanvas` does not resize its Pixi canvas when only the host element changes, so the modal remounts it with `key={zoomLevel}`; if Codex adds host-resize handling that `key` can go. |
 | 6 | Reset to initial arrangement | `systems/cooking/prototype/initial-arrangement.ts` | Not auto-arrange: no scoring. Each unlocked topping returns to the recipe's own placement for that slot (same ingredient) or the add-order spiral; locked toppings untouched; one `setRecipe` = one Undo; confirm dialog first. Button disabled when nothing would move. |
@@ -27,3 +29,9 @@ Remade as provisional, code-drawn or script-generated art (none approved as fina
 Also remade (CSS / inline SVG in `MockControls.tsx`): round preview buttons, taste / save / sale buttons, status gauges (flat bars).
 
 Ingredient cards (`MockIngredientCard`) and the 12 slot tiles are now flat CSS-drawn too. The cooking screen no longer uses the old skin frame/button sprites; what remains as bitmap art is the background, Koharu's portrait, the ingredient photos and the bowl images. All remade UI art is provisional and not approved as final.
+
+## 2026-10-14 pending implementation
+
+- **Claude / UI:** remove any remaining grams/ml edit fields (keep internal units); add count-based seasoning control with versioned dose mapping; remove any nudge pad or keyboard position-move binding; change Koharu to a correctly posed and cropped half-body image once available.
+- **Codex / assets & Pixi:** align all cooking bowl/broth/noodle/topping sprites to one shared oblique camera, start from an approved-looking composite reference and then split it into registered parts; retain overhead images as legacy references; avoid excess broth covering bowl interior.
+- Do not mark PNG/SVG mocks `approved` without visual, interaction and licensing review.
