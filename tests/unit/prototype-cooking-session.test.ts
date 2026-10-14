@@ -99,6 +99,32 @@ it("normalizes legacy duplicate seasoning lines in one undoable explicit edit", 
   expect(session.snapshot.recipe.seasonings).toEqual([]);
 });
 
+it("preserves a fractional seasoning through save, reload, and preview until an explicit count edit", () => {
+  const unlocked = new Set(["PRO001", "PRO002", "HA001"]);
+  const legacyRecipe = structuredClone(recipes[0]!);
+  legacyRecipe.seasonings = [{ ingredientId: "ingredient.salt", quantityGrams: 0.9, techniqueId: "" }];
+  const port = new MemoryPrototypeCookingSavePort();
+  const session = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, unlocked);
+  session.save(port, "legacy-dose");
+
+  const loaded = PrototypeCookingSession.load(port, "legacy-dose", catalogue, rules, unlocked);
+  const beforePreview = loaded.snapshot;
+  const legacyPreview = loaded.preview();
+  expect(loaded.snapshot).toEqual(beforePreview);
+  expect(loaded.snapshot.recipe.seasonings[0]?.quantityGrams).toBe(0.9);
+  expect(legacyPreview.inventory.requirements["ingredient.salt"]).toBe(0.9);
+
+  const explicitEdit = loaded.setSeasoningQuantity(0, 1);
+  expect(explicitEdit.revision).toBe(beforePreview.revision + 1);
+  const changedPreview = loaded.preview();
+  expect(changedPreview.inventory.requirements["ingredient.salt"]).toBe(1);
+  const committed = loaded.confirmTasting("legacy-dose-taste");
+  expect(committed).toEqual(changedPreview.evaluation);
+  expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.salt"]).toBe(1);
+  loaded.confirmTasting("legacy-dose-taste");
+  expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.salt"]).toBe(1);
+});
+
 it("keeps revision, tasting result, and edit history unchanged when replacing a recipe with itself", () => {
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
   session.confirmTasting("same-recipe-taste");
