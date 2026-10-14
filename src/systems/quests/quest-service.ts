@@ -23,6 +23,10 @@ export interface QuestFacts {
 
 export interface QuestView {
   id: string;
+  titleKey: string;
+  descriptionKey: string;
+  type: QuestDefinition["type"];
+  regionId?: string;
   progress: number;
   target: number;
   status: "locked" | "available" | "active" | "complete";
@@ -108,7 +112,17 @@ export class QuestService {
       }
       const unlocked = quest.prerequisiteIds.every((id) => build(this.definitions.find((item) => item.id === id)!).status === "complete");
       const status = !unlocked ? "locked" : progress === target ? "complete" : trackedQuestId === quest.id ? "active" : "available";
-      const view: QuestView = { id: quest.id, progress, target, status };
+      const regionCondition = quest.conditions.find((condition) => condition.kind === "regionVisit");
+      const view: QuestView = {
+        id: quest.id,
+        titleKey: quest.titleKey,
+        descriptionKey: quest.descriptionKey,
+        type: quest.type,
+        ...(regionCondition ? { regionId: regionCondition.regionId } : {}),
+        progress,
+        target,
+        status,
+      };
       views.set(quest.id, view);
       return view;
     };

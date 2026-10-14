@@ -46,8 +46,8 @@ it("persists one optional tracked quest through the game session save/load bound
   session.visitRegion("region.aoko", "visit-aoko-1");
   session.completeEvent({ id: "PRO001" }, "prologue-once");
   expect(session.listQuests()).toEqual([
-    { id: "quest.first-region", progress: 1, target: 1, status: "complete" },
-    { id: "quest.prologue", progress: 1, target: 1, status: "complete" },
+    { id: "quest.first-region", titleKey: "quest.first_region.title", descriptionKey: "quest.first_region.description", type: "regional", regionId: "region.aoko", progress: 1, target: 1, status: "complete" },
+    { id: "quest.prologue", titleKey: "quest.prologue.title", descriptionKey: "quest.prologue.description", type: "main", progress: 1, target: 1, status: "complete" },
   ]);
 
   session.save("quest-slot");
@@ -64,6 +64,7 @@ it("composes the validated prototype quest catalog into a normal game session", 
   const session = new GameSessionFactory({ savePort: new MemorySavePort() }).start("new_game", catalog);
   expect(session.listQuests().map(({ id }) => id)).toHaveLength(4);
   expect(session.listQuests()[0]).toMatchObject({ id: "quest.main.prologue", progress: 0, status: "available" });
+  expect(session.listQuests()[0]).toMatchObject({ titleKey: "quest.main.prologue.title", descriptionKey: "quest.main.prologue.description", type: "main" });
 });
 
 it("derives cooking and contest quest facts only from committed, unique tasting records", () => {
@@ -89,7 +90,7 @@ it("derives cooking and contest quest facts only from committed, unique tasting 
   expect(makeSession().listQuests()[0]).toMatchObject({ progress: 1, target: 2 });
   kitchen.confirmTasting("contest:contest.five_land:entry-1");
   expect(makeSession().listQuests()).toEqual([
-    { id: "quest.roast-twice", progress: 2, target: 2, status: "complete" },
-    { id: "quest.contest", progress: 1, target: 1, status: "complete" },
+    { id: "quest.roast-twice", titleKey: "q.roast", descriptionKey: "q.roast.description", type: "cooking", progress: 2, target: 2, status: "complete" },
+    { id: "quest.contest", titleKey: "q.contest", descriptionKey: "q.contest.description", type: "festival", progress: 1, target: 1, status: "complete" },
   ]);
 });
