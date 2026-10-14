@@ -61,6 +61,22 @@ it("does not reject transparent sprite padding that crosses the rim", () => {
   expect(contains(placement(0.78, 0.5))).toBe(true); // occupied half stays inside; transparent half does not
 });
 
+it("uses the actual visual asset footprint before an ingredient fallback", () => {
+  const item = structuredClone(recipe.slots.find((slot) => slot !== null)!);
+  item.visualAssetId = "TOP028";
+  const slots = Array.from({ length: 12 }, (_, slotId) => slotId === 0 ? { ...item, slotId } : null);
+  const leftHalf: PlatingFootprint = { mask: { width: 2, height: 2, rows: ["10", "10"] }, width: 0.4, height: 0.2 };
+  const full: PlatingFootprint = { mask: { width: 2, height: 2, rows: ["11", "11"] }, width: 0.4, height: 0.2 };
+  const result = measureArrangementGeometry(
+    slots,
+    { 0: placement(0.85, 0.5) },
+    { "asset.TOP028": leftHalf, [item.ingredientId]: full },
+    vessel,
+    20,
+  );
+  expect(result.outsideVesselCells).toBe(0);
+});
+
 it("uses only explicit weights and caller-resolved allowed-overlap pairs", () => {
   const geometry = { resolution: 20, outsideVesselCells: 3, overlapCells: 16, pairOverlaps: { "0:1": 16 } };
   expect(scoreArrangementGeometryLoss(geometry, { overlap: 2, outsideVessel: 5 })).toBe(47);

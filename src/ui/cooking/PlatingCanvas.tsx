@@ -9,7 +9,7 @@ import { createFootprintContainmentTester, type PlatingFootprint } from "../../s
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
 import { bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BOWL_ART_BOUNDS, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
-import { prototypeArrangementFootprints, prototypeFootprintCatalog, prototypeVessel } from "./prototype-data.js";
+import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel } from "./prototype-data.js";
 
 export interface PlatingCanvasProps {
   recipe: PrototypeRecipe;
@@ -504,8 +504,7 @@ function drawDish(
   const occupied = props.recipe.slots.filter((slot): slot is RecipeSlot => slot !== null)
     .sort((a, b) => a.placement.y - b.placement.y || a.slotId - b.slotId);
   for (const slot of occupied) {
-    const footprintKey = `${slot.ingredientId}:${slot.variantState}`;
-    const footprint = prototypeArrangementFootprints[footprintKey] ?? prototypeArrangementFootprints[slot.ingredientId];
+    const footprint = prototypePlatingFootprintFor(slot);
     const footprintWidth = footprint?.width ?? prototypeFootprintCatalog.prototypeRenderBounds.width;
     const footprintHeight = footprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
     const containmentFootprint: PlatingFootprint = footprint ?? {
@@ -648,8 +647,7 @@ function drawDish(
   if (props.selectedSlotId !== null) {
     const selected = occupied.find((slot) => slot.slotId === props.selectedSlotId);
     if (selected) {
-      const selectedFootprint = prototypeArrangementFootprints[`${selected.ingredientId}:${selected.variantState}`]
-        ?? prototypeArrangementFootprints[selected.ingredientId];
+      const selectedFootprint = prototypePlatingFootprintFor(selected);
       const footprintWidth = selectedFootprint?.width ?? prototypeFootprintCatalog.prototypeRenderBounds.width;
       const footprintHeight = selectedFootprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
       const ringTransform = new Container();

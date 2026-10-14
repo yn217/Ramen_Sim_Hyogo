@@ -8,7 +8,7 @@ import ingredientSeeds from "../../../data/ingredients/story-unlock-ingredients.
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../systems/cooking/prototype/index.js";
 import type { EllipseMask } from "../../systems/plating/geometry/ellipse-mask.js";
 import { loadArrangementTemplateCatalog } from "../../systems/plating/auto/template-catalog.js";
-export { prototypeArrangementFootprints, prototypeFootprintCatalog } from "../../systems/plating/geometry/prototype-footprints.js";
+export { prototypeArrangementFootprints, prototypeFootprintCatalog, prototypePlatingFootprintFor } from "../../systems/plating/geometry/prototype-footprints.js";
 
 export const prototypeCatalog = createPrototypeCatalog(ingredientSource, techniqueSource);
 export const prototypeRules = rulesSource as PrototypeRules;

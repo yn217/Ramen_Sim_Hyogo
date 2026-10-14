@@ -12,9 +12,11 @@ const prototypeVesselMasks = Object.fromEntries(vesselSource.vessels.map((vessel
   vessel.placementMask as NormalizedPlatingMask,
 ]));
 
-/** Resolves the same variant-aware bounds used by the Pixi renderer and geometry checks. */
-export function prototypePlatingFootprintFor(slot: Pick<RecipeSlot, "ingredientId" | "variantState">): PlatingFootprint {
-  return prototypeArrangementFootprints[`${slot.ingredientId}:${slot.variantState}`]
+/** Resolves the footprint for the rendered asset before falling back to its ingredient variant. */
+export function prototypePlatingFootprintFor(slot: Pick<RecipeSlot, "ingredientId" | "variantState" | "visualAssetId">): PlatingFootprint {
+  const assetFootprint = slot.visualAssetId ? prototypeArrangementFootprints[`asset.${slot.visualAssetId}`] : undefined;
+  return assetFootprint
+    ?? prototypeArrangementFootprints[`${slot.ingredientId}:${slot.variantState}`]
     ?? prototypeArrangementFootprints[slot.ingredientId]
     ?? {
       width: prototypeFootprintCatalog.prototypeRenderBounds.width,

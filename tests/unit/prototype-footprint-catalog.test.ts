@@ -4,6 +4,7 @@ import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
 import { deriveAlphaOccupancyMask } from "../../src/systems/plating/geometry/alpha-occupancy-mask.js";
 import { createArrangementGeometryScore } from "../../src/systems/plating/geometry/arrangement-geometry.js";
 import { loadPrototypeFootprintCatalog, toPrototypePlatingFootprints } from "../../src/systems/plating/geometry/prototype-footprint-catalog.js";
+import { prototypePlatingFootprintFor } from "../../src/systems/plating/geometry/prototype-footprints.js";
 import type { PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
 
 const source = JSON.parse(readFileSync("data/dishes/ingredient-footprints.prototype.json", "utf8"));
@@ -19,7 +20,14 @@ it("keeps each prototype footprint mask derived from its referenced PNG alpha", 
       columns: catalog.maskDerivation.columns,
       rows: catalog.maskDerivation.rows,
     })).toEqual(entry.mask);
+    expect(footprints[`asset.${entry.assetId}`]?.mask).toEqual(entry.mask);
+    expect(prototypePlatingFootprintFor({ ingredientId: "ingredient.unmapped", variantState: "sliced", visualAssetId: entry.assetId }).mask).toEqual(entry.mask);
   }
+});
+
+it("registers one alpha footprint for every oblique topping asset TOP025–TOP037", () => {
+  const ids = Object.keys(footprints).filter((key) => key.startsWith("asset.TOP")).sort();
+  expect(ids).toEqual(Array.from({ length: 13 }, (_, index) => `asset.TOP${String(index + 25).padStart(3, "0")}`));
 });
 
 it("uses measured sprite alpha and prototype render bounds to prefer separated placements", () => {
