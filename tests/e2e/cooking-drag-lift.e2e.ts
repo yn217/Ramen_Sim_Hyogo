@@ -31,7 +31,7 @@ test("Pixi drag lifts only the topping art and commits its placement on release"
 
   await expect(dish).toHaveAttribute("data-drag-active", "false");
   await expect(slotCount).toHaveText("2 / 12");
-  await expect(page.getByRole("button", { name: "元に戻す" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "ひとつ戻す" })).toBeEnabled();
 });
 
 test("Pixi cancels an active drag when the browser loses pointer capture", async ({ page }) => {

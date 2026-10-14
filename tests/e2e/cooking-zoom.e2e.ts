@@ -6,9 +6,9 @@ for (const [w, h] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
     await page.goto("/");
     await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
     await page.locator(".ingredient-card").nth(2).click(); // add scallion
-    const counter = page.locator(".dish-heading .slot-counter");
+    const counter = page.locator(".slot-counter");
     await expect(counter).toHaveText("2 / 12");
-    const undoBefore = await page.getByRole("button", { name: "元に戻す" }).isDisabled();
+    const undoBefore = await page.getByRole("button", { name: "ひとつ戻す" }).isDisabled();
     const open = page.getByRole("button", { name: "拡大表示" });
     const dialog = page.locator('[data-role="bowl-zoom"]');
     const canvas = dialog.locator(".dish-canvas canvas");
@@ -35,7 +35,7 @@ for (const [w, h] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
     await expect(dialog).toHaveCount(0);
 
     await expect(counter).toHaveText("2 / 12");
-    expect(await page.getByRole("button", { name: "元に戻す" }).isDisabled()).toBe(undoBefore);
+    expect(await page.getByRole("button", { name: "ひとつ戻す" }).isDisabled()).toBe(undoBefore);
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBe(true);
   });
 }

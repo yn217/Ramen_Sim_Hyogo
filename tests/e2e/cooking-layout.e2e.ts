@@ -32,7 +32,7 @@ test("played state: add toppings, roast, taste and save on the new layout (scree
   await expect(page.locator(".dish-canvas")).toHaveAttribute("data-dish-assets-loaded", "true");
   await page.locator(".ingredient-panel").getByRole("button", { name: /潮凪の玉ねぎ/ }).click();
   await page.locator(".ingredient-panel").getByRole("button", { name: /港のタコ/ }).click();
-  await expect(page.locator(".dish-heading .slot-counter")).toHaveText("3 / 12");
+  await expect(page.locator(".slot-counter")).toHaveText("3 / 12");
   await page.locator(".slot-tile").nth(1).click();
   await page.getByRole("button", { name: "ロースト（1回押す）" }).click();
   await page.getByRole("button", { name: "試食する" }).click();
