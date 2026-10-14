@@ -9,6 +9,7 @@ export interface ResolvedBrothAsset {
 const vesselLayerAssets: Readonly<Record<string, string>> = {
   BWL015: new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v6.png", import.meta.url).href,
   BWL016: new URL("../../../assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png", import.meta.url).href,
+  BWL017: new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v7.png", import.meta.url).href,
 };
 
 export function resolveVesselLayerAsset(assetId: string): string | undefined {

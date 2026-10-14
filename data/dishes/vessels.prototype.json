@@ -5,21 +5,21 @@
     {
       "id": "vessel.indigo_bowl",
       "nameJa": "藍色の伝統ラーメン鉢",
-      "visualAssetId": "BWL015",
-      "cameraVersion": "oblique-3q-v1",
+      "visualAssetId": "BWL017",
+      "cameraVersion": "oblique-3q-v2",
       "canvasSize": {
-        "width": 1312,
-        "height": 1199
+        "width": 1561,
+        "height": 1007
       },
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "imageBounds": {
-        "left": 0.013719512195121951,
-        "top": 0.027522935779816515,
-        "right": 0.9862804878048781,
-        "bottom": 0.9824854045037531
+        "left": 0.010249839846252402,
+        "top": 0.01787487586891758,
+        "right": 0.988468930172966,
+        "bottom": 0.9920556107249255
       },
       "allowedStyles": [
         "ramen"
@@ -58,7 +58,7 @@
         }
       },
       "frontOcclusionMaskAssetId": null,
-      "note": "BWL015 canvasSize is measured from the referenced PNG and is used to preserve its intrinsic aspect ratio in Pixi. BWL016 is not pixel-registered to BWL015, so the runtime uses a clipped copy of BWL015 for exact-source front-rim occlusion until a verified layer is available. cameraVersion identifies the intended oblique view, anchor is the provisional canvas origin, and imageBounds are BWL015 alpha bounds at alpha>8. placementArea projects normalized editor coordinates into the visible basin, placementMask independently constrains logical ingredient anchors, and liquidSurfaceMask independently clips broth and sizes noodles. These are provisional visual calibrations and require rendered review."
+      "note": "BWL017 is a draft wide/shallow bowl candidate generated to better match the cooking mockup; its canvasSize and imageBounds are measured from the referenced PNG at alpha>8. BWL016 is registered to the older BWL015 image and is intentionally not used. Until a matching foreground layer is available, the runtime uses a clipped copy of BWL017 for exact-source front-rim occlusion. cameraVersion identifies this candidate camera; anchor, placementArea, placementMask, and liquidSurfaceMask remain provisional and require rendered alignment review."
     }
   ]
 }

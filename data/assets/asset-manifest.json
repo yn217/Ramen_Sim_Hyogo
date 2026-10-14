@@ -4150,6 +4150,21 @@
       "depends_on": ["BWL015"]
     },
     {
+      "id": "BWL017",
+      "group": "tableware",
+      "name_ja": "藍波文様の横長浅型斜めラーメン鉢 v7",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/bowls/bwl001/bowl-oblique-v7.png",
+      "format": "PNG RGBA 1561x1007; elevated three-quarter view, wide shallow opening, transparent background",
+      "production_method": "openai_image_generation",
+      "prompt_document": "docs/assets/prompts/tableware.md#bwl017",
+      "prompt_en": "New draft candidate based on the ivory ceramic and cobalt wave identity of BWL015, with a broad shallow 1.55:1 three-quarter oblique bowl to match the cooking mockup. Empty interior, isolated transparent cutout; no food, table, UI, character or text. Requires rendered compositing and camera-alignment review.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["BWL015"]
+    },
+    {
       "id": "CMP001",
       "group": "lookdev-composites",
       "name_ja": "藍色の器・鶏清湯・細麺の完成見本（斜め視点・作業用）",

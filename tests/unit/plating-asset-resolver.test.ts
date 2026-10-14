@@ -73,6 +73,12 @@ it("resolves the vessel's registered bowl and near-wall layer IDs to existing ar
   expect(resolveVesselLayerAsset("BWL999")).toBeUndefined();
 });
 
+it("resolves the active wide oblique bowl candidate to its draft art", () => {
+  const bowl = resolveVesselLayerAsset("BWL017");
+  expect(bowl).toContain("bowl-oblique-v7.png");
+  expect(readFileSync(fileURLToPath(bowl!)).byteLength).toBeGreaterThan(0);
+});
+
 it("prefers a prepared topping visual asset ID over the generic ingredient fallback", () => {
   expect(resolveToppingAsset({ visualAssetId: "TOP002", ingredientId: "ingredient.onion", variantState: "raw" }))
     .toContain("top002-oblique-v5.png");

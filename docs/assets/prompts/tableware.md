@@ -2,7 +2,7 @@
 
 すべて制作待ち。各プロンプトは独立して使う。共通仕様は [制作仕様](../production-spec.md) を参照。
 
-合計 **11 件**。
+合計 **12 件**。
 
 ---
 
@@ -43,6 +43,19 @@ background above that boundary transparent. The cut follows the existing ellipse
 arc. This registered layer is composited above soup, noodles and toppings in PixiJS. Do not
 redraw, shift, resize, crop or invent ornament. Keep draft status until Pixi alignment,
 visual quality and release rights are reviewed.
+```
+
+<a id="bwl017"></a>
+
+## BWL017 — 藍波文様の横長浅型斜めラーメン鉢 v7
+
+- **優先度:** P0 / **状態:** 試作候補・Pixi盛り付け位置と前縁確認待ち
+- **保存先:** `assets/food/bowls/bwl001/bowl-oblique-v7.png`
+- **参照:** BWL015の器意匠とラーメン開発モックアップの器比率
+- **形式:** PNG RGBA 1561x1007; 透明背景、内側が広く見える高めの3/4斜め視点
+
+```text
+Create a new draft bowl sprite based on the existing ivory ceramic and cobalt wave identity of BWL015. Match the reference cooking mockup's broad, shallow, horizontally elliptical ramen bowl, approximately 1.55:1 overall width-to-height. Keep the full front wall and foot visible but shallower than BWL015; leave a large, unobstructed empty interior for separately composited soup, noodles and toppings. Center the whole object on a genuinely transparent background. No food, table, UI, text, character, props or watermark. Do not replace BWL015 or mark this candidate approved. Verify the liquid surface, normalized topping plane and near-rim occlusion in Pixi before changing status.
 ```
 
 <a id="bwl002"></a>

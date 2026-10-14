@@ -98,9 +98,8 @@ it("keeps the cached broth alpha bounds synchronized with the registered PNG", (
   expect(OBLIQUE_BROTH_ALPHA_BOUNDS).toEqual({ left: left / width, top: top / height, right: (right + 1) / width, bottom: (bottom + 1) / height });
 });
 
-it("keeps vessel image bounds and front-occlusion registration synchronized with BWL015/BWL016", () => {
-  const bowl = decodeRgbaPngAlpha(readFileSync("assets/food/bowls/bwl001/bowl-oblique-v6.png"));
-  const front = decodeRgbaPngAlpha(readFileSync("assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png"));
+it("keeps the active wide bowl's image bounds and native aspect synchronized with BWL017", () => {
+  const bowl = decodeRgbaPngAlpha(readFileSync("assets/food/bowls/bwl001/bowl-oblique-v7.png"));
   let left = bowl.width;
   let top = bowl.height;
   let right = -1;
@@ -114,7 +113,6 @@ it("keeps vessel image bounds and front-occlusion registration synchronized with
   }
   expect(prototypeVessel.imageBounds).toEqual({ left: left / bowl.width, top: top / bowl.height, right: (right + 1) / bowl.width, bottom: (bottom + 1) / bowl.height });
   expect(prototypeVessel.canvasSize).toEqual({ width: bowl.width, height: bowl.height });
-  expect({ width: front.width, height: front.height }).toEqual({ width: bowl.width, height: bowl.height });
   expect(OBLIQUE_BOWL_ART_BOUNDS.width / OBLIQUE_BOWL_ART_BOUNDS.height).toBeCloseTo(bowl.width / bowl.height, 12);
 });
 
