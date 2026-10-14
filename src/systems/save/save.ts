@@ -1,6 +1,7 @@
 import type { GameState } from "../../core/state/types.js";
 import { emptyShopOperations } from "../../core/state/shop-operations.js";
 import { isDayPhase } from "../day/game-calendar.js";
+import { TutorialService } from "../tutorial/tutorial-service.js";
 
 export interface SaveRecord { schemaVersion: number; contentVersion: string; savedAt: string; state: GameState; }
 export const CURRENT_SAVE_SCHEMA_VERSION = 1;
@@ -26,7 +27,15 @@ export class MemorySavePort implements SavePort {
 export function saveGame(port: SavePort, slotId: string, state: GameState, now = new Date()): SaveRecord {
   if (!slotId) throw new Error("save_slot_required");
   if (state.schemaVersion !== CURRENT_SAVE_SCHEMA_VERSION) throw new Error("save_schema_version_mismatch");
-  const record: SaveRecord = { schemaVersion: state.schemaVersion, contentVersion: state.contentVersion, savedAt: now.toISOString(), state: structuredClone(state) };
+  const savedState = structuredClone(state);
+  if (savedState.tutorialProgress !== undefined) {
+    try {
+      savedState.tutorialProgress = TutorialService.deserialize(savedState.tutorialProgress);
+    } catch {
+      throw new Error("invalid_save_record");
+    }
+  }
+  const record: SaveRecord = { schemaVersion: savedState.schemaVersion, contentVersion: savedState.contentVersion, savedAt: now.toISOString(), state: savedState };
   port.write(slotId, record);
   return record;
 }
@@ -43,6 +52,13 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
     state.recipeHistory ??= [];
     state.recipeEditorState ??= { recipe: structuredClone(state.recipe), undoStack: [], redoStack: [] };
     state.storyProgress ??= { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
+  }
+  if (state.tutorialProgress !== undefined) {
+    try {
+      state.tutorialProgress = TutorialService.deserialize(state.tutorialProgress);
+    } catch {
+      throw new Error("invalid_save_record");
+    }
   }
   state.shopStocks ??= Object.fromEntries(Object.values(state.catalog.offers).map((offer) => [offer.id, offer.stock ?? null]));
   // Saves created before service days have no shopOperations; default it without touching money or stock (owned by inventory).

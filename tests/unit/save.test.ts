@@ -15,6 +15,26 @@ it("round-trips a recipe draft without sharing mutable state", () => {
   expect(port.read("slot-1")?.savedAt).toBe("2026-10-12T00:00:00.000Z");
 });
 
+it("validates persisted tutorial progress on write and load while preserving pending committed facts", () => {
+  const port = new MemorySavePort();
+  const progress = {
+    version: 1,
+    completedStepIds: ["prologue"],
+    skippedStepIds: [],
+    observedFacts: ["command_observed\0ADD_TOPPING"],
+  };
+  saveGame(port, "tutorial", { ...state(), tutorialProgress: progress }, new Date("2026-10-12T00:00:00.000Z"));
+  expect(loadGame(port, "tutorial", 1)?.tutorialProgress).toEqual(progress);
+
+  expect(() => saveGame(port, "invalid-tutorial", { ...state(), tutorialProgress: { ...progress, version: 2 } })).toThrow("invalid_save_record");
+  expect(port.read("invalid-tutorial")).toBeUndefined();
+
+  const record = port.read("tutorial")!;
+  record.state.tutorialProgress = { ...progress, completedStepIds: ["prologue", "prologue"] };
+  port.write("corrupt-tutorial", record);
+  expect(() => loadGame(port, "corrupt-tutorial", 1)).toThrow("invalid_save_record");
+});
+
 it("migrates a legacy schema 0 save while preserving transactional game state", () => {
   const port = new MemorySavePort();
   const legacy = state();
