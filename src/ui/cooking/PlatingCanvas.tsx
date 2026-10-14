@@ -338,6 +338,19 @@ function drawDish(
   dragRef: { current: DragState | null },
   dragLiftVisualsRef: { current: Map<number, DragLiftVisual> },
 ): void {
+  // Rebuilding the scene removes the display objects that own an active drag.
+  // Cancel its domain gesture first so a recipe/texture refresh cannot leave it locked.
+  const activeDrag = dragRef.current;
+  if (activeDrag) {
+    dragRef.current = null;
+    props.onDragCancel();
+    activeDrag.invalidMarker.visible = false;
+    const origin = originRef.current.get(activeDrag.slotId);
+    const topping = toppingsRef.current.get(activeDrag.slotId);
+    if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
+    stopDragLift(app, dragLiftVisualsRef.current.get(activeDrag.slotId));
+    app.canvas.dataset.dragLiftActive = "false";
+  }
   clearDragLiftVisuals(app, dragLiftVisualsRef.current);
   app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
   const width = app.screen.width;
