@@ -102,6 +102,8 @@ const toppingAssetsByVisualId: Readonly<Record<string, string>> = {
   TOP035: new URL("../../../assets/food/toppings/top011-oblique-v5.png", import.meta.url).href,
   TOP036: new URL("../../../assets/food/toppings/top012-oblique-v5.png", import.meta.url).href,
   TOP037: new URL("../../../assets/food/toppings/top013-oblique-v5.png", import.meta.url).href,
+  // Draft-only look-development asset; absent from the ingredient catalog and palette.
+  TOP038: new URL("../../../assets/food/toppings/top014-oblique-v6.png", import.meta.url).href,
 };
 
 const toppingFallbacks: Readonly<Record<string, string>> = {

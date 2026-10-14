@@ -242,7 +242,7 @@ it.each([
   expect(readFileSync(fileURLToPath(url!)).byteLength).toBeGreaterThan(0);
 });
 
-it("keeps the sea-bream oblique candidate transparent, traceable, and disabled for runtime", () => {
+it("keeps the sea-bream oblique candidate transparent and traceable while blocking release", () => {
   const asset = readFileSync("assets/food/toppings/top014-oblique-v6.png");
   const metadata = JSON.parse(readFileSync("assets/food/toppings/top014-oblique-v6.json", "utf8")) as {
     id: string;
@@ -265,10 +265,12 @@ it("keeps the sea-bream oblique candidate transparent, traceable, and disabled f
     right = Math.max(right, x);
     bottom = Math.max(bottom, y);
   }
-  expect(metadata).toMatchObject({ id: "TOP038", status: "draft", runtimeUse: false, releaseAllowed: false });
+  expect(metadata).toMatchObject({ id: "TOP038", status: "draft", runtimeUse: true, releaseAllowed: false });
   expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
   expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
   expect(decoded.alpha.some((alpha) => alpha === 0)).toBe(true);
   expect(asset.byteLength).toBe(metadata.bytes);
   expect(createHash("sha256").update(asset).digest("hex")).toBe(metadata.sha256);
+  const resolved = resolveToppingAsset({ visualAssetId: "TOP038", ingredientId: "ingredient.unknown", variantState: "raw" });
+  expect(resolved).toContain("top014-oblique-v6.png");
 });
