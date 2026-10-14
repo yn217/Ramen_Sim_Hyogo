@@ -105,6 +105,27 @@ export function bowlLiquidSurfaceInCanvas(width: number, height: number): BowlOp
   return bowlAreaInCanvas(width, height, prototypeVessel.liquidSurfaceMask);
 }
 
+/** Slightly fuller broth, clamped to the vessel's registered placement area. */
+export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = 1.04): BowlOpeningRect {
+  if (!Number.isFinite(requestedScale) || requestedScale < 1) throw new Error("invalid_broth_surface_scale");
+  const liquid = bowlLiquidSurfaceInCanvas(width, height);
+  const placement = bowlOpeningInCanvas(width, height);
+  const scale = Math.min(
+    requestedScale,
+    2 * Math.min(placement.left + placement.width - liquid.centerX, liquid.centerX - placement.left) / liquid.width,
+    2 * Math.min(placement.top + placement.height - liquid.centerY, liquid.centerY - placement.top) / liquid.height,
+  );
+  const scaledWidth = liquid.width * scale;
+  const scaledHeight = liquid.height * scale;
+  return {
+    ...liquid,
+    left: liquid.centerX - scaledWidth / 2,
+    top: liquid.centerY - scaledHeight / 2,
+    width: scaledWidth,
+    height: scaledHeight,
+  };
+}
+
 function bowlAreaInCanvas(
   width: number,
   height: number,

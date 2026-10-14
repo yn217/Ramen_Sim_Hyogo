@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVessel, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
@@ -22,6 +22,26 @@ it.each([
 
 it("rejects an empty Pixi viewport instead of emitting invalid sprite bounds", () => {
   expect(() => fitObliqueDish(0, 720)).toThrow("invalid_dish_viewport");
+});
+
+it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
+  "keeps the slightly enlarged broth inside the bowl placement area at %i×%i",
+  (width, height) => {
+    const base = bowlLiquidSurfaceInCanvas(width, height);
+    const broth = bowlBrothSurfaceInCanvas(width, height);
+    const placement = bowlOpeningInCanvas(width, height);
+    expect(broth.width).toBeGreaterThan(base.width);
+    expect(broth.height).toBeGreaterThan(base.height);
+    expect(broth.left).toBeGreaterThanOrEqual(placement.left);
+    expect(broth.top).toBeGreaterThanOrEqual(placement.top);
+    expect(broth.left + broth.width).toBeLessThanOrEqual(placement.left + placement.width);
+    expect(broth.top + broth.height).toBeLessThanOrEqual(placement.top + placement.height);
+  },
+);
+
+it("rejects invalid broth surface expansion factors", () => {
+  expect(() => bowlBrothSurfaceInCanvas(1280, 720, 0.99)).toThrow("invalid_broth_surface_scale");
+  expect(() => bowlBrothSurfaceInCanvas(1280, 720, Number.NaN)).toThrow("invalid_broth_surface_scale");
 });
 
 it.each([
