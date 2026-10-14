@@ -105,22 +105,16 @@ export function bowlLiquidSurfaceInCanvas(width: number, height: number): BowlOp
   return bowlAreaInCanvas(width, height, prototypeVessel.liquidSurfaceMask);
 }
 
-/** Slightly fuller broth, clamped to the vessel's registered placement area. */
-export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = 1.1): BowlOpeningRect {
-  if (!Number.isFinite(requestedScale) || requestedScale < 1) throw new Error("invalid_broth_surface_scale");
+/** Slightly fuller broth surface; independent from the smaller topping placement plane. */
+export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = 1.12): BowlOpeningRect {
+  if (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > 1.12) throw new Error("invalid_broth_surface_scale");
   const liquid = bowlLiquidSurfaceInCanvas(width, height);
-  const placement = bowlOpeningInCanvas(width, height);
-  const scale = Math.min(requestedScale, placement.width / liquid.width, placement.height / liquid.height);
-  const scaledWidth = liquid.width * scale;
-  const scaledHeight = liquid.height * scale;
-  const centerX = Math.max(placement.left + scaledWidth / 2, Math.min(liquid.centerX, placement.left + placement.width - scaledWidth / 2));
-  const centerY = Math.max(placement.top + scaledHeight / 2, Math.min(liquid.centerY, placement.top + placement.height - scaledHeight / 2));
+  const scaledWidth = liquid.width * requestedScale;
+  const scaledHeight = liquid.height * requestedScale;
   return {
     ...liquid,
-    centerX,
-    centerY,
-    left: centerX - scaledWidth / 2,
-    top: centerY - scaledHeight / 2,
+    left: liquid.centerX - scaledWidth / 2,
+    top: liquid.centerY - scaledHeight / 2,
     width: scaledWidth,
     height: scaledHeight,
   };
