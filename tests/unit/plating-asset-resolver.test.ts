@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
+import type { RecipeSlot } from "../../src/systems/cooking/prototype/index.js";
 import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
 
 it("selects broth artwork and matching alpha bounds from the recipe visual asset ID", () => {
@@ -151,6 +152,35 @@ it("resolves the active wide oblique bowl candidate to its draft art", () => {
   const bowl = resolveVesselLayerAsset("BWL017");
   expect(bowl).toContain("bowl-oblique-v7.png");
   expect(readFileSync(fileURLToPath(bowl!)).byteLength).toBeGreaterThan(0);
+});
+
+it("keeps every playable prototype recipe on existing oblique dish layers", () => {
+  const source = JSON.parse(readFileSync("data/recipes/examples.prototype.json", "utf8")) as {
+    recipes: Array<{
+      broth: { visualAssetId: string };
+      noodles: { visualAssetId: string };
+      slots: Array<null | Pick<RecipeSlot, "visualAssetId" | "ingredientId" | "variantState">>;
+    }>;
+  };
+  const bowlUrl = resolveVesselLayerAsset("BWL017");
+  const frontMaskUrl = resolveVesselLayerAsset("BWL018");
+  expect(bowlUrl).toContain("bowl-oblique-v7.png");
+  expect(frontMaskUrl).toContain("foreground-mask-oblique-v3.svg");
+
+  for (const recipe of source.recipes) {
+    const brothUrl = resolveBrothAsset(recipe.broth.visualAssetId).url;
+    const noodleUrl = resolveNoodleAsset(recipe.noodles.visualAssetId);
+    expect(brothUrl).toContain("oblique");
+    expect(noodleUrl).toContain("oblique");
+    expect(readFileSync(fileURLToPath(brothUrl)).byteLength).toBeGreaterThan(0);
+    expect(readFileSync(fileURLToPath(noodleUrl)).byteLength).toBeGreaterThan(0);
+    for (const slot of recipe.slots) {
+      if (!slot) continue;
+      const toppingUrl = resolveToppingAsset(slot);
+      expect(toppingUrl).toContain("oblique");
+      expect(readFileSync(fileURLToPath(toppingUrl!)).byteLength).toBeGreaterThan(0);
+    }
+  }
 });
 
 it("keeps CMP002 as a verified look-development reference, never a runtime bowl layer", () => {
