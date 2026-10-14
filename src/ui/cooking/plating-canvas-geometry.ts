@@ -2,7 +2,11 @@ import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { prototypeVessel } from "./prototype-data.js";
 
-export const OBLIQUE_BOWL_ART_BOUNDS = { width: 1.1, height: 0.74 } as const;
+const OBLIQUE_BOWL_ART_WIDTH = 1.1;
+export const OBLIQUE_BOWL_ART_BOUNDS = {
+  width: OBLIQUE_BOWL_ART_WIDTH,
+  height: OBLIQUE_BOWL_ART_WIDTH * prototypeVessel.canvasSize.height / prototypeVessel.canvasSize.width,
+} as const;
 
 export interface ObliqueDishLayout {
   centerX: number;
@@ -52,7 +56,7 @@ export const OBLIQUE_BROTH_ALPHA_BOUNDS: NormalizedAlphaBounds = {
   bottom: 1068 / 1254,
 };
 
-/** Keeps the oblique bowl art at its authored 1.1:0.74 ratio inside any Pixi viewport. */
+/** Keeps the oblique bowl texture at its measured source aspect ratio inside any Pixi viewport. */
 export function fitObliqueDish(width: number, height: number): ObliqueDishLayout {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) throw new Error("invalid_dish_viewport");
   const scale = Math.min(width / OBLIQUE_BOWL_ART_BOUNDS.width, height / OBLIQUE_BOWL_ART_BOUNDS.height);

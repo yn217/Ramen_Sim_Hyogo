@@ -7,6 +7,10 @@
       "nameJa": "藍色の伝統ラーメン鉢",
       "visualAssetId": "BWL015",
       "cameraVersion": "oblique-3q-v1",
+      "canvasSize": {
+        "width": 1312,
+        "height": 1199
+      },
       "anchor": {
         "x": 0.5,
         "y": 0.5
@@ -54,7 +58,7 @@
         }
       },
       "frontOcclusionMaskAssetId": null,
-      "note": "BWL016 is not pixel-registered to BWL015, so the runtime uses a clipped copy of BWL015 for exact-source front-rim occlusion until a verified layer is available. cameraVersion identifies the intended oblique view, anchor is the provisional canvas origin, and imageBounds are BWL015 alpha bounds at alpha>8. placementArea projects normalized editor coordinates into the visible basin, placementMask independently constrains logical ingredient anchors, and liquidSurfaceMask independently clips broth and sizes noodles. These are provisional visual calibrations and require rendered review."
+      "note": "BWL015 canvasSize is measured from the referenced PNG and is used to preserve its intrinsic aspect ratio in Pixi. BWL016 is not pixel-registered to BWL015, so the runtime uses a clipped copy of BWL015 for exact-source front-rim occlusion until a verified layer is available. cameraVersion identifies the intended oblique view, anchor is the provisional canvas origin, and imageBounds are BWL015 alpha bounds at alpha>8. placementArea projects normalized editor coordinates into the visible basin, placementMask independently constrains logical ingredient anchors, and liquidSurfaceMask independently clips broth and sizes noodles. These are provisional visual calibrations and require rendered review."
     }
   ]
 }

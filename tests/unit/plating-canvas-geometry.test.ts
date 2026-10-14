@@ -113,7 +113,9 @@ it("keeps vessel image bounds and front-occlusion registration synchronized with
     bottom = Math.max(bottom, y);
   }
   expect(prototypeVessel.imageBounds).toEqual({ left: left / bowl.width, top: top / bowl.height, right: (right + 1) / bowl.width, bottom: (bottom + 1) / bowl.height });
+  expect(prototypeVessel.canvasSize).toEqual({ width: bowl.width, height: bowl.height });
   expect({ width: front.width, height: front.height }).toEqual({ width: bowl.width, height: bowl.height });
+  expect(OBLIQUE_BOWL_ART_BOUNDS.width / OBLIQUE_BOWL_ART_BOUNDS.height).toBeCloseTo(bowl.width / bowl.height, 12);
 });
 
 it("rejects malformed alpha bounds rather than emitting invalid renderer geometry", () => {
