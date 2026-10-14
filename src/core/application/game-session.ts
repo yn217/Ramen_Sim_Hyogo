@@ -9,7 +9,7 @@ import type { BasicStockRestockService } from "../../systems/trade/basic-stock-r
 import { TutorialService, type TutorialStep, type TutorialServiceOptions } from "../../systems/tutorial/tutorial-service.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
-import { QuestService, type QuestView } from "../../systems/quests/quest-service.js";
+import { QuestService, type QuestFacts, type QuestView } from "../../systems/quests/quest-service.js";
 
 export class GameSession {
   private editor: RecipeEditor;
@@ -181,13 +181,7 @@ export class GameSession {
   /** Quest completion is derived from committed event/map state, never caller-provided UI facts. */
   listQuests(): QuestView[] {
     if (!this.quests) throw new Error("quest_service_unavailable");
-    const story = this.state.storyProgress;
-    const facts = {
-      completedEventIds: story?.completedEventIds ?? [],
-      visitedRegionIds: Object.keys(story?.visitedRegions ?? {}),
-      submittedContestIds: [],
-      recipeActions: [],
-    };
+    const facts = questFactsFromGameState(this.state);
     return this.quests.list(facts, this.state.trackedQuestId ?? null);
   }
 
@@ -211,9 +205,36 @@ export class GameSession {
     return record;
   }
 
-  static load(savePort: SavePort, slotId = "slot-1", exploration?: ExplorationService, restock?: BasicStockRestockService, tutorial?: TutorialService, shopSimulation?: ShopSimulation): GameSession {
+  static load(savePort: SavePort, slotId = "slot-1", exploration?: ExplorationService, restock?: BasicStockRestockService, tutorial?: TutorialService, shopSimulation?: ShopSimulation, quests?: QuestService): GameSession {
     const state = loadGame(savePort, slotId, 1);
     if (!state) throw new Error("save_not_found");
-    return new GameSession(state, savePort, exploration, restock, tutorial, shopSimulation);
+    return new GameSession(state, savePort, exploration, restock, tutorial, shopSimulation, quests);
   }
+}
+
+/** Convert durable facts owned by their gameplay systems into QUEST01 inputs. */
+export function questFactsFromGameState(state: GameState): QuestFacts {
+  const history = state.storyCooking?.tastingHistory ?? [];
+  const recipeActions = history.flatMap((entry) => {
+    const targets = [
+      ...entry.recipe.broth.sourceItems.map((line, index) => ({ target: `broth:${index}`, techniqueId: line.techniqueId })),
+      ...entry.recipe.seasonings.map((line, index) => ({ target: `seasoning:${index}`, techniqueId: line.techniqueId })),
+      ...entry.recipe.slots.flatMap((slot, index) => slot?.techniqueId ? [{ target: `topping:${index}`, techniqueId: slot.techniqueId }] : []),
+    ];
+    return targets.filter((target) => target.techniqueId).map((target) => ({
+      id: `${entry.transactionId}:${target.target}`,
+      techniqueId: target.techniqueId!,
+    }));
+  });
+  const submittedContestIds = [...new Set(history.flatMap((entry) => {
+    if (!entry.transactionId.startsWith("contest:")) return [];
+    const contestId = entry.transactionId.slice("contest:".length).split(":", 1)[0];
+    return contestId ? [contestId] : [];
+  }))];
+  return {
+    completedEventIds: state.storyProgress?.completedEventIds ?? [],
+    visitedRegionIds: Object.keys(state.storyProgress?.visitedRegions ?? {}),
+    submittedContestIds,
+    recipeActions,
+  };
 }
