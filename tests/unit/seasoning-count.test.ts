@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { SEASONING_MAX_COUNT, planSeasoningCount, seasoningCount, seasoningCountState } from "../../src/ui/cooking/seasoning-count.js";
+import { createSeasoningDoseMaster, type SeasoningDoseMasterSource } from "../../src/systems/cooking/seasoning-dose.js";
+import { prototypeCatalog, prototypeRules } from "../../src/ui/cooking/prototype-data.js";
+import doseSource from "../../data/ingredients/seasoning-doses.prototype.json" with { type: "json" };
 
-const recipe = (grams?: number) => ({ seasonings: grams === undefined ? [] : [{ ingredientId: "ingredient.salt", quantityGrams: grams, techniqueId: "" }] });
+const recipe = (grams?: number, seasoningDoseMasterVersion = "seasoning-dose-0.1.0") => ({
+  seasoningDoseMasterVersion,
+  seasonings: grams === undefined ? [] : [{ ingredientId: "ingredient.salt", quantityGrams: grams, techniqueId: "" }],
+});
 
 describe("seasoning count adapter", () => {
   it("reads exact configured gram multiples as counts", () => {
@@ -27,7 +33,7 @@ describe("seasoning count adapter", () => {
   });
 
   it("aggregates multiple lines before deciding whether the saved amount is exact", () => {
-    const lines = { seasonings: [
+    const lines = { seasoningDoseMasterVersion: "seasoning-dose-0.1.0", seasonings: [
       { ingredientId: "ingredient.salt", quantityGrams: 0.5, techniqueId: "" },
       { ingredientId: "ingredient.salt", quantityGrams: 0.5, techniqueId: "" },
     ] };
@@ -36,6 +42,21 @@ describe("seasoning count adapter", () => {
       .toMatchObject({ kind: "legacy-quantity", quantityGrams: 0.9 });
     expect(planSeasoningCount(lines, "ingredient.salt", 1)).toEqual({ kind: "none" });
     expect(planSeasoningCount(lines, "ingredient.salt", 2)).toEqual({ kind: "set", index: 0, quantityGrams: 2 });
+  });
+
+  it("binds displayed counts to the recipe's saved dose-master version", () => {
+    const updatedMaster = createSeasoningDoseMaster({
+      ...(doseSource as SeasoningDoseMasterSource),
+      masterVersion: "seasoning-dose-0.2.0",
+      entries: [{ ingredientId: "ingredient.salt", doseGramsPerUse: 0.5, minCount: 0, maxCount: 6 }],
+    }, prototypeCatalog.ingredients);
+    const updatedRecipe = recipe(1, "seasoning-dose-0.2.0");
+    expect(seasoningCountState(updatedRecipe, "ingredient.salt", prototypeRules.rulesVersion, updatedMaster))
+      .toEqual({ kind: "count", count: 2, masterVersion: "seasoning-dose-0.2.0" });
+    expect(planSeasoningCount(updatedRecipe, "ingredient.salt", 3, prototypeRules.rulesVersion, updatedMaster))
+      .toEqual({ kind: "set", index: 0, quantityGrams: 1.5 });
+    expect(seasoningCountState(recipe(1), "ingredient.salt", prototypeRules.rulesVersion, updatedMaster))
+      .toEqual({ kind: "legacy-quantity", quantityGrams: 1, masterVersion: "seasoning-dose-0.1.0" });
   });
 
   it("rejects counts outside 0..3 without a command", () => {

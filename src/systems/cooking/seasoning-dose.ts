@@ -21,6 +21,8 @@ export interface SeasoningIngredientReference {
   category: string;
 }
 
+export const CURRENT_SEASONING_DOSE_MASTER_VERSION = "seasoning-dose-0.1.0";
+
 export function createSeasoningDoseMaster(
   source: SeasoningDoseMasterSource,
   ingredients: readonly SeasoningIngredientReference[],

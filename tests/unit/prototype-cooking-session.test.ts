@@ -116,6 +116,7 @@ it("preserves a fractional seasoning through save, reload, and preview until an 
 
   const explicitEdit = loaded.setSeasoningQuantity(0, 1);
   expect(explicitEdit.revision).toBe(beforePreview.revision + 1);
+  expect(explicitEdit.recipe.seasoningDoseMasterVersion).toBe("seasoning-dose-0.1.0");
   const changedPreview = loaded.preview();
   expect(changedPreview.inventory.requirements["ingredient.salt"]).toBe(1);
   const committed = loaded.confirmTasting("legacy-dose-taste");
@@ -123,6 +124,24 @@ it("preserves a fractional seasoning through save, reload, and preview until an 
   expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.salt"]).toBe(1);
   loaded.confirmTasting("legacy-dose-taste");
   expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.salt"]).toBe(1);
+  loaded.undo();
+  expect(loaded.snapshot.recipe.seasoningDoseMasterVersion).toBeUndefined();
+  expect(loaded.snapshot.recipe.seasonings[0]?.quantityGrams).toBe(0.9);
+  loaded.redo();
+  expect(loaded.snapshot.recipe.seasoningDoseMasterVersion).toBe("seasoning-dose-0.1.0");
+});
+
+it("records a new dose-master version when explicitly confirming a same-gram legacy count", () => {
+  const recipeWithoutDoseVersion = structuredClone(recipes[0]!);
+  recipeWithoutDoseVersion.seasonings = [{ ingredientId: "ingredient.salt", quantityGrams: 1, techniqueId: "" }];
+  const session = new PrototypeCookingSession(recipeWithoutDoseVersion, stock, catalogue, rules, new Set(["PRO001", "PRO002", "HA001"]));
+
+  const migrated = session.setSeasoningQuantity(0, 1);
+  expect(migrated.revision).toBe(1);
+  expect(migrated.recipe.seasonings[0]?.quantityGrams).toBe(1);
+  expect(migrated.recipe.seasoningDoseMasterVersion).toBe("seasoning-dose-0.1.0");
+  session.undo();
+  expect(session.snapshot.recipe.seasoningDoseMasterVersion).toBeUndefined();
 });
 
 it("keeps revision, tasting result, and edit history unchanged when replacing a recipe with itself", () => {

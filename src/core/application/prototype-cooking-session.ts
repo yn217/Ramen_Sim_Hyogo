@@ -25,6 +25,7 @@ import { createTasteFeedback, type PreferenceProfile, type TasteFeedback, type T
 import { autoArrangeRecipe, type AutoArrangeOptions } from "../../systems/plating/auto/auto-arrange.js";
 import { createFootprintContainmentTester } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { prototypePlatingFootprintFor, prototypeVesselMaskFor } from "../../systems/plating/geometry/prototype-footprints.js";
+import { CURRENT_SEASONING_DOSE_MASTER_VERSION } from "../../systems/cooking/seasoning-dose.js";
 
 export class PrototypeCookingSession {
   private state: PrototypeCookingSnapshot;
@@ -38,7 +39,9 @@ export class PrototypeCookingSession {
     inventoryPolicy: PrototypeCookingSnapshot["inventoryPolicy"] = "finite",
   ) {
     validateRecipe(recipe, catalogue, rules);
-    this.state = { inventoryPolicy, recipe: structuredClone(recipe), inventory: createPrototypeInventory(initialInventoryGrams), tastingHistory: [], undoRecipes: [], redoRecipes: [], revision: 0 };
+    const initialRecipe = structuredClone(recipe);
+    if (initialRecipe.seasonings.length === 0) initialRecipe.seasoningDoseMasterVersion ??= CURRENT_SEASONING_DOSE_MASTER_VERSION;
+    this.state = { inventoryPolicy, recipe: initialRecipe, inventory: createPrototypeInventory(initialInventoryGrams), tastingHistory: [], undoRecipes: [], redoRecipes: [], revision: 0 };
   }
 
   static load(
@@ -112,7 +115,11 @@ export class PrototypeCookingSession {
     validateRecipe(recipe, this.catalogue, this.rules);
     validateRecipeUnlocks(recipe, this.catalogue, this.unlockedEventIds);
     if (JSON.stringify(recipe) === JSON.stringify(this.state.recipe)) return this.snapshot;
-    const next: PrototypeCookingSnapshot = { ...this.state, recipe: structuredClone(recipe), undoRecipes: [...this.state.undoRecipes, structuredClone(this.state.recipe)], redoRecipes: [], revision: this.state.revision + 1 };
+    const nextRecipe = structuredClone(recipe);
+    if (JSON.stringify(recipe.seasonings) !== JSON.stringify(this.state.recipe.seasonings)) {
+      nextRecipe.seasoningDoseMasterVersion ??= CURRENT_SEASONING_DOSE_MASTER_VERSION;
+    }
+    const next: PrototypeCookingSnapshot = { ...this.state, recipe: nextRecipe, undoRecipes: [...this.state.undoRecipes, structuredClone(this.state.recipe)], redoRecipes: [], revision: this.state.revision + 1 };
     delete next.lastEvaluation;
     this.state = next;
     return this.snapshot;
@@ -180,8 +187,10 @@ export class PrototypeCookingSession {
     validateSeasoningQuantity(quantityGrams);
     if (quantityGrams > 5) throw new Error("invalid_quantity");
     const matching = this.state.recipe.seasonings.filter((line) => line.ingredientId === current.ingredientId);
-    if (matching.length === 1 && current.quantityGrams === quantityGrams) return this.snapshot;
+    if (matching.length === 1 && current.quantityGrams === quantityGrams &&
+      this.state.recipe.seasoningDoseMasterVersion === CURRENT_SEASONING_DOSE_MASTER_VERSION) return this.snapshot;
     const recipe = structuredClone(this.state.recipe);
+    recipe.seasoningDoseMasterVersion = CURRENT_SEASONING_DOSE_MASTER_VERSION;
     const firstIndex = recipe.seasonings.findIndex((line) => line.ingredientId === current.ingredientId);
     recipe.seasonings[firstIndex] = { ...current, quantityGrams };
     recipe.seasonings = recipe.seasonings.filter((line, lineIndex) => line.ingredientId !== current.ingredientId || lineIndex === firstIndex);
