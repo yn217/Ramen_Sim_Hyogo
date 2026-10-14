@@ -261,6 +261,13 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     return () => {
       cancelled = true;
       cleanupResize();
+      // Unmounting the Pixi surface must release the domain pointer gesture too.
+      // Otherwise PrototypePlatingDrag can remain locked after its visual is gone.
+      const activeDrag = dragRef.current;
+      if (activeDrag) {
+        callbacksRef.current.onDragCancel();
+        activeDrag.invalidMarker.visible = false;
+      }
       dragRef.current = null;
       app.stage.off("globalpointermove", onMove);
       app.stage.off("pointerup", finishDrag);
