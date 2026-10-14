@@ -1,12 +1,18 @@
 import type { PrototypeRecipe } from "../../systems/cooking/prototype/index.js";
+import { exactSeasoningCount, createSeasoningDoseMaster, resolveSeasoningDose, seasoningQuantityForCount, type SeasoningDoseMasterSource } from "../../systems/cooking/seasoning-dose.js";
+import seasoningDoseSource from "../../../data/ingredients/seasoning-doses.prototype.json" with { type: "json" };
+import { prototypeCatalog, prototypeRules } from "./prototype-data.js";
 
 /**
- * Seasonings are used by COUNT in the UI ("ひとふり" 0..3), never by grams. The cooking rules still store grams, so one count is
- * `SEASONING_UNIT_GRAMS` (the catalogue reference quantity of the seasonings, 1 g) and the rules' 5 g cap is never reached
- * by `SEASONING_MAX_COUNT` counts. This is a pure display/command adapter; it changes no cooking rule.
+ * Counts are a UI adapter to explicitly versioned gram doses. Unrecognized and legacy fractional quantities are never rounded.
  */
-export const SEASONING_UNIT_GRAMS = 1;
-export const SEASONING_MAX_COUNT = 3;
+export const prototypeSeasoningDoseMaster = createSeasoningDoseMaster(seasoningDoseSource as SeasoningDoseMasterSource, prototypeCatalog.ingredients);
+export const SEASONING_MAX_COUNT = Math.max(0, ...prototypeSeasoningDoseMaster.entries.map((entry) => entry.maxCount));
+
+export type SeasoningCountState =
+  | { kind: "count"; count: number; masterVersion: string }
+  | { kind: "legacy-quantity"; quantityGrams: number; masterVersion: string }
+  | { kind: "unsupported" };
 
 export type SeasoningCountPlan =
   | { kind: "none" }
@@ -14,18 +20,32 @@ export type SeasoningCountPlan =
   | { kind: "set"; index: number; quantityGrams: number }
   | { kind: "remove"; index: number };
 
-/** Total count of one seasoning across its recipe lines (a recipe-authored 0.9 g shows as 1). */
-export function seasoningCount(recipe: Pick<PrototypeRecipe, "seasonings">, ingredientId: string): number {
+/** Describes a saved seasoning quantity without silently normalizing legacy fractional grams. */
+export function seasoningCountState(recipe: Pick<PrototypeRecipe, "seasonings">, ingredientId: string, rulesVersion = prototypeRules.rulesVersion): SeasoningCountState {
+  const dose = resolveSeasoningDose(prototypeSeasoningDoseMaster, rulesVersion, ingredientId);
+  if (!dose) return { kind: "unsupported" };
   const grams = recipe.seasonings.filter((line) => line.ingredientId === ingredientId).reduce((total, line) => total + line.quantityGrams, 0);
-  return Math.min(SEASONING_MAX_COUNT, Math.round(grams / SEASONING_UNIT_GRAMS));
+  const count = exactSeasoningCount(grams, dose);
+  return count === null
+    ? { kind: "legacy-quantity", quantityGrams: grams, masterVersion: prototypeSeasoningDoseMaster.masterVersion }
+    : { kind: "count", count, masterVersion: prototypeSeasoningDoseMaster.masterVersion };
+}
+
+/** Returns -1 for legacy/unsupported values so the UI does not display an incorrect active chip. */
+export function seasoningCount(recipe: Pick<PrototypeRecipe, "seasonings">, ingredientId: string): number {
+  const state = seasoningCountState(recipe, ingredientId);
+  return state.kind === "count" ? state.count : -1;
 }
 
 /** The one session command that makes `ingredientId` show `count`; re-selecting the shown count changes nothing. */
-export function planSeasoningCount(recipe: Pick<PrototypeRecipe, "seasonings">, ingredientId: string, count: number): SeasoningCountPlan {
-  if (!Number.isInteger(count) || count < 0 || count > SEASONING_MAX_COUNT) return { kind: "none" };
+export function planSeasoningCount(recipe: Pick<PrototypeRecipe, "seasonings">, ingredientId: string, count: number, rulesVersion = prototypeRules.rulesVersion): SeasoningCountPlan {
+  const dose = resolveSeasoningDose(prototypeSeasoningDoseMaster, rulesVersion, ingredientId);
+  if (!dose) return { kind: "none" };
+  const quantityGrams = seasoningQuantityForCount(dose, count);
+  if (quantityGrams === null) return { kind: "none" };
   const index = recipe.seasonings.findIndex((line) => line.ingredientId === ingredientId);
-  if (count === seasoningCount(recipe, ingredientId)) return { kind: "none" };
+  const state = seasoningCountState(recipe, ingredientId, rulesVersion);
+  if (state.kind === "count" && count === state.count) return { kind: "none" };
   if (count === 0) return index < 0 ? { kind: "none" } : { kind: "remove", index };
-  const quantityGrams = count * SEASONING_UNIT_GRAMS;
   return index < 0 ? { kind: "add", quantityGrams } : { kind: "set", index, quantityGrams };
 }

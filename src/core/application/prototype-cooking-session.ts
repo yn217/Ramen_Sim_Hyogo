@@ -178,20 +178,20 @@ export class PrototypeCookingSession {
   setSeasoningQuantity(index: number, quantityGrams: number): PrototypeCookingSnapshot {
     const current = this.requireSeasoning(index);
     validateSeasoningQuantity(quantityGrams);
-    const otherTotal = this.state.recipe.seasonings
-      .filter((line, currentIndex) => currentIndex !== index && line.ingredientId === current.ingredientId)
-      .reduce((total, line) => total + line.quantityGrams, 0);
-    if (otherTotal + quantityGrams > 5) throw new Error("invalid_quantity");
-    if (current.quantityGrams === quantityGrams) return this.snapshot;
+    if (quantityGrams > 5) throw new Error("invalid_quantity");
+    const matching = this.state.recipe.seasonings.filter((line) => line.ingredientId === current.ingredientId);
+    if (matching.length === 1 && current.quantityGrams === quantityGrams) return this.snapshot;
     const recipe = structuredClone(this.state.recipe);
-    recipe.seasonings[index] = { ...current, quantityGrams };
+    const firstIndex = recipe.seasonings.findIndex((line) => line.ingredientId === current.ingredientId);
+    recipe.seasonings[firstIndex] = { ...current, quantityGrams };
+    recipe.seasonings = recipe.seasonings.filter((line, lineIndex) => line.ingredientId !== current.ingredientId || lineIndex === firstIndex);
     return this.setRecipe(recipe);
   }
 
   removeSeasoning(index: number): PrototypeCookingSnapshot {
-    this.requireSeasoning(index);
+    const current = this.requireSeasoning(index);
     const recipe = structuredClone(this.state.recipe);
-    recipe.seasonings.splice(index, 1);
+    recipe.seasonings = recipe.seasonings.filter((line) => line.ingredientId !== current.ingredientId);
     return this.setRecipe(recipe);
   }
 

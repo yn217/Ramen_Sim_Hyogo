@@ -79,6 +79,26 @@ it("rejects duplicate seasoning additions over the 5g total atomically", () => {
   expect(session.snapshot).toEqual(before);
 });
 
+it("normalizes legacy duplicate seasoning lines in one undoable explicit edit", () => {
+  const unlocked = new Set(["PRO001", "PRO002", "HA001"]);
+  const legacyRecipe = structuredClone(recipes[0]!);
+  legacyRecipe.seasonings = [
+    { ingredientId: "ingredient.salt", quantityGrams: 0.4, techniqueId: "" },
+    { ingredientId: "ingredient.salt", quantityGrams: 0.5, techniqueId: "" },
+  ];
+  const session = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, unlocked);
+
+  const edited = session.setSeasoningQuantity(1, 2);
+  expect(edited.recipe.seasonings).toEqual([{ ingredientId: "ingredient.salt", quantityGrams: 2, techniqueId: "" }]);
+  expect(edited.undoRecipes).toHaveLength(1);
+  session.undo();
+  expect(session.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+  session.redo();
+  expect(session.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
+  session.removeSeasoning(0);
+  expect(session.snapshot.recipe.seasonings).toEqual([]);
+});
+
 it("keeps revision, tasting result, and edit history unchanged when replacing a recipe with itself", () => {
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
   session.confirmTasting("same-recipe-taste");
