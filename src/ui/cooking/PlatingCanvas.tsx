@@ -492,12 +492,17 @@ function drawDish(
     const noodles = new Sprite(noodleTexture);
     noodles.eventMode = "none";
     noodles.anchor.set(0.5);
-    // Size the noodle nest against the liquid surface, not the entire bowl art.
-    // This keeps the strands immersed in the inset broth when the vessel mask changes.
-    noodles.width = liquidSurfaceSize.width * 0.74;
-    noodles.height = liquidSurfaceSize.height * 0.75;
-    noodles.position.set(cx, foodY);
-    app.stage.addChild(noodles);
+    // Let the aligned strands occupy most of the broth instead of reading as a tiny central nest.
+    // Keep them clipped to the same authored liquid ellipse; the near bowl rim is layered above later.
+    noodles.width = brothSurfaceSize.width * 0.88;
+    noodles.height = brothSurfaceSize.height * 0.9;
+    noodles.position.set(brothSurface.centerX, brothSurface.centerY + brothSurfaceSize.height * 0.045);
+    const noodleMask = new Graphics()
+      .ellipse(brothSurface.centerX, brothSurface.centerY, brothSurfaceSize.width / 2, brothSurfaceSize.height / 2)
+      .fill({ color: 0xffffff });
+    noodleMask.eventMode = "none";
+    noodles.mask = noodleMask;
+    app.stage.addChild(noodleMask, noodles);
   } else {
     drawFallbackNoodles(app, cx, foodY, size);
   }
