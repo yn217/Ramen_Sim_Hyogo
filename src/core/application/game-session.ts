@@ -9,7 +9,7 @@ import type { BasicStockRestockService } from "../../systems/trade/basic-stock-r
 import { TutorialService, type TutorialStep, type TutorialServiceOptions } from "../../systems/tutorial/tutorial-service.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
-import { QuestService, type QuestDefinition, type QuestFacts, type QuestView } from "../../systems/quests/quest-service.js";
+import { QuestService, type QuestView } from "../../systems/quests/quest-service.js";
 
 export class GameSession {
   private editor: RecipeEditor;
@@ -178,9 +178,16 @@ export class GameSession {
     return this.snapshot;
   }
 
-  /** Quest completion is derived from authoritative facts supplied by the owning systems. */
-  listQuests(facts: QuestFacts): QuestView[] {
+  /** Quest completion is derived from committed event/map state, never caller-provided UI facts. */
+  listQuests(): QuestView[] {
     if (!this.quests) throw new Error("quest_service_unavailable");
+    const story = this.state.storyProgress;
+    const facts = {
+      completedEventIds: story?.completedEventIds ?? [],
+      visitedRegionIds: Object.keys(story?.visitedRegions ?? {}),
+      submittedContestIds: [],
+      recipeActions: [],
+    };
     return this.quests.list(facts, this.state.trackedQuestId ?? null);
   }
 
