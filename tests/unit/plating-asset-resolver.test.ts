@@ -47,7 +47,7 @@ it.each(["BRO001", "BRO002", "BRO003", "BRO004", "BRO005", "BRO006", "BRO007", "
 );
 
 it("selects oblique noodle artwork from the recipe visual asset ID", () => {
-  expect(resolveNoodleAsset("NDL001")).toContain("ndl001-oblique-v6.png");
+  expect(resolveNoodleAsset("NDL001")).toContain("ndl001-oblique-v7.png");
   for (const id of ["NDL002", "NDL003", "NDL004", "NDL005"]) {
     expect(resolveNoodleAsset(id)).toContain(`${id.toLowerCase()}-oblique-v5.png`);
   }
@@ -85,6 +85,38 @@ it("resolves the aligned fine-noodle draft asset used by prototype recipes", () 
   expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
   expect(asset.byteLength).toBe(metadata.bytes);
   expect(createHash("sha256").update(asset).digest("hex")).toBe(metadata.sha256);
+});
+
+it("validates the new parallel fine-noodle draft as transparent, versioned runtime art", () => {
+  expect(resolveNoodleAsset("NDL012")).toContain("ndl001-oblique-v7.png");
+  const asset = readFileSync("assets/food/noodles/ndl001-oblique-v7.png");
+  const metadata = JSON.parse(readFileSync("assets/food/noodles/ndl001-oblique-v7.json", "utf8")) as {
+    id: string;
+    status: string;
+    runtimeUse: boolean;
+    releaseAllowed: boolean;
+    sha256: string;
+    bytes: number;
+    canvas: { width: number; height: number; alphaBoundsThreshold: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
+  };
+  const decoded = decodeRgbaPngAlpha(asset);
+  let left = decoded.width;
+  let top = decoded.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < decoded.height; y += 1) for (let x = 0; x < decoded.width; x += 1) {
+    if (decoded.alpha[y * decoded.width + x]! <= metadata.canvas.alphaBoundsThreshold) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  expect(metadata).toMatchObject({ id: "NDL012", status: "draft", runtimeUse: true, releaseAllowed: false });
+  expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
+  expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
+  expect(asset.byteLength).toBe(metadata.bytes);
+  expect(createHash("sha256").update(asset).digest("hex")).toBe(metadata.sha256);
+  expect(decoded.alpha.some((alpha) => alpha === 0)).toBe(true);
 });
 
 it.each([

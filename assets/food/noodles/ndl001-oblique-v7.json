@@ -1,0 +1,25 @@
+{
+  "id": "NDL012",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "asset": "assets/food/noodles/ndl001-oblique-v7.png",
+  "canvas": {
+    "width": 1619,
+    "height": 971,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": {
+      "left": 25,
+      "top": 39,
+      "rightExclusive": 1594,
+      "bottomExclusive": 938
+    }
+  },
+  "sha256": "c086f52149165e0c81d005f111bea0afb766960d18c7f34b768ddf81df2590ed",
+  "bytes": 1421036,
+  "sourceAssets": ["NDL011", "BWL017"],
+  "cameraVersion": "oblique-3q-v2",
+  "licenseStatus": "pending",
+  "notes": "New parallel-strand fine-noodle candidate generated from the existing oblique noodle art and the user's alignment reference. Draft only; prior NDL011 is retained."
+}

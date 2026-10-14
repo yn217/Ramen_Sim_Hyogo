@@ -4448,6 +4448,21 @@
       "depends_on": ["ING004", "BWL015"]
     },
     {
+      "id": "NDL012",
+      "group": "broths-noodles-oils",
+      "name_ja": "整列した細麺・斜め視点 v7",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/noodles/ndl001-oblique-v7.png",
+      "format": "PNG RGBA 1619x971; isolated aligned parallel fine noodles, elevated oblique view",
+      "production_method": "openai_image_generation",
+      "prompt_document": "docs/assets/prompts/broths-noodles-oils.md#ndl012",
+      "prompt_en": "Wide shallow serving of cooked fine ramen noodles, many distinct strands close together in gently flowing, mostly parallel lines. Oblique three-quarter view, long axis diagonal upper-left to lower-right. Warm wheat-gold semi-painterly game food art with restrained highlights and no bowl, broth, toppings, glow, or background.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["NDL001", "BWL017"]
+    },
+    {
       "id": "NDL011",
       "group": "broths-noodles-oils",
       "name_ja": "整列した細麺・斜め視点 v6",
