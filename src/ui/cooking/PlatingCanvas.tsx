@@ -248,11 +248,15 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       resizeObserver.observe(host);
       app.renderer.on("resize", cancelActiveDrag);
       app.renderer.on("resize", scheduleRedraw);
+      // If the browser takes pointer capture away mid-drag (alt-tab, system gesture), cancel instead of leaving a stuck drag.
+      const cancelOnLostCapture = (event: PointerEvent) => { if (dragRef.current?.pointerId === event.pointerId) cancelActiveDrag(); };
+      app.canvas.addEventListener("lostpointercapture", cancelOnLostCapture);
 
       cleanupResize = () => {
         resizeObserver.disconnect();
         app.renderer.off("resize", cancelActiveDrag);
         app.renderer.off("resize", scheduleRedraw);
+        app.canvas.removeEventListener("lostpointercapture", cancelOnLostCapture);
         if (resizeFrame) cancelAnimationFrame(resizeFrame);
       };
     }).catch((error: unknown) => {

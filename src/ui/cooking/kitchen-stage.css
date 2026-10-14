@@ -309,3 +309,6 @@
 .ks-right .slot-grid { gap: calc(var(--u) * 5); }
 .ks-right .slot-grid .slot-tile { aspect-ratio: 1.15; }
 .ks-right .slot-grid .slot-name { font-size: calc(var(--u) * 11); }
+
+/* Story money plate: coin glyph and amount on one line. */
+.top-game-nav .coin-display .coin-label { display: flex; align-items: center; justify-content: center; }

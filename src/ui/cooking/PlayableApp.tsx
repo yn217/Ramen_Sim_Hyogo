@@ -966,7 +966,10 @@ export function CookingWorkbenchScreen() {
   const occupiedSlots = activeRecipe.slots.filter(Boolean).length;
   const paletteCards: PaletteCardView[] = paletteItems(prototypeCatalog, paletteCategory).map((item) => {
     const imageSrc = visualAssetUrl(item.visualAssetId);
-    const amount = snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory?.[item.id] ?? 0)}g`;
+    const storyStock = kitchenMode === "story" ? storyPort.stock() : null;
+    const amount = storyStock
+      ? `×${storyStock[item.id] ?? 0}`
+      : snapshot.inventoryPolicy === "unlimited" ? "∞" : `${formatQuantity(inventory?.[item.id] ?? 0)}g`;
     // The catalogue category decides the command: toppings take a slot, soup/noodle replace the base, seasoning adds a line.
     const byCategory: Record<string, Pick<PaletteCardView, "selected" | "locked" | "draggable" | "onSelect">> = {
       topping: { selected: selectedIngredientId === item.id, locked: occupiedSlots >= 12, draggable: true, onSelect: () => { setSelectedIngredientId(item.id); addToppingNow(item.id); } },
