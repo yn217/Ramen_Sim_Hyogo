@@ -36,7 +36,7 @@ export interface CookingScenarioResult {
 }
 
 /** Domain rejections the generator may legitimately trigger; any other exception is reported as a violation. */
-const EXPECTED_REJECTIONS = /^(topping_slots_full|invalid_quantity|topping_slot_empty|topping_slot_out_of_range|ingredient_not_topping|technique_not_compatible|technique_locked|technique_target_out_of_range|technique_slot_out_of_range|ingredient_not_in_slot|invalid_topping_placement)/;
+const EXPECTED_REJECTIONS = /^(topping_slots_full|invalid_quantity|topping_slot_empty|topping_slot_out_of_range|ingredient_not_topping|technique_not_compatible|technique_locked|technique_target_out_of_range|technique_slot_out_of_range|ingredient_not_in_slot|invalid_topping_placement|topping_outside_vessel)/;
 
 const occupiedSlots = (recipe: PrototypeRecipe): number[] => recipe.slots.flatMap((slot, index) => (slot ? [index] : []));
 const fingerprint = (value: unknown): string => JSON.stringify(value);

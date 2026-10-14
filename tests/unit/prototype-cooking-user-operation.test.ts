@@ -41,7 +41,7 @@ it("lets a cook replace toppings, adjust quantity and placement, undo/redo, whil
   expect(view.recipe.slots[1]?.quantityGrams).toBe(12);
   expect(view.recipe.slots[1]?.portion).toBe(0.6);
   const originalPlacement = structuredClone(view.recipe.slots[1]!.placement);
-  const movedPlacement = { x: 0.2, y: 0.75, rotationDeg: 30, scale: 1.25, locked: false };
+  const movedPlacement = { x: 0.4, y: 0.6, rotationDeg: 30, scale: 1.25, locked: false };
   view = session.setToppingPlacement(1, movedPlacement);
   expect(view.recipe.slots[1]?.placement).toEqual(movedPlacement);
 
