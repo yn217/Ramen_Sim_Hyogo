@@ -5,7 +5,7 @@ test("palette: category chips filter by attribute, soup/noodle cards do not take
   await page.goto("/");
   await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
   const cards = page.locator(".ingredient-card");
-  const counter = page.locator(".dish-heading .slot-counter");
+  const counter = page.locator(".slot-counter");
   await expect(cards).toHaveCount(6);
   await expect(page.locator(".palette-pager")).toContainText("1/1");
 

@@ -11,7 +11,7 @@ test("Pixi drag lifts only the topping art and commits its placement on release"
   await expect(dish).toHaveAttribute("data-drag-active", "false");
   const bounds = await canvas.boundingBox();
   if (!bounds) throw new Error("dish_canvas_bounds_missing");
-  const slotCount = page.locator(".dish-heading .slot-counter");
+  const slotCount = page.locator(".slot-counter");
   await expect(slotCount).toHaveText("1 / 12");
   const onionCard = page.locator(".ingredient-panel").getByRole("button", { name: /潮凪の玉ねぎ/ });
   await onionCard.dragTo(canvas, { targetPosition: { x: bounds.width * 0.52, y: bounds.height * 0.49 } });
@@ -31,7 +31,7 @@ test("Pixi drag lifts only the topping art and commits its placement on release"
 
   await expect(dish).toHaveAttribute("data-drag-active", "false");
   await expect(slotCount).toHaveText("2 / 12");
-  await expect(page.getByRole("button", { name: "元に戻す" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "ひとつ戻す" })).toBeEnabled();
 });
 
 test("Pixi cancels an active drag when the browser loses pointer capture", async ({ page }) => {
@@ -44,7 +44,7 @@ test("Pixi cancels an active drag when the browser loses pointer capture", async
   await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
   const bounds = await canvas.boundingBox();
   if (!bounds) throw new Error("dish_canvas_bounds_missing");
-  const slotCount = page.locator(".dish-heading .slot-counter");
+  const slotCount = page.locator(".slot-counter");
   const onionCard = page.locator(".ingredient-panel").getByRole("button", { name: /潮凪の玉ねぎ/ });
   await onionCard.dragTo(canvas, { targetPosition: { x: bounds.width * 0.52, y: bounds.height * 0.49 } });
   await expect(slotCount).toHaveText("2 / 12");

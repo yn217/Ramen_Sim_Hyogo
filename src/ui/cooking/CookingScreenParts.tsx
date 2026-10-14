@@ -15,16 +15,20 @@ export function GameTopNav({ label, cooking, map, shop, events, currency, showCo
     <nav aria-label={label} className="mock-nav">
       {items.map((item) => <button key={item.id} type="button" className="mock-nav-item" data-id={item.id} aria-current={item.id === "cooking" ? "page" : undefined} disabled={item.id === "events" || (item.id === "map" && !onMap) || (item.id === "shop" && !onShop)} onClick={item.id === "map" ? onMap : item.id === "shop" ? onShop : undefined}><span aria-hidden="true">{item.icon}</span>{item.text}</button>)}
     </nav>
-    <span className="coin-display" data-role="kitchen.currency"><MockFrame kind="dark"><span className="coin-label">{showCoin ? <><span aria-hidden="true" className="coin-glyph">●</span>{currency}</> : currency}</span></MockFrame></span>
+    <span className="coin-display" data-role="kitchen.currency"><MockFrame kind="dark"><span className={`coin-label${showCoin ? "" : " coin-label-basket"}`}>{showCoin ? <><span aria-hidden="true" className="coin-glyph">●</span>{currency}</> : currency}</span></MockFrame></span>
   </div>;
 }
 
-export function DialoguePanel({ name, children }: { name: string; children: ReactNode }) {
-  return <div className="dialogue-bubble"><MockFrame kind="panel" className="dialogue-skin"><strong>{name}</strong><p>{children}</p></MockFrame></div>;
-}
-
+/**
+ * Koharu on the cooking screen: the portrait is cropped by a window so only head to waist shows (the legs are never drawn),
+ * and the speech bubble sits over the cut line with her name tag. Position and scale live in CSS custom properties
+ * (--ks-portrait-*), so replacing the standing art only means retuning those.
+ */
 export function CharacterSidebar({ label, name, portrait, children }: { label: string; name: string; portrait: string; children: ReactNode }) {
-  return <aside className="character-panel ks-portrait" aria-label={label}><img src={portrait} alt={name} /><DialoguePanel name={name}>{children}</DialoguePanel></aside>;
+  return <aside className="character-panel ks-portrait" aria-label={label}>
+    <div className="ks-portrait-crop"><img src={portrait} alt={name} draggable={false} /></div>
+    <div className="ks-bubble"><span className="ks-bubble-name">{name}</span><p>{children}</p></div>
+  </aside>;
 }
 
 export function CookingWorkbenchLayout({ children }: { children: ReactNode }) {

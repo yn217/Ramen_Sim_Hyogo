@@ -60,7 +60,7 @@ test("free cooking journey at 1920x1080, 1600x900 and 1280x720: drop lands under
     const bounds = (await canvas.boundingBox())!;
     const fx = 0.52, fy = 0.49;
     await page.locator(".ingredient-panel").getByRole("button", { name: /潮凪の玉ねぎ/ }).dragTo(canvas, { targetPosition: { x: bounds.width * fx, y: bounds.height * fy } });
-    await expect(page.locator(".dish-heading .slot-counter")).toHaveText("2 / 12");
+    await expect(page.locator(".slot-counter")).toHaveText("2 / 12");
     await expect(dish).toHaveAttribute("data-toppings-loaded", "true");
 
     // Select it and roast once; the dish must change on screen.
