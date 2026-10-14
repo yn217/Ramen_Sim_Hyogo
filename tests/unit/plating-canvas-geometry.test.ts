@@ -60,8 +60,10 @@ it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
     const surface = bowlLiquidSurfaceInCanvas(width, height);
     const fitted = noodleSpriteSize(surface.width, 1619, 971);
     expect(fitted.width / fitted.height).toBeCloseTo(1619 / 971, 12);
-    expect(fitted.width).toBeCloseTo(surface.width * 0.62, 12);
-    expect(fitted.height).toBeLessThan(surface.height);
+    expect(fitted.width).toBeCloseTo(surface.width * 0.75, 12);
+    // The v8 sprite has transparent vertical margins; assert its authored alpha content stays
+    // inside the liquid ellipse rather than incorrectly constraining the transparent canvas.
+    expect(fitted.height * ((850 - 218) / 971)).toBeLessThan(surface.height);
     expect(() => noodleSpriteSize(surface.width, 0, 971)).toThrow("invalid_noodle_sprite_size");
   },
 );
