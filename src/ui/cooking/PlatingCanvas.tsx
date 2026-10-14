@@ -269,8 +269,13 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       cleanupResize();
       const drag = dragRef.current;
       if (drag) {
+          callbacksRef.current.onDragCancel();
+          drag.invalidMarker.visible = false;
         host.dataset.dragActive = "false";
         stopDragLift(app, drag);
+          const origin = originRef.current.get(drag.slotId);
+          const topping = toppingsRef.current.get(drag.slotId);
+          if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
       }
       clearInvalidDropFeedback(app, invalidFeedbackRef.current);
       clearDropSettleAnimations(app, host, settleAnimationsRef.current);
@@ -361,6 +366,19 @@ function drawDish(
   brothTransitionRef: { current: BrothTransition | null },
   brothTransitionTickerRef: { current: ((ticker: Ticker) => void) | null },
 ): void {
+    // Rebuilding the Pixi scene destroys the display objects held by an active drag.
+    // Cancel the matching domain gesture first, then restore its visual origin.
+    const activeDrag = dragRef.current;
+    if (activeDrag) {
+      dragRef.current = null;
+      props.onDragCancel();
+      activeDrag.invalidMarker.visible = false;
+      host.dataset.dragActive = "false";
+      stopDragLift(app, activeDrag);
+      const origin = originRef.current.get(activeDrag.slotId);
+      const topping = toppingsRef.current.get(activeDrag.slotId);
+      if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
+    }
   clearInvalidDropFeedback(app, invalidFeedbackRef.current);
   clearDropSettleAnimations(app, host, settleAnimationsRef.current);
   clearCookingTransitionAnimations(app, host, cookingTransitionAnimationsRef.current);
