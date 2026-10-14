@@ -28,6 +28,8 @@ it("validates persisted tutorial progress on write and load while preserving pen
 
   expect(() => saveGame(port, "invalid-tutorial", { ...state(), tutorialProgress: { ...progress, version: 2 } })).toThrow("invalid_save_record");
   expect(port.read("invalid-tutorial")).toBeUndefined();
+  expect(() => saveGame(port, "invalid-quest", { ...state(), trackedQuestId: "  " })).toThrow("invalid_save_record");
+  expect(port.read("invalid-quest")).toBeUndefined();
 
   const record = port.read("tutorial")!;
   record.state.tutorialProgress = { ...progress, completedStepIds: ["prologue", "prologue"] };

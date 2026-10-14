@@ -9,15 +9,17 @@ import type { BasicStockRestockService } from "../../systems/trade/basic-stock-r
 import { TutorialService, type TutorialStep, type TutorialServiceOptions } from "../../systems/tutorial/tutorial-service.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
+import { QuestService, type QuestDefinition, type QuestFacts, type QuestView } from "../../systems/quests/quest-service.js";
 
 export class GameSession {
   private editor: RecipeEditor;
   private persistedFingerprint: string;
 
-  constructor(private state: GameState, private readonly savePort: SavePort, private readonly exploration?: ExplorationService, private readonly restock?: BasicStockRestockService, private readonly tutorial?: TutorialService, private readonly shopSimulation?: ShopSimulation) {
+  constructor(private state: GameState, private readonly savePort: SavePort, private readonly exploration?: ExplorationService, private readonly restock?: BasicStockRestockService, private readonly tutorial?: TutorialService, private readonly shopSimulation?: ShopSimulation, private readonly quests?: QuestService) {
     this.editor = state.recipeEditorState ? GameSession.restoreEditor(state.recipeEditorState) : new RecipeEditor(state.recipe);
     this.state = { ...state, recipe: this.editor.state.recipe, recipeEditorState: this.editor.state };
     if (tutorial) this.syncTutorialProgress(tutorial.restoreProgress(state.tutorialProgress ?? tutorial.serialize()));
+    if (quests && this.state.trackedQuestId !== undefined) this.state = { ...this.state, trackedQuestId: quests.track(this.state.trackedQuestId) };
     this.persistedFingerprint = JSON.stringify(this.state);
   }
 
@@ -173,6 +175,18 @@ export class GameSession {
     if (!this.tutorial) throw new Error("tutorial_service_unavailable");
     this.tutorial.onUiConfirmed(key);
     this.persistTutorialProgress();
+    return this.snapshot;
+  }
+
+  /** Quest completion is derived from authoritative facts supplied by the owning systems. */
+  listQuests(facts: QuestFacts): QuestView[] {
+    if (!this.quests) throw new Error("quest_service_unavailable");
+    return this.quests.list(facts, this.state.trackedQuestId ?? null);
+  }
+
+  trackQuest(questId: string | null): GameState {
+    if (!this.quests) throw new Error("quest_service_unavailable");
+    this.state = { ...this.state, trackedQuestId: this.quests.track(questId) };
     return this.snapshot;
   }
 

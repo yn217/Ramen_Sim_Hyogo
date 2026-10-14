@@ -5,6 +5,7 @@ import { BasicStockRestockService } from "../../systems/trade/basic-stock-restoc
 import { loadGame, type SavePort } from "../../systems/save/save.js";
 import { createNewGame, type TitleAction } from "../../systems/shell/title-menu.js";
 import { TutorialService, type TutorialServiceOptions, type TutorialStep } from "../../systems/tutorial/tutorial-service.js";
+import { QuestService, type QuestDefinition } from "../../systems/quests/quest-service.js";
 
 export interface GameSessionFactoryOptions {
   savePort: SavePort;
@@ -15,6 +16,8 @@ export interface GameSessionFactoryOptions {
   /** Omit until localized tutorial steps are supplied by the content catalog. */
   tutorialSteps?: readonly TutorialStep[];
   tutorialOptions?: TutorialServiceOptions;
+  /** Omit until the localized quest content catalog is ready. */
+  questDefinitions?: readonly QuestDefinition[];
 }
 
 /** Application composition root shared by title actions and subsequent game sessions. */
@@ -33,6 +36,7 @@ export class GameSessionFactory {
     const tutorial = this.options.tutorialSteps
       ? new TutorialService(this.options.tutorialSteps, state.tutorialProgress, this.options.tutorialOptions)
       : undefined;
-    return new GameSession(state, this.options.savePort, this.options.exploration, this.restock, tutorial);
+    const quests = this.options.questDefinitions ? new QuestService(this.options.questDefinitions) : undefined;
+    return new GameSession(state, this.options.savePort, this.options.exploration, this.restock, tutorial, undefined, quests);
   }
 }

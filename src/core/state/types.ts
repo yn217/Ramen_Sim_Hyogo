@@ -31,6 +31,8 @@ export interface GameState {
   /** Story kitchen transaction id -> packs consumed, so a repeated commit never consumes twice. */
   storyKitchenApplied?: Record<string, Record<string, number>>;
   tutorialProgress?: TutorialProgress;
+  /** Single optional QUEST01 tracking target. Quest views remain derived from persisted game facts. */
+  trackedQuestId?: string | null;
   /** Fame, reputation and served-day ledger; money and stock stay in inventory. Omitted in legacy saves. */
   shopOperations?: ShopOperationsState;
 }
