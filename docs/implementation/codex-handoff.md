@@ -1,10 +1,23 @@
 # Codex実装ハンドオフ（ゲーム設計 v1）
 
-> **Codexへ渡すメイン指示書。** これらは設計文書のみであり、ゲームのコードはまだ作っていない。
+> **Codexへ渡すメイン指示書。** ゲームの一部は既にブラウザーで試遊可能。ただし下記の古い初期計画・PR番号を「現在も未実装」と読み替えない。実装済み範囲はmainとIssue/PRで確認する。
+
+## 2026-10-14 最優先の確定差分（Codex／Claude 共通）
+
+[最新料理画面モックアップ仕様](../game-design/cooking-mockup-2026-10-14.md) と [仕様PR #37](https://github.com/yn217/Ramen_Sim_Hyogo/pull/37) が料理画面について最優先。過去のUI配置・画像生成プロンプト・「味メモ」実装記録と矛盾する場合、最新の決定を優先する。
+
+- 具材の位置移動は器上の**マウス／ポインタドラッグのみ**。方向パッド、上下左右ボタン、矢印キーによる移動、座標欄を削除する。Undo/Redo・自動盛り付け・ロックは維持。
+- 自由記入の味メモ欄を**廃止**し、評価由来の料理ヒントは表示専用で維持。g/mlの直接入力も画面には出さない。調味料だけは**整数使用回数**を選ばせ、食材別の1回量マスタから既存内部gに換算する。保存旧データを暗黙に丸めない。
+- 小春は**上半身〜腰、調理を案内する自然なポーズ**。腕2本・手2つ、二重の手・余剰指を許容しない。
+- 器・スープ・麺・具材は**共通の3/4斜め俯瞰**。まず一杯の見本を合成して液面・内壁・前縁を合わせ、同一座標でレイヤーに分割する。従来の真上視点素材は削除しないが合成に混在させない。
+- 担当分離：**Codex=アセット・マスク・Pixi描画**、**Claude=React/CSS/UI**。他者の編集ファイルへ無断で競合変更を重ねない。図だけの仕様で完成扱いにせず実ブラウザ操作と実画像で検収する。
+- 主な追跡Issue：[#19](https://github.com/yn217/Ramen_Sim_Hyogo/issues/19)、[#7](https://github.com/yn217/Ramen_Sim_Hyogo/issues/7)、[#13](https://github.com/yn217/Ramen_Sim_Hyogo/issues/13)、[#6](https://github.com/yn217/Ramen_Sim_Hyogo/issues/6)。PR #32に存在した味メモUI等、実装履歴と最新仕様の差分を必ず検証する。
+
+
 
 ## 最初に読む順番
 
-1. [概要](README.md)、[全体設計監査](coverage-audit.md)、[新しい12システム](gaps/README.md)
+1. **[最新料理モックアップ（優先）](../game-design/cooking-mockup-2026-10-14.md)**、[概要](README.md)、[全体設計監査](coverage-audit.md)、[新しい12システム](gaps/README.md)
 2. [54モジュール台帳](../../data/implementation/module-registry.json) / [12不足システム台帳](../../data/implementation/system-gap-registry.json)
 3. [横断契約](interface-contracts.md)、[アーキテクチャ](architecture.md)、[技術選定](technology.md)
 4. [既存料理設計](cooking-plating.md)、[世界と店舗](world-simulation.md)、[会話EFX](dialogue-effects.md)、[料理CFX](../effects/ramen-cooking-effects.md)
@@ -41,10 +54,11 @@
 
 ```text
 yn217/Ramen_Sim_Hyogo の docs/implementation/technology.md と docs/implementation/codex-handoff.md、
-docs/implementation/gaps/README.md と全体の module-registry.json を読んでください。
-まだ未実装のゲームを作る作業です。
+docs/implementation/gaps/README.md と全体の module-registry.json、
+docs/game-design/cooking-mockup-2026-10-14.md を読んでください。
+既に試遊可能な機能を維持しながら未完了の画面・アセット・操作を実装する作業です。
 ADR-001は決定済みです。Vite + TypeScript + React + PixiJS でWebゲームを作り、
-既存PR #17のドメインロジックを再利用しながら
+mainに統合済みの料理・ストーリー実装と既存ドメインロジックを再利用しながら
 Issue #19のブラウザで実際に触れる料理画面を最優先で作ってください。
 段階的な縦スライスで実装し、各PRに対応するIssue・仕様リンクと
 独立テスト結果を記録してください。
@@ -53,7 +67,7 @@ Issue #19のブラウザで実際に触れる料理画面を最優先で作っ�
 
 ## 引継ぎ状態
 
-- 既存42＋新規12＝**54件**、全て`planned`。
+- 既存42＋新規12＝**54件**という初期設計規模。現在の各モジュールstatusは台帳とmainのコード・PR証跡を参照し、初期状態の`planned`という記載を現況へ流用しない。
 - 仕様/イベント/アセット台帳の登録は完了しているが、実働コード・テスト・正式パラメータ・最終素材は未完了。
 - GitHub Issueの親タスクから各12システムへリンクし、実装単位と依存を追跡する。
 
