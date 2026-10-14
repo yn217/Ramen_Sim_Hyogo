@@ -241,3 +241,34 @@ it.each([
   expect(url).toContain(`${stem}-oblique-v5.png`);
   expect(readFileSync(fileURLToPath(url!)).byteLength).toBeGreaterThan(0);
 });
+
+it("keeps the sea-bream oblique candidate transparent, traceable, and disabled for runtime", () => {
+  const asset = readFileSync("assets/food/toppings/top014-oblique-v6.png");
+  const metadata = JSON.parse(readFileSync("assets/food/toppings/top014-oblique-v6.json", "utf8")) as {
+    id: string;
+    status: string;
+    runtimeUse: boolean;
+    releaseAllowed: boolean;
+    sha256: string;
+    bytes: number;
+    canvas: { width: number; height: number; alphaBoundsThreshold: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
+  };
+  const decoded = decodeRgbaPngAlpha(asset);
+  let left = decoded.width;
+  let top = decoded.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < decoded.height; y += 1) for (let x = 0; x < decoded.width; x += 1) {
+    if (decoded.alpha[y * decoded.width + x]! <= metadata.canvas.alphaBoundsThreshold) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  expect(metadata).toMatchObject({ id: "TOP038", status: "draft", runtimeUse: false, releaseAllowed: false });
+  expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
+  expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
+  expect(decoded.alpha.some((alpha) => alpha === 0)).toBe(true);
+  expect(asset.byteLength).toBe(metadata.bytes);
+  expect(createHash("sha256").update(asset).digest("hex")).toBe(metadata.sha256);
+});

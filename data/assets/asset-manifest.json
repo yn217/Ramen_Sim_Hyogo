@@ -4392,6 +4392,21 @@
       "depends_on": ["TOP013", "BWL014"]
     },
     {
+      "id": "TOP038",
+      "group": "toppings",
+      "name_ja": "鯛切り身・斜め視点候補 v6",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/toppings/top014-oblique-v6.png",
+      "format": "PNG RGBA 1254x1254; isolated three-piece sea bream topping, elevated three-quarter oblique view",
+      "production_method": "openai_image_generation",
+      "prompt_document": "docs/assets/prompts/prepared-food.md#top038",
+      "prompt_en": "Exactly three thin cooked sea bream fillet slices with pearly ivory flesh, subtle pink edges and faint sear detail, grouped as one compact topping cluster. Elevated three-quarter oblique view matching BWL017. Transparent isolated game-food sprite; no bowl, broth, noodles, garnish, or background.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["TOP014", "BWL017"]
+    },
+    {
       "id": "ING031",
       "group": "ingredients",
       "name_ja": "淡路モチーフ玉ねぎ・v5基準斜め上視点",

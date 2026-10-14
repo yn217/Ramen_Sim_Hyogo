@@ -1,0 +1,25 @@
+{
+  "id": "TOP038",
+  "status": "draft",
+  "runtimeUse": false,
+  "releaseAllowed": false,
+  "asset": "assets/food/toppings/top014-oblique-v6.png",
+  "canvas": {
+    "width": 1254,
+    "height": 1254,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": {
+      "left": 121,
+      "top": 266,
+      "rightExclusive": 1154,
+      "bottomExclusive": 1033
+    }
+  },
+  "sha256": "2857d2e672bede6067729fb5e2f22a67fd3ddb9487b675618668db9fa60a1655",
+  "bytes": 1095856,
+  "sourceAssets": ["TOP014", "BWL017"],
+  "cameraVersion": "oblique-3q-v2",
+  "licenseStatus": "pending",
+  "notes": "Three cooked sea bream fillet slices generated as a separate oblique-view candidate. The original top-down TOP014 is retained. Candidate is not enabled in the ingredient catalog or runtime palette pending visual review."
+}

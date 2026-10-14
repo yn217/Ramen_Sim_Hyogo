@@ -485,3 +485,18 @@ Target deliverable: PNG RGBA top-down 1024x1024; transparent trimmed sprites wit
 
 Quality constraints / negative prompt: No bowl, plate, chopsticks, UI, lettering, watermark, multiple unrelated ingredients or white opaque backdrop; maintain orthographic view and realistic scale.
 ```
+
+<a id="top038"></a>
+
+## TOP038 — 鯛切り身・斜め視点候補 v6
+
+- **優先度:** P1 / **状態:** draft（実画面未接続・配布不可）
+- **保存先:** `assets/food/toppings/top014-oblique-v6.png`
+- **元素材:** TOP014（上面素材は保持） / BWL017（斜めカメラ基準）
+- **形式:** PNG RGBA 1254x1254; transparent isolated sprite
+
+```text
+Create exactly three thin, delicate cooked sea bream fillet slices, pearly ivory flesh with subtle pink edges and faint natural sear marks, grouped as one compact topping cluster. Match the elevated three-quarter oblique camera and polished hand-painted 2D food-sprite style of the provided bowl and topping references. Show visible thickness and a soft contact shadow directly beneath the food. Center the cluster on a genuinely transparent background with transparent padding. Do not depict a bowl, plate, broth, noodles, garnish, vegetables, chopsticks, people, hands, UI, lettering, watermark, or opaque backdrop.
+```
+
+AI生成候補。TOP014の既存上面素材を置き換えず、食材カタログ・Resolver・実画面へ接続しない。実ゲームへの採用と配布可否は、表示検証および権利確認の後に別途判断する。
