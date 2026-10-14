@@ -53,13 +53,16 @@ it.each([
   const opening = bowlOpeningSize(width, height);
   const footprint = { width: 0.24, height: 0.34 };
 
-  expect(opening.width * footprint.width).toBeCloseTo(layout.scale * 0.91 * 0.24, 12);
-  expect(opening.height * footprint.height).toBeCloseTo(layout.scale * 0.52 * 0.34, 12);
+  expect(opening.width * footprint.width).toBeCloseTo(layout.scale * (OBLIQUE_BOWL_ART_BOUNDS.width * 0.7) * 0.24, 12);
+  expect(opening.height * footprint.height).toBeCloseTo(layout.scale * (OBLIQUE_BOWL_ART_BOUNDS.height * 0.46) * 0.34, 12);
   expect(openingRect.centerX).toBeCloseTo(width / 2, 12);
   expect(openingRect.centerY).toBeCloseTo(layout.bowlCenterY + layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height * (prototypeVessel.liquidSurfaceMask.center.y - 0.5), 12);
   expect(openingRect.width).toBeCloseTo(layout.scale * OBLIQUE_BOWL_ART_BOUNDS.width * prototypeVessel.liquidSurfaceMask.radii.x * 2, 12);
   expect(openingRect.height).toBeCloseTo(layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height * prototypeVessel.liquidSurfaceMask.radii.y * 2, 12);
-  expect(prototypeVessel.liquidSurfaceMask.center.y).toBeCloseTo(0.43918918918918914, 12);
+  expect(prototypeVessel.liquidSurfaceMask.center).toEqual({ x: 0.5, y: 0.52 });
+  expect(prototypeVessel.liquidSurfaceMask.radii).toEqual({ x: 0.35, y: 0.23 });
+  expect(prototypeVessel.liquidSurfaceMask.radii.x).toBeLessThan(prototypeVessel.placementMask.radii.x);
+  expect(prototypeVessel.liquidSurfaceMask.radii.y).toBeLessThan(prototypeVessel.placementMask.radii.y);
   expect(prototypeVesselMask.center).toEqual({ x: 0.5, y: 0.5 });
   expect(prototypeVesselMask.radii).toEqual({ x: 0.49, y: 0.49 });
 });

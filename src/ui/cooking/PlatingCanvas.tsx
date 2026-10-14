@@ -488,8 +488,10 @@ function drawDish(
     const noodles = new Sprite(noodleTexture);
     noodles.eventMode = "none";
     noodles.anchor.set(0.5);
-    noodles.width = size * 0.56;
-    noodles.height = size * 0.38;
+    // Size the noodle nest against the liquid surface, not the entire bowl art.
+    // This keeps the strands immersed in the inset broth when the vessel mask changes.
+    noodles.width = openingSize.width * 0.74;
+    noodles.height = openingSize.height * 0.75;
     noodles.position.set(cx, foodY);
     app.stage.addChild(noodles);
   } else {

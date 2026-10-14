@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "CMP001",
+  "status": "draft",
+  "purpose": "Visual alignment reference only; do not load as a runtime dish texture.",
+  "compositeAsset": "assets/food/lookdev/ramen-oblique-sample-20261014-v1.png",
+  "canvas": {
+    "width": 1312,
+    "height": 1199,
+    "format": "PNG RGBA",
+    "transparentBackgroundVerified": true
+  },
+  "cameraVersion": "oblique-lookdev-v1",
+  "composition": [
+    "indigo ceramic vessel",
+    "inset clear chicken broth with visible inner wall",
+    "compact fine noodles partially immersed",
+    "small scallion garnish"
+  ],
+  "sourceAssets": [
+    "BWL015",
+    "BRO009",
+    "NDL006"
+  ],
+  "sourceLayersSeparated": false,
+  "runtimeUse": false,
+  "productionMethod": "openai_image_generation",
+  "licenseStatus": "pending",
+  "releaseAllowed": false,
+  "sha256": "9C1261226A592144FD9A329F41F7C1534A0C7E29B4B5B71AC4B86259458D962D",
+  "prompt": "Recreate the provided indigo-and-cream ceramic bowl as an isolated complete ramen-bowl look-development composite on true transparent RGBA. Use a three-quarter oblique camera. Fill only the lower recessed basin with modest clear golden chicken broth, inset from the inner opening so the cream inner wall remains visible. Add a compact fine-noodle nest partly immersed at center and a small scallion garnish. The near/front rim overlaps the lower food edge. Keep the full bowl uncropped. No table, backdrop, character, hands, typography, UI or unrelated toppings. Prototype visual target only, not approved production art.",
+  "notes": "Generated composite is a look-development target, not a replacement for registered bowl, broth, noodle, topping and occlusion layers. The liquid ellipse in data/dishes/vessels.prototype.json remains provisional and needs visual review against an actual Pixi capture."
+}

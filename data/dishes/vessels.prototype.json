@@ -24,15 +24,15 @@
         "kind": "ellipse",
         "center": {
           "x": 0.5,
-          "y": 0.43918918918918914
+          "y": 0.52
         },
         "radii": {
-          "x": 0.41363636363636364,
-          "y": 0.35135135135135137
+          "x": 0.35,
+          "y": 0.23
         }
       },
       "frontOcclusionMaskAssetId": "BWL016",
-      "note": "BWL015 is the current oblique bowl layer and BWL016 its registered near-wall overlay. LiquidSurfaceMask is normalized to BWL015's full canvas and matches the Pixi editor opening. PlacementMask is normalized to that editable opening and conservatively leaves room for ingredient footprints near the rim."
+      "note": "BWL015 is the current oblique bowl layer and BWL016 its registered near-wall overlay. LiquidSurfaceMask is a draft visual calibration normalized to BWL015's full canvas; it is intentionally inset and lower than the rim to retain visible inner wall and basin depth. PlacementMask remains the independent normalized ingredient-containment rule. Review alignment in the rendered Pixi composite before approval."
     }
   ]
 }
