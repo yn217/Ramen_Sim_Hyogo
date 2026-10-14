@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import data from "../../../data/balance/catalog.json" with { type: "json" };
 import ingredientSeeds from "../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
 import techniqueSeeds from "../../../data/techniques/story-unlock-techniques.json" with { type: "json" };
-import { BalanceLoader, validateStoryUnlockCoverage, type BalanceCatalog, type StoryUnlockSeeds } from "../../../src/systems/balance/catalog.js";
+import { BalanceLoader, validateBalanceAssetReferences, validateStoryUnlockCoverage, type BalanceCatalog, type StoryUnlockSeeds } from "../../../src/systems/balance/catalog.js";
 describe("BAL01 catalog", () => { it("loads the six draft ingredients and three techniques", () => { const c = new BalanceLoader(data as BalanceCatalog).loadValidated(); expect(Object.keys(c.ingredients)).toHaveLength(6); expect(Object.keys(c.techniques)).toHaveLength(3); expect(c.limits.toppingSlots).toBe(12); }); });
 
 describe("BAL01 malformed catalog validation", () => {
@@ -101,6 +101,25 @@ describe("story unlock catalog coverage", () => {
       "duplicate_story_ingredient:ingredient.onion",
       "ingredient_asset_mismatch:ingredient.onion",
       "duplicate_story_technique:tech.roast_onion",
+    ]);
+  });
+});
+
+describe("balance catalog asset references", () => {
+  const catalog = data as BalanceCatalog;
+  const assets = new Set(["NDL001", "ING006", "ING003", "ING001", "ING002", "ING025"]);
+
+  it("accepts the current ingredient image IDs when registered", () => {
+    expect(validateBalanceAssetReferences(catalog, assets)).toEqual([]);
+  });
+
+  it("reports missing asset IDs per catalog ingredient", () => {
+    expect(validateBalanceAssetReferences(catalog, new Set(["ING006"]))).toEqual([
+      "missing_balance_asset:ingredient.noodles:NDL001",
+      "missing_balance_asset:ingredient.scallion:ING003",
+      "missing_balance_asset:ingredient.onion:ING001",
+      "missing_balance_asset:ingredient.octopus:ING002",
+      "missing_balance_asset:ingredient.salt:ING025",
     ]);
   });
 });
