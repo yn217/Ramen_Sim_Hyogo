@@ -7,7 +7,7 @@ import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
-import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BOWL_ART_BOUNDS, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel } from "./prototype-data.js";
 
@@ -492,13 +492,13 @@ function drawDish(
     const noodles = new Sprite(noodleTexture);
     noodles.eventMode = "none";
     noodles.anchor.set(0.5);
-    // Let the aligned strands occupy most of the broth instead of reading as a tiny central nest.
-    // Keep them clipped to the same authored liquid ellipse; the near bowl rim is layered above later.
+    // Preserve the noodle sprite's authored oblique ratio; independent width/height scaling distorted
+    // the strands into a flat, overly wide nest. Keep it clipped to the registered liquid ellipse.
     const liquidSurface = bowlLiquidSurfaceInCanvas(width, height);
-    const liquidSurfaceSize = { width: liquidSurface.width, height: liquidSurface.height };
-    noodles.width = liquidSurfaceSize.width * 0.88;
-    noodles.height = liquidSurfaceSize.height * 0.9;
-    noodles.position.set(liquidSurface.centerX, liquidSurface.centerY + liquidSurfaceSize.height * 0.045);
+    const noodleSize = noodleSpriteSize(liquidSurface.width, noodleTexture.width, noodleTexture.height);
+    noodles.width = noodleSize.width;
+    noodles.height = noodleSize.height;
+    noodles.position.set(liquidSurface.centerX, liquidSurface.centerY + liquidSurface.height * 0.035);
     const noodleMask = new Graphics()
       .ellipse(liquidSurface.centerX, liquidSurface.centerY, liquidSurfaceSize.width / 2, liquidSurfaceSize.height / 2)
       .fill({ color: 0xffffff });

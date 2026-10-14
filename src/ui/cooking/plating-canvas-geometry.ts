@@ -48,6 +48,11 @@ export interface ContentFit {
   centerY: number;
 }
 
+export interface AspectFitSize {
+  width: number;
+  height: number;
+}
+
 /** Measured from bro001-oblique-v5.png at alpha > 8; exclusive right/bottom pixel edges. */
 export const OBLIQUE_BROTH_ALPHA_BOUNDS: NormalizedAlphaBounds = {
   left: 9 / 1254,
@@ -118,6 +123,16 @@ export function bowlBrothSurfaceInCanvas(width: number, height: number, requeste
     width: scaledWidth,
     height: scaledHeight,
   };
+}
+
+/** Sizes a noodle sprite on the liquid plane without stretching its authored camera/art ratio. */
+export function noodleSpriteSize(liquidWidth: number, textureWidth: number, textureHeight: number, widthFraction = 0.62): AspectFitSize {
+  if (![liquidWidth, textureWidth, textureHeight, widthFraction].every(Number.isFinite) ||
+      liquidWidth <= 0 || textureWidth <= 0 || textureHeight <= 0 || widthFraction <= 0 || widthFraction > 1) {
+    throw new Error("invalid_noodle_sprite_size");
+  }
+  const width = liquidWidth * widthFraction;
+  return { width, height: width * textureHeight / textureWidth };
 }
 
 function bowlAreaInCanvas(

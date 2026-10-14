@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVessel, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
@@ -53,6 +53,18 @@ it("rejects invalid broth surface expansion factors", () => {
   expect(() => bowlBrothSurfaceInCanvas(1280, 720, Number.NaN)).toThrow("invalid_broth_surface_scale");
   expect(() => bowlBrothSurfaceInCanvas(1280, 720, 1.13)).toThrow("invalid_broth_surface_scale");
 });
+
+it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
+  "keeps the orderly noodle bundle's authored aspect at %i×%i",
+  (width, height) => {
+    const surface = bowlLiquidSurfaceInCanvas(width, height);
+    const fitted = noodleSpriteSize(surface.width, 1619, 971);
+    expect(fitted.width / fitted.height).toBeCloseTo(1619 / 971, 12);
+    expect(fitted.width).toBeCloseTo(surface.width * 0.62, 12);
+    expect(fitted.height).toBeLessThan(surface.height);
+    expect(() => noodleSpriteSize(surface.width, 0, 971)).toThrow("invalid_noodle_sprite_size");
+  },
+);
 
 it.each([
   [441, 564],
