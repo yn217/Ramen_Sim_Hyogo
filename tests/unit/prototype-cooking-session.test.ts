@@ -59,7 +59,7 @@ it("edits broth, noodles, and seasonings through category-safe atomic APIs", () 
   session.setNoodleIngredient("ingredient.noodles");
   session.addSeasoning("ingredient.salt", 1.5);
   expect(session.addSeasoning("ingredient.salt", 2).recipe.seasonings).toHaveLength(1);
-  expect(session.setSeasoningQuantity(0, 2).recipe.seasonings[0]).toEqual({ ingredientId: "ingredient.salt", quantityGrams: 2, techniqueId: "" });
+  expect(session.setSeasoningQuantity(0, 2).recipe.seasonings[0]).toEqual({ ingredientId: "ingredient.salt", quantityGrams: 2, techniqueId: "", doseMasterVersion: "seasoning-dose-0.1.0" });
   session.removeSeasoning(0);
   expect(session.snapshot.recipe.seasonings).toEqual([]);
 
@@ -89,7 +89,7 @@ it("normalizes legacy duplicate seasoning lines in one undoable explicit edit", 
   const session = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, unlocked);
 
   const edited = session.setSeasoningQuantity(1, 2);
-  expect(edited.recipe.seasonings).toEqual([{ ingredientId: "ingredient.salt", quantityGrams: 2, techniqueId: "" }]);
+  expect(edited.recipe.seasonings).toEqual([{ ingredientId: "ingredient.salt", quantityGrams: 2, techniqueId: "", doseMasterVersion: "seasoning-dose-0.1.0" }]);
   expect(edited.undoRecipes).toHaveLength(1);
   session.undo();
   expect(session.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
@@ -99,9 +99,25 @@ it("normalizes legacy duplicate seasoning lines in one undoable explicit edit", 
   expect(session.snapshot.recipe.seasonings).toEqual([]);
 });
 
+it("preserves all duplicate legacy grams when explicitly adding to a seasoning", () => {
+  const legacyRecipe = structuredClone(recipes[0]!);
+  legacyRecipe.seasonings = [
+    { ingredientId: "ingredient.salt", quantityGrams: 0.4, techniqueId: "" },
+    { ingredientId: "ingredient.salt", quantityGrams: 0.5, techniqueId: "" },
+  ];
+  const session = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, new Set(["PRO001", "PRO002", "HA001"]));
+  const edited = session.addSeasoning("ingredient.salt", 0.2);
+  expect(edited.recipe.seasonings).toEqual([
+    { ingredientId: "ingredient.salt", quantityGrams: 1.1, techniqueId: "", doseMasterVersion: "seasoning-dose-0.1.0" },
+  ]);
+  session.undo();
+  expect(session.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+});
+
 it("preserves a fractional seasoning through save, reload, and preview until an explicit count edit", () => {
   const unlocked = new Set(["PRO001", "PRO002", "HA001"]);
   const legacyRecipe = structuredClone(recipes[0]!);
+  delete legacyRecipe.seasoningDoseMasterVersion;
   legacyRecipe.seasonings = [{ ingredientId: "ingredient.salt", quantityGrams: 0.9, techniqueId: "" }];
   const port = new MemoryPrototypeCookingSavePort();
   const session = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, unlocked);
@@ -116,7 +132,7 @@ it("preserves a fractional seasoning through save, reload, and preview until an 
 
   const explicitEdit = loaded.setSeasoningQuantity(0, 1);
   expect(explicitEdit.revision).toBe(beforePreview.revision + 1);
-  expect(explicitEdit.recipe.seasoningDoseMasterVersion).toBe("seasoning-dose-0.1.0");
+  expect(explicitEdit.recipe.seasonings[0]?.doseMasterVersion).toBe("seasoning-dose-0.1.0");
   const changedPreview = loaded.preview();
   expect(changedPreview.inventory.requirements["ingredient.salt"]).toBe(1);
   const committed = loaded.confirmTasting("legacy-dose-taste");
@@ -125,23 +141,53 @@ it("preserves a fractional seasoning through save, reload, and preview until an 
   loaded.confirmTasting("legacy-dose-taste");
   expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.salt"]).toBe(1);
   loaded.undo();
-  expect(loaded.snapshot.recipe.seasoningDoseMasterVersion).toBeUndefined();
+  expect(loaded.snapshot.recipe.seasonings[0]?.doseMasterVersion).toBeUndefined();
   expect(loaded.snapshot.recipe.seasonings[0]?.quantityGrams).toBe(0.9);
   loaded.redo();
-  expect(loaded.snapshot.recipe.seasoningDoseMasterVersion).toBe("seasoning-dose-0.1.0");
+  expect(loaded.snapshot.recipe.seasonings[0]?.doseMasterVersion).toBe("seasoning-dose-0.1.0");
 });
 
 it("records a new dose-master version when explicitly confirming a same-gram legacy count", () => {
   const recipeWithoutDoseVersion = structuredClone(recipes[0]!);
+  delete recipeWithoutDoseVersion.seasoningDoseMasterVersion;
   recipeWithoutDoseVersion.seasonings = [{ ingredientId: "ingredient.salt", quantityGrams: 1, techniqueId: "" }];
   const session = new PrototypeCookingSession(recipeWithoutDoseVersion, stock, catalogue, rules, new Set(["PRO001", "PRO002", "HA001"]));
 
   const migrated = session.setSeasoningQuantity(0, 1);
   expect(migrated.revision).toBe(1);
   expect(migrated.recipe.seasonings[0]?.quantityGrams).toBe(1);
-  expect(migrated.recipe.seasoningDoseMasterVersion).toBe("seasoning-dose-0.1.0");
+  expect(migrated.recipe.seasonings[0]?.doseMasterVersion).toBe("seasoning-dose-0.1.0");
   session.undo();
-  expect(session.snapshot.recipe.seasoningDoseMasterVersion).toBeUndefined();
+  expect(session.snapshot.recipe.seasonings[0]?.doseMasterVersion).toBeUndefined();
+});
+
+it("updates only the explicitly edited seasoning master version across undo, redo, and save", () => {
+  const extendedCatalogue = structuredClone(catalogue);
+  const salt = extendedCatalogue.ingredients.find((item) => item.id === "ingredient.salt")!;
+  extendedCatalogue.ingredients.push({ ...salt, id: "ingredient.pepper" });
+  const legacyRecipe = structuredClone(recipes[0]!);
+  delete legacyRecipe.seasoningDoseMasterVersion;
+  legacyRecipe.seasonings = [
+    { ingredientId: "ingredient.salt", quantityGrams: 0.9, techniqueId: "" },
+    { ingredientId: "ingredient.pepper", quantityGrams: 0.7, techniqueId: "", doseMasterVersion: "seasoning-dose-0.0.1" },
+  ];
+  const unlocked = new Set(["PRO001", "PRO002", "HA001"]);
+  const session = new PrototypeCookingSession(legacyRecipe, stock, extendedCatalogue, rules, unlocked);
+  const edited = session.setSeasoningQuantity(0, 1);
+  expect(edited.recipe.seasonings).toEqual([
+    { ingredientId: "ingredient.salt", quantityGrams: 1, techniqueId: "", doseMasterVersion: "seasoning-dose-0.1.0" },
+    { ingredientId: "ingredient.pepper", quantityGrams: 0.7, techniqueId: "", doseMasterVersion: "seasoning-dose-0.0.1" },
+  ]);
+  session.undo();
+  expect(session.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+  session.redo();
+  expect(session.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
+
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "mixed-seasoning-versions");
+  const restored = PrototypeCookingSession.load(port, "mixed-seasoning-versions", extendedCatalogue, rules, unlocked);
+  expect(restored.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
+  expect(restored.preview().inventory.requirements).toMatchObject({ "ingredient.salt": 1, "ingredient.pepper": 0.7 });
 });
 
 it("keeps revision, tasting result, and edit history unchanged when replacing a recipe with itself", () => {

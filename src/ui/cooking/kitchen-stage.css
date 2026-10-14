@@ -121,7 +121,7 @@
 .ks-dragnote::before { content: "i"; flex: 0 0 auto; width: calc(var(--u) * 26); height: calc(var(--u) * 26); display: grid; place-items: center; border-radius: 50%; background: #f2c466; color: #3a2410; font-weight: 800; font-size: calc(var(--u) * 17); }
 
 /* ---- seasoning by count -------------------------------------------------------------------------------------------- */
-.ks-seasoning { box-sizing: border-box; display: grid; grid-template-rows: auto 1fr; gap: calc(var(--u) * 2); border-style: solid; border-width: calc(var(--u) * 14); border-image: url("../../../assets/ui-parts/frames/panel-parchment.svg") 24 fill / calc(var(--u) * 14) stretch; color: #3a2410; }
+.ks-seasoning { box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: calc(var(--u) * 2); border-style: solid; border-width: calc(var(--u) * 14); border-image: url("../../../assets/ui-parts/frames/panel-parchment.svg") 24 fill / calc(var(--u) * 14) stretch; color: #3a2410; }
 .ks-seasoning-head { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--u) * 12); }
 .ks-seasoning-title { margin: 0; font-size: calc(var(--u) * 26); color: #5a3416; line-height: 1.1; white-space: nowrap; }
 .ks-seasoning-icon { margin-right: calc(var(--u) * 8); }
@@ -141,6 +141,7 @@
 .ks-count-chip[aria-pressed="true"] { background: #7a4a22; border-color: #5a3416; color: #fff3d6; }
 .ks-count-chip:focus-visible, .ks-arrow:focus-visible { outline: calc(var(--u) * 3) solid #3b86d6; outline-offset: calc(var(--u) * 2); }
 .ks-seasoning-hint { margin: 0; font-size: calc(var(--u) * 15); color: #6b4c2c; text-align: right; }
+.ks-seasoning-status { margin: 0; color: #70401e; font-size: calc(var(--u) * 15); line-height: 1.15; pointer-events: none; }
 
 /* ---- right window -------------------------------------------------------------------------------------------------- */
 .control-column.ks-right { display: flex; min-height: 0; }

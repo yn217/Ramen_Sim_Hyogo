@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { SEASONING_MAX_COUNT } from "./seasoning-count.js";
 
 /**
  * Presentational pieces of the cooking screen that follow the latest mockup. They own no cooking state: every command comes
@@ -38,11 +37,12 @@ export interface SeasoningChoice {
  * "調味料を使う": one seasoning at a time with a 0..3 count selector. No weight input anywhere; the caller adapts the count
  * to the cooking rules (see seasoning-count.ts).
  */
-export function SeasoningPanel({ title, usesLabel, hint, choices, selectedId, onSelectId, count, countLabel, onCount, prevLabel, nextLabel }: {
+export function SeasoningPanel({ title, usesLabel, hint, choices, selectedId, onSelectId, count, countMin, countMax, countLabel, onCount, prevLabel, nextLabel, statusMessage, countDisabled }: {
   title: string; usesLabel: string; hint: string;
   choices: readonly SeasoningChoice[]; selectedId: string; onSelectId: (id: string) => void;
-  count: number; countLabel: (n: number) => string; onCount: (n: number) => void;
+  count: number; countMin: number; countMax: number; countLabel: (n: number) => string; onCount: (n: number) => void;
   prevLabel: string; nextLabel: string;
+  statusMessage?: string | undefined; countDisabled?: boolean | undefined;
 }) {
   const index = Math.max(0, choices.findIndex((choice) => choice.id === selectedId));
   const current = choices[index];
@@ -62,13 +62,14 @@ export function SeasoningPanel({ title, usesLabel, hint, choices, selectedId, on
         <div className="ks-seasoning-uses" role="group" aria-label={usesLabel}>
           <span className="ks-seasoning-uses-label">{usesLabel}</span>
           <div className="ks-count-chips">
-            {Array.from({ length: SEASONING_MAX_COUNT + 1 }, (_, n) => (
-              <button key={n} type="button" className="ks-count-chip" aria-pressed={n === count} data-count={n} aria-label={countLabel(n)} onClick={() => onCount(n)}>{n}</button>
+            {Array.from({ length: Math.max(0, countMax - countMin + 1) }, (_, index) => countMin + index).map((n) => (
+              <button key={n} type="button" className="ks-count-chip" disabled={countDisabled} aria-pressed={n === count} data-count={n} aria-label={countLabel(n)} onClick={() => onCount(n)}>{n}</button>
             ))}
           </div>
         </div>
         <button type="button" className="ks-arrow" aria-label={nextLabel} disabled={choices.length < 2} onClick={() => step(1)}>›</button>
       </div>
+      {statusMessage ? <p className="ks-seasoning-status" role="status" data-role="kitchen.seasoning-status">{statusMessage}</p> : null}
     </section>
   );
 }

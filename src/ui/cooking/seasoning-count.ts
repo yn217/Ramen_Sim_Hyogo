@@ -21,6 +21,16 @@ export type SeasoningCountPlan =
   | { kind: "set"; index: number; quantityGrams: number }
   | { kind: "remove"; index: number };
 
+/** Count limits for a seasoning that is explicitly registered in the active dose master. */
+export function seasoningCountLimits(
+  ingredientId: string,
+  rulesVersion = prototypeRules.rulesVersion,
+  master: SeasoningDoseMaster = prototypeSeasoningDoseMaster,
+): Pick<SeasoningDoseMaster["entries"][number], "minCount" | "maxCount"> | null {
+  const dose = resolveSeasoningDose(master, rulesVersion, ingredientId);
+  return dose ? { minCount: dose.minCount, maxCount: dose.maxCount } : null;
+}
+
 /** Describes a saved seasoning quantity without silently normalizing legacy fractional grams. */
 export function seasoningCountState(
   recipe: Pick<PrototypeRecipe, "seasonings" | "seasoningDoseMasterVersion">,
@@ -30,13 +40,16 @@ export function seasoningCountState(
 ): SeasoningCountState {
   const dose = resolveSeasoningDose(master, rulesVersion, ingredientId);
   if (!dose) return { kind: "unsupported" };
-  const grams = recipe.seasonings.filter((line) => line.ingredientId === ingredientId).reduce((total, line) => total + line.quantityGrams, 0);
-  if (grams > 0 && (!recipe.seasoningDoseMasterVersion || recipe.seasoningDoseMasterVersion !== master.masterVersion)) {
-    return { kind: "legacy-quantity", quantityGrams: grams, masterVersion: recipe.seasoningDoseMasterVersion ?? "unversioned" };
+  const lines = recipe.seasonings.filter((line) => line.ingredientId === ingredientId);
+  const grams = lines.reduce((total, line) => total + line.quantityGrams, 0);
+  const versions = new Set(lines.map((line) => line.doseMasterVersion ?? recipe.seasoningDoseMasterVersion ?? "unversioned"));
+  const savedVersion = versions.size > 1 ? "mixed" : versions.values().next().value ?? master.masterVersion;
+  if (grams > 0 && (versions.size > 1 || savedVersion !== master.masterVersion)) {
+    return { kind: "legacy-quantity", quantityGrams: grams, masterVersion: savedVersion };
   }
   const count = exactSeasoningCount(grams, dose);
   return count === null
-    ? { kind: "legacy-quantity", quantityGrams: grams, masterVersion: recipe.seasoningDoseMasterVersion ?? master.masterVersion }
+    ? { kind: "legacy-quantity", quantityGrams: grams, masterVersion: savedVersion }
     : { kind: "count", count, masterVersion: master.masterVersion };
 }
 

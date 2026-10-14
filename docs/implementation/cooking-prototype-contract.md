@@ -84,10 +84,10 @@ interface RecipeSlot {
   placement:{x:number;y:number;rotationDeg:number;scale:number;locked:boolean};
 }
 interface PrototypeRecipe {
-  id:string;rulesVersion?:string;style:"ramen";
+  id:string;rulesVersion?:string;seasoningDoseMasterVersion?:string;style:"ramen";
   broth:{sourceItems:Array<{ingredientId:string;quantityGrams:number;techniqueId:string}>;volumeMl:number;visualAssetId:string};
   noodles:{ingredientId:string;quantityGrams:number;visualAssetId:string};
-  seasonings:Array<{ingredientId:string;quantityGrams:number;techniqueId:string}>;
+  seasonings:Array<{ingredientId:string;quantityGrams:number;techniqueId:string;doseMasterVersion?:string}>;
   slots:Array<RecipeSlot|null>; // 必ず12
   vesselId:string;
 }
@@ -98,6 +98,8 @@ interface EvaluationResult {
 }
 function evaluateRecipe(recipe:PrototypeRecipe, catalogue:unknown, rules:unknown):EvaluationResult;
 ```
+
+調味料の回数UIは `doseMasterVersion` を行単位で保持する。旧セーブでは行に版情報がないため、互換目的でレシピ単位の `seasoningDoseMasterVersion` をフォールバックとして読む。異なる版の量を回数へ丸めず、プレイヤーがその調味料の回数を明示変更した場合に限って、対象行を現行マスター版へ更新する。他の調味料行の版と量は維持する。
 
 ## スキーマをチェックする条件
 

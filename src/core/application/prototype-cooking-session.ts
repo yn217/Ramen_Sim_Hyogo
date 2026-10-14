@@ -116,9 +116,6 @@ export class PrototypeCookingSession {
     validateRecipeUnlocks(recipe, this.catalogue, this.unlockedEventIds);
     if (JSON.stringify(recipe) === JSON.stringify(this.state.recipe)) return this.snapshot;
     const nextRecipe = structuredClone(recipe);
-    if (JSON.stringify(recipe.seasonings) !== JSON.stringify(this.state.recipe.seasonings)) {
-      nextRecipe.seasoningDoseMasterVersion ??= CURRENT_SEASONING_DOSE_MASTER_VERSION;
-    }
     const next: PrototypeCookingSnapshot = { ...this.state, recipe: nextRecipe, undoRecipes: [...this.state.undoRecipes, structuredClone(this.state.recipe)], redoRecipes: [], revision: this.state.revision + 1 };
     delete next.lastEvaluation;
     this.state = next;
@@ -174,9 +171,10 @@ export class PrototypeCookingSession {
     const recipe = structuredClone(this.state.recipe);
     const existingIndex = recipe.seasonings.findIndex((line) => line.ingredientId === ingredientId);
     if (existingIndex < 0) {
-      recipe.seasonings.push({ ingredientId, quantityGrams, techniqueId: "" });
+      recipe.seasonings.push({ ingredientId, quantityGrams, techniqueId: "", doseMasterVersion: CURRENT_SEASONING_DOSE_MASTER_VERSION });
     } else {
-      recipe.seasonings[existingIndex]!.quantityGrams += quantityGrams;
+      recipe.seasonings[existingIndex]!.quantityGrams = existingTotal + quantityGrams;
+      recipe.seasonings[existingIndex]!.doseMasterVersion = CURRENT_SEASONING_DOSE_MASTER_VERSION;
       recipe.seasonings = recipe.seasonings.filter((line, index) => line.ingredientId !== ingredientId || index === existingIndex);
     }
     return this.setRecipe(recipe);
@@ -188,11 +186,10 @@ export class PrototypeCookingSession {
     if (quantityGrams > 5) throw new Error("invalid_quantity");
     const matching = this.state.recipe.seasonings.filter((line) => line.ingredientId === current.ingredientId);
     if (matching.length === 1 && current.quantityGrams === quantityGrams &&
-      this.state.recipe.seasoningDoseMasterVersion === CURRENT_SEASONING_DOSE_MASTER_VERSION) return this.snapshot;
+      current.doseMasterVersion === CURRENT_SEASONING_DOSE_MASTER_VERSION) return this.snapshot;
     const recipe = structuredClone(this.state.recipe);
-    recipe.seasoningDoseMasterVersion = CURRENT_SEASONING_DOSE_MASTER_VERSION;
     const firstIndex = recipe.seasonings.findIndex((line) => line.ingredientId === current.ingredientId);
-    recipe.seasonings[firstIndex] = { ...current, quantityGrams };
+    recipe.seasonings[firstIndex] = { ...current, quantityGrams, doseMasterVersion: CURRENT_SEASONING_DOSE_MASTER_VERSION };
     recipe.seasonings = recipe.seasonings.filter((line, lineIndex) => line.ingredientId !== current.ingredientId || lineIndex === firstIndex);
     return this.setRecipe(recipe);
   }

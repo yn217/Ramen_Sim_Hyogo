@@ -2,7 +2,7 @@ export type FlavorAxis = "sweet" | "salty" | "sour" | "bitter" | "umami" | "arom
 export type Flavor = Record<FlavorAxis, number>;
 export interface PrototypeIngredient { id: string; category: string; referenceQuantityGrams: number; costCoinsPerReference: number; baseFlavor: Flavor; visualAssetId: string; unlockEventId: string; tags?: string[]; }
 export interface TechniqueRule { id: string; allowedIngredientIds: string[]; flavorDeltaPerReference: Flavor; resultState: string; visualAssetId: string | null; unlockEventId?: string; interactionMode: "single_press"; }
-export interface PrototypeRecipe { id: string; rulesVersion?: string; seasoningDoseMasterVersion?: string; style: "ramen"; broth: { sourceItems: Array<{ ingredientId: string; quantityGrams: number; techniqueId: string }>; volumeMl: number; visualAssetId: string }; noodles: { ingredientId: string; quantityGrams: number; visualAssetId: string }; seasonings: Array<{ ingredientId: string; quantityGrams: number; techniqueId: string }>; slots: Array<RecipeSlot | null>; vesselId: string; }
+export interface PrototypeRecipe { id: string; rulesVersion?: string; seasoningDoseMasterVersion?: string; style: "ramen"; broth: { sourceItems: Array<{ ingredientId: string; quantityGrams: number; techniqueId: string }>; volumeMl: number; visualAssetId: string }; noodles: { ingredientId: string; quantityGrams: number; visualAssetId: string }; seasonings: Array<{ ingredientId: string; quantityGrams: number; techniqueId: string; doseMasterVersion?: string }>; slots: Array<RecipeSlot | null>; vesselId: string; }
 export interface RecipeSlot { slotId: number; ingredientId: string; quantityGrams: number; portion: number; techniqueId: string | null; variantState: string; visualAssetId: string | null; placement: { x: number; y: number; rotationDeg: number; scale: number; locked: boolean }; }
 export interface PrototypeCatalogue { ingredients: PrototypeIngredient[]; techniques: TechniqueRule[]; }
 export interface PrototypeRules { rulesVersion: string; limits: { toppingSlots: number; scoreMin: number; scoreMax: number }; axes: FlavorAxis[]; baseTaste: number; idealFlavor: Flavor; distanceWeights: Flavor; excessPenalty: Array<{ axis: FlavorAxis; above: number; rate: number }>; toppingOverQuantityPenalty: { thresholdMultipleOfReference: number; pointsPerExtraMultiple: number }; tasteSoftFloor?: { startDistance: number; decayDistance: number }; }
@@ -104,7 +104,10 @@ export function validateRecipe(recipe: PrototypeRecipe, catalogue: PrototypeCata
   if (recipe.seasoningDoseMasterVersion !== undefined && (typeof recipe.seasoningDoseMasterVersion !== "string" || !recipe.seasoningDoseMasterVersion.trim())) throw new Error("invalid_seasoning_dose_master_version");
   validateQuantity(recipe.broth.volumeMl);
   for (const line of recipe.broth.sourceItems) validateRecipeLine(line, "broth_source", catalogue);
-  for (const line of recipe.seasonings) validateRecipeLine(line, "seasoning", catalogue);
+  for (const line of recipe.seasonings) {
+    if (line.doseMasterVersion !== undefined && (typeof line.doseMasterVersion !== "string" || !line.doseMasterVersion.trim())) throw new Error("invalid_seasoning_dose_master_version");
+    validateRecipeLine(line, "seasoning", catalogue);
+  }
   validateRecipeLine(recipe.noodles, "noodle", catalogue);
   recipe.slots.forEach((slot, i) => { if (!slot) return; if (slot.slotId !== i) throw new Error("slot_id_mismatch"); const item = ingredient(catalogue, slot.ingredientId); if (item.category !== "topping") throw new Error("ingredient_not_topping"); validateQuantity(slot.quantityGrams); if (!Number.isFinite(slot.portion) || slot.portion !== slot.quantityGrams / item.referenceQuantityGrams) throw new Error("topping_portion_mismatch"); const p = slot.placement; if (![p.x, p.y, p.rotationDeg, p.scale].every(Number.isFinite) || p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1 || p.scale <= 0 || typeof p.locked !== "boolean") throw new Error("invalid_topping_placement"); if (slot.techniqueId) { const t = technique(catalogue, slot.techniqueId); if (!t.allowedIngredientIds.includes(item.id)) throw new Error("technique_not_compatible"); } });
 }

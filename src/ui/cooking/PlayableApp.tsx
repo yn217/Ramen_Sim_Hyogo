@@ -46,7 +46,7 @@ import { BowlInfoPanel, BowlStage, CharacterSidebar, FlavorMemoPanel, GamePanelF
 import { NineSliceFrame } from "../skin/primitives.js";
 import { FlatGauge, MockActionButton } from "./MockControls.js";
 import { SeasoningPanel, ToolButton, type SeasoningChoice } from "./KitchenParts.js";
-import { planSeasoningCount, seasoningCount } from "./seasoning-count.js";
+import { planSeasoningCount, seasoningCountLimits, seasoningCountState } from "./seasoning-count.js";
 import "./kitchen-stage.css";
 import { FreeCookingModeCard, GameButton, ModeSelectionArea, SaveProgressBadge, StoryModeCard, TitleFooterMenu, TitleHeroCharacter, TitleLogoBlock, TitleScreenLayout } from "../title/TitleScreenComponents.js";
 import { IngredientCard as SkinIngredientCard } from "../skin/cooking/IngredientCard.js";
@@ -534,9 +534,7 @@ export function CookingWorkbenchScreen() {
 
   const selectSeasoning = useCallback((ingredientId: string) => {
     setSelectedSeasoningId(ingredientId);
-    const session = sessionRef.current;
-    if (session && seasoningCount(session.snapshot.recipe, ingredientId) === 0) setSeasoningCountNow(ingredientId, 1);
-  }, [setSeasoningCountNow]);
+  }, []);
 
   /** Step tabs move the right-hand window to the matching section; they never change the recipe. */
   const jumpTo = useCallback((step: KitchenStep, sectionId: string) => {
@@ -942,6 +940,17 @@ export function CookingWorkbenchScreen() {
 
   const selectedSlot: RecipeSlot | null = selectedSlotId === null ? null : activeRecipe.slots[selectedSlotId] ?? null;
   const occupiedSlots = activeRecipe.slots.filter(Boolean).length;
+  const selectedSeasoningCount = seasoningCountState(activeRecipe, selectedSeasoningId);
+  const seasoningMasterLabel = selectedSeasoningCount.kind !== "legacy-quantity"
+    ? ""
+    : selectedSeasoningCount.masterVersion === "unversioned"
+      ? text("proto.season.master_unversioned")
+      : selectedSeasoningCount.masterVersion === "mixed"
+        ? text("proto.season.master_mixed")
+        : selectedSeasoningCount.masterVersion;
+  const seasoningStatusMessage = selectedSeasoningCount.kind === "legacy-quantity"
+    ? text("proto.season.legacy").replace("{grams}", String(selectedSeasoningCount.quantityGrams)).replace("{version}", seasoningMasterLabel)
+    : selectedSeasoningCount.kind === "unsupported" ? text("proto.season.unsupported") : undefined;
   const paletteCards: PaletteCardView[] = paletteItems(prototypeCatalog, paletteCategory).map((item) => {
     const imageSrc = visualAssetUrl(item.visualAssetId);
     const storyStock = kitchenMode === "story" ? storyPort.stock() : null;
@@ -951,7 +960,7 @@ export function CookingWorkbenchScreen() {
     // The catalogue category decides the command: toppings take a slot, soup/noodle replace the base, seasoning adds a line.
     const byCategory: Record<string, Pick<PaletteCardView, "selected" | "locked" | "draggable" | "onSelect">> = {
       topping: { selected: selectedIngredientId === item.id, locked: occupiedSlots >= 12, draggable: true, onSelect: () => { setSelectedIngredientId(item.id); addToppingNow(item.id); } },
-      seasoning: { selected: selectedSeasoningId === item.id, locked: false, draggable: false, onSelect: () => selectSeasoning(item.id) },
+      seasoning: { selected: selectedSeasoningId === item.id, locked: seasoningCountLimits(item.id) === null, draggable: false, onSelect: () => selectSeasoning(item.id) },
       broth_source: { selected: activeRecipe.broth.sourceItems[0]?.ingredientId === item.id, locked: false, draggable: false, onSelect: () => changeBrothIngredient(item.id) },
       noodle: { selected: activeRecipe.noodles.ingredientId === item.id, locked: false, draggable: false, onSelect: () => changeNoodleIngredient(item.id) },
     };
@@ -959,10 +968,11 @@ export function CookingWorkbenchScreen() {
     return { id: item.id, name: ingredientName(item.id, text), ...(imageSrc ? { imageSrc } : {}), amount, ...behaviour };
   });
   const bubbleKey = snapshot.lastEvaluation ? "proto.bubble.tasted" : occupiedSlots > 0 ? "proto.bubble.placed" : "proto.bubble.start";
-  const seasoningChoices: SeasoningChoice[] = prototypeCatalog.ingredients.filter((item) => item.category === "seasoning").map((item) => {
+  const seasoningChoices: SeasoningChoice[] = prototypeCatalog.ingredients.filter((item) => item.category === "seasoning" && seasoningCountLimits(item.id) !== null).map((item) => {
     const imageSrc = visualAssetUrl(item.visualAssetId);
     return { id: item.id, name: ingredientName(item.id, text), description: text(`proto.season.desc.${item.id}`), ...(imageSrc ? { imageSrc } : {}) };
   });
+  const selectedSeasoningLimits = seasoningCountLimits(selectedSeasoningId);
   const tutorialHintKey = snapshot.lastEvaluation
     ? "proto.play.help.improve"
     : occupiedSlots > 0
@@ -1038,7 +1048,10 @@ export function CookingWorkbenchScreen() {
         <SeasoningPanel
           title={text("proto.season.title")} usesLabel={text("proto.season.uses")} hint={text("proto.season.hint")}
           choices={seasoningChoices} selectedId={selectedSeasoningId} onSelectId={setSelectedSeasoningId}
-          count={seasoningCount(activeRecipe, selectedSeasoningId)} countLabel={(n) => text("proto.season.count").replace("{n}", String(n))}
+          count={selectedSeasoningCount.kind === "count" ? selectedSeasoningCount.count : -1}
+          countMin={selectedSeasoningLimits?.minCount ?? 0} countMax={selectedSeasoningLimits?.maxCount ?? 0}
+          statusMessage={seasoningStatusMessage} countDisabled={selectedSeasoningCount.kind === "unsupported"}
+          countLabel={(n) => text("proto.season.count").replace("{n}", String(n))}
           onCount={(n) => setSeasoningCountNow(selectedSeasoningId, n)} prevLabel={text("proto.season.prev")} nextLabel={text("proto.season.next")}
         />
 
