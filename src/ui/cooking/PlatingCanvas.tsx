@@ -393,6 +393,9 @@ function drawDish(
   const openingSize = bowlOpeningSize(width, height);
   const liquidSurface = bowlLiquidSurfaceInCanvas(width, height);
   const liquidSurfaceSize = { width: liquidSurface.width, height: liquidSurface.height };
+  // A subtle 4% expansion gives the broth a little more presence without changing
+  // the vessel's placement plane or noodle sizing.
+  const brothSurfaceSize = { width: liquidSurfaceSize.width * 1.04, height: liquidSurfaceSize.height * 1.04 };
   const foodY = dishLayout.foodCenterY;
   const brothAsset = resolveBrothAsset(props.recipe.broth.visualAssetId);
   const noodleAssetUrl = resolveNoodleAsset(props.recipe.noodles.visualAssetId);
@@ -442,8 +445,8 @@ function drawDish(
     const fit = fitAlphaContentToRect({
       centerX: liquidSurface.centerX,
       centerY: liquidSurface.centerY,
-      width: liquidSurfaceSize.width,
-      height: liquidSurfaceSize.height,
+      width: brothSurfaceSize.width,
+      height: brothSurfaceSize.height,
     }, brothAsset.alphaBounds);
     broth.width = fit.width;
     broth.height = fit.height;
@@ -451,7 +454,7 @@ function drawDish(
     // Some catalog broth textures have square opaque bounds; clip every broth to
     // the same oblique liquid opening so alternate recipes cannot cover the rim.
     const brothMask = new Graphics()
-      .ellipse(liquidSurface.centerX, liquidSurface.centerY, liquidSurfaceSize.width / 2, liquidSurfaceSize.height / 2)
+      .ellipse(liquidSurface.centerX, liquidSurface.centerY, brothSurfaceSize.width / 2, brothSurfaceSize.height / 2)
       .fill({ color: 0xffffff });
     brothMask.eventMode = "none";
     broth.mask = brothMask;
@@ -464,8 +467,8 @@ function drawDish(
         const previousFit = fitAlphaContentToRect({
           centerX: liquidSurface.centerX,
           centerY: liquidSurface.centerY,
-          width: liquidSurfaceSize.width,
-          height: liquidSurfaceSize.height,
+          width: brothSurfaceSize.width,
+          height: brothSurfaceSize.height,
         }, fromBounds);
         const previousBrothSprite = new Sprite(transition.fromTexture);
         previousBrothSprite.eventMode = "none";
@@ -483,7 +486,7 @@ function drawDish(
     }
   } else {
     brothTransitionRef.current = null;
-    drawFallbackBroth(app, liquidSurface.centerX, liquidSurface.centerY, liquidSurfaceSize.width, liquidSurfaceSize.height, props.recipe.broth.visualAssetId);
+    drawFallbackBroth(app, liquidSurface.centerX, liquidSurface.centerY, brothSurfaceSize.width, brothSurfaceSize.height, props.recipe.broth.visualAssetId);
   }
   if (noodleTexture) {
     const noodles = new Sprite(noodleTexture);

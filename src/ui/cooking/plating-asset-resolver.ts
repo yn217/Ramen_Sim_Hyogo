@@ -57,6 +57,7 @@ const brothAssetAliases: Readonly<Record<string, ResolvedBrothAsset>> = {
 
 const noodleAssets: Readonly<Record<string, string>> = {
   NDL001: new URL("../../../assets/food/noodles/ndl001-oblique-v5.png", import.meta.url).href,
+  NDL011: new URL("../../../assets/food/noodles/ndl001-oblique-v6.png", import.meta.url).href,
   NDL002: new URL("../../../assets/food/noodles/ndl002-oblique-v5.png", import.meta.url).href,
   NDL003: new URL("../../../assets/food/noodles/ndl003-oblique-v5.png", import.meta.url).href,
   NDL004: new URL("../../../assets/food/noodles/ndl004-oblique-v5.png", import.meta.url).href,

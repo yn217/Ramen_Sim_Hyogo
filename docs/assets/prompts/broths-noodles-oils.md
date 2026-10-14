@@ -186,6 +186,20 @@ Target deliverable: PNG RGBA 1024x1024; liquid tiling if broth.
 Quality constraints / negative prompt: No bowl rim, toppings, hand, typography or backdrop; avoid perspective mismatch and incompatible color grading.
 ```
 
+<a id="ndl011"></a>
+
+## NDL011 — 整列した細麺・斜め視点 v6
+
+- **優先度:** P0 / **状態:** draft（prototypeで使用、配布承認前）
+- **保存先:** `assets/food/noodles/ndl001-oblique-v6.png`
+- **形式:** PNG RGBA 1536x1024; 透過背景の独立スプライト
+
+既存の斜め視点麺アセット（NDL006）の絵柄・色・ハイライトを引き継ぎ、参考写真は麺の並び方だけに用いる。細い麺を密に揃え、ほとんどの麺線が同じ方向へ続く横長の束にする。緩やかな波は残すが、円形の塊、ループ、絡まり、編み込みは避ける。浅い器を斜め上から見たときに自然な形にし、麺以外（器、スープ、具材、影、背景、文字）は描かない。
+
+生成入力: NDL006の既存斜め素材を画風参照に、会話添付の写真を麺の整列方向の参照に使用。写真そのものや他の具材は再現しない。
+
+このアセットはprototype用のdraftであり、レビュー・ライセンス確認までは配布不可。NDL006の旧素材は保持する。
+
 <a id="ndl002"></a>
 
 ## NDL002 — 中太麺

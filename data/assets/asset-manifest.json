@@ -4177,7 +4177,22 @@
       "prompt_en": "Flattened look-development composite of an indigo vessel with inset clear chicken broth, compact partly immersed fine noodles and a small scallion garnish, in a three-quarter oblique camera. Reference only; not a runtime layer or approved production asset.",
       "releaseAllowed": false,
       "licenseStatus": "pending",
-      "depends_on": ["BWL015", "BRO009", "NDL006"]
+      "depends_on": ["BWL015", "BRO009", "NDL006", "TOP027"]
+    },
+    {
+      "id": "CMP002",
+      "group": "lookdev-composites",
+      "name_ja": "藍色の横長器・鶏清湯・細麺の完成見本 v2（BWL017基準）",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/lookdev/ramen-oblique-sample-20261014-v2.png",
+      "format": "PNG RGBA 1561x1007; flattened visual alignment reference only",
+      "production_method": "openai_image_generation",
+      "prompt_document": "docs/assets/prompts/ramen-oblique-lookdev.md#cmp002",
+      "prompt_en": "Flattened reference composite preserving the wide shallow BWL017 bowl silhouette with modest inset clear chicken broth, compact partly immersed noodles and a small scallion garnish. Reference only; not a runtime texture or approved production art.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["BWL017", "BRO009", "NDL006", "TOP027"]
     },
     {
       "id": "TOP025",
@@ -4416,6 +4431,21 @@
       "prompt_en": "Whole chicken egg rendered from the same elevated three-quarter oblique camera as BWL015. Prototype angle-alignment variant requiring visual review.",
       "releaseAllowed": false,
       "depends_on": ["ING004", "BWL015"]
+    },
+    {
+      "id": "NDL011",
+      "group": "broths-noodles-oils",
+      "name_ja": "整列した細麺・斜め視点 v6",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/noodles/ndl001-oblique-v6.png",
+      "format": "PNG RGBA 1536x1024; isolated orderly parallel fine noodles, elevated oblique view",
+      "production_method": "openai_image_generation",
+      "prompt_document": "docs/assets/prompts/broths-noodles-oils.md#ndl011",
+      "prompt_en": "Fine ramen strands arranged as a compact elongated bundle of closely aligned, gently wavy parallel noodles, matching the existing painterly game style and elevated three-quarter oblique view. Isolated transparent sprite; prototype only, rights and visual review pending.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["NDL001", "BWL017"]
     },
     {
       "id": "NDL006",

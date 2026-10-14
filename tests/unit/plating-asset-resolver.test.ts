@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
@@ -51,6 +52,40 @@ it("selects oblique noodle artwork from the recipe visual asset ID", () => {
   }
 });
 
+it("resolves the aligned fine-noodle draft asset used by prototype recipes", () => {
+  const url = resolveNoodleAsset("NDL011");
+  expect(url).toContain("ndl001-oblique-v6.png");
+  const asset = readFileSync(fileURLToPath(url));
+  const metadata = JSON.parse(readFileSync("assets/food/noodles/ndl001-oblique-v6.json", "utf8")) as {
+    id: string;
+    status: string;
+    runtimeUse: boolean;
+    releaseAllowed: boolean;
+    sha256: string;
+    bytes: number;
+    canvas: { width: number; height: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
+  };
+  const decoded = decodeRgbaPngAlpha(asset);
+  let left = decoded.width;
+  let top = decoded.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < decoded.height; y += 1) {
+    for (let x = 0; x < decoded.width; x += 1) {
+      if (decoded.alpha[y * decoded.width + x]! <= 8) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  expect(metadata).toMatchObject({ id: "NDL011", status: "draft", runtimeUse: true, releaseAllowed: false });
+  expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
+  expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
+  expect(asset.byteLength).toBe(metadata.bytes);
+  expect(createHash("sha256").update(asset).digest("hex")).toBe(metadata.sha256);
+});
+
 it.each([
   ["NDL006", "ndl001"], ["NDL007", "ndl002"], ["NDL008", "ndl003"], ["NDL009", "ndl004"], ["NDL010", "ndl005"],
 ])("resolves registered oblique noodle variant %s to its matching art", (id, stem) => {
@@ -77,6 +112,44 @@ it("resolves the active wide oblique bowl candidate to its draft art", () => {
   const bowl = resolveVesselLayerAsset("BWL017");
   expect(bowl).toContain("bowl-oblique-v7.png");
   expect(readFileSync(fileURLToPath(bowl!)).byteLength).toBeGreaterThan(0);
+});
+
+it("keeps CMP002 as a verified look-development reference, never a runtime bowl layer", () => {
+  const metadataPath = "assets/food/lookdev/ramen-oblique-sample-20261014-v2.json";
+  const metadata = JSON.parse(readFileSync(metadataPath, "utf8")) as {
+    id: string;
+    status: string;
+    runtimeUse: boolean;
+    releaseAllowed: boolean;
+    compositeAsset: string;
+    canvas: { width: number; height: number; transparentBackgroundVerified: boolean; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
+    sha256: string;
+    bytes: number;
+    sourceAssets: string[];
+  };
+  const png = readFileSync(metadata.compositeAsset);
+  const decoded = decodeRgbaPngAlpha(png);
+  let left = decoded.width;
+  let top = decoded.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < decoded.height; y += 1) {
+    for (let x = 0; x < decoded.width; x += 1) {
+      if (decoded.alpha[y * decoded.width + x]! <= 8) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  expect(metadata).toMatchObject({ id: "CMP002", status: "draft", runtimeUse: false, releaseAllowed: false });
+  expect(metadata.sourceAssets).toEqual(["BWL017", "BRO009", "NDL006", "TOP027"]);
+  expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
+  expect(metadata.canvas.transparentBackgroundVerified).toBe(true);
+  expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
+  expect(png.byteLength).toBe(metadata.bytes);
+  expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+  expect(resolveVesselLayerAsset(metadata.id)).toBeUndefined();
 });
 
 it("prefers a prepared topping visual asset ID over the generic ingredient fallback", () => {
