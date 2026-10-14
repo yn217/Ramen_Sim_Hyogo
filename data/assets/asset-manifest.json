@@ -4165,6 +4165,21 @@
       "depends_on": ["BWL015"]
     },
     {
+      "id": "BWL018",
+      "group": "tableware",
+      "name_ja": "BWL017斜め器・手前縁アルファマスク v3",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/bowls/bwl001/bwl001-foreground-mask-oblique-v3.svg",
+      "format": "SVG alpha mask 1561x1007; white near-wall region registered to BWL017",
+      "production_method": "vector_mask_from_vessel_geometry",
+      "prompt_document": "docs/assets/prompts/tableware.md#bwl018",
+      "prompt_en": "Transparent vector alpha mask with a white near-rim/front-wall region, registered exactly to the BWL017 1561x1007 canvas. Used as a Pixi alpha mask over the original BWL017 texture; geometry is provisional and requires viewport review.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["BWL017"]
+    },
+    {
       "id": "CMP001",
       "group": "lookdev-composites",
       "name_ja": "藍色の器・鶏清湯・細麺の完成見本（斜め視点・作業用）",

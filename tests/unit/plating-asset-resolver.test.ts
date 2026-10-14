@@ -102,10 +102,16 @@ it("resolves registered oblique broth variant BRO009 to the oblique broth art", 
 it("resolves the vessel's registered bowl and near-wall layer IDs to existing art", () => {
   const bowl = resolveVesselLayerAsset("BWL015");
   const frontWall = resolveVesselLayerAsset("BWL016");
+  const foregroundMask = resolveVesselLayerAsset("BWL018");
   expect(bowl).toContain("bowl-oblique-v6.png");
   expect(frontWall).toContain("bwl001-foreground-oblique-v2.png");
   expect(readFileSync(fileURLToPath(bowl!)).byteLength).toBeGreaterThan(0);
   expect(readFileSync(fileURLToPath(frontWall!)).byteLength).toBeGreaterThan(0);
+  expect(foregroundMask).toContain("bwl001-foreground-mask-oblique-v3.svg");
+  const svgMask = readFileSync(fileURLToPath(foregroundMask!), "utf8");
+  expect(svgMask).toContain('viewBox="0 0 1561 1007"');
+  expect(svgMask).toContain('id="near-rim-alpha" fill="#fff"');
+  expect(svgMask).not.toContain("<image");
   expect(resolveVesselLayerAsset("BWL999")).toBeUndefined();
 });
 

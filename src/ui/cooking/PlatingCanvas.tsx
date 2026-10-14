@@ -426,7 +426,7 @@ function drawDish(
 
   const bowlTexture = bowlAssetUrl ? dishTextures.get(bowlAssetUrl) : undefined;
   const bowlFrontTexture = bowlFrontAssetUrl ? dishTextures.get(bowlFrontAssetUrl) : undefined;
-  host.dataset.vesselOcclusionSource = bowlFrontTexture ? "registered-asset" : bowlTexture ? "same-texture-mask" : "fallback-geometry";
+  host.dataset.vesselOcclusionSource = bowlFrontTexture && bowlTexture ? "registered-mask-asset" : bowlTexture ? "same-texture-mask" : "fallback-geometry";
   if (bowlTexture) {
     const bowl = new Sprite(bowlTexture);
     bowl.anchor.set(0.5);
@@ -673,14 +673,21 @@ function drawDish(
   const bowlHeight = size * OBLIQUE_BOWL_ART_BOUNDS.height;
   const bowlLeft = cx - bowlWidth / 2;
   const bowlTop = dishLayout.bowlCenterY - bowlHeight / 2;
-  if (bowlFrontTexture) {
-    const frontRim = new Sprite(bowlFrontTexture);
+  if (bowlFrontTexture && bowlTexture) {
+    const frontMask = new Sprite(bowlFrontTexture);
+    frontMask.eventMode = "none";
+    frontMask.anchor.set(0.5);
+    frontMask.width = bowlWidth;
+    frontMask.height = bowlHeight;
+    frontMask.position.set(cx, dishLayout.bowlCenterY);
+    const frontRim = new Sprite(bowlTexture);
     frontRim.eventMode = "none";
     frontRim.anchor.set(0.5);
     frontRim.width = bowlWidth;
     frontRim.height = bowlHeight;
     frontRim.position.set(cx, dishLayout.bowlCenterY);
-    app.stage.addChild(frontRim);
+    frontRim.mask = frontMask;
+    app.stage.addChild(frontMask, frontRim);
   } else if (bowlTexture) {
     const frontMask = new Graphics();
     frontMask.eventMode = "none";

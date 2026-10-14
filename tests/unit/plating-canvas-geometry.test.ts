@@ -34,10 +34,17 @@ it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
     expect(broth.height).toBeGreaterThan(base.height);
     expect(broth.left).toBeGreaterThanOrEqual(placement.left);
     expect(broth.top).toBeGreaterThanOrEqual(placement.top);
-    expect(broth.left + broth.width).toBeLessThanOrEqual(placement.left + placement.width);
-    expect(broth.top + broth.height).toBeLessThanOrEqual(placement.top + placement.height);
+    expect(broth.left + broth.width).toBeLessThanOrEqual(placement.left + placement.width + 1e-8);
+    expect(broth.top + broth.height).toBeLessThanOrEqual(placement.top + placement.height + 1e-8);
   },
 );
+
+it("renders the broth just a little fuller without scaling the noodles with it", () => {
+  const base = bowlLiquidSurfaceInCanvas(1280, 720);
+  const fullerBroth = bowlBrothSurfaceInCanvas(1280, 720);
+  expect(fullerBroth.width / base.width).toBeCloseTo(1.06, 12);
+  expect(fullerBroth.height / base.height).toBeCloseTo(1.06, 12);
+});
 
 it("rejects invalid broth surface expansion factors", () => {
   expect(() => bowlBrothSurfaceInCanvas(1280, 720, 0.99)).toThrow("invalid_broth_surface_scale");

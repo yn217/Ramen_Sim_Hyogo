@@ -57,8 +57,8 @@
           "y": 0.23
         }
       },
-      "frontOcclusionMaskAssetId": null,
-      "note": "BWL017 is a draft wide/shallow bowl candidate generated to better match the cooking mockup; its canvasSize and imageBounds are measured from the referenced PNG at alpha>8. BWL016 is registered to the older BWL015 image and is intentionally not used. Until a matching foreground layer is available, the runtime uses a clipped copy of BWL017 for exact-source front-rim occlusion. cameraVersion identifies this candidate camera; anchor, placementArea, placementMask, and liquidSurfaceMask remain provisional and require rendered alignment review."
+      "frontOcclusionMaskAssetId": "BWL018",
+      "note": "BWL017 is a draft wide/shallow bowl candidate generated to better match the cooking mockup; its canvasSize and imageBounds are measured from the referenced PNG at alpha>8. BWL018 is a transparent vector alpha mask registered to the exact BWL017 canvas for near-rim occlusion. BWL016 remains a foreground layer for the older BWL015 image and is intentionally not used here. cameraVersion identifies this candidate camera; anchor, placementArea, placementMask, liquidSurfaceMask, and the vector occlusion path remain provisional and require rendered alignment review."
     }
   ]
 }

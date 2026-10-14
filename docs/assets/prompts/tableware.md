@@ -58,6 +58,17 @@ visual quality and release rights are reviewed.
 Create a new draft bowl sprite based on the existing ivory ceramic and cobalt wave identity of BWL015. Match the reference cooking mockup's broad, shallow, horizontally elliptical ramen bowl, approximately 1.55:1 overall width-to-height. Keep the full front wall and foot visible but shallower than BWL015; leave a large, unobstructed empty interior for separately composited soup, noodles and toppings. Center the whole object on a genuinely transparent background. No food, table, UI, text, character, props or watermark. Do not replace BWL015 or mark this candidate approved. Verify the liquid surface, normalized topping plane and near-rim occlusion in Pixi before changing status.
 ```
 
+<a id="bwl018"></a>
+
+## BWL018 — BWL017斜め器・手前縁アルファマスク v3
+
+- **優先度:** P0 / **状態:** draft（Pixi実機確認中）
+- **保存先:** `assets/food/bowls/bwl001/bwl001-foreground-mask-oblique-v3.svg`
+- **参照:** BWL017 (`bowl-oblique-v7.png`)、canvas 1561×1007
+- **形式:** 透過SVG。白領域が手前の器壁、透明領域が食材を表示する内側
+
+BWL017と同一のキャンバス・カメラに正規化登録した近縁マスク。器絵は含めず、PixiでBWL017の同じテクスチャをこのマスクで切り出し、食材レイヤーの前面へ重ねる。曲線は現時点の斜め器シルエットに合わせた試作値のため、解像度別の画面で確認後もdraftを維持する。BWL016の旧BWL015向けレイヤーは変更しない。
+
 <a id="bwl002"></a>
 
 ## BWL002 — 白磁ラーメン鉢

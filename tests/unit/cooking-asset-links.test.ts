@@ -7,7 +7,7 @@ import { validateCookingAssetLinks } from "../../tools/assets-pipeline/cooking-a
 const temporaryRoots: string[] = [];
 afterEach(async () => Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true }))));
 
-function validData() {
+function validData(frontOcclusionMaskAssetId: string | null = null) {
   return {
     assets: { assets: [
       { id: "ING001", deliverable: "assets/food/onion.png" },
@@ -16,6 +16,7 @@ function validData() {
       { id: "TOP027", deliverable: "assets/food/toppings/top027.png" },
       { id: "BRO001", deliverable: "assets/food/broths/bro001.png" },
       { id: "BWL011", deliverable: "assets/food/bowls/bwl011.png" },
+      { id: "BWL018", deliverable: "assets/food/bowls/bwl018.svg" },
       { id: "MAP002", deliverable: "assets/maps/map002.svg" },
     ] },
     ingredients: { ingredients: [
@@ -34,7 +35,7 @@ function validData() {
       broths: [{ id: "broth.clear", sourceIngredientId: "ingredient.chicken_bones", techniqueId: "tech.clear_stock", visualAssetId: "BRO001" }],
     },
     footprints: { footprints: { "ingredient.onion": { assetId: "TOP027", source: "assets/food/toppings/top027.png", mask: { width: 2, height: 2, rows: ["10", "11"] } } } },
-    vessels: { vessels: [{ id: "vessel.bowl", visualAssetId: "BWL011", cameraVersion: "oblique-test-v1", canvasSize: { width: 1312, height: 1199 }, anchor: { x: 0.5, y: 0.5 }, imageBounds: { left: 0, top: 0, right: 1, bottom: 1 }, placementArea: { kind: "ellipse", center: { x: 0.5, y: 0.5 }, radii: { x: 0.45, y: 0.4 } }, placementMask: { kind: "ellipse", center: { x: 0.5, y: 0.5 }, radii: { x: 0.4, y: 0.5 } }, liquidSurfaceMask: { kind: "ellipse", center: { x: 0.5, y: 0.5 }, radii: { x: 0.3, y: 0.3 } }, frontOcclusionMaskAssetId: null }] },
+    vessels: { vessels: [{ id: "vessel.bowl", visualAssetId: "BWL011", cameraVersion: "oblique-test-v1", canvasSize: { width: 1312, height: 1199 }, anchor: { x: 0.5, y: 0.5 }, imageBounds: { left: 0, top: 0, right: 1, bottom: 1 }, placementArea: { kind: "ellipse", center: { x: 0.5, y: 0.5 }, radii: { x: 0.45, y: 0.4 } }, placementMask: { kind: "ellipse", center: { x: 0.5, y: 0.5 }, radii: { x: 0.4, y: 0.5 } }, liquidSurfaceMask: { kind: "ellipse", center: { x: 0.5, y: 0.5 }, radii: { x: 0.3, y: 0.3 } }, frontOcclusionMaskAssetId }] },
     regions: { regions: ["tajima", "tamba", "harima", "settsu", "awaji"].map((mapArea, index) => ({ id: `region.${index}`, mapArea })) },
     mapSvg: `<svg viewBox="0 0 100 100">${["tajima", "tamba", "harima", "settsu", "awaji"].map((area) => `<g id="${area}"><path d="M0 0 L1 1 Z"/></g>`).join("")}</svg>`,
   };
@@ -50,6 +51,16 @@ describe("cooking and world asset cross-references", () => {
     const result = await validateCookingAssetLinks({ ...validData(), root });
     expect(result.ok).toBe(true);
     expect(result.findings).toEqual([expect.objectContaining({ severity: "warning", code: "front_occlusion_mask_not_assigned", id: "vessel.bowl" })]);
+  });
+
+  it("accepts a registered near-rim mask without an occlusion warning", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "asset-links-mask-"));
+    temporaryRoots.push(root);
+    const source = path.join(root, "assets/food/toppings/top027.png");
+    await mkdir(path.dirname(source), { recursive: true });
+    await writeFile(source, Buffer.from("fixture"));
+    const result = await validateCookingAssetLinks({ ...validData("BWL018"), root });
+    expect(result.findings).toEqual([]);
   });
 
   it("catches technique/result-image mismatch, missing mask source and absent region selection paths", async () => {

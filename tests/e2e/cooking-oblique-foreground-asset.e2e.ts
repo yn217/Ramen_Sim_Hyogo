@@ -10,7 +10,7 @@ test("keeps the oblique foreground rim source-aligned at target 16:9 sizes", asy
   const foregroundTopping = page.locator(".slot-tile.occupied").nth(1);
   await foregroundTopping.click();
   await expect(foregroundTopping).toHaveAttribute("aria-pressed", "true");
-  await expect(dish).toHaveAttribute("data-vessel-occlusion-source", "same-texture-mask");
+  await expect(dish).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
   for (const size of [
     { width: 1920, height: 1080 },
     { width: 1600, height: 900 },
