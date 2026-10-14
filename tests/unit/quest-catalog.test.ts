@@ -18,6 +18,8 @@ it("loads localized draft quests for five regions, prologue, cooking and contest
 it("rejects malformed catalog metadata, missing locale keys and invalid quest dependencies", () => {
   expect(() => loadQuestCatalog({ ...questDocument, status: "approved" }, { ja, en })).toThrow("invalid_quest_catalog_document");
   expect(() => loadQuestCatalog(questDocument, { ja: {}, en })).toThrow("missing_quest_translation:ja:");
+  expect(() => loadQuestCatalog(questDocument, { ja, en }, { eventIds: [] })).toThrow("invalid_quest_reference:eventComplete:PRO001");
+  expect(() => loadQuestCatalog(questDocument, undefined as never)).toThrow("invalid_quest_translations");
 
   const invalid = structuredClone(questDocument);
   invalid.quests[1]!.prerequisiteIds = ["quest.missing"];
