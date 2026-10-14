@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "status": "draft_content",
+  "quests": [
+    {
+      "id": "quest.main.prologue",
+      "titleKey": "quest.main.prologue.title",
+      "descriptionKey": "quest.main.prologue.description",
+      "type": "main",
+      "conditions": [{ "kind": "eventComplete", "eventId": "PRO001" }],
+      "prerequisiteIds": []
+    },
+    {
+      "id": "quest.main.five_regions",
+      "titleKey": "quest.main.five_regions.title",
+      "descriptionKey": "quest.main.five_regions.description",
+      "type": "main",
+      "conditions": [
+        { "kind": "regionVisit", "regionId": "region.aoko" },
+        { "kind": "regionVisit", "regionId": "region.shionagi" },
+        { "kind": "regionVisit", "regionId": "region.shirashio" },
+        { "kind": "regionVisit", "regionId": "region.setsurei" },
+        { "kind": "regionVisit", "regionId": "region.suishin" }
+      ],
+      "prerequisiteIds": ["quest.main.prologue"]
+    },
+    {
+      "id": "quest.cooking.roast_onion",
+      "titleKey": "quest.cooking.roast_onion.title",
+      "descriptionKey": "quest.cooking.roast_onion.description",
+      "type": "cooking",
+      "conditions": [{ "kind": "recipeAction", "techniqueId": "tech.roast_onion", "requiredCount": 1 }],
+      "prerequisiteIds": ["quest.main.prologue"]
+    },
+    {
+      "id": "quest.main.five_land_entry",
+      "titleKey": "quest.main.five_land_entry.title",
+      "descriptionKey": "quest.main.five_land_entry.description",
+      "type": "main",
+      "conditions": [{ "kind": "contestSubmitted", "contestId": "contest.five_land" }],
+      "prerequisiteIds": ["quest.main.five_regions"]
+    }
+  ]
+}

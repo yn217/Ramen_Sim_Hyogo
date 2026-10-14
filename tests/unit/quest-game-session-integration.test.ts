@@ -60,6 +60,12 @@ it("persists one optional tracked quest through the game session save/load bound
   expect(loaded.listQuests()[0]).toMatchObject({ status: "complete" });
 });
 
+it("composes the validated prototype quest catalog into a normal game session", () => {
+  const session = new GameSessionFactory({ savePort: new MemorySavePort() }).start("new_game", catalog);
+  expect(session.listQuests().map(({ id }) => id)).toHaveLength(4);
+  expect(session.listQuests()[0]).toMatchObject({ id: "quest.main.prologue", progress: 0, status: "available" });
+});
+
 it("derives cooking and contest quest facts only from committed, unique tasting records", () => {
   const cookingQuests: QuestDefinition[] = [
     { id: "quest.roast-twice", titleKey: "q.roast", descriptionKey: "q.roast.description", type: "cooking", prerequisiteIds: [], conditions: [{ kind: "recipeAction", techniqueId: "tech.roast_onion", requiredCount: 2 }] },

@@ -43,6 +43,7 @@ export const REPO_LOCALE_FILES = [
   "shop-screen",
   "shop",
   "story",
+  "quests",
   "title",
   "title-errors",
   "ui",
