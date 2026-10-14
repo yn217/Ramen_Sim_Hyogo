@@ -423,6 +423,7 @@ function drawDish(
 
   const bowlTexture = bowlAssetUrl ? dishTextures.get(bowlAssetUrl) : undefined;
   const bowlFrontTexture = bowlFrontAssetUrl ? dishTextures.get(bowlFrontAssetUrl) : undefined;
+  host.dataset.vesselOcclusionSource = bowlFrontTexture ? "registered-asset" : bowlTexture ? "same-texture-mask" : "fallback-geometry";
   if (bowlTexture) {
     const bowl = new Sprite(bowlTexture);
     bowl.anchor.set(0.5);

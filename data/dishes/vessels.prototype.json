@@ -53,8 +53,8 @@
           "y": 0.23
         }
       },
-      "frontOcclusionMaskAssetId": "BWL016",
-      "note": "BWL015 and BWL016 use the same canvas dimensions; pixel-level registration between their artwork has not been verified. cameraVersion identifies the intended oblique view, anchor is the provisional canvas origin, and imageBounds are BWL015 alpha bounds at alpha>8. placementArea projects normalized editor coordinates into the visible basin, placementMask independently constrains logical ingredient anchors, and liquidSurfaceMask independently clips broth and sizes noodles. These are provisional visual calibrations and require rendered review."
+      "frontOcclusionMaskAssetId": null,
+      "note": "BWL016 is not pixel-registered to BWL015, so the runtime uses a clipped copy of BWL015 for exact-source front-rim occlusion until a verified layer is available. cameraVersion identifies the intended oblique view, anchor is the provisional canvas origin, and imageBounds are BWL015 alpha bounds at alpha>8. placementArea projects normalized editor coordinates into the visible basin, placementMask independently constrains logical ingredient anchors, and liquidSurfaceMask independently clips broth and sizes noodles. These are provisional visual calibrations and require rendered review."
     }
   ]
 }
