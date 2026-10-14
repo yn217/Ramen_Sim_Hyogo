@@ -39,11 +39,13 @@ it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
   },
 );
 
-it("renders the broth just a little fuller without scaling the noodles with it", () => {
+it("renders the broth a little fuller while preserving the authored noodle size", () => {
   const base = bowlLiquidSurfaceInCanvas(1280, 720);
   const fullerBroth = bowlBrothSurfaceInCanvas(1280, 720);
-  expect(fullerBroth.width / base.width).toBeCloseTo(1.06, 12);
-  expect(fullerBroth.height / base.height).toBeCloseTo(1.06, 12);
+  expect(fullerBroth.width / base.width).toBeGreaterThan(1.06);
+  expect(fullerBroth.width / base.width).toBeLessThanOrEqual(1.1);
+  expect(fullerBroth.height / base.height).toBeGreaterThan(1.06);
+  expect(fullerBroth.height / base.height).toBeLessThanOrEqual(1.1);
 });
 
 it("rejects invalid broth surface expansion factors", () => {

@@ -494,11 +494,13 @@ function drawDish(
     noodles.anchor.set(0.5);
     // Let the aligned strands occupy most of the broth instead of reading as a tiny central nest.
     // Keep them clipped to the same authored liquid ellipse; the near bowl rim is layered above later.
-    noodles.width = brothSurfaceSize.width * 0.88;
-    noodles.height = brothSurfaceSize.height * 0.9;
-    noodles.position.set(brothSurface.centerX, brothSurface.centerY + brothSurfaceSize.height * 0.045);
+    const liquidSurface = bowlLiquidSurfaceInCanvas(width, height);
+    const liquidSurfaceSize = { width: liquidSurface.width, height: liquidSurface.height };
+    noodles.width = liquidSurfaceSize.width * 0.88;
+    noodles.height = liquidSurfaceSize.height * 0.9;
+    noodles.position.set(liquidSurface.centerX, liquidSurface.centerY + liquidSurfaceSize.height * 0.045);
     const noodleMask = new Graphics()
-      .ellipse(brothSurface.centerX, brothSurface.centerY, brothSurfaceSize.width / 2, brothSurfaceSize.height / 2)
+      .ellipse(liquidSurface.centerX, liquidSurface.centerY, liquidSurfaceSize.width / 2, liquidSurfaceSize.height / 2)
       .fill({ color: 0xffffff });
     noodleMask.eventMode = "none";
     noodles.mask = noodleMask;
