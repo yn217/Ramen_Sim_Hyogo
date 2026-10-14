@@ -23,6 +23,8 @@ import {
 import { loadPrototypeCooking, savePrototypeCooking, type PrototypeCookingSavePort, type PrototypeCookingSaveRecord } from "../../systems/save/prototype-cooking-save.js";
 import { createTasteFeedback, type PreferenceProfile, type TasteFeedback, type TasteFeedbackPolicies } from "../../systems/cooking/tasting/taste-feedback.js";
 import { autoArrangeRecipe, type AutoArrangeOptions } from "../../systems/plating/auto/auto-arrange.js";
+import { createFootprintContainmentTester } from "../../systems/plating/geometry/arrangement-geometry.js";
+import { prototypePlatingFootprintFor, prototypeVesselMaskFor } from "../../systems/plating/geometry/prototype-footprints.js";
 
 export class PrototypeCookingSession {
   private state: PrototypeCookingSnapshot;
@@ -80,7 +82,8 @@ export class PrototypeCookingSession {
     const tastingHistory = snapshot.tastingHistory ?? [];
     const historyTransactions = new Set<string>();
     for (const entry of tastingHistory) {
-      if (!entry.transactionId || historyTransactions.has(entry.transactionId) || !entry.rulesVersion || entry.evaluation.rulesVersion !== entry.rulesVersion || !snapshot.inventory.appliedTransactions[entry.transactionId]) throw new Error("invalid_tasting_history");
+      if (!entry.transactionId || historyTransactions.has(entry.transactionId) || !entry.rulesVersion || entry.evaluation.rulesVersion !== entry.rulesVersion ||
+          !Object.hasOwn(snapshot.inventory.appliedTransactions, entry.transactionId)) throw new Error("invalid_tasting_history");
       validateRecipe(entry.recipe, this.catalogue, this.rules);
       validateRecipeUnlocks(entry.recipe, this.catalogue, this.unlockedEventIds);
       const transaction = snapshot.inventory.appliedTransactions[entry.transactionId]!;
@@ -108,6 +111,7 @@ export class PrototypeCookingSession {
   setRecipe(recipe: PrototypeRecipe): PrototypeCookingSnapshot {
     validateRecipe(recipe, this.catalogue, this.rules);
     validateRecipeUnlocks(recipe, this.catalogue, this.unlockedEventIds);
+    if (JSON.stringify(recipe) === JSON.stringify(this.state.recipe)) return this.snapshot;
     const next: PrototypeCookingSnapshot = { ...this.state, recipe: structuredClone(recipe), undoRecipes: [...this.state.undoRecipes, structuredClone(this.state.recipe)], redoRecipes: [], revision: this.state.revision + 1 };
     delete next.lastEvaluation;
     this.state = next;
@@ -214,7 +218,7 @@ export class PrototypeCookingSession {
     const slotId = this.state.recipe.slots.findIndex((slot) => slot === null);
     if (slotId < 0) throw new Error("topping_slots_full");
     const recipe = structuredClone(this.state.recipe);
-    recipe.slots[slotId] = {
+    const newSlot: RecipeSlot = {
       slotId,
       ingredientId,
       quantityGrams,
@@ -224,6 +228,11 @@ export class PrototypeCookingSession {
       visualAssetId: item.visualAssetId,
       placement: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false, ...placement },
     };
+    const vesselMask = prototypeVesselMaskFor(this.state.recipe.vesselId);
+    if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(newSlot), vesselMask)(newSlot.placement)) {
+      throw new Error("topping_outside_vessel");
+    }
+    recipe.slots[slotId] = newSlot;
     return this.setRecipe(recipe);
   }
 
@@ -250,6 +259,10 @@ export class PrototypeCookingSession {
     if (![placement.x, placement.y, placement.rotationDeg, placement.scale].every(Number.isFinite) || placement.x < 0 || placement.x > 1 || placement.y < 0 || placement.y > 1 || placement.scale <= 0) throw new Error("invalid_topping_placement");
     if (typeof placement.locked !== "boolean") throw new Error("invalid_topping_placement");
     if (JSON.stringify(placement) === JSON.stringify(current.placement)) return this.snapshot;
+    const vesselMask = prototypeVesselMaskFor(this.state.recipe.vesselId);
+    if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(current), vesselMask)(placement)) {
+      throw new Error("topping_outside_vessel");
+    }
     const recipe = structuredClone(this.state.recipe);
     recipe.slots[slotId] = { ...current, placement: structuredClone(placement) };
     return this.setRecipe(recipe);
@@ -296,8 +309,12 @@ export class PrototypeCookingSession {
   confirmTasting(transactionId: string, improvementReasonKey?: string): EvaluationResult {
     if (!transactionId) throw new Error("transaction_id_required");
     if (improvementReasonKey !== undefined && !improvementReasonKey.trim()) throw new Error("invalid_improvement_reason_key");
-    const previous = this.state.inventory.appliedTransactions[transactionId];
+    const previous = Object.hasOwn(this.state.inventory.appliedTransactions, transactionId)
+      ? this.state.inventory.appliedTransactions[transactionId]
+      : undefined;
     if (previous && previous.recipeFingerprint !== JSON.stringify(this.state.recipe)) throw new Error("transaction_mismatch");
+    const previousEntry = (this.state.tastingHistory ?? []).find((entry) => entry.transactionId === transactionId);
+    if (previousEntry && previousEntry.improvementReasonKey !== improvementReasonKey) throw new Error("transaction_mismatch");
     validateRecipeUnlocks(this.state.recipe, this.catalogue, this.unlockedEventIds);
     const evaluation = evaluateRecipe(this.state.recipe, this.catalogue, this.rules);
     const inventory = confirmPrototypeTasting(this.state.inventory, transactionId, this.state.recipe, this.catalogue, this.state.inventoryPolicy === "unlimited");
@@ -362,8 +379,11 @@ function diffRecipe(previous: PrototypeCookingSnapshot["recipe"], current: Proto
 }
 
 function recipeRequirements(recipe: PrototypeRecipe): MassInventory {
-  const requirements: MassInventory = {};
-  const add = (ingredientId: string, quantityGrams: number) => { requirements[ingredientId] = (requirements[ingredientId] ?? 0) + quantityGrams; };
+  let requirements: MassInventory = {};
+  const add = (ingredientId: string, quantityGrams: number) => {
+    const current = Object.hasOwn(requirements, ingredientId) ? requirements[ingredientId]! : 0;
+    requirements = { ...requirements, [ingredientId]: current + quantityGrams };
+  };
   recipe.broth.sourceItems.forEach((line) => add(line.ingredientId, line.quantityGrams));
   recipe.seasonings.forEach((line) => add(line.ingredientId, line.quantityGrams));
   add(recipe.noodles.ingredientId, recipe.noodles.quantityGrams);

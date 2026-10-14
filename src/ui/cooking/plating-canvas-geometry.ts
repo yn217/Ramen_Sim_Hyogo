@@ -1,7 +1,8 @@
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
+import { prototypeVessel } from "./prototype-data.js";
 
-const EDITABLE_SURFACE = { width: 0.91, height: 0.52, centerYOffset: 0.015 } as const;
+export const OBLIQUE_BOWL_ART_BOUNDS = { width: 1.1, height: 0.74 } as const;
 
 export interface ObliqueDishLayout {
   centerX: number;
@@ -13,6 +14,13 @@ export interface ObliqueDishLayout {
 export interface BowlOpeningSize {
   width: number;
   height: number;
+}
+
+export interface BowlOpeningRect extends BowlOpeningSize {
+  left: number;
+  top: number;
+  centerX: number;
+  centerY: number;
 }
 
 export interface NormalizedAlphaBounds {
@@ -47,12 +55,13 @@ export const OBLIQUE_BROTH_ALPHA_BOUNDS: NormalizedAlphaBounds = {
 /** Keeps the oblique bowl art at its authored 1.1:0.74 ratio inside any Pixi viewport. */
 export function fitObliqueDish(width: number, height: number): ObliqueDishLayout {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) throw new Error("invalid_dish_viewport");
-  const scale = Math.min(width / 1.1, height / 0.74);
+  const scale = Math.min(width / OBLIQUE_BOWL_ART_BOUNDS.width, height / OBLIQUE_BOWL_ART_BOUNDS.height);
   const bowlCenterY = height * 0.56;
+  const liquidCenterY = bowlCenterY + scale * OBLIQUE_BOWL_ART_BOUNDS.height * (prototypeVessel.liquidSurfaceMask.center.y - 0.5);
   return {
     centerX: width / 2,
-    // The liquid plane sits above the bowl's overall center in this elevated view.
-    foodCenterY: bowlCenterY - scale * 0.06,
+    // Keep noodles on the same vessel-defined plane as the broth and placement coordinates.
+    foodCenterY: liquidCenterY,
     bowlCenterY,
     scale,
   };
@@ -60,7 +69,7 @@ export function fitObliqueDish(width: number, height: number): ObliqueDishLayout
 
 /** One shared transform for rendering ingredient anchors and mapping pointer drops into the editable bowl opening. */
 export function bowlOpeningViewport(rect: ViewportRect): ViewportRect {
-  const opening = openingInCanvas(rect.width, rect.height);
+  const opening = bowlOpeningInCanvas(rect.width, rect.height);
   return {
     left: rect.left + opening.left,
     top: rect.top + opening.top,
@@ -70,7 +79,7 @@ export function bowlOpeningViewport(rect: ViewportRect): ViewportRect {
 }
 
 export function projectBowlPoint(point: Point2, width: number, height: number): [number, number] {
-  const opening = openingInCanvas(width, height);
+  const opening = bowlOpeningInCanvas(width, height);
   return [
     opening.left + point.x * opening.width,
     opening.top + point.y * opening.height,
@@ -79,8 +88,29 @@ export function projectBowlPoint(point: Point2, width: number, height: number): 
 
 /** Returns the pixel dimensions shared by normalized topping bounds and placement anchors. */
 export function bowlOpeningSize(width: number, height: number): BowlOpeningSize {
-  const opening = openingInCanvas(width, height);
+  const opening = bowlOpeningInCanvas(width, height);
   return { width: opening.width, height: opening.height };
+}
+
+export function bowlOpeningInCanvas(width: number, height: number): BowlOpeningRect {
+  const layout = fitObliqueDish(width, height);
+  const bowlWidth = layout.scale * OBLIQUE_BOWL_ART_BOUNDS.width;
+  const bowlHeight = layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height;
+  const bowlLeft = layout.centerX - bowlWidth / 2;
+  const bowlTop = layout.bowlCenterY - bowlHeight / 2;
+  const mask = prototypeVessel.liquidSurfaceMask;
+  const centerX = bowlLeft + mask.center.x * bowlWidth;
+  const centerY = bowlTop + mask.center.y * bowlHeight;
+  const openingWidth = mask.radii.x * 2 * bowlWidth;
+  const openingHeight = mask.radii.y * 2 * bowlHeight;
+  return {
+    left: centerX - openingWidth / 2,
+    top: centerY - openingHeight / 2,
+    width: openingWidth,
+    height: openingHeight,
+    centerX,
+    centerY,
+  };
 }
 
 /** Maps a texture's visible alpha bounds to its intended surface while accounting for transparent margins. */
@@ -99,19 +129,5 @@ export function fitAlphaContentToRect(target: ContentFitTarget, alpha: Normalize
     height,
     centerX: target.centerX - (alphaCenterX - 0.5) * width,
     centerY: target.centerY - (alphaCenterY - 0.5) * height,
-  };
-}
-
-/** The pointer domain follows the rendered soup ellipse instead of the host element's aspect ratio. */
-function openingInCanvas(width: number, height: number): ViewportRect {
-  const layout = fitObliqueDish(width, height);
-  const openingWidth = layout.scale * EDITABLE_SURFACE.width;
-  const openingHeight = layout.scale * EDITABLE_SURFACE.height;
-  const centerY = layout.foodCenterY + layout.scale * EDITABLE_SURFACE.centerYOffset;
-  return {
-    left: layout.centerX - openingWidth / 2,
-    top: centerY - openingHeight / 2,
-    width: openingWidth,
-    height: openingHeight,
   };
 }

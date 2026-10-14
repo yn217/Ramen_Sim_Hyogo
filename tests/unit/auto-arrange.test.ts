@@ -5,7 +5,9 @@ import type { PrototypeRecipe, PrototypeRules } from "../../src/systems/cooking/
 import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
 import { autoArrangeRecipe, type ArrangementTemplate } from "../../src/systems/plating/auto/auto-arrange.js";
 import { loadArrangementTemplateCatalog } from "../../src/systems/plating/auto/template-catalog.js";
+import { createArrangementGeometryScore, createFootprintContainmentTester } from "../../src/systems/plating/geometry/arrangement-geometry.js";
 import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
+import { loadPrototypeFootprintCatalog, toPrototypePlatingFootprints } from "../../src/systems/plating/geometry/prototype-footprint-catalog.js";
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 const catalogue = loadPrototypeCatalog("data/ingredients/catalog.prototype.json", "data/techniques/catalog.prototype.json");
@@ -16,6 +18,8 @@ const unlocked = new Set(["PRO001", "PRO002", "AW001"]);
 const vesselData = readJson("data/dishes/vessels.prototype.json");
 const layoutData = readJson("data/dishes/auto-layouts.prototype.json");
 const vesselMasks = Object.fromEntries(vesselData.vessels.map((vessel: { id: string; placementMask: EllipseMask }) => [vessel.id, vessel.placementMask]));
+const footprintCatalog = loadPrototypeFootprintCatalog(readJson("data/dishes/ingredient-footprints.prototype.json"));
+const footprints = toPrototypePlatingFootprints(footprintCatalog);
 
 const templates = (): ArrangementTemplate[] => [
   { id: "candidate-a", placements: { 1: { x: 0.65, y: 0.5, rotationDeg: 0, scale: 1 } } },
@@ -115,6 +119,18 @@ it("loads the checked-in vessel templates and feeds them to the arrangement sess
   expect(result.snapshot.recipe.slots[0]?.placement).toMatchObject({ x: 0.7511, y: 0.5544, scale: 0.95 });
 });
 
+it("keeps every visible ingredient footprint inside both oblique-bowl layout templates", () => {
+  const catalog = loadArrangementTemplateCatalog(layoutData, vesselMasks);
+  const mask = vesselMasks["vessel.indigo_bowl"]!;
+  const contains = Object.values(footprints).map((footprint) => createFootprintContainmentTester(footprint, mask));
+
+  for (const template of catalog.vessels["vessel.indigo_bowl"]!) {
+    for (const candidate of Object.values(template.placements)) {
+      for (const fits of contains) expect(fits({ ...candidate, locked: false })).toBe(true);
+    }
+  }
+});
+
 it("rejects layout catalogs with unknown vessels, incomplete templates, or placements outside the vessel mask", () => {
   const unknownVessel = structuredClone(layoutData);
   unknownVessel.vessels[0].vesselId = "vessel.missing";
@@ -125,8 +141,33 @@ it("rejects layout catalogs with unknown vessels, incomplete templates, or place
   expect(() => loadArrangementTemplateCatalog(incomplete, vesselMasks)).toThrow("invalid_arrangement_template");
 
   const outside = structuredClone(layoutData);
-  outside.vessels[0].templates[0].placements[0].x = 0.99;
+  outside.vessels[0].templates[0].placements[0].x = 0.995;
   expect(() => loadArrangementTemplateCatalog(outside, vesselMasks)).toThrow("arrangement_placement_outside_mask");
+});
+
+it("keeps the cooking session and edit history unchanged when no alpha-feasible arrangement exists", () => {
+  const empty = structuredClone(recipe);
+  empty.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(empty, {}, catalogue, rules, unlocked);
+  session.addTopping("ingredient.scallion", 8);
+  const before = session.snapshot;
+  const spillScore = createArrangementGeometryScore({
+    footprints,
+    vesselMask: mask,
+    resolution: 20,
+    weights: footprintCatalog.geometryLossWeights,
+  });
+
+  expect(() => session.autoArrange({
+    layoutVersion: "session-spill-test",
+    mask,
+    templates: [
+      { id: "spill-right", placements: { 0: { x: 0.85, y: 0.5, rotationDeg: 0, scale: 1 } } },
+      { id: "spill-left", placements: { 0: { x: 0.15, y: 0.5, rotationDeg: 0, scale: 1 } } },
+    ],
+    score: spillScore,
+  })).toThrow("no_valid_auto_arrangement");
+  expect(session.snapshot).toEqual(before);
 });
 
 it("selects only arrangement templates whose centers occupy opaque bitmap vessel cells", () => {

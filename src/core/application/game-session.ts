@@ -65,9 +65,18 @@ export class GameSession {
   commitStoryKitchen(input: { cooking: PrototypeCookingSnapshot; consume: Record<string, number>; transactionId: string | null }, slotId: string): { ok: true; code: "applied" | "already_applied" } | { ok: false; reason: string } {
     if (!slotId.trim()) return { ok: false, reason: "save_slot_required" };
     const { cooking, consume, transactionId } = input;
+    if (transactionId !== null && (typeof transactionId !== "string" || !transactionId.trim())) {
+      return { ok: false, reason: "transaction_id_required" };
+    }
+    if (transactionId === null && Object.keys(consume).length > 0) {
+      return { ok: false, reason: "transaction_id_required" };
+    }
     const applied = this.state.storyKitchenApplied ?? {};
-    const repeated = transactionId !== null && applied[transactionId] !== undefined;
-    const needs = repeated ? {} : consume;
+    const repeated = transactionId !== null && Object.hasOwn(applied, transactionId);
+    // A replay must be a true no-op. In particular, do not let a stale retry overwrite
+    // a newer kitchen draft merely because its transaction has already been applied.
+    if (repeated) return { ok: true, code: "already_applied" };
+    const needs = consume;
     for (const [ingredientId, packs] of Object.entries(needs)) {
       if (!Number.isSafeInteger(packs) || packs <= 0) return { ok: false, reason: "invalid_pack_count" };
       const owned = this.state.inventory.quantities[ingredientId] ?? 0;
@@ -83,7 +92,7 @@ export class GameSession {
       ...this.state,
       inventory: { ...this.state.inventory, quantities, ...(nonTradeable ? { nonTradeableQuantities: nonTradeable } : {}) },
       storyCooking: structuredClone(cooking),
-      ...(transactionId !== null && !repeated ? { storyKitchenApplied: { ...applied, [transactionId]: { ...consume } } } : {}),
+      ...(transactionId !== null ? { storyKitchenApplied: { ...applied, [transactionId]: { ...consume } } } : {}),
     };
     try {
       saveGame(this.savePort, slotId, next);
@@ -92,7 +101,7 @@ export class GameSession {
     }
     this.state = next;
     this.persistedFingerprint = JSON.stringify(next);
-    return { ok: true, code: repeated ? "already_applied" : "applied" };
+    return { ok: true, code: "applied" };
   }
 
   visitRegion(regionId: string, visitId: string): RegionVisitResult {

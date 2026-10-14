@@ -13,6 +13,24 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
   await expect(dish).toHaveAttribute("data-bowl-loaded", "true");
   await expect(dish).toHaveAttribute("data-toppings-loaded", "true");
   await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
+  await page.evaluate(() => {
+    const host = document.querySelector<HTMLElement>(".dish-canvas");
+    if (!host) throw new Error("dish_canvas_missing");
+    const state = window as Window & { __dishTextureLoadStates?: string[] };
+    state.__dishTextureLoadStates = [];
+    new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.attributeName === "data-toppings-loaded") {
+          state.__dishTextureLoadStates?.push(record.oldValue === "true" ? "false" : "true");
+        }
+      }
+    }).observe(host, { attributes: true, attributeFilter: ["data-toppings-loaded"], attributeOldValue: true });
+  });
+  const firstUsedSlot = page.locator(".slot-tile.occupied").first();
+  await firstUsedSlot.click();
+  await expect(firstUsedSlot).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  expect(await page.evaluate(() => (window as Window & { __dishTextureLoadStates?: string[] }).__dishTextureLoadStates ?? [])).not.toContain("false");
   const canvas = dish.locator("canvas");
   await expect(canvas).toBeVisible();
   await expect(page.locator(".character-panel img")).toBeVisible();

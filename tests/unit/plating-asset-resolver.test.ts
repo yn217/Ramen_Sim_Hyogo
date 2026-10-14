@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
+import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
 
 it("selects broth artwork and matching alpha bounds from the recipe visual asset ID", () => {
   expect(resolveBrothAsset("BRO001").url).toContain("bro001-oblique-v5.png");
@@ -61,6 +61,16 @@ it.each([
 
 it("resolves registered oblique broth variant BRO009 to the oblique broth art", () => {
   expect(resolveBrothAsset("BRO009")).toEqual(resolveBrothAsset("BRO001"));
+});
+
+it("resolves the vessel's registered bowl and near-wall layer IDs to existing art", () => {
+  const bowl = resolveVesselLayerAsset("BWL015");
+  const frontWall = resolveVesselLayerAsset("BWL016");
+  expect(bowl).toContain("bowl-oblique-v6.png");
+  expect(frontWall).toContain("bwl001-foreground-oblique-v2.png");
+  expect(readFileSync(fileURLToPath(bowl!)).byteLength).toBeGreaterThan(0);
+  expect(readFileSync(fileURLToPath(frontWall!)).byteLength).toBeGreaterThan(0);
+  expect(resolveVesselLayerAsset("BWL999")).toBeUndefined();
 });
 
 it("prefers a prepared topping visual asset ID over the generic ingredient fallback", () => {

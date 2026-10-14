@@ -25,7 +25,7 @@ export interface PurchaseQuote {
 }
 export type PurchaseResult =
   | { ok: true; receipt: { transactionId: string; cost: number; items: { id: string; quantity: number }[] } }
-  | { ok: false; reason: "insufficient_funds" | "out_of_stock" | "locked" | "invalid_quantity" | "conflict" };
+  | { ok: false; reason: "insufficient_funds" | "out_of_stock" | "locked" | "invalid_quantity" | "invalid_transaction_id" | "conflict" };
 
 export interface ProcurementService {
   offers(vendorId: string, state: GameState): ShopOffer[];
@@ -58,7 +58,7 @@ export class CatalogProcurementService implements ProcurementService {
   }
 
   quote(offerId: string, quantity: number, state: GameState): PurchaseQuote | undefined {
-    const offer = state.catalog.offers[offerId];
+    const offer = Object.hasOwn(state.catalog.offers, offerId) ? state.catalog.offers[offerId] : undefined;
     if (!offer) return undefined;
     const stock = state.shopStocks && Object.hasOwn(state.shopStocks, offerId) ? state.shopStocks[offerId]! : (offer.stock ?? null);
     const totalCost = Number.isSafeInteger(quantity) && quantity > 0 && Number.isSafeInteger(offer.unitPrice) && offer.unitPrice >= 0 && Number.isSafeInteger(offer.unitPrice * quantity)
@@ -86,16 +86,19 @@ export class CatalogProcurementService implements ProcurementService {
 
   purchase(state: GameState, request: PurchaseRequest): { state: GameState; result: PurchaseResult } {
     const { transactionId, offerId, quantity } = request;
-    const offer: IngredientOffer | undefined = state.catalog.offers[offerId];
+    if (typeof transactionId !== "string" || transactionId.trim().length === 0) return fail(state, "invalid_transaction_id");
+    const offer: IngredientOffer | undefined = Object.hasOwn(state.catalog.offers, offerId) ? state.catalog.offers[offerId] : undefined;
     if (!offer) return fail(state, "conflict");
-    const previous = state.inventory.appliedTransactions[transactionId];
+    const previous = Object.hasOwn(state.inventory.appliedTransactions, transactionId)
+      ? state.inventory.appliedTransactions[transactionId]
+      : undefined;
     if (previous) {
       if (previous.kind !== "purchase" || previous.offerId !== offerId || previous.quantity !== quantity) return fail(state, "conflict");
       const ingredientId = previous.ingredientId ?? offer.ingredientId;
       return { state, result: { ok: true, receipt: { transactionId, cost: previous.cost, items: [{ id: ingredientId, quantity }] } } };
     }
 
-    if (!Number.isSafeInteger(quantity) || quantity <= 0 || !transactionId) return fail(state, "invalid_quantity");
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) return fail(state, "invalid_quantity");
     const cost = offer.unitPrice * quantity;
     if (!Number.isSafeInteger(offer.unitPrice) || offer.unitPrice < 0 || !Number.isSafeInteger(cost)) return fail(state, "conflict");
     if (!this.isAvailable(offer, state)) return fail(state, "locked");
