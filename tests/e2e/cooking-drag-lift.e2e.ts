@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("Pixi drag lifts only the topping art and commits its placement on release", async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 940 });
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
 
   const dish = page.locator(".dish-canvas");
@@ -36,7 +36,7 @@ test("Pixi drag lifts only the topping art and commits its placement on release"
 
 test("Pixi cancels an active drag when the browser loses pointer capture", async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 940 });
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
 
   const dish = page.locator(".dish-canvas");
