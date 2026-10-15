@@ -224,6 +224,25 @@ it("uses the French flat plate placement mask when rejecting an out-of-vessel dr
   expect(session.snapshot).toEqual(before);
 });
 
+it("uses the Tamba ceramic bowl placement mask when rejecting an out-of-vessel drag", () => {
+  const bowlRecipe = structuredClone(recipe);
+  bowlRecipe.vesselId = "vessel.tamba_ware_bowl";
+  const session = new PrototypeCookingSession(bowlRecipe, {
+    "ingredient.chicken_bones": 200,
+    "ingredient.noodles": 240,
+    "ingredient.scallion": 20,
+  }, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const drag = new PrototypePlatingDrag(session);
+  const before = session.snapshot;
+  const start = { x: viewport.left + 0.51 * viewport.width, y: viewport.top + 0.43 * viewport.height };
+  const staleWiderMask: EllipseMask = { center: { x: 0.5, y: 0.5 }, radii: { x: 0.49, y: 0.49 } };
+
+  expect(drag.begin(0, start, viewport)).toEqual({ accepted: true, slotId: 0 });
+  drag.move({ x: viewport.left + 0.92 * viewport.width, y: start.y }, staleWiderMask);
+  expect(drag.release(staleWiderMask)).toMatchObject({ accepted: false, reason: "outside_mask" });
+  expect(session.snapshot).toEqual(before);
+});
+
 it("does not let keyboard nudges move a visible topping footprint beyond the bowl", () => {
   const edgeRecipe = structuredClone(recipe);
   edgeRecipe.slots[0]!.placement = { ...edgeRecipe.slots[0]!.placement, x: 0.62, y: 0.5 };

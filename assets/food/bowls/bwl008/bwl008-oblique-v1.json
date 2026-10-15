@@ -1,0 +1,25 @@
+{
+  "id": "BWL027",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "asset": "assets/food/bowls/bwl008/bwl008-oblique-v1.png",
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": {
+      "left": 22,
+      "top": 15,
+      "rightExclusive": 1541,
+      "bottomExclusive": 1002
+    }
+  },
+  "sha256": "33ad6f9691a118116c6e643f4f6c0977dffb4b933eb3a89b6086c52ba8f80399",
+  "bytes": 2687934,
+  "sourceAssets": ["BWL008", "BWL017"],
+  "cameraVersion": "oblique-3q-v1",
+  "licenseStatus": "pending",
+  "notes": "Draft camera derivative of BWL008 preserving its brown/olive handmade glaze and pale intersecting bands. True transparent background; vessel geometry and foreground mask are provisional and require Pixi review. Original overhead assets remain unchanged."
+}

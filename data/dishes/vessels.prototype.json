@@ -162,6 +162,21 @@
       "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.51 }, "radii": { "x": 0.32, "y": 0.20 } },
       "frontOcclusionMaskAssetId": "BWL026",
       "note": "Draft camera derivative of BWL005. Geometry and foreground mask are initial estimates; verify broth, noodle, topping and drag-pointer registration in Pixi before enabling vessel selection. Original overhead assets remain unchanged."
+    },
+    {
+      "id": "vessel.tamba_ware_bowl",
+      "nameJa": "丹波焼モチーフ器",
+      "visualAssetId": "BWL027",
+      "cameraVersion": "oblique-3q-v1",
+      "canvasSize": { "width": 1562, "height": 1007 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.014084507042253521, "top": 0.014895729891757696, "right": 0.9865556978233034, "bottom": 0.9950347567030785 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.43 }, "radii": { "x": 0.34, "y": 0.22 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.43 }, "radii": { "x": 0.37, "y": 0.25 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.42 }, "radii": { "x": 0.36, "y": 0.24 } },
+      "frontOcclusionMaskAssetId": "BWL028",
+      "note": "Draft oblique camera derivative of BWL008 preserving the brown/olive handmade glaze. Vessel geometry and foreground mask are initial estimates and require Pixi review before bowl selection. Original overhead art remains unchanged."
     }
   ]
 }

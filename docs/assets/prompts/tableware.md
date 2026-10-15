@@ -203,7 +203,7 @@ Quality constraints / negative prompt: No noodles, soup, garnish, hands, letteri
 
 ## BWL008 — 丹波焼モチーフ器
 
-- **優先度:** P1 / **状態:** 未制作
+- **優先度:** P1 / **状態:** 真上素材あり、斜め視点派生素材ドラフト
 - **保存先:** `assets/food/bowls/bwl008/`
 - **形式:** PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered
 
@@ -218,6 +218,16 @@ Target deliverable: PNG RGBA 1536x1536; pack interior+front rim+alpha mask all r
 
 Quality constraints / negative prompt: No noodles, soup, garnish, hands, lettering, logo or character; preserve repeatable registration across layers.
 ```
+
+### 斜め視点ランタイム候補
+
+- **アセットID:** BWL027（器）、BWL028（手前縁マスク）
+- **保存先:** `assets/food/bowls/bwl008/`
+- **状態:** ドラフト。器形状とマスクはPixi実画面で要確認。
+
+**BWL027 prompt:** Edit BWL008 as the target, preserving warm brown/olive kiln-glaze panels, pale cross-bands, speckled handmade texture, and the identity of the original bowl. Change only to an elevated three-quarter oblique camera consistent with BWL017. Empty interior, real transparent alpha, no blue motifs or food. Output registered RGBA PNG 1562x1007.
+
+**BWL028 mask:** Provisional near/front rim alpha path registered to BWL027. Check broth and topping occlusion against the visible lip before enabling bowl selection.
 
 <a id="bwl009"></a>
 

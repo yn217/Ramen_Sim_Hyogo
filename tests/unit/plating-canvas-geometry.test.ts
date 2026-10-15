@@ -102,6 +102,26 @@ it("keeps the BWL005 French plate's liquid, topping, and pointer planes register
   expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
 });
 
+it("keeps the BWL008 ceramic bowl's liquid and drag planes centered on its oblique mouth", () => {
+  const vessel = prototypeVesselForId("vessel.tamba_ware_bowl");
+  expect(vessel).toBeDefined();
+  const layout = fitObliqueDish(1280, 720, vessel);
+  const placement = bowlOpeningInCanvas(1280, 720, vessel);
+  const liquid = bowlLiquidSurfaceInCanvas(1280, 720, vessel);
+  const broth = bowlBrothSurfaceInCanvas(1280, 720, 1.15, vessel);
+  const pointer = { x: 0.72, y: 0.34 };
+  const [screenX, screenY] = projectBowlPoint(pointer, 1280, 720, vessel);
+  const viewport = bowlOpeningViewport({ left: 8, top: 12, width: 1280, height: 720 }, vessel);
+  const roundTrip = screenToVesselPoint({ x: screenX + 8, y: screenY + 12 }, viewport);
+
+  expect(liquid.centerY).toBeCloseTo(layout.foodCenterY, 12);
+  expect(broth.width).toBeCloseTo(liquid.width * 1.15, 6);
+  expect(placement.centerY).toBeGreaterThan(liquid.centerY);
+  expect(placement.width).toBeLessThan(1280);
+  expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
+  expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
+});
+
 it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
   "keeps the slightly enlarged broth surface aligned with the liquid plane at %i×%i",
   (width, height) => {
