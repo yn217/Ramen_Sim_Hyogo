@@ -155,7 +155,7 @@ export function bowlBrothSurfaceInCanvas(width: number, height: number, requeste
 }
 
 /** Sizes a noodle sprite on the liquid plane without stretching its authored camera/art ratio. */
-export function noodleSpriteSize(liquidWidth: number, textureWidth: number, textureHeight: number, widthFraction = 0.75): AspectFitSize {
+export function noodleSpriteSize(liquidWidth: number, textureWidth: number, textureHeight: number, widthFraction = 0.85): AspectFitSize {
   if (![liquidWidth, textureWidth, textureHeight, widthFraction].every(Number.isFinite) ||
       liquidWidth <= 0 || textureWidth <= 0 || textureHeight <= 0 || widthFraction <= 0 || widthFraction > 1) {
     throw new Error("invalid_noodle_sprite_size");
