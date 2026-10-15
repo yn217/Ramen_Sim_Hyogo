@@ -132,6 +132,21 @@
       "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.39 }, "radii": { "x": 0.39, "y": 0.26 } },
       "frontOcclusionMaskAssetId": "BWL022",
       "note": "Draft oblique camera derivative of BWL003. The geometry and near-wall mask are provisional estimates; verify Pixi broth, noodle, topping, and pointer alignment before exposing bowl selection. Original top-down BWL003 assets remain unchanged."
+    },
+    {
+      "id": "vessel.french_soup_plate",
+      "nameJa": "フレンチ風浅皿",
+      "visualAssetId": "BWL023",
+      "cameraVersion": "oblique-3q-v2",
+      "canvasSize": { "width": 1562, "height": 1007 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.003201024327785147, "top": 0.08540218470705065, "right": 0.9974391805377721, "bottom": 0.9563068520357498 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.54 }, "radii": { "x": 0.32, "y": 0.21 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.54 }, "radii": { "x": 0.35, "y": 0.24 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.53 }, "radii": { "x": 0.31, "y": 0.22 } },
+      "frontOcclusionMaskAssetId": "BWL024",
+      "note": "Draft oblique camera derivative of BWL004. Vessel-specific geometry and shallow-plate occlusion are initial estimates requiring Pixi broth, noodle, topping and pointer review. Original top-down BWL004 art remains unchanged."
     }
   ]
 }

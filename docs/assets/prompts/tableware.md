@@ -296,5 +296,30 @@ Change only the camera view of the existing BWL003 deep charcoal handmade-glaze 
 
 ```text
 Create a transparent vector alpha mask registered exactly to the BWL021 1562x1007 canvas. White marks only the near/front wall below its elliptical rim; the back rim, interior and outside remain transparent. The provisional curve is derived from BWL021 and must be corrected after Pixi review with broth, noodles and toppings. No embedded image or text.
+
+<a id="bwl023"></a>
+
+## BWL023 — フレンチ風浅皿・斜め視点 v2
+
+- **状態:** ドラフト（Pixiの液面・食材・前縁検収前）
+- **元素材:** BWL004の白磁・金縁スカラップ皿。BWL017はカメラのみ参照
+- **保存先:** `assets/food/bowls/bwl004/bwl004-oblique-v2.png`
+- **形式:** PNG RGBA 1562x1007、空の皿、背景透過
+
+```text
+Change only the camera view of BWL004 from top-down to the elevated three-quarter oblique view of BWL017. Preserve BWL004's ivory porcelain, scalloped edge, delicate gold trim, broad rim, and shallow soup-plate shape. Do not turn it into a deep ramen bowl. Keep a wide empty interior for separately rendered broth and noodles, show the full near edge and shallow side wall, centered and fully visible on genuine transparency. No food, utensils, table, blue pattern, text, logo, watermark, or detached pixels. Draft only; verify the liquid surface and near-edge occlusion in Pixi before enabling selection.
+```
+
+<a id="bwl024"></a>
+
+## BWL024 — フレンチ風浅皿・斜め視点手前縁マスク v1
+
+- **状態:** ドラフト（BWL023に仮合わせ）
+- **保存先:** `assets/food/bowls/bwl004/bwl004-foreground-mask-oblique-v1.svg`
+- **形式:** SVG 1562x1007。白領域は仮の手前縁のみ
+
+```text
+Create a transparent vector alpha mask registered exactly to the BWL023 1562x1007 canvas. White marks only the near/front wall below the shallow plate's near rim; the far rim, inner well and outside remain transparent. The provisional path must be corrected after Pixi review with broth, noodles and toppings. No embedded image or text.
+```
 ```
 ```
