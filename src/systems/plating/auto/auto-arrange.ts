@@ -57,7 +57,9 @@ export function autoArrangeRecipe(recipe: PrototypeRecipe, options: AutoArrangeO
       if (typeof slot.placement.locked !== "boolean") throw new Error("invalid_topping_placement");
       const candidate = slot.placement.locked ? slot.placement : template.placements[slot.slotId];
       if (!candidate || ![candidate.x, candidate.y, candidate.rotationDeg, candidate.scale].every(Number.isFinite) || candidate.scale <= 0) throw new Error(`invalid_auto_arrange_placement:${template.id}:${slot.slotId}`);
-      if (!slot.placement.locked && !containsNormalizedMaskPoint(options.mask, candidate)) inMask = false;
+      // Locked placements are immutable, but they still constrain whether a template is valid.
+      // Otherwise auto-arrange could accept a layout while a locked topping remains outside the vessel.
+      if (!containsNormalizedMaskPoint(options.mask, candidate)) inMask = false;
       placements[slot.slotId] = { ...candidate, locked: slot.placement.locked };
     }
     if (!inMask) continue;

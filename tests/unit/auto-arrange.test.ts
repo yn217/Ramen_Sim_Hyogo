@@ -133,6 +133,20 @@ it("does not create an edit when every occupied topping is locked", () => {
   expect(session.autoArrange({ ...options(), templates: [] })).toMatchObject({ snapshot: before, templateId: null, score: 0 });
 });
 
+it("rejects templates when an immutable locked topping is outside the selected vessel mask", () => {
+  const source = structuredClone(recipe);
+  source.slots[0]!.placement = { ...source.slots[0]!.placement, x: 0.99, y: 0.5, locked: true };
+  source.slots[1] = { ...structuredClone(source.slots[0]!), slotId: 1, placement: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false } };
+  const before = structuredClone(source);
+
+  expect(() => autoArrangeRecipe(source, {
+    ...options(),
+    templates: [{ id: "valid-unlocked-only", placements: { 1: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1 } } }],
+  })).toThrow("no_valid_auto_arrangement");
+  expect(source).toEqual(before);
+  expect(source.slots[0]?.placement).toMatchObject({ x: 0.99, locked: true });
+});
+
 it("loads the checked-in vessel templates and feeds them to the arrangement session", () => {
   const catalog = loadArrangementTemplateCatalog(layoutData, vesselMasks);
   const session = new PrototypeCookingSession(recipe, {}, catalogue, rules, unlocked);
