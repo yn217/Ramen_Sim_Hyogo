@@ -8,6 +8,7 @@ import ingredientSeeds from "../../../data/ingredients/story-unlock-ingredients.
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../systems/cooking/prototype/index.js";
 import type { EllipseMask } from "../../systems/plating/geometry/ellipse-mask.js";
 import { loadArrangementTemplateCatalog } from "../../systems/plating/auto/template-catalog.js";
+import { buildIngredientAvailabilityCatalog } from "../../systems/ingredients/ingredient-availability.js";
 export { prototypeArrangementFootprints, prototypeFootprintCatalog, prototypePlatingFootprintFor } from "../../systems/plating/geometry/prototype-footprints.js";
 
 export const prototypeCatalog = createPrototypeCatalog(ingredientSource, techniqueSource);
@@ -18,6 +19,8 @@ export const prototypeRecipes = recipeSource.recipes.map((recipe) => ({
 })) as PrototypeRecipe[];
 export const prototypeRecipeDocument = recipeSource;
 export const prototypeIngredientSeeds = ingredientSeeds.items;
+/** All named items for palette/inspection UI, without treating narrative-only seeds as cookable data. */
+export const prototypeIngredientAvailability = buildIngredientAvailabilityCatalog(prototypeIngredientSeeds, prototypeCatalog.ingredients);
 export const prototypeVessel = vesselSource.vessels[0]!;
 export const prototypeVesselMask: EllipseMask = {
   center: prototypeVessel.placementMask.center,
