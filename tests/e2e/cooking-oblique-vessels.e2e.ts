@@ -36,7 +36,8 @@ for (const { assetId, vesselId } of obliqueVessels) {
 
     await page.setViewportSize({ width, height });
     await page.addInitScript(({ slotId, savedRecord }) => {
-      localStorage.setItem(`ramen-sim-hyogo:prototype-cooking:${slotId}`, JSON.stringify(savedRecord));
+      const key = `ramen-sim-hyogo:prototype-cooking:${slotId}`;
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(savedRecord));
     }, { slotId: saveSlotId, savedRecord: record });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "つづきから" }).click();
@@ -89,6 +90,17 @@ for (const { assetId, vesselId } of obliqueVessels) {
       }, saveSlotId);
       await expect.poll(occupiedSlotCount).toBe(1);
     }
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "つづきから" }).click();
+    const restoredHost = page.locator(".dish-canvas");
+    await expect(restoredHost).toHaveAttribute("data-dish-assets-loaded", "true");
+    await expect(restoredHost).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
+    await expect(restoredHost).not.toHaveAttribute("data-vessel-error");
+    const restoredPlacement = await readSavedPlacement();
+    if (!restoredPlacement) throw new Error("saved_placement_missing_after_resume");
+    expect(Math.abs(restoredPlacement.x - target.x)).toBeLessThan(0.02);
+    expect(Math.abs(restoredPlacement.y - target.y)).toBeLessThan(0.02);
     });
   }
 }
