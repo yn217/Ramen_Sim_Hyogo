@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
 import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, bowlSurfaceRegionInCanvas, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, placementMaskForVessel, pointerToVesselPlacement, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVessel, prototypeVesselForId, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
+import { surfaceRegionRenderScaleForRole } from "../../src/ui/cooking/multi-surface-vessel.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
 it.each([
@@ -308,6 +309,8 @@ it("keeps divided-platter broth, noodles, and topping wells on independent vesse
   expect(bowlBrothSurfaceInCanvas(1280, 720, 1, platter).centerY).toBeCloseTo(brothWell.centerY, 12);
   expect(Math.abs(noodleWell.centerX - brothWell.centerX)).toBeGreaterThan(100);
   expect(Math.abs(toppingWell.centerY - brothWell.centerY)).toBeGreaterThan(70);
+  expect(surfaceRegionRenderScaleForRole(platter?.surfaceRegions, "toppings")).toBe(0.3);
+  expect(surfaceRegionRenderScaleForRole(prototypeVessel.surfaceRegions, "toppings")).toBe(1);
 });
 
 it("does not apply vessel projection twice to an ingredient drop viewport", () => {

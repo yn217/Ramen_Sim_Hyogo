@@ -9,6 +9,7 @@ import { createFootprintContainmentTester, type PlatingFootprint } from "../../s
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
 import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
+import { surfaceRegionRenderScaleForRole } from "./multi-surface-vessel.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel, prototypeVesselForId } from "./prototype-data.js";
 
 export interface PlatingCanvasProps {
@@ -404,6 +405,7 @@ function drawDish(
   delete host.dataset.vesselError;
   const vesselPlacementMask = placementMaskForVessel(vessel, props.vesselMask);
   const hasIndependentToppingSurface = vessel.surfaceRegions?.some((region) => region.role === "toppings") ?? false;
+  const toppingRenderScale = surfaceRegionRenderScaleForRole(vessel.surfaceRegions, "toppings");
   const bowlAssetUrl = resolveVesselLayerAsset(vessel.visualAssetId);
   const bowlFrontAssetUrl = vessel.frontOcclusionMaskAssetId ? resolveVesselLayerAsset(vessel.frontOcclusionMaskAssetId) : undefined;
   const artBounds = obliqueBowlArtBounds(vessel);
@@ -637,10 +639,11 @@ function drawDish(
     liftShadow.visible = false;
     topping.addChild(liftShadow, toppingArt);
     topping.position.set(...projectCanvasPoint(slot.placement, width, height, props.recipe.vesselId));
-    topping.scale.set(openingSize.width * slot.placement.scale, openingSize.height * slot.placement.scale);
+    const renderedToppingScale = slot.placement.scale * toppingRenderScale;
+    topping.scale.set(openingSize.width * renderedToppingScale, openingSize.height * renderedToppingScale);
     // The topping container is scaled in bowl space; convert the desired screen lift
     // back into its local coordinates so it remains only a few pixels at any zoom.
-    const liftParts = { art: visualArt, shadow: liftShadow, offsetY: 4 / Math.max(1, openingSize.height * slot.placement.scale) };
+    const liftParts = { art: visualArt, shadow: liftShadow, offsetY: 4 / Math.max(1, openingSize.height * renderedToppingScale) };
     if (dragRef.current?.slotId === slot.slotId) {
       dragRef.current.liftParts = liftParts;
       applyDragLift(dragRef.current, dragRef.current.liftElapsedMs);
