@@ -407,7 +407,7 @@ function drawDish(
   const liquidSurface = bowlLiquidSurfaceInCanvas(width, height, vessel);
   const liquidSurfaceSize = { width: liquidSurface.width, height: liquidSurface.height };
   // Keep the liquid surface slightly fuller than the topping placement plane.
-  const brothSurface = bowlBrothSurfaceInCanvas(width, height, 1.15, vessel);
+  const brothSurface = bowlBrothSurfaceInCanvas(width, height, 1.17, vessel);
   const brothSurfaceSize = { width: brothSurface.width, height: brothSurface.height };
   const foodY = dishLayout.foodCenterY;
   const brothAsset = resolveBrothAsset(props.recipe.broth.visualAssetId);

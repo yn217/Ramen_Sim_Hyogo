@@ -139,25 +139,25 @@ it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
     expect(broth.height).toBeGreaterThan(base.height);
     expect(broth.centerX).toBe(base.centerX);
     expect(broth.centerY).toBe(base.centerY);
-    expect(broth.width / base.width).toBeCloseTo(1.15, 12);
-    expect(broth.height / base.height).toBeCloseTo(1.15, 12);
+    expect(broth.width / base.width).toBeCloseTo(1.17, 12);
+    expect(broth.height / base.height).toBeCloseTo(1.17, 12);
   },
 );
 
 it("renders the broth a little fuller while preserving the authored noodle size", () => {
   const base = bowlLiquidSurfaceInCanvas(1280, 720);
   const fullerBroth = bowlBrothSurfaceInCanvas(1280, 720);
-  expect(fullerBroth.width / base.width).toBeCloseTo(1.15, 12);
-  expect(fullerBroth.height / base.height).toBeCloseTo(1.15, 12);
+  expect(fullerBroth.width / base.width).toBeCloseTo(1.17, 12);
+  expect(fullerBroth.height / base.height).toBeCloseTo(1.17, 12);
   const previousVolume = bowlBrothSurfaceInCanvas(1280, 720, 1.1);
-  expect(fullerBroth.width / previousVolume.width).toBeCloseTo(1.15 / 1.1, 12);
-  expect(fullerBroth.height / previousVolume.height).toBeCloseTo(1.15 / 1.1, 12);
+  expect(fullerBroth.width / previousVolume.width).toBeCloseTo(1.17 / 1.1, 12);
+  expect(fullerBroth.height / previousVolume.height).toBeCloseTo(1.17 / 1.1, 12);
 });
 
 it("rejects invalid broth surface expansion factors", () => {
   expect(() => bowlBrothSurfaceInCanvas(1280, 720, 0.99)).toThrow("invalid_broth_surface_scale");
   expect(() => bowlBrothSurfaceInCanvas(1280, 720, Number.NaN)).toThrow("invalid_broth_surface_scale");
-  expect(() => bowlBrothSurfaceInCanvas(1280, 720, 1.16)).toThrow("invalid_broth_surface_scale");
+  expect(() => bowlBrothSurfaceInCanvas(1280, 720, 1.18)).toThrow("invalid_broth_surface_scale");
 });
 
 it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(

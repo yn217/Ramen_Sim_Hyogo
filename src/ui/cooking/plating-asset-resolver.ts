@@ -67,9 +67,9 @@ const brothAssetAliases: Readonly<Record<string, ResolvedBrothAsset>> = {
 };
 
 const noodleAssets: Readonly<Record<string, string>> = {
-  // NDL001 remains on saved prototypes; resolve it to the latest aligned-noodle draft
+  // NDL001 remains on saved prototypes; resolve it to the orderly parallel-strand draft
   // without rewriting the player's saved recipe. Earlier oblique drafts remain addressable.
-  NDL001: new URL("../../../assets/food/noodles/ndl001-oblique-v8.png", import.meta.url).href,
+  NDL001: new URL("../../../assets/food/noodles/ndl001-oblique-v7.png", import.meta.url).href,
   NDL011: new URL("../../../assets/food/noodles/ndl001-oblique-v6.png", import.meta.url).href,
   NDL012: new URL("../../../assets/food/noodles/ndl001-oblique-v7.png", import.meta.url).href,
   NDL013: new URL("../../../assets/food/noodles/ndl001-oblique-v8.png", import.meta.url).href,
