@@ -15,8 +15,8 @@ export default defineConfig({
   reporter: [["list"]],
   use: { baseURL: `http://${host}:${port}`, trace: "retain-on-failure" },
   webServer: {
-    command: `npx vite --host ${host} --port ${port} --strictPort`,
-    url: `http://${host}:${port}/shop-preview.html`,
+    command: `npm run preview -- --host ${host} --port ${port} --strictPort`,
+    url: `http://${host}:${port}/`,
     reuseExistingServer: true,
     timeout: 60_000,
   },
