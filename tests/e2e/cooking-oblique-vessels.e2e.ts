@@ -73,6 +73,9 @@ for (const { assetId, vesselId } of obliqueVessels) {
     // HTML drag coordinates are device-pixel rounded; permit at most a two-percent plane offset.
     expect(Math.abs(savedPlacement.x - target.x)).toBeLessThan(0.02);
     expect(Math.abs(savedPlacement.y - target.y)).toBeLessThan(0.02);
+    if (width === 1280) {
+      await host.locator("canvas").screenshot({ path: `test-results/${assetId.toLowerCase()}-oblique-vessel-with-topping-${width}x${height}.png` });
+    }
 
     if (assetId === "BWL004" && width === 1280) {
       const outsideTarget = {
