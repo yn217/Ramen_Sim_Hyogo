@@ -7,7 +7,7 @@ import { surfaceRegionForRole, type VesselSurfaceRole } from "./multi-surface-ve
 import { prototypeVessel, type PrototypeVessel } from "./prototype-data.js";
 
 const OBLIQUE_BOWL_ART_WIDTH = 1.1;
-export const BROTH_SURFACE_SCALE = 1.19;
+export const BROTH_SURFACE_SCALE = 1.23;
 const vesselViewportSpace: unique symbol = Symbol("vessel-viewport-space");
 interface VesselViewportRect extends ViewportRect {
   [vesselViewportSpace]: true;
