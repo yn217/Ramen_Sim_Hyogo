@@ -248,3 +248,28 @@ Target deliverable: PNG RGBA 1536x1536; pack interior+front rim+alpha mask all r
 
 Quality constraints / negative prompt: No noodles, soup, garnish, hands, lettering, logo or character; preserve repeatable registration across layers.
 ```
+
+<a id="bwl019"></a>
+
+## BWL019 — 白磁ラーメン鉢・斜め視点 v1
+
+- **状態:** ドラフト（描画候補。選択UIの有効化前にPixi配置レビューが必要）
+- **元素材:** BWL002の白磁器。BWL017はカメラ角度だけを参照
+- **保存先:** `assets/food/bowls/bwl002/bwl002-oblique-v1.png`
+- **形式:** PNG RGBA 1562x1007、空の器、背景透過
+
+```text
+Transform only the camera view of BWL002 from directly overhead to the elevated three-quarter oblique view of BWL017. Preserve BWL002's plain warm-white ivory porcelain identity, shape, and clean undecorated surface. Use BWL017 only for camera, framing, and rendering style; do not copy its blue pattern. Empty bowl, fully visible, centered, transparent background. No broth, noodles, toppings, utensils, table, text, logo, or detached pixels. Requires Pixi composition review; draft and not approved for distribution.
+```
+
+<a id="bwl020"></a>
+
+## BWL020 — 白磁ラーメン鉢・斜め視点手前縁マスク v1
+
+- **状態:** ドラフト（BWL019に仮合わせ。実画面確認が必要）
+- **保存先:** `assets/food/bowls/bwl002/bwl002-foreground-mask-oblique-v1.svg`
+- **形式:** SVG 1562x1007。白い領域は手前側の器壁のみ
+
+```text
+Create a transparent vector alpha mask registered exactly to the BWL019 1562x1007 canvas. White marks only the near/front wall below its elliptical rim; the back rim, interior, and outside remain transparent. The provisional curve is derived from BWL019 and must be corrected after Pixi review with broth, noodles and toppings. No embedded image or text.
+```

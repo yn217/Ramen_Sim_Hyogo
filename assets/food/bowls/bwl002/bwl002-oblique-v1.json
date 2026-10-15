@@ -1,0 +1,25 @@
+{
+  "id": "BWL019",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "asset": "assets/food/bowls/bwl002/bwl002-oblique-v1.png",
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": {
+      "left": 37,
+      "top": 23,
+      "rightExclusive": 1524,
+      "bottomExclusive": 1001
+    }
+  },
+  "sha256": "4c6780b9e459d9772bdbdb3dafdaa6b659cf8ec0478870d48c4ca239983c1b09",
+  "bytes": 1556438,
+  "sourceAssets": ["BWL002", "BWL017"],
+  "cameraVersion": "oblique-3q-v1",
+  "licenseStatus": "pending",
+  "notes": "Draft oblique camera derivative of the plain ivory BWL002 bowl, edited to remove detached transparent-background artifacts. Vessel masks and fit are provisional; the existing overhead BWL002 files are preserved."
+}

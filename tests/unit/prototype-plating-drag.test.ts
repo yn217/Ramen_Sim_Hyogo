@@ -148,6 +148,25 @@ it("uses the selected vessel mask for keyboard nudges instead of a stale caller 
   expect(drag.nudge(0, "right", staleMask)).toMatchObject({ accepted: true, changed: true });
 });
 
+it("rejects a drag outside the selected ivory bowl even if the caller supplies the wider indigo mask", () => {
+  const ivoryRecipe = structuredClone(recipe);
+  ivoryRecipe.vesselId = "vessel.ivory_bowl";
+  const session = new PrototypeCookingSession(ivoryRecipe, {
+    "ingredient.chicken_bones": 200,
+    "ingredient.noodles": 240,
+    "ingredient.scallion": 20,
+  }, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const drag = new PrototypePlatingDrag(session);
+  const before = session.snapshot;
+  const start = { x: viewport.left + 0.52 * viewport.width, y: viewport.top + 0.33 * viewport.height };
+  const widerStaleMask: EllipseMask = { center: { x: 0.5, y: 0.5 }, radii: { x: 0.49, y: 0.49 } };
+
+  expect(drag.begin(0, start, viewport)).toEqual({ accepted: true, slotId: 0 });
+  drag.move({ x: viewport.left + 0.9 * viewport.width, y: start.y }, widerStaleMask);
+  expect(drag.release(widerStaleMask)).toMatchObject({ accepted: false, reason: "outside_mask" });
+  expect(session.snapshot).toEqual(before);
+});
+
 it("does not let keyboard nudges move a visible topping footprint beyond the bowl", () => {
   const edgeRecipe = structuredClone(recipe);
   edgeRecipe.slots[0]!.placement = { ...edgeRecipe.slots[0]!.placement, x: 0.62, y: 0.5 };

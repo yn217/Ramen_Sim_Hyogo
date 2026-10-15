@@ -11,6 +11,8 @@ const vesselLayerAssets: Readonly<Record<string, string>> = {
   BWL016: new URL("../../../assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png", import.meta.url).href,
   BWL017: new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v7.png", import.meta.url).href,
   BWL018: new URL("../../../assets/food/bowls/bwl001/bwl001-foreground-mask-oblique-v3.svg", import.meta.url).href,
+  BWL019: new URL("../../../assets/food/bowls/bwl002/bwl002-oblique-v1.png", import.meta.url).href,
+  BWL020: new URL("../../../assets/food/bowls/bwl002/bwl002-foreground-mask-oblique-v1.svg", import.meta.url).href,
 };
 
 export function resolveVesselLayerAsset(assetId: string): string | undefined {

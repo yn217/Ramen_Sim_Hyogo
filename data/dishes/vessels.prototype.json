@@ -59,6 +59,64 @@
       },
       "frontOcclusionMaskAssetId": "BWL018",
       "note": "BWL017 is a draft wide/shallow bowl candidate generated to better match the cooking mockup; its canvasSize and imageBounds are measured from the referenced PNG at alpha>8. BWL018 is a transparent vector alpha mask registered to the exact BWL017 canvas for near-rim occlusion. BWL016 remains a foreground layer for the older BWL015 image and is intentionally not used here. cameraVersion identifies this candidate camera; anchor, placementArea, placementMask, liquidSurfaceMask, and the vector occlusion path remain provisional and require rendered alignment review."
+    },
+    {
+      "id": "vessel.ivory_bowl",
+      "nameJa": "白磁ラーメン鉢",
+      "visualAssetId": "BWL019",
+      "cameraVersion": "oblique-3q-v1",
+      "canvasSize": {
+        "width": 1562,
+        "height": 1007
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "imageBounds": {
+        "left": 0.023687580025608194,
+        "top": 0.022840119165839125,
+        "right": 0.9756722151088348,
+        "bottom": 0.9940417080436942
+      },
+      "allowedStyles": [
+        "ramen"
+      ],
+      "placementArea": {
+        "kind": "ellipse",
+        "center": {
+          "x": 0.5,
+          "y": 0.38
+        },
+        "radii": {
+          "x": 0.34,
+          "y": 0.22
+        }
+      },
+      "placementMask": {
+        "kind": "ellipse",
+        "center": {
+          "x": 0.5,
+          "y": 0.38
+        },
+        "radii": {
+          "x": 0.37,
+          "y": 0.25
+        }
+      },
+      "liquidSurfaceMask": {
+        "kind": "ellipse",
+        "center": {
+          "x": 0.5,
+          "y": 0.37
+        },
+        "radii": {
+          "x": 0.38,
+          "y": 0.26
+        }
+      },
+      "frontOcclusionMaskAssetId": "BWL020",
+      "note": "Draft oblique conversion of BWL002; geometry and foreground mask are initial estimates and must remain selectable only after rendered broth, noodle, topping, and pointer-alignment review. Original top-down BWL002 assets remain unchanged."
     }
   ]
 }

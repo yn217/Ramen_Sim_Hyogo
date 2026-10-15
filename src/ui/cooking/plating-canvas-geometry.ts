@@ -119,8 +119,8 @@ export function bowlLiquidSurfaceInCanvas(width: number, height: number, vessel:
 }
 
 /** Slightly fuller broth surface; independent from the smaller topping placement plane. */
-export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = 1.12, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
-  if (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > 1.12) throw new Error("invalid_broth_surface_scale");
+export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = 1.15, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
+  if (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > 1.15) throw new Error("invalid_broth_surface_scale");
   const liquid = bowlLiquidSurfaceInCanvas(width, height, vessel);
   const scaledWidth = liquid.width * requestedScale;
   const scaledHeight = liquid.height * requestedScale;
