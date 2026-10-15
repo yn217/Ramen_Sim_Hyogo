@@ -48,6 +48,14 @@ describe("prototype cooking evaluator", () => {
     expect(() => validateRecipe(recipe, catalogue, rules)).toThrow("invalid_topping_placement");
   });
 
+  it("requires a non-empty vessel id without coupling scoring to renderer support", () => {
+    const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
+    const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;
+    const recipe = structuredClone(load("../../data/recipes/examples.prototype.json").recipes[0]) as PrototypeRecipe;
+    recipe.vesselId = "  ";
+    expect(() => validateRecipe(recipe, catalogue, rules)).toThrow("invalid_vessel_id");
+  });
+
   it("rejects ingredients assigned to the wrong recipe component", () => {
     const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
     const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;

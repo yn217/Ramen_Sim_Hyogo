@@ -51,6 +51,18 @@ it("edits broth source, broth volume, and noodles independently with history and
   expect(loaded.snapshot.recipe.noodles).toEqual(edited.noodles);
 });
 
+it("rejects a blank vessel id atomically before editing or persisting the recipe", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const before = session.snapshot;
+  const malformed = structuredClone(before.recipe);
+  malformed.vesselId = " ";
+  expect(() => session.setRecipe(malformed)).toThrow("invalid_vessel_id");
+  expect(session.snapshot).toEqual(before);
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "vessel-validation");
+  expect(PrototypeCookingSession.load(port, "vessel-validation", catalogue, rules, new Set(["PRO001", "PRO002"])).snapshot).toEqual(before);
+});
+
 it("edits broth, noodles, and seasonings through category-safe atomic APIs", () => {
   const unlocked = new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]);
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked);
