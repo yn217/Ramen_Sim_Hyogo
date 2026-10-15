@@ -24,6 +24,7 @@ export type MiniGameErrorCode =
   | "invalid_transaction_id"
   | "transaction_conflict"
   | "not_completed_result"
+  | "invalid_result_context"
   | "invalid_reward_grant";
 
 export type Outcome<T> = { ok: true; value: T } | { ok: false; code: MiniGameErrorCode };
@@ -48,9 +49,16 @@ export interface MiniGameDefinition<S> {
   score(state: S): number;
 }
 
+/** Optional Story acquisition context; generic/optional mini-games may omit it. */
+export interface MiniGameContext {
+  readonly eventId: string;
+  readonly ingredientId: string;
+}
+
 export interface MiniGameSession<S> {
   readonly sessionId: string;
   readonly gameId: string;
+  readonly context?: MiniGameContext;
   readonly status: MiniGameStatus;
   readonly inputs: readonly MiniGameInput[];
   readonly state: S;
@@ -58,6 +66,8 @@ export interface MiniGameSession<S> {
 
 export interface MiniGameResult {
   readonly sessionId: string;
+  readonly gameId: string;
+  readonly context?: MiniGameContext;
   readonly completed: boolean;
   readonly score?: number;
 }
@@ -106,13 +116,21 @@ export function validateDefinition<S>(definition: MiniGameDefinition<S>): Outcom
   return { ok: true, value: true };
 }
 
-export function createSession<S>(definition: MiniGameDefinition<S>, sessionId: string): Outcome<MiniGameSession<S>> {
+export function createSession<S>(definition: MiniGameDefinition<S>, sessionId: string, context?: MiniGameContext): Outcome<MiniGameSession<S>> {
   const valid = validateDefinition(definition);
   if (!valid.ok) return valid;
   if (!isNonEmptyString(sessionId)) return fail("invalid_session_id");
+  if (context && (!isNonEmptyString(context.eventId) || !isNonEmptyString(context.ingredientId))) return fail("invalid_result_context");
   return {
     ok: true,
-    value: { sessionId, gameId: definition.gameId, status: "ready", inputs: [], state: definition.initialState() },
+    value: {
+      sessionId,
+      gameId: definition.gameId,
+      ...(context ? { context: { eventId: context.eventId, ingredientId: context.ingredientId } } : {}),
+      status: "ready",
+      inputs: [],
+      state: definition.initialState(),
+    },
   };
 }
 
@@ -152,7 +170,15 @@ export function completeSession<S>(
   if (session.status !== "playing") return fail("invalid_status");
   if (session.gameId !== definition.gameId) return fail("invalid_definition");
   if (!definition.isComplete(session.state)) return fail("not_complete");
-  const result: MiniGameResult = { sessionId: session.sessionId, completed: true, score: definition.score(session.state) };
+  const score = definition.score(session.state);
+  if (!Number.isFinite(score)) return fail("invalid_definition");
+  const result: MiniGameResult = {
+    sessionId: session.sessionId,
+    gameId: session.gameId,
+    ...(session.context ? { context: { ...session.context } } : {}),
+    completed: true,
+    score,
+  };
   return { ok: true, value: { session: { ...session, status: "completed" }, result } };
 }
 
@@ -165,7 +191,12 @@ export function cancelSession<S>(
     ok: true,
     value: {
       session: { ...session, status: "cancelled" },
-      result: { sessionId: session.sessionId, completed: false },
+      result: {
+        sessionId: session.sessionId,
+        gameId: session.gameId,
+        ...(session.context ? { context: { ...session.context } } : {}),
+        completed: false,
+      },
     },
   };
 }
@@ -175,8 +206,9 @@ export function replaySession<S>(
   definition: MiniGameDefinition<S>,
   sessionId: string,
   inputs: readonly MiniGameInput[],
+  context?: MiniGameContext,
 ): Outcome<MiniGameResult> {
-  const created = createSession(definition, sessionId);
+  const created = createSession(definition, sessionId, context);
   if (!created.ok) return created;
   const started = startSession(created.value);
   if (!started.ok) return started;
@@ -207,12 +239,13 @@ export function commitReward(
   policy: RewardPolicy,
 ): Outcome<CommitRewardValue> {
   if (!isNonEmptyString(transactionId)) return fail("invalid_transaction_id");
-  if (!result.completed || result.score === undefined) return fail("not_completed_result");
+  if (!result.completed || result.score === undefined || !Number.isFinite(result.score)) return fail("not_completed_result");
+  if (!isNonEmptyString(result.sessionId) || result.gameId !== gameId || !isNonEmptyString(gameId)) return fail("invalid_result_context");
   const existing = Object.prototype.hasOwnProperty.call(ledger.records, transactionId)
     ? ledger.records[transactionId]
     : undefined;
   if (existing) {
-    if (existing.sessionId !== result.sessionId || existing.gameId !== gameId) return fail("transaction_conflict");
+    if (existing.sessionId !== result.sessionId || existing.gameId !== gameId || JSON.stringify(existing.result) !== JSON.stringify(result)) return fail("transaction_conflict");
     return { ok: true, value: { ledger, status: "already_applied", record: existing } };
   }
   const grants: RewardGrant[] = [];
@@ -227,8 +260,38 @@ export function commitReward(
   };
 }
 
+/**
+ * Acquisition-specific guard. It accepts only a completed result produced for
+ * the exact event, ingredient, and game configured by the caller. The returned
+ * ledger/grants must be committed with Story unlock and initial stock atomically.
+ */
+export function commitAcquisitionReward<S>(
+  ledger: RewardLedger,
+  transactionId: string,
+  definition: MiniGameDefinition<S>,
+  session: MiniGameSession<S>,
+  result: MiniGameResult,
+  expected: MiniGameContext & { readonly gameId: string },
+  policy: RewardPolicy,
+): Outcome<CommitRewardValue> {
+  if (session.status !== "completed" || session.sessionId !== result.sessionId) return fail("not_completed_result");
+  if (!isNonEmptyString(expected.eventId) || !isNonEmptyString(expected.ingredientId) || !isNonEmptyString(expected.gameId) ||
+      definition.gameId !== expected.gameId || session.gameId !== expected.gameId || result.gameId !== expected.gameId ||
+      session.context?.eventId !== expected.eventId || session.context?.ingredientId !== expected.ingredientId ||
+      result.context?.eventId !== expected.eventId || result.context?.ingredientId !== expected.ingredientId) {
+    return fail("invalid_result_context");
+  }
+  const replayed = replaySession(definition, session.sessionId, session.inputs, session.context);
+  if (!replayed.ok || replayed.value.sessionId !== result.sessionId || replayed.value.gameId !== result.gameId ||
+      replayed.value.completed !== result.completed || replayed.value.score !== result.score ||
+      replayed.value.context?.eventId !== result.context?.eventId || replayed.value.context?.ingredientId !== result.context?.ingredientId) {
+    return fail("invalid_result_context");
+  }
+  return commitReward(ledger, transactionId, result, expected.gameId, policy);
+}
+
 function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0;
+  return typeof value === "string" && value.trim().length > 0;
 }
 
 function isValidInputShape(input: MiniGameInput): boolean {

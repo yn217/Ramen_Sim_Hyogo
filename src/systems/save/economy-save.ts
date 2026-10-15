@@ -424,8 +424,14 @@ function parseLedger(value: unknown): RewardLedger {
     const r = requireObj(entry, "invalid_reward_ledger");
     if (r.transactionId !== key || !isNonEmptyStr(r.sessionId) || !isNonEmptyStr(r.gameId)) fail("invalid_reward_ledger");
     const result = requireObj(r.result, "invalid_reward_ledger");
-    if (result.completed !== true || result.sessionId !== r.sessionId || !isFiniteNonNeg(result.score)) {
+    if (result.completed !== true || result.sessionId !== r.sessionId || (result.gameId !== undefined && result.gameId !== r.gameId) || !isFiniteNonNeg(result.score)) {
       fail("invalid_reward_ledger");
+    }
+    let context: { eventId: string; ingredientId: string } | undefined;
+    if (result.context !== undefined) {
+      const c = requireObj(result.context, "invalid_reward_ledger");
+      if (!isNonEmptyStr(c.eventId) || !isNonEmptyStr(c.ingredientId)) fail("invalid_reward_ledger");
+      context = { eventId: c.eventId, ingredientId: c.ingredientId };
     }
     if (!Array.isArray(r.grants)) fail("invalid_reward_ledger");
     const grants = r.grants.map((grant: unknown) => {
@@ -437,7 +443,13 @@ function parseLedger(value: unknown): RewardLedger {
       transactionId: key,
       sessionId: r.sessionId,
       gameId: r.gameId,
-      result: { sessionId: r.sessionId, completed: true, score: result.score },
+      result: {
+        sessionId: r.sessionId,
+        gameId: r.gameId,
+        ...(context ? { context } : {}),
+        completed: true,
+        score: result.score,
+      },
       grants,
     };
   }
