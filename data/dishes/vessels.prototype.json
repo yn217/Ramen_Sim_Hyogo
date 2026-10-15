@@ -117,6 +117,21 @@
       },
       "frontOcclusionMaskAssetId": "BWL020",
       "note": "Draft oblique conversion of BWL002; geometry and foreground mask are initial estimates and must remain selectable only after rendered broth, noodle, topping, and pointer-alignment review. Original top-down BWL002 assets remain unchanged."
+    },
+    {
+      "id": "vessel.black_glaze_bowl",
+      "nameJa": "黒釉ラーメン鉢",
+      "visualAssetId": "BWL021",
+      "cameraVersion": "oblique-3q-v1",
+      "canvasSize": { "width": 1562, "height": 1007 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.01856594110115237, "top": 0.014895729891757696, "right": 0.9827144686299616, "bottom": 0.9900695134061579 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.4 }, "radii": { "x": 0.35, "y": 0.22 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.4 }, "radii": { "x": 0.38, "y": 0.25 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.39 }, "radii": { "x": 0.39, "y": 0.26 } },
+      "frontOcclusionMaskAssetId": "BWL022",
+      "note": "Draft oblique camera derivative of BWL003. The geometry and near-wall mask are provisional estimates; verify Pixi broth, noodle, topping, and pointer alignment before exposing bowl selection. Original top-down BWL003 assets remain unchanged."
     }
   ]
 }

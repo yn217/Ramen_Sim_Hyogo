@@ -167,6 +167,25 @@ it("rejects a drag outside the selected ivory bowl even if the caller supplies t
   expect(session.snapshot).toEqual(before);
 });
 
+it("rejects a drag outside the selected black-glaze bowl despite a stale wider vessel mask", () => {
+  const blackRecipe = structuredClone(recipe);
+  blackRecipe.vesselId = "vessel.black_glaze_bowl";
+  const session = new PrototypeCookingSession(blackRecipe, {
+    "ingredient.chicken_bones": 200,
+    "ingredient.noodles": 240,
+    "ingredient.scallion": 20,
+  }, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const drag = new PrototypePlatingDrag(session);
+  const before = session.snapshot;
+  const start = { x: viewport.left + 0.52 * viewport.width, y: viewport.top + 0.33 * viewport.height };
+  const staleWiderMask: EllipseMask = { center: { x: 0.5, y: 0.5 }, radii: { x: 0.49, y: 0.49 } };
+
+  expect(drag.begin(0, start, viewport)).toEqual({ accepted: true, slotId: 0 });
+  drag.move({ x: viewport.left + 0.9 * viewport.width, y: start.y }, staleWiderMask);
+  expect(drag.release(staleWiderMask)).toMatchObject({ accepted: false, reason: "outside_mask" });
+  expect(session.snapshot).toEqual(before);
+});
+
 it("does not let keyboard nudges move a visible topping footprint beyond the bowl", () => {
   const edgeRecipe = structuredClone(recipe);
   edgeRecipe.slots[0]!.placement = { ...edgeRecipe.slots[0]!.placement, x: 0.62, y: 0.5 };

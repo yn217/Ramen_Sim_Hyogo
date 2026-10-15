@@ -42,6 +42,25 @@ it("projects BWL002 broth, noodles, and placement through its own draft geometry
   expect(recovered.y).toBeCloseTo(point.y, 12);
 });
 
+it("projects BWL003 liquid and topping placement through its own draft geometry", () => {
+  const blackGlaze = prototypeVesselForId("vessel.black_glaze_bowl");
+  expect(blackGlaze).toBeDefined();
+  const layout = fitObliqueDish(900, 600, blackGlaze);
+  const opening = bowlOpeningInCanvas(900, 600, blackGlaze);
+  const liquid = bowlLiquidSurfaceInCanvas(900, 600, blackGlaze);
+  const pointer = { x: 0.33, y: 0.62 };
+  const [screenX, screenY] = projectBowlPoint(pointer, 900, 600, blackGlaze);
+  const viewport = bowlOpeningViewport({ left: 15, top: 30, width: 900, height: 600 }, blackGlaze);
+  const roundTrip = screenToVesselPoint({ x: screenX + 15, y: screenY + 30 }, viewport);
+
+  expect(opening.centerY).toBeGreaterThan(liquid.centerY);
+  expect(layout.foodCenterY).toBeCloseTo(liquid.centerY, 12);
+  expect(opening.width).toBeCloseTo(900 * 0.70, 6);
+  expect(liquid.width).toBeCloseTo(900 * 0.78, 6);
+  expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
+  expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
+});
+
 it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
   "keeps the slightly enlarged broth surface aligned with the liquid plane at %i×%i",
   (width, height) => {

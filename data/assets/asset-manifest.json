@@ -4210,6 +4210,36 @@
       "depends_on": ["BWL019"]
     },
     {
+      "id": "BWL021",
+      "group": "tableware",
+      "name_ja": "黒釉ラーメン鉢・斜め視点 v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/bowls/bwl003/bwl003-oblique-v1.png",
+      "format": "PNG RGBA 1562x1007; elevated three-quarter view, empty charcoal glazed bowl, transparent background",
+      "production_method": "openai_image_generation",
+      "prompt_document": "docs/assets/prompts/tableware.md#bwl021",
+      "prompt_en": "Camera-angle derivative of BWL003, preserving its dark charcoal handmade glaze and matching the elevated three-quarter oblique camera of BWL017. Empty bowl, transparent background, no food, text, or blue decoration copied from the camera reference. Draft geometry; requires Pixi compositing and independent visual review.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["BWL003", "BWL017"]
+    },
+    {
+      "id": "BWL022",
+      "group": "tableware",
+      "name_ja": "黒釉ラーメン鉢・斜め視点手前縁マスク v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/bowls/bwl003/bwl003-foreground-mask-oblique-v1.svg",
+      "format": "SVG alpha mask 1562x1007; provisional near-wall path registered to BWL021",
+      "production_method": "vector_mask_from_vessel_geometry",
+      "prompt_document": "docs/assets/prompts/tableware.md#bwl022",
+      "prompt_en": "Provisional white near-wall alpha path aligned to the BWL021 PNG canvas for Pixi foreground occlusion. The path must be visually reviewed against broth, noodles, and topping placements before bowl selection is enabled.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["BWL021"]
+    },
+    {
       "id": "CMP001",
       "group": "lookdev-composites",
       "name_ja": "藍色の器・鶏清湯・細麺の完成見本（斜め視点・作業用）",

@@ -272,4 +272,29 @@ Transform only the camera view of BWL002 from directly overhead to the elevated 
 
 ```text
 Create a transparent vector alpha mask registered exactly to the BWL019 1562x1007 canvas. White marks only the near/front wall below its elliptical rim; the back rim, interior, and outside remain transparent. The provisional curve is derived from BWL019 and must be corrected after Pixi review with broth, noodles and toppings. No embedded image or text.
+
+<a id="bwl021"></a>
+
+## BWL021 — 黒釉ラーメン鉢・斜め視点 v1
+
+- **状態:** ドラフト（Pixiの具材・液面・マスク検収前）
+- **元素材:** BWL003黒釉器。BWL017はカメラと画角のみ参照
+- **保存先:** `assets/food/bowls/bwl003/bwl003-oblique-v1.png`
+- **形式:** PNG RGBA 1562x1007、空の器、背景透過
+
+```text
+Change only the camera view of the existing BWL003 deep charcoal handmade-glaze ramen bowl from top-down to the elevated three-quarter oblique camera of BWL017. Preserve its dark glaze, plain identity and proportions. Use BWL017 only for camera/framing, never copy its blue wave decoration or ivory color. One complete empty bowl with interior, far rim, front wall and foot; centered and fully visible on genuine transparency. No broth, noodles, toppings, utensils, table, text, logo, watermark or detached pixels. Draft only; verify the separately rendered soup, noodles, toppings and near-rim occlusion in Pixi before enabling selection.
+```
+
+<a id="bwl022"></a>
+
+## BWL022 — 黒釉ラーメン鉢・斜め視点手前縁マスク v1
+
+- **状態:** ドラフト（BWL021に仮合わせ。実画面確認が必要）
+- **保存先:** `assets/food/bowls/bwl003/bwl003-foreground-mask-oblique-v1.svg`
+- **形式:** SVG 1562x1007。白領域は仮の手前器壁のみ
+
+```text
+Create a transparent vector alpha mask registered exactly to the BWL021 1562x1007 canvas. White marks only the near/front wall below its elliptical rim; the back rim, interior and outside remain transparent. The provisional curve is derived from BWL021 and must be corrected after Pixi review with broth, noodles and toppings. No embedded image or text.
+```
 ```
