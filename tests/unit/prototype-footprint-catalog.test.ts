@@ -4,7 +4,7 @@ import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
 import { deriveAlphaOccupancyMask } from "../../src/systems/plating/geometry/alpha-occupancy-mask.js";
 import { createArrangementGeometryScore } from "../../src/systems/plating/geometry/arrangement-geometry.js";
 import { loadPrototypeFootprintCatalog, toPrototypePlatingFootprints } from "../../src/systems/plating/geometry/prototype-footprint-catalog.js";
-import { prototypePlatingFootprintFor } from "../../src/systems/plating/geometry/prototype-footprints.js";
+import { prototypeArrangementFootprints, prototypeArrangementFootprintsFor, prototypePlatingFootprintFor } from "../../src/systems/plating/geometry/prototype-footprints.js";
 import type { PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
 
 const source = JSON.parse(readFileSync("data/dishes/ingredient-footprints.prototype.json", "utf8"));
@@ -28,6 +28,16 @@ it("keeps each prototype footprint mask derived from its referenced PNG alpha", 
 it("registers one alpha footprint for every oblique topping asset TOP025–TOP037", () => {
   const ids = Object.keys(footprints).filter((key) => key.startsWith("asset.TOP")).sort();
   expect(ids).toEqual(Array.from({ length: 13 }, (_, index) => `asset.TOP${String(index + 25).padStart(3, "0")}`));
+});
+
+it("uses the same divided-platter topping scale for arrangement scoring as Pixi rendering", () => {
+  const scale = 0.3;
+  const base = prototypeArrangementFootprints["ingredient.scallion"]!;
+  const platter = prototypeArrangementFootprintsFor("vessel.divided_platter")["ingredient.scallion"]!;
+  expect(platter.width).toBeCloseTo(base.width * scale, 12);
+  expect(platter.height).toBeCloseTo(base.height * scale, 12);
+  expect(platter.mask).toBe(base.mask);
+  expect(prototypeArrangementFootprintsFor("vessel.indigo_bowl")["ingredient.scallion"]).toBe(base);
 });
 
 it("uses measured sprite alpha and prototype render bounds to prefer separated placements", () => {

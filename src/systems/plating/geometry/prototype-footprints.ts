@@ -16,6 +16,18 @@ const vesselToppingScales = Object.fromEntries(vesselSource.vessels.map((vessel)
   vessel.surfaceRegions?.find((region) => region.role === "toppings")?.renderScale ?? 1,
 ]));
 
+/** Returns arrangement footprints at the same per-vessel render scale used by Pixi and drag validation. */
+export function prototypeArrangementFootprintsFor(vesselId: string): Readonly<Record<string, PlatingFootprint>> {
+  const renderScale = vesselToppingScales[vesselId] ?? 1;
+  if (!Number.isFinite(renderScale) || renderScale <= 0) throw new Error("invalid_vessel_topping_render_scale");
+  if (renderScale === 1) return prototypeArrangementFootprints;
+  return Object.fromEntries(Object.entries(prototypeArrangementFootprints).map(([key, footprint]) => [key, {
+    ...footprint,
+    width: footprint.width * renderScale,
+    height: footprint.height * renderScale,
+  }]));
+}
+
 /** Resolves the footprint for the rendered asset before falling back to its ingredient variant. */
 export function prototypePlatingFootprintFor(slot: Pick<RecipeSlot, "ingredientId" | "variantState" | "visualAssetId">, vesselId?: string): PlatingFootprint {
   const assetFootprint = slot.visualAssetId ? prototypeArrangementFootprints[`asset.${slot.visualAssetId}`] : undefined;

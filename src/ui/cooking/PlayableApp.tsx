@@ -21,6 +21,7 @@ import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import { createArrangementGeometryScore } from "../../systems/plating/geometry/arrangement-geometry.js";
+import { prototypeArrangementFootprintsFor } from "../../systems/plating/geometry/prototype-footprints.js";
 import { AudioService } from "../../systems/audio/audio-service.js";
 import { BrowserAudioPlaybackPort } from "../../systems/audio/browser-audio-port.js";
 import { createManifestAvailability } from "../../systems/audio/audio-catalog.js";
@@ -63,7 +64,6 @@ import {
   prototypeStartingInventory,
   prototypeFreeUnlockedEvents,
   prototypeArrangementCatalog,
-  prototypeArrangementFootprints,
   prototypeFootprintCatalog,
   prototypeVesselMask,
   prototypeVesselForId,
@@ -608,17 +608,23 @@ export function CookingWorkbenchScreen() {
   const autoArrangeNow = useCallback(() => {
     const session = sessionRef.current;
     if (!session) return;
-    const layouts = prototypeArrangementCatalog.vessels["vessel.indigo_bowl"] ?? [];
+    const vesselId = session.snapshot.recipe.vesselId;
+    const vessel = prototypeVesselForId(vesselId);
+    const layouts = prototypeArrangementCatalog.vessels[vesselId] ?? [];
+    if (!vessel || layouts.length === 0) {
+      setNotice(text("proto.play.auto_arrange_unavailable"));
+      return;
+    }
     try {
       const result = session.autoArrange({
         layoutVersion: prototypeArrangementCatalog.layoutVersion,
-        mask: prototypeVesselMask,
+        mask: vessel.placementMask,
         templates: layouts,
         // Alpha footprints are measured from the actual sprites, while vessel geometry and weights
         // remain explicitly prototype-only. The catalog and score are not production tuning.
         score: createArrangementGeometryScore({
-          footprints: prototypeArrangementFootprints,
-          vesselMask: prototypeVesselMask,
+          footprints: prototypeArrangementFootprintsFor(vesselId),
+          vesselMask: vessel.placementMask,
           resolution: 48,
           weights: prototypeFootprintCatalog.geometryLossWeights,
         }),

@@ -14,6 +14,7 @@
   "proto.cooking.action.auto_arrange": "自動盛り付け",
   "proto.play.auto_arrange_draft_note": "素材の形を使って重なりを抑える試作配置です。器形状・評価重み・候補位置は調整中。ロック具材は動かしません。",
   "proto.play.auto_arrange_draft_notice": "試作テンプレートで配置しました。Undoで元に戻せます。",
+  "proto.play.auto_arrange_unavailable": "この器の自動盛り付け候補はまだありません。具材はドラッグして配置できます。",
   "proto.cooking.action.save_recipe": "レシピを保存",
   "proto.cooking.action.retry": "もう一度作る",
   "proto.cooking.error.ingredient_locked": "この食材はまだ見つけていません。",
