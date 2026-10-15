@@ -171,7 +171,7 @@
       "canvasSize": { "width": 1536, "height": 1536 },
       "anchor": { "x": 0.5, "y": 0.5 },
       "imageBounds": { "left": 0.009114583333333334, "top": 0.212890625, "right": 0.99609375, "bottom": 0.7740885416666666 },
-      "allowedStyles": ["tsukemen"],
+      "allowedStyles": ["ramen"],
       "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.5, "y": 0.5 } },
       "placementMask": { "kind": "ellipse", "center": { "x": 0.8, "y": 0.57 }, "radii": { "x": 0.08, "y": 0.06 } },
       "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.8, "y": 0.43 }, "radii": { "x": 0.105, "y": 0.078 } },
