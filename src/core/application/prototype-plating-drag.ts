@@ -4,7 +4,7 @@ import type { ViewportRect } from "../../systems/plating/geometry/coordinate-tra
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { NormalizedPlatingMask } from "../../systems/plating/geometry/normalized-mask.js";
 import { createFootprintContainmentTester } from "../../systems/plating/geometry/arrangement-geometry.js";
-import { prototypePlatingFootprintFor } from "../../systems/plating/geometry/prototype-footprints.js";
+import { prototypePlatingFootprintFor, prototypeVesselMaskFor } from "../../systems/plating/geometry/prototype-footprints.js";
 import { beginPointerDrag } from "../../systems/plating/interaction/pointer-drag.js";
 import type { DragPlacement, PointerDragGesture } from "../../systems/plating/interaction/pointer-drag.js";
 import { nudgeVesselPoint, type PlacementNudgeDirection } from "../../systems/plating/interaction/keyboard-nudge.js";
@@ -28,6 +28,7 @@ export class PrototypePlatingDrag {
   private viewport: ViewportRect | undefined;
   private recipeRevision = -1;
   private original: DragPlacement | undefined;
+  private gestureVesselId: string | undefined;
 
   constructor(private readonly cooking: PrototypeCookingSession) {}
 
@@ -35,13 +36,14 @@ export class PrototypePlatingDrag {
     if (!Number.isInteger(slotId) || slotId < 0 || slotId >= 12) throw new RangeError("invalid_drag_slot");
     if (this.gesture) return { accepted: false, slotId, reason: "pointer_drag_active" };
     const snapshot = this.cooking.snapshot;
+    const vesselMask = prototypeVesselMaskFor(snapshot.recipe.vesselId) ?? mask;
     const slot = snapshot.recipe.slots[slotId];
     if (!slot) return { accepted: false, slotId, reason: "empty_slot" };
     if (slot.placement.locked) return { accepted: false, slotId, reason: "locked" };
-    const moved = nudgeVesselPoint({ x: slot.placement.x, y: slot.placement.y }, direction, mask);
+    const moved = nudgeVesselPoint({ x: slot.placement.x, y: slot.placement.y }, direction, vesselMask);
     if (!moved.accepted) return { accepted: false, slotId, reason: moved.reason };
     const placement = { ...slot.placement, ...moved.point };
-    if (!createFootprintContainmentTester(prototypePlatingFootprintFor(slot), mask)(placement)) {
+    if (!createFootprintContainmentTester(prototypePlatingFootprintFor(slot), vesselMask)(placement)) {
       return { accepted: false, slotId, reason: "outside_mask" };
     }
     const changed = placement.x !== slot.placement.x || placement.y !== slot.placement.y;
@@ -61,12 +63,13 @@ export class PrototypePlatingDrag {
     this.viewport = { ...viewport };
     this.recipeRevision = snapshot.revision;
     this.original = { ...slot.placement };
+    this.gestureVesselId = snapshot.recipe.vesselId;
     return { accepted: true, slotId };
   }
 
   move(pointer: Point2, mask: NormalizedPlatingMask): DragPlacement {
     if (!this.gesture || !this.viewport) throw new Error("pointer_drag_not_active");
-    return this.gesture.moveFromScreen(pointer, this.viewport, mask);
+    return this.gesture.moveFromScreen(pointer, this.viewport, this.vesselMaskForGesture(mask));
   }
 
   release(mask: NormalizedPlatingMask): PlatingDragRelease {
@@ -74,15 +77,16 @@ export class PrototypePlatingDrag {
     const gesture = this.gesture;
     const original = this.original;
     const expectedRevision = this.recipeRevision;
+    const vesselMask = this.vesselMaskForGesture(mask);
     this.clear();
-    const result = gesture.release(mask);
+    const result = gesture.release(vesselMask);
     if (!result.accepted) return result;
     const snapshot = this.cooking.snapshot;
     if (snapshot.revision !== expectedRevision) return { accepted: false, slotId: result.slotId, reason: "stale_recipe_revision" };
     const changed = JSON.stringify(original) !== JSON.stringify(result.candidate);
     const slot = snapshot.recipe.slots[result.slotId];
     if (changed && slot) {
-      const containsPlacement = createFootprintContainmentTester(prototypePlatingFootprintFor(slot), mask);
+      const containsPlacement = createFootprintContainmentTester(prototypePlatingFootprintFor(slot), vesselMask);
       if (!containsPlacement(result.candidate)) {
         const nearestBoundarySuggestion = nearestFeasiblePlacement(original, result.candidate, containsPlacement);
         return {
@@ -110,6 +114,11 @@ export class PrototypePlatingDrag {
     this.viewport = undefined;
     this.recipeRevision = -1;
     this.original = undefined;
+    this.gestureVesselId = undefined;
+  }
+
+  private vesselMaskForGesture(fallback: NormalizedPlatingMask): NormalizedPlatingMask {
+    return prototypeVesselMaskFor(this.gestureVesselId ?? this.cooking.snapshot.recipe.vesselId) ?? fallback;
   }
 }
 

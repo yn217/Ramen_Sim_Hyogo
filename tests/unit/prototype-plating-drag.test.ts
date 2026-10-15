@@ -121,7 +121,15 @@ it("moves selected toppings with discrete controls as one undoable edit and reje
   expect(restored.undo().recipe.slots[0]?.placement).toEqual(initial);
 
   const afterMove = session.snapshot;
-  expect(drag.nudge(0, "right", { center: { x: afterMove.recipe.slots[0]!.placement.x, y: afterMove.recipe.slots[0]!.placement.y }, radii: { x: 0.01, y: 0.01 } })).toMatchObject({ accepted: false, reason: "outside_mask" });
+  const customMaskRecipe = structuredClone(recipe);
+  customMaskRecipe.vesselId = "vessel.custom-mask-fixture";
+  const customMaskSession = new PrototypeCookingSession(customMaskRecipe, {
+    "ingredient.chicken_bones": 200,
+    "ingredient.noodles": 240,
+    "ingredient.scallion": 20,
+  }, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const customMaskDrag = new PrototypePlatingDrag(customMaskSession);
+  expect(customMaskDrag.nudge(0, "right", { center: { x: customMaskSession.snapshot.recipe.slots[0]!.placement.x, y: customMaskSession.snapshot.recipe.slots[0]!.placement.y }, radii: { x: 0.01, y: 0.01 } })).toMatchObject({ accepted: false, reason: "outside_mask" });
   expect(session.snapshot).toEqual(afterMove);
   expect(drag.nudge(1, "up", mask)).toMatchObject({ accepted: false, reason: "empty_slot" });
 
@@ -129,6 +137,15 @@ it("moves selected toppings with discrete controls as one undoable edit and reje
   lockedRecipe.slots[0]!.placement.locked = true;
   const locked = new PrototypeCookingSession(lockedRecipe, {}, catalogue, rules, new Set(["PRO001", "PRO002"]));
   expect(new PrototypePlatingDrag(locked).nudge(0, "right", mask)).toMatchObject({ accepted: false, reason: "locked" });
+});
+
+it("uses the selected vessel mask for keyboard nudges instead of a stale caller mask", () => {
+  const session = makeSession();
+  const drag = new PrototypePlatingDrag(session);
+  const placement = session.snapshot.recipe.slots[0]!.placement;
+  const staleMask: EllipseMask = { center: { x: placement.x, y: placement.y }, radii: { x: 0.001, y: 0.001 } };
+
+  expect(drag.nudge(0, "right", staleMask)).toMatchObject({ accepted: true, changed: true });
 });
 
 it("does not let keyboard nudges move a visible topping footprint beyond the bowl", () => {
