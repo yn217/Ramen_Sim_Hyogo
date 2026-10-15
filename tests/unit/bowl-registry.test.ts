@@ -1,3 +1,5 @@
+import { existsSync, statSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BOWL_REGISTRY, bowlOptions, vesselIdForSelection } from "../../src/ui/cooking/bowl-registry.js";
 
@@ -8,6 +10,13 @@ describe("bowl registry", () => {
     expect([...assetIds].sort()).toEqual(["BWL001", "BWL002", "BWL003", "BWL004", "BWL005", "BWL006", "BWL007", "BWL008", "BWL009", "BWL010"]);
     expect(new Set(assetIds).size).toBe(assetIds.length);
     expect(BOWL_REGISTRY.every((entry) => entry.nameKey.length > 0 && entry.preview.length > 0)).toBe(true);
+  });
+  it("has a real preview image for every listed bowl", () => {
+    for (const entry of BOWL_REGISTRY) {
+      const previewPath = resolve("assets/food/bowls", entry.assetId.toLowerCase(), entry.preview);
+      expect(existsSync(previewPath), `${entry.assetId} preview is missing: ${previewPath}`).toBe(true);
+      expect(statSync(previewPath).size, `${entry.assetId} preview is empty`).toBeGreaterThan(0);
+    }
   });
   it("lists every registered bowl and supports only those with vessel geometry", () => {
     expect(options).toHaveLength(BOWL_REGISTRY.length);
