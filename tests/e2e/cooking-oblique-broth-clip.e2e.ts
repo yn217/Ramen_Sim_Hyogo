@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 for (const [width, height] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
-  test(`clips a square legacy broth texture to the oblique bowl opening at ${width}x${height}`, async ({ page }) => {
+  test(`renders the aligned noodle draft and clips broth to the oblique bowl at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();

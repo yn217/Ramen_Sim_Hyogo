@@ -1,0 +1,25 @@
+{
+  "id": "NDL015",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "asset": "assets/food/noodles/ndl001-oblique-v10.png",
+  "canvas": {
+    "width": 1774,
+    "height": 887,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": {
+      "left": 26,
+      "top": 83,
+      "rightExclusive": 1762,
+      "bottomExclusive": 831
+    }
+  },
+  "sha256": "b27d107d81ff7a40919cf5babaa95edb42d95e1af1183be39a61cc83dd50a70b",
+  "bytes": 1368337,
+  "sourceAssets": ["NDL014", "BWL017"],
+  "cameraVersion": "oblique-3q-v2",
+  "licenseStatus": "pending",
+  "notes": "Shallow parallel-strand arrangement candidate based on the user's noodle alignment reference. Preserves earlier noodle drafts and saved recipes. Not approved for distribution."
+}

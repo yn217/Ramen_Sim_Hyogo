@@ -93,7 +93,7 @@ it("resolves the aligned fine-noodle draft asset used by prototype recipes", () 
   expect(createHash("sha256").update(asset).digest("hex")).toBe(metadata.sha256);
 });
 
-it.each([["NDL013", "v8"], ["NDL014", "v9"]] as const)("validates parallel fine-noodle draft %s as transparent, versioned runtime art", (assetId, version) => {
+it.each([["NDL013", "v8"], ["NDL014", "v9"], ["NDL015", "v10"]] as const)("validates parallel fine-noodle draft %s as transparent, versioned runtime art", (assetId, version) => {
   expect(resolveNoodleAsset(assetId)).toContain(`ndl001-oblique-${version}.png`);
   expect(resolveNoodleAsset("NDL012")).toContain("ndl001-oblique-v7.png");
   const assetPath = `assets/food/noodles/ndl001-oblique-${version}`;

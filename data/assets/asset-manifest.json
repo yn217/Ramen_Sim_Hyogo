@@ -4673,6 +4673,21 @@
       "depends_on": ["NDL013", "BWL017"]
     },
     {
+      "id": "NDL015",
+      "group": "broths-noodles-oils",
+      "name_ja": "平行麺線・薄い盛り付け斜め視点 v10",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/noodles/ndl001-oblique-v10.png",
+      "format": "PNG RGBA 1774x887; isolated shallow aligned noodle layer, elevated three-quarter oblique view",
+      "production_method": "openai_image_generation",
+      "prompt_document": "docs/assets/prompts/broths-noodles-oils.md#ndl015",
+      "prompt_en": "Create a shallow broad layer of many separate fine cooked ramen strands in pale warm wheat-gold. Each strand runs nearly the full length in one diagonal direction, closely side-by-side with gentle coherent waves and visible separation. Match the project's painterly oblique food style. Reference image is for noodle arrangement only. No compact nest, bundle silhouette, braid, crossed strands, loops, bowl, broth, toppings, steam, shadow, utensils, text, or background. Genuine transparent alpha.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["NDL014", "BWL017"]
+    },
+    {
       "id": "NDL011",
       "group": "broths-noodles-oils",
       "name_ja": "整列した細麺・斜め視点 v6",

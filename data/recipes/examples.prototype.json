@@ -31,7 +31,7 @@
       "noodles": {
         "ingredientId": "ingredient.noodles",
         "quantityGrams": 120,
-        "visualAssetId": "NDL014"
+        "visualAssetId": "NDL015"
       },
       "seasonings": [],
       "slots": [
@@ -118,7 +118,7 @@
       "noodles": {
         "ingredientId": "ingredient.noodles",
         "quantityGrams": 120,
-        "visualAssetId": "NDL014"
+        "visualAssetId": "NDL015"
       },
       "seasonings": [],
       "slots": [
@@ -221,7 +221,7 @@
       "noodles": {
         "ingredientId": "ingredient.noodles",
         "quantityGrams": 120,
-        "visualAssetId": "NDL014"
+        "visualAssetId": "NDL015"
       },
       "seasonings": [
         {
