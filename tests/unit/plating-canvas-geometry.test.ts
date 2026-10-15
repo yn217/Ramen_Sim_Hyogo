@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, bowlSurfaceRegionInCanvas, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, bowlSurfaceRegionInCanvas, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, placementMaskForVessel, pointerToVesselPlacement, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVessel, prototypeVesselForId, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
@@ -320,4 +320,20 @@ it("does not apply vessel projection twice to an ingredient drop viewport", () =
   expect(passedThroughLegacyHandler).toBe(projected);
   const target = { x: projected.left + projected.width * 0.8, y: projected.top + projected.height * 0.57 };
   expect(screenToVesselPoint(target, passedThroughLegacyHandler)).toEqual({ x: 0.8, y: 0.57 });
+});
+
+it("validates palette drops against the selected vessel instead of the default bowl mask", () => {
+  const plate = prototypeVesselForId("vessel.french_soup_plate");
+  expect(plate).toBeDefined();
+  if (!plate) throw new Error("missing_french_soup_plate");
+  const canvas = { left: 70, top: 90, width: 500, height: 500 };
+  const selectedOpening = bowlOpeningViewport(canvas, plate);
+  const toScreen = (point: { x: number; y: number }) => ({
+    x: selectedOpening.left + point.x * selectedOpening.width,
+    y: selectedOpening.top + point.y * selectedOpening.height,
+  });
+
+  expect(pointerToVesselPlacement(toScreen(plate.placementMask.center), selectedOpening, plate)).toEqual(plate.placementMask.center);
+  // This point is inside the broad BWL001 fallback ellipse but outside the selected shallow plate.
+  expect(pointerToVesselPlacement(toScreen({ x: 0.89, y: 0.54 }), selectedOpening, plate)).toBeNull();
 });

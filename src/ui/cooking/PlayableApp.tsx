@@ -18,9 +18,7 @@ import { MemoryPrototypeCookingSavePort, type PrototypeCookingSavePort } from ".
 import { DEFAULT_SETTINGS, SettingsService, WebStorageSettingsPort, type UserSettings } from "../../systems/shell/settings-service.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
-import { containsPoint } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
-import { screenToVesselPoint } from "../../systems/plating/geometry/coordinate-transform.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
 import { createArrangementGeometryScore } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { AudioService } from "../../systems/audio/audio-service.js";
@@ -68,8 +66,9 @@ import {
   prototypeArrangementFootprints,
   prototypeFootprintCatalog,
   prototypeVesselMask,
+  prototypeVesselForId,
 } from "./prototype-data.js";
-import { bowlOpeningViewport } from "./plating-canvas-geometry.js";
+import { pointerToVesselPlacement } from "./plating-canvas-geometry.js";
 
 type Locale = "ja" | "en";
 type Screen = "title" | "kitchen" | "settings" | "story-entry" | "story-map" | "story-kitchen";
@@ -587,8 +586,9 @@ export function CookingWorkbenchScreen() {
   const addToppingAtDrop = useCallback((ingredientId: string, point: Point2, canvasViewport: ViewportRect): void => {
     const session = sessionRef.current;
     if (!session) return;
-    const placement = screenToVesselPoint(point, bowlOpeningViewport(canvasViewport));
-    if (!containsPoint(prototypeVesselMask, placement)) {
+    const vessel = prototypeVesselForId(session.snapshot.recipe.vesselId);
+    const placement = vessel ? pointerToVesselPlacement(point, canvasViewport, vessel) : null;
+    if (!placement) {
       setNotice(text("proto.play.error.outside"));
       return;
     }

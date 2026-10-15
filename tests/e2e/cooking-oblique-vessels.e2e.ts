@@ -72,6 +72,23 @@ for (const { assetId, vesselId } of obliqueVessels) {
     // HTML drag coordinates are device-pixel rounded; permit at most a two-percent plane offset.
     expect(Math.abs(savedPlacement.x - target.x)).toBeLessThan(0.02);
     expect(Math.abs(savedPlacement.y - target.y)).toBeLessThan(0.02);
+
+    if (assetId === "BWL004" && width === 1280) {
+      const outsideTarget = {
+        x: Math.min(0.99, vessel.placementMask.center.x + vessel.placementMask.radii.x + 0.035),
+        y: vessel.placementMask.center.y,
+      };
+      const [outsideX, outsideY] = projectBowlPoint(outsideTarget, bounds.width, bounds.height, vessel);
+      await page.locator('[data-ingredient-id="ingredient.onion"]').dragTo(host, {
+        targetPosition: { x: outsideX, y: outsideY },
+      });
+      const occupiedSlotCount = () => page.evaluate((slotId) => {
+        const saved = localStorage.getItem(`ramen-sim-hyogo:prototype-cooking:${slotId}`);
+        const state = saved ? JSON.parse(saved) as { state?: { recipe?: { slots?: Array<unknown> } } } : null;
+        return state?.state?.recipe?.slots?.filter(Boolean).length ?? 0;
+      }, saveSlotId);
+      await expect.poll(occupiedSlotCount).toBe(1);
+    }
     });
   }
 }

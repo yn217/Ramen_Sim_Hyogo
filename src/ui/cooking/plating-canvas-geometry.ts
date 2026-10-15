@@ -1,6 +1,8 @@
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import type { NormalizedPlatingMask } from "../../systems/plating/geometry/normalized-mask.js";
+import { containsNormalizedMaskPoint } from "../../systems/plating/geometry/normalized-mask.js";
+import { screenToVesselPoint } from "../../systems/plating/geometry/coordinate-transform.js";
 import { surfaceRegionForRole, type VesselSurfaceRole } from "./multi-surface-vessel.js";
 import { prototypeVessel, type PrototypeVessel } from "./prototype-data.js";
 
@@ -107,6 +109,12 @@ export function bowlOpeningViewport(rect: ViewportRect, vessel: PrototypeVessel 
     height: opening.height,
     [vesselViewportSpace]: true,
   };
+}
+
+/** Converts a pointer drop through the selected vessel's editor plane and rejects points outside that vessel. */
+export function pointerToVesselPlacement(point: Point2, viewport: ViewportRect, vessel: PrototypeVessel): Point2 | null {
+  const placement = screenToVesselPoint(point, bowlOpeningViewport(viewport, vessel));
+  return containsNormalizedMaskPoint(vessel.placementMask, placement) ? placement : null;
 }
 
 export function projectBowlPoint(point: Point2, width: number, height: number, vessel: PrototypeVessel = prototypeVessel): [number, number] {
