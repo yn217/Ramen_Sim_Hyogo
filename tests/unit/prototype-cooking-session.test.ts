@@ -86,6 +86,13 @@ it("normalizes legacy duplicate seasoning lines in one undoable explicit edit", 
     { ingredientId: "ingredient.salt", quantityGrams: 0.4, techniqueId: "" },
     { ingredientId: "ingredient.salt", quantityGrams: 0.5, techniqueId: "" },
   ];
+  const removalSession = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, unlocked);
+  const removed = removalSession.removeSeasoning(0);
+  expect(removed.recipe.seasonings).toEqual([]);
+  expect(removed.undoRecipes).toHaveLength(1);
+  removalSession.undo();
+  expect(removalSession.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+
   const session = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, unlocked);
 
   const edited = session.setSeasoningQuantity(1, 2);
