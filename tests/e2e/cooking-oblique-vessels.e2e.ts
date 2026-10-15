@@ -52,6 +52,8 @@ for (const { assetId, vesselId } of obliqueVessels) {
     if (!vessel) throw new Error(`missing_registered_vessel:${vesselId}`);
     const target = vessel.placementMask.center;
     const [dropX, dropY] = projectBowlPoint(target, bounds.width, bounds.height, vessel);
+    // Capture the unselected dish before interaction highlights affect visual review.
+    await host.locator("canvas").screenshot({ path: `test-results/${assetId.toLowerCase()}-oblique-vessel.png` });
     await page.locator('[data-ingredient-id="ingredient.onion"]').dragTo(host, {
       targetPosition: { x: dropX, y: dropY },
     });
