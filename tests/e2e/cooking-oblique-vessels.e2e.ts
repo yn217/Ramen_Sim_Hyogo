@@ -18,7 +18,8 @@ const obliqueVessels = [
 ] as const;
 
 for (const { assetId, vesselId } of obliqueVessels) {
-  test(`${assetId} oblique bowl renders its registered mask and preserves drag coordinates`, async ({ page }) => {
+  for (const [width, height] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
+    test(`${assetId} oblique bowl renders its registered mask and preserves drag coordinates at ${width}x${height}`, async ({ page }) => {
     // Continue is exposed for the well-known browser prototype save slot.
     // Playwright gives each test an isolated browser context, so this key is safe to reuse.
     const saveSlotId = "browser-prototype";
@@ -33,7 +34,7 @@ for (const { assetId, vesselId } of obliqueVessels) {
     const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
     const record = session.save(new MemoryPrototypeCookingSavePort(), saveSlotId);
 
-    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.setViewportSize({ width, height });
     await page.addInitScript(({ slotId, savedRecord }) => {
       localStorage.setItem(`ramen-sim-hyogo:prototype-cooking:${slotId}`, JSON.stringify(savedRecord));
     }, { slotId: saveSlotId, savedRecord: record });
@@ -53,7 +54,7 @@ for (const { assetId, vesselId } of obliqueVessels) {
     const target = vessel.placementMask.center;
     const [dropX, dropY] = projectBowlPoint(target, bounds.width, bounds.height, vessel);
     // Capture the unselected dish before interaction highlights affect visual review.
-    await host.locator("canvas").screenshot({ path: `test-results/${assetId.toLowerCase()}-oblique-vessel.png` });
+    await host.locator("canvas").screenshot({ path: `test-results/${assetId.toLowerCase()}-oblique-vessel-${width}x${height}.png` });
     await page.locator('[data-ingredient-id="ingredient.onion"]').dragTo(host, {
       targetPosition: { x: dropX, y: dropY },
     });
@@ -71,5 +72,6 @@ for (const { assetId, vesselId } of obliqueVessels) {
     // HTML drag coordinates are device-pixel rounded; permit at most a two-percent plane offset.
     expect(Math.abs(savedPlacement.x - target.x)).toBeLessThan(0.02);
     expect(Math.abs(savedPlacement.y - target.y)).toBeLessThan(0.02);
-  });
+    });
+  }
 }
