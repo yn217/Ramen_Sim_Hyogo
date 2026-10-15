@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVessel, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
@@ -162,4 +162,27 @@ it("keeps the active wide bowl's image bounds and native aspect synchronized wit
 
 it("rejects malformed alpha bounds rather than emitting invalid renderer geometry", () => {
   expect(() => fitAlphaContentToRect({ centerX: 0, centerY: 0, width: 1, height: 1 }, { left: 0.7, top: 0, right: 0.6, bottom: 1 })).toThrow("invalid_alpha_content_fit");
+});
+
+it("derives bowl image fit, broth plane, and pointer projection from the selected vessel definition", () => {
+  const alternate = {
+    ...prototypeVessel,
+    id: "vessel.test_wide",
+    canvasSize: { width: 1800, height: 900 },
+    placementArea: { kind: "ellipse" as const, center: { x: 0.5, y: 0.6 }, radii: { x: 0.4, y: 0.24 } },
+    liquidSurfaceMask: { kind: "ellipse" as const, center: { x: 0.5, y: 0.55 }, radii: { x: 0.34, y: 0.2 } },
+  };
+  const bounds = obliqueBowlArtBounds(alternate);
+  const layout = fitObliqueDish(1280, 720, alternate);
+  const opening = bowlOpeningInCanvas(1280, 720, alternate);
+  const liquid = bowlLiquidSurfaceInCanvas(1280, 720, alternate);
+  const broth = bowlBrothSurfaceInCanvas(1280, 720, 1.08, alternate);
+  const point = projectBowlPoint({ x: 0.25, y: 0.75 }, 1280, 720, alternate);
+
+  expect(bounds.width / bounds.height).toBeCloseTo(2, 12);
+  expect(layout.scale * bounds.height).toBeLessThanOrEqual(720);
+  expect(opening.centerY).toBeCloseTo(layout.bowlCenterY + layout.scale * bounds.height * 0.1, 12);
+  expect(liquid.centerY).toBeCloseTo(layout.bowlCenterY + layout.scale * bounds.height * 0.05, 12);
+  expect(broth.width).toBeCloseTo(liquid.width * 1.08, 12);
+  expect(point).toEqual([opening.left + opening.width * 0.25, opening.top + opening.height * 0.75]);
 });

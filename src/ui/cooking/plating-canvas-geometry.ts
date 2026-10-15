@@ -1,12 +1,19 @@
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
-import { prototypeVessel } from "./prototype-data.js";
+import { prototypeVessel, type PrototypeVessel } from "./prototype-data.js";
 
 const OBLIQUE_BOWL_ART_WIDTH = 1.1;
 export const OBLIQUE_BOWL_ART_BOUNDS = {
   width: OBLIQUE_BOWL_ART_WIDTH,
   height: OBLIQUE_BOWL_ART_WIDTH * prototypeVessel.canvasSize.height / prototypeVessel.canvasSize.width,
 } as const;
+
+export function obliqueBowlArtBounds(vessel: PrototypeVessel = prototypeVessel): AspectFitSize {
+  if (!Number.isFinite(vessel.canvasSize.width) || !Number.isFinite(vessel.canvasSize.height) || vessel.canvasSize.width <= 0 || vessel.canvasSize.height <= 0) {
+    throw new Error("invalid_vessel_canvas_size");
+  }
+  return { width: OBLIQUE_BOWL_ART_WIDTH, height: OBLIQUE_BOWL_ART_WIDTH * vessel.canvasSize.height / vessel.canvasSize.width };
+}
 
 export interface ObliqueDishLayout {
   centerX: number;
@@ -62,11 +69,12 @@ export const OBLIQUE_BROTH_ALPHA_BOUNDS: NormalizedAlphaBounds = {
 };
 
 /** Keeps the oblique bowl texture at its measured source aspect ratio inside any Pixi viewport. */
-export function fitObliqueDish(width: number, height: number): ObliqueDishLayout {
+export function fitObliqueDish(width: number, height: number, vessel: PrototypeVessel = prototypeVessel): ObliqueDishLayout {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) throw new Error("invalid_dish_viewport");
-  const scale = Math.min(width / OBLIQUE_BOWL_ART_BOUNDS.width, height / OBLIQUE_BOWL_ART_BOUNDS.height);
+  const artBounds = obliqueBowlArtBounds(vessel);
+  const scale = Math.min(width / artBounds.width, height / artBounds.height);
   const bowlCenterY = height * 0.56;
-  const liquidCenterY = bowlCenterY + scale * OBLIQUE_BOWL_ART_BOUNDS.height * (prototypeVessel.liquidSurfaceMask.center.y - 0.5);
+  const liquidCenterY = bowlCenterY + scale * artBounds.height * (vessel.liquidSurfaceMask.center.y - 0.5);
   return {
     centerX: width / 2,
     // Keep noodles on the same vessel-defined plane as the broth and placement coordinates.
@@ -77,8 +85,8 @@ export function fitObliqueDish(width: number, height: number): ObliqueDishLayout
 }
 
 /** Maps the normalized editor placement plane to the vessel's registered placement area. */
-export function bowlOpeningViewport(rect: ViewportRect): ViewportRect {
-  const opening = bowlOpeningInCanvas(rect.width, rect.height);
+export function bowlOpeningViewport(rect: ViewportRect, vessel: PrototypeVessel = prototypeVessel): ViewportRect {
+  const opening = bowlOpeningInCanvas(rect.width, rect.height, vessel);
   return {
     left: rect.left + opening.left,
     top: rect.top + opening.top,
@@ -87,8 +95,8 @@ export function bowlOpeningViewport(rect: ViewportRect): ViewportRect {
   };
 }
 
-export function projectBowlPoint(point: Point2, width: number, height: number): [number, number] {
-  const opening = bowlOpeningInCanvas(width, height);
+export function projectBowlPoint(point: Point2, width: number, height: number, vessel: PrototypeVessel = prototypeVessel): [number, number] {
+  const opening = bowlOpeningInCanvas(width, height, vessel);
   return [
     opening.left + point.x * opening.width,
     opening.top + point.y * opening.height,
@@ -96,24 +104,24 @@ export function projectBowlPoint(point: Point2, width: number, height: number): 
 }
 
 /** Returns the pixel dimensions shared by normalized topping bounds and placement anchors. */
-export function bowlOpeningSize(width: number, height: number): BowlOpeningSize {
-  const opening = bowlOpeningInCanvas(width, height);
+export function bowlOpeningSize(width: number, height: number, vessel: PrototypeVessel = prototypeVessel): BowlOpeningSize {
+  const opening = bowlOpeningInCanvas(width, height, vessel);
   return { width: opening.width, height: opening.height };
 }
 
-export function bowlOpeningInCanvas(width: number, height: number): BowlOpeningRect {
-  return bowlAreaInCanvas(width, height, prototypeVessel.placementArea);
+export function bowlOpeningInCanvas(width: number, height: number, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
+  return bowlAreaInCanvas(width, height, vessel.placementArea, vessel);
 }
 
 /** Returns the separately registered liquid surface used only for broth and noodle rendering. */
-export function bowlLiquidSurfaceInCanvas(width: number, height: number): BowlOpeningRect {
-  return bowlAreaInCanvas(width, height, prototypeVessel.liquidSurfaceMask);
+export function bowlLiquidSurfaceInCanvas(width: number, height: number, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
+  return bowlAreaInCanvas(width, height, vessel.liquidSurfaceMask, vessel);
 }
 
 /** Slightly fuller broth surface; independent from the smaller topping placement plane. */
-export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = 1.12): BowlOpeningRect {
+export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = 1.12, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
   if (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > 1.12) throw new Error("invalid_broth_surface_scale");
-  const liquid = bowlLiquidSurfaceInCanvas(width, height);
+  const liquid = bowlLiquidSurfaceInCanvas(width, height, vessel);
   const scaledWidth = liquid.width * requestedScale;
   const scaledHeight = liquid.height * requestedScale;
   return {
@@ -139,10 +147,12 @@ function bowlAreaInCanvas(
   width: number,
   height: number,
   area: { center: Point2; radii: Point2 },
+  vessel: PrototypeVessel,
 ): BowlOpeningRect {
-  const layout = fitObliqueDish(width, height);
-  const bowlWidth = layout.scale * OBLIQUE_BOWL_ART_BOUNDS.width;
-  const bowlHeight = layout.scale * OBLIQUE_BOWL_ART_BOUNDS.height;
+  const layout = fitObliqueDish(width, height, vessel);
+  const artBounds = obliqueBowlArtBounds(vessel);
+  const bowlWidth = layout.scale * artBounds.width;
+  const bowlHeight = layout.scale * artBounds.height;
   const bowlLeft = layout.centerX - bowlWidth / 2;
   const bowlTop = layout.bowlCenterY - bowlHeight / 2;
   const centerX = bowlLeft + area.center.x * bowlWidth;

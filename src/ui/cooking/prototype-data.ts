@@ -18,13 +18,32 @@ export const prototypeRecipes = recipeSource.recipes.map((recipe) => ({
 })) as PrototypeRecipe[];
 export const prototypeRecipeDocument = recipeSource;
 export const prototypeIngredientSeeds = ingredientSeeds.items;
-export const prototypeVessel = vesselSource.vessels[0]!;
+export interface PrototypeVessel {
+  id: string;
+  nameJa: string;
+  visualAssetId: string;
+  cameraVersion: string;
+  canvasSize: { width: number; height: number };
+  anchor: { x: number; y: number };
+  imageBounds: { left: number; top: number; right: number; bottom: number };
+  allowedStyles: string[];
+  placementArea: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
+  placementMask: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
+  liquidSurfaceMask: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
+  frontOcclusionMaskAssetId?: string;
+}
+
+export const prototypeVessels = vesselSource.vessels as PrototypeVessel[];
+export const prototypeVessel = prototypeVessels[0]!;
+export function prototypeVesselForId(vesselId: string): PrototypeVessel | undefined {
+  return prototypeVessels.find((vessel) => vessel.id === vesselId);
+}
 export const prototypeVesselMask: EllipseMask = {
   center: prototypeVessel.placementMask.center,
   radii: prototypeVessel.placementMask.radii,
 };
 export const prototypeArrangementCatalog = loadArrangementTemplateCatalog(arrangementSource, {
-  [prototypeVessel.id]: prototypeVessel.placementMask,
+  ...Object.fromEntries(prototypeVessels.map((vessel) => [vessel.id, vessel.placementMask])),
 });
 
 // The browser slice is a content preview, so its three fixture recipes are explicitly unlocked.
