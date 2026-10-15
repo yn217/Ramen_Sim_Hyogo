@@ -75,6 +75,7 @@ const noodleAssets: Readonly<Record<string, string>> = {
   NDL011: new URL("../../../assets/food/noodles/ndl001-oblique-v6.png", import.meta.url).href,
   NDL012: new URL("../../../assets/food/noodles/ndl001-oblique-v7.png", import.meta.url).href,
   NDL013: new URL("../../../assets/food/noodles/ndl001-oblique-v8.png", import.meta.url).href,
+  NDL014: new URL("../../../assets/food/noodles/ndl001-oblique-v9.png", import.meta.url).href,
   NDL002: new URL("../../../assets/food/noodles/ndl002-oblique-v5.png", import.meta.url).href,
   NDL003: new URL("../../../assets/food/noodles/ndl003-oblique-v5.png", import.meta.url).href,
   NDL004: new URL("../../../assets/food/noodles/ndl004-oblique-v5.png", import.meta.url).href,

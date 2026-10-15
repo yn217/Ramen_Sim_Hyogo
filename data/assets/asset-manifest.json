@@ -4658,6 +4658,21 @@
       "depends_on": ["NDL011", "BWL017"]
     },
     {
+      "id": "NDL014",
+      "group": "broths-noodles-oils",
+      "name_ja": "平行に整列した細麺・斜め視点 v9",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/noodles/ndl001-oblique-v9.png",
+      "format": "PNG RGBA 1619x971; isolated parallel fine noodles, elevated three-quarter oblique view",
+      "production_method": "openai_image_generation",
+      "prompt_document": "docs/assets/prompts/broths-noodles-oils.md#ndl014",
+      "prompt_en": "Refine the existing painterly oblique noodle sprite into a compact serving of many thin pale wheat-gold strands close together in mostly parallel lines flowing in the same direction with gentle consistent shallow waves. Use the attached food photo only as an arrangement reference. Allow only a few restrained short turns at the ends; no loops, coils, knots, dangling strands, bowl, broth, toppings, steam, shadow, glow, plate, utensils, text, or background. Genuine transparent alpha; keep all noodle ends inside the canvas.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["NDL013", "BWL017"]
+    },
+    {
       "id": "NDL011",
       "group": "broths-noodles-oils",
       "name_ja": "整列した細麺・斜め視点 v6",
