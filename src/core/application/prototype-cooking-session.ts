@@ -264,6 +264,10 @@ export class PrototypeCookingSession {
     const current = requireToppingSlot(this.state.recipe, slotId);
     if (![placement.x, placement.y, placement.rotationDeg, placement.scale].every(Number.isFinite) || placement.x < 0 || placement.x > 1 || placement.y < 0 || placement.y > 1 || placement.scale <= 0) throw new Error("invalid_topping_placement");
     if (typeof placement.locked !== "boolean") throw new Error("invalid_topping_placement");
+    if (current.placement.locked && (placement.x !== current.placement.x || placement.y !== current.placement.y ||
+      placement.rotationDeg !== current.placement.rotationDeg || placement.scale !== current.placement.scale)) {
+      throw new Error("topping_locked");
+    }
     if (JSON.stringify(placement) === JSON.stringify(current.placement)) return this.snapshot;
     const vesselMask = prototypeVesselMaskFor(this.state.recipe.vesselId);
     if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(current, this.state.recipe.vesselId), vesselMask)(placement)) {

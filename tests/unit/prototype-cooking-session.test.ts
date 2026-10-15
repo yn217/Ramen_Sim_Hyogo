@@ -490,6 +490,24 @@ it("rejects a newly added topping whose visible footprint crosses the vessel wit
   expect(session.snapshot).toEqual(before);
 });
 
+it("keeps a locked topping immovable until an explicit unlock", () => {
+  const emptyToppings = structuredClone(recipes[0]!);
+  emptyToppings.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(emptyToppings, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  session.addTopping("ingredient.scallion", 8, { x: 0.5, y: 0.5 });
+  session.setToppingLocked(0, true);
+  const locked = session.snapshot;
+  const lockedPlacement = locked.recipe.slots[0]!.placement;
+
+  expect(() => session.setToppingPlacement(0, { ...lockedPlacement, x: 0.6 })).toThrow("topping_locked");
+  // A caller cannot evade the lock by combining a move with an unlock in one command.
+  expect(() => session.setToppingPlacement(0, { ...lockedPlacement, x: 0.6, locked: false })).toThrow("topping_locked");
+  expect(session.snapshot).toEqual(locked);
+
+  session.setToppingLocked(0, false);
+  expect(session.setToppingPlacement(0, { ...lockedPlacement, x: 0.6, locked: false }).recipe.slots[0]?.placement.x).toBe(0.6);
+});
+
 it("adds a topping to the divided platter's smaller garnish well using its vessel-scaled footprint", () => {
   const platterRecipe = structuredClone(recipes[0]!);
   platterRecipe.vesselId = "vessel.divided_platter";
