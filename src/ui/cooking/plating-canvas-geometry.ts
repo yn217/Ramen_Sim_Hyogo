@@ -5,6 +5,7 @@ import { surfaceRegionForRole, type VesselSurfaceRole } from "./multi-surface-ve
 import { prototypeVessel, type PrototypeVessel } from "./prototype-data.js";
 
 const OBLIQUE_BOWL_ART_WIDTH = 1.1;
+export const BROTH_SURFACE_SCALE = 1.19;
 const vesselViewportSpace: unique symbol = Symbol("vessel-viewport-space");
 interface VesselViewportRect extends ViewportRect {
   [vesselViewportSpace]: true;
@@ -139,8 +140,8 @@ export function bowlLiquidSurfaceInCanvas(width: number, height: number, vessel:
 }
 
 /** Slightly fuller broth surface; independent from the smaller topping placement plane. */
-export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = 1.17, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
-  if (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > 1.17) throw new Error("invalid_broth_surface_scale");
+export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = BROTH_SURFACE_SCALE, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
+  if (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > BROTH_SURFACE_SCALE) throw new Error("invalid_broth_surface_scale");
   const liquid = bowlSurfaceRegionInCanvas(width, height, "broth", vessel);
   const scaledWidth = liquid.width * requestedScale;
   const scaledHeight = liquid.height * requestedScale;

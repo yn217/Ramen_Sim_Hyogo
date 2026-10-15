@@ -7,7 +7,7 @@ import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
-import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel, prototypeVesselForId } from "./prototype-data.js";
 
@@ -414,7 +414,7 @@ function drawDish(
   const liquidSurface = bowlLiquidSurfaceInCanvas(width, height, vessel);
   const liquidSurfaceSize = { width: liquidSurface.width, height: liquidSurface.height };
   // Keep the liquid surface slightly fuller than the topping placement plane.
-  const brothSurface = bowlBrothSurfaceInCanvas(width, height, 1.17, vessel);
+  const brothSurface = bowlBrothSurfaceInCanvas(width, height, BROTH_SURFACE_SCALE, vessel);
   const brothSurfaceSize = { width: brothSurface.width, height: brothSurface.height };
   const foodY = dishLayout.foodCenterY;
   const brothAsset = resolveBrothAsset(props.recipe.broth.visualAssetId);
