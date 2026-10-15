@@ -7,6 +7,7 @@ import type { TutorialProgress } from "../../systems/tutorial/tutorial-service.j
 import type { DayPhase } from "../../systems/day/game-calendar.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import type { ShopOperationsState } from "./shop-operations.js";
+import type { RewardLedger } from "../../systems/minigames/domain.js";
 
 export interface GameState {
   schemaVersion: number;
@@ -30,6 +31,8 @@ export interface GameState {
   storyCooking?: PrototypeCookingSnapshot;
   /** Story kitchen transaction id -> packs consumed, so a repeated commit never consumes twice. */
   storyKitchenApplied?: Record<string, Record<string, number>>;
+  /** Verified Story ingredient-acquisition mini-game rewards, committed with unlock and stock. */
+  storyAcquisitionRewards?: RewardLedger;
   tutorialProgress?: TutorialProgress;
   /** Single optional QUEST01 tracking target. Quest views remain derived from persisted game facts. */
   trackedQuestId?: string | null;

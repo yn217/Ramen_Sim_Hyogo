@@ -10,6 +10,7 @@ import { TutorialService, type TutorialStep, type TutorialServiceOptions } from 
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
 import { QuestService, type QuestFacts, type QuestView } from "../../systems/quests/quest-service.js";
+import { commitAcquisitionReward, emptyRewardLedger, type MiniGameContext, type MiniGameDefinition, type MiniGameResult, type MiniGameSession, type RewardPolicy } from "../../systems/minigames/domain.js";
 
 export class GameSession {
   private editor: RecipeEditor;
@@ -95,6 +96,77 @@ export class GameSession {
       inventory: { ...this.state.inventory, quantities, ...(nonTradeable ? { nonTradeableQuantities: nonTradeable } : {}) },
       storyCooking: structuredClone(cooking),
       ...(transactionId !== null ? { storyKitchenApplied: { ...applied, [transactionId]: { ...consume } } } : {}),
+    };
+    try {
+      saveGame(this.savePort, slotId, next);
+    } catch (error) {
+      return { ok: false, reason: error instanceof Error ? error.message : "save_write_failed" };
+    }
+    this.state = next;
+    this.persistedFingerprint = JSON.stringify(next);
+    return { ok: true, code: "applied" };
+  }
+
+  /**
+   * Atomically commits an already completed acquisition mini-game with its event unlock and initial stock.
+   * The game rules and stock amount remain injected data; this method only validates and persists the contract.
+   */
+  commitStoryAcquisition<S>(input: {
+    transactionId: string;
+    slotId: string;
+    definition: MiniGameDefinition<S>;
+    session: MiniGameSession<S>;
+    result: MiniGameResult;
+    expected: MiniGameContext & { gameId: string };
+    event: GameEvent;
+    occurrenceId: string;
+    eventContext?: EventContext;
+    rewardPolicy: RewardPolicy;
+  }): { ok: true; code: "applied" | "already_applied" } | { ok: false; reason: string } {
+    const { transactionId, slotId, definition, session, result, expected, event, occurrenceId, eventContext, rewardPolicy } = input;
+    if (!slotId.trim()) return { ok: false, reason: "save_slot_required" };
+    if (event.id !== expected.eventId || !(event.rewards ?? []).some((reward) => reward.kind === "unlockIngredient" && reward.id === expected.ingredientId)) {
+      return { ok: false, reason: "acquisition_event_missing_unlock_reward" };
+    }
+    // Older saves may already have this unlock but no minigame ledger. Preserve their progress without
+    // retroactively awarding stock or requiring them to replay an acquisition that predates the rule.
+    if (this.state.storyProgress?.unlockedIngredientIds.includes(expected.ingredientId)) {
+      return { ok: true, code: "already_applied" };
+    }
+
+    const committed = commitAcquisitionReward(
+      this.state.storyAcquisitionRewards ?? emptyRewardLedger(),
+      transactionId,
+      definition,
+      session,
+      result,
+      expected,
+      rewardPolicy,
+    );
+    if (!committed.ok) return { ok: false, reason: committed.code };
+    if (committed.value.status === "already_applied") return { ok: true, code: "already_applied" };
+
+    const ingredientGrantKind = `ingredient:${expected.ingredientId}`;
+    const ingredientGrants = committed.value.record.grants.filter((grant) => grant.kind === ingredientGrantKind);
+    if (ingredientGrants.length !== 1 || !Number.isSafeInteger(ingredientGrants[0]?.amount) || ingredientGrants[0]!.amount <= 0 ||
+        committed.value.record.grants.length !== 1) {
+      return { ok: false, reason: "invalid_initial_ingredient_stock_grant" };
+    }
+    const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
+    const engine = new EventEngine({ ...structuredClone(progress), money: this.state.inventory.money });
+    const eventResult = engine.complete(event, occurrenceId, { ...eventContext, gameDay: this.state.gameDay });
+    if (!eventResult.applied) return { ok: false, reason: `acquisition_event_${eventResult.reason}` };
+    const { money, ...storyProgress } = eventResult.state;
+    const quantities = { ...this.state.inventory.quantities };
+    quantities[expected.ingredientId] = (quantities[expected.ingredientId] ?? 0) + ingredientGrants[0]!.amount;
+    if (!Number.isSafeInteger(quantities[expected.ingredientId])) return { ok: false, reason: "invalid_initial_ingredient_stock_grant" };
+    const nonTradeableQuantities = { ...(this.state.inventory.nonTradeableQuantities ?? {}) };
+    nonTradeableQuantities[expected.ingredientId] = (nonTradeableQuantities[expected.ingredientId] ?? 0) + ingredientGrants[0]!.amount;
+    const next: GameState = {
+      ...this.state,
+      inventory: { ...this.state.inventory, money, quantities, nonTradeableQuantities },
+      storyProgress,
+      storyAcquisitionRewards: committed.value.ledger,
     };
     try {
       saveGame(this.savePort, slotId, next);

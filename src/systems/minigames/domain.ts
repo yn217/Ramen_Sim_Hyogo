@@ -281,6 +281,13 @@ export function commitAcquisitionReward<S>(
       result.context?.eventId !== expected.eventId || result.context?.ingredientId !== expected.ingredientId) {
     return fail("invalid_result_context");
   }
+  const priorAcquisition = Object.values(ledger.records).find((record) =>
+    record.result.context?.eventId === expected.eventId && record.result.context?.ingredientId === expected.ingredientId,
+  );
+  if (priorAcquisition) {
+    if (priorAcquisition.gameId !== expected.gameId || JSON.stringify(priorAcquisition.result) !== JSON.stringify(result)) return fail("transaction_conflict");
+    return { ok: true, value: { ledger, status: "already_applied", record: priorAcquisition } };
+  }
   const replayed = replaySession(definition, session.sessionId, session.inputs, session.context);
   if (!replayed.ok || replayed.value.sessionId !== result.sessionId || replayed.value.gameId !== result.gameId ||
       replayed.value.completed !== result.completed || replayed.value.score !== result.score ||
