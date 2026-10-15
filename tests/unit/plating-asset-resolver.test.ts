@@ -54,6 +54,11 @@ it("selects oblique noodle artwork from the recipe visual asset ID", () => {
   }
 });
 
+it("resolves the divided platter base and registered foreground-rim layer", () => {
+  expect(resolveVesselLayerAsset("BWL006")).toContain("bwl006-base.png");
+  expect(resolveVesselLayerAsset("BWL029")).toContain("bwl006-foreground-rim.png");
+});
+
 it("resolves the aligned fine-noodle draft asset used by prototype recipes", () => {
   const url = resolveNoodleAsset("NDL011");
   expect(url).toContain("ndl001-oblique-v6.png");

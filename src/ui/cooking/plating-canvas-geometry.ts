@@ -1,9 +1,14 @@
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import type { NormalizedPlatingMask } from "../../systems/plating/geometry/normalized-mask.js";
+import { surfaceRegionForRole, type VesselSurfaceRole } from "./multi-surface-vessel.js";
 import { prototypeVessel, type PrototypeVessel } from "./prototype-data.js";
 
 const OBLIQUE_BOWL_ART_WIDTH = 1.1;
+const vesselViewportSpace: unique symbol = Symbol("vessel-viewport-space");
+interface VesselViewportRect extends ViewportRect {
+  [vesselViewportSpace]: true;
+}
 export const OBLIQUE_BOWL_ART_BOUNDS = {
   width: OBLIQUE_BOWL_ART_WIDTH,
   height: OBLIQUE_BOWL_ART_WIDTH * prototypeVessel.canvasSize.height / prototypeVessel.canvasSize.width,
@@ -91,13 +96,15 @@ export function fitObliqueDish(width: number, height: number, vessel: PrototypeV
 }
 
 /** Maps the normalized editor placement plane to the vessel's registered placement area. */
-export function bowlOpeningViewport(rect: ViewportRect, vessel: PrototypeVessel = prototypeVessel): ViewportRect {
+export function bowlOpeningViewport(rect: ViewportRect, vessel: PrototypeVessel = prototypeVessel): VesselViewportRect {
+  if (vesselViewportSpace in rect) return rect as VesselViewportRect;
   const opening = bowlOpeningInCanvas(rect.width, rect.height, vessel);
   return {
     left: rect.left + opening.left,
     top: rect.top + opening.top,
     width: opening.width,
     height: opening.height,
+    [vesselViewportSpace]: true,
   };
 }
 
@@ -119,15 +126,22 @@ export function bowlOpeningInCanvas(width: number, height: number, vessel: Proto
   return bowlAreaInCanvas(width, height, vessel.placementArea, vessel);
 }
 
-/** Returns the separately registered liquid surface used only for broth and noodle rendering. */
+/** Returns a vessel-specific content plane; legacy bowls use their original single ellipses. */
+export function bowlSurfaceRegionInCanvas(width: number, height: number, role: VesselSurfaceRole, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
+  const fallback = role === "toppings" ? vessel.placementArea : vessel.liquidSurfaceMask;
+  const area = surfaceRegionForRole(vessel.surfaceRegions, role, fallback);
+  return bowlAreaInCanvas(width, height, area, vessel);
+}
+
+/** Returns the noodle plane for legacy callers. */
 export function bowlLiquidSurfaceInCanvas(width: number, height: number, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
-  return bowlAreaInCanvas(width, height, vessel.liquidSurfaceMask, vessel);
+  return bowlSurfaceRegionInCanvas(width, height, "noodles", vessel);
 }
 
 /** Slightly fuller broth surface; independent from the smaller topping placement plane. */
 export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = 1.17, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
   if (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > 1.17) throw new Error("invalid_broth_surface_scale");
-  const liquid = bowlLiquidSurfaceInCanvas(width, height, vessel);
+  const liquid = bowlSurfaceRegionInCanvas(width, height, "broth", vessel);
   const scaledWidth = liquid.width * requestedScale;
   const scaledHeight = liquid.height * requestedScale;
   return {

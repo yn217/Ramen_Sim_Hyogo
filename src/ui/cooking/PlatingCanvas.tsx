@@ -341,7 +341,13 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     const host = hostRef.current;
     if (!ingredientId || !host) return;
     const rect = host.getBoundingClientRect();
-    callbacksRef.current.onDropIngredient?.(ingredientId, { x: event.clientX, y: event.clientY }, { left: rect.left, top: rect.top, width: rect.width, height: rect.height });
+    const vessel = prototypeVesselForId(callbacksRef.current.recipe.vesselId);
+    const canvasViewport = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+    callbacksRef.current.onDropIngredient?.(
+      ingredientId,
+      { x: event.clientX, y: event.clientY },
+      bowlOpeningViewport(canvasViewport, vessel),
+    );
   };
 
   return <div className={`dish-canvas ${dropActive ? "is-drop-target" : ""}`} ref={hostRef} aria-label={props.vesselLabel} role="img"
@@ -397,6 +403,7 @@ function drawDish(
   }
   delete host.dataset.vesselError;
   const vesselPlacementMask = placementMaskForVessel(vessel, props.vesselMask);
+  const hasIndependentToppingSurface = vessel.surfaceRegions?.some((region) => region.role === "toppings") ?? false;
   const bowlAssetUrl = resolveVesselLayerAsset(vessel.visualAssetId);
   const bowlFrontAssetUrl = vessel.frontOcclusionMaskAssetId ? resolveVesselLayerAsset(vessel.frontOcclusionMaskAssetId) : undefined;
   const artBounds = obliqueBowlArtBounds(vessel);
@@ -527,7 +534,7 @@ function drawDish(
   const occupied = props.recipe.slots.filter((slot): slot is RecipeSlot => slot !== null)
     .sort((a, b) => a.placement.y - b.placement.y || a.slotId - b.slotId);
   for (const slot of occupied) {
-    const footprint = prototypePlatingFootprintFor(slot);
+    const footprint = prototypePlatingFootprintFor(slot, props.recipe.vesselId);
     const footprintWidth = footprint?.width ?? prototypeFootprintCatalog.prototypeRenderBounds.width;
     const footprintHeight = footprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
     const containmentFootprint: PlatingFootprint = footprint ?? {
@@ -664,13 +671,15 @@ function drawDish(
     toppingVisuals.set(slot.slotId, visualArt);
     origins.set(slot.slotId, { x: slot.placement.x, y: slot.placement.y });
   }
-  app.stage.addChild(toppingLayer);
+  // Ordinary bowls keep the near-rim occlusion above food. Divided platters may
+  // have a dedicated garnish well in front of that rim, so defer that layer.
+  if (!hasIndependentToppingSurface) app.stage.addChild(toppingLayer);
 
   let selectionGizmo: Container | null = null;
   if (props.selectedSlotId !== null) {
     const selected = occupied.find((slot) => slot.slotId === props.selectedSlotId);
     if (selected) {
-      const selectedFootprint = prototypePlatingFootprintFor(selected);
+      const selectedFootprint = prototypePlatingFootprintFor(selected, props.recipe.vesselId);
       const footprintWidth = selectedFootprint?.width ?? prototypeFootprintCatalog.prototypeRenderBounds.width;
       const footprintHeight = selectedFootprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
       const ringTransform = new Container();
@@ -729,6 +738,8 @@ function drawDish(
   } else {
     drawFallbackBowlFront(app, bowlLeft, bowlTop, bowlWidth, bowlHeight, cx);
   }
+
+  if (hasIndependentToppingSurface) app.stage.addChild(toppingLayer);
 
   // Match the cooking scene-graph contract: food is occluded by the near rim,
   // while the selected-only transform gizmo remains visible above the vessel.

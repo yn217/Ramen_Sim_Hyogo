@@ -164,6 +164,26 @@
       "note": "Draft camera derivative of BWL005. Geometry and foreground mask are initial estimates; verify broth, noodle, topping and drag-pointer registration in Pixi before enabling vessel selection. Original overhead assets remain unchanged."
     },
     {
+      "id": "vessel.divided_platter",
+      "nameJa": "仕切りワンプレート",
+      "visualAssetId": "BWL006",
+      "cameraVersion": "oblique-platter-v1",
+      "canvasSize": { "width": 1536, "height": 1536 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.009114583333333334, "top": 0.212890625, "right": 0.99609375, "bottom": 0.7740885416666666 },
+      "allowedStyles": ["tsukemen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.5, "y": 0.5 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.8, "y": 0.57 }, "radii": { "x": 0.08, "y": 0.06 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.8, "y": 0.43 }, "radii": { "x": 0.105, "y": 0.078 } },
+      "surfaceRegions": [
+        { "id": "platter-noodle-well", "role": "noodles", "area": { "center": { "x": 0.34, "y": 0.46 }, "radii": { "x": 0.29, "y": 0.17 } } },
+        { "id": "platter-dipping-well", "role": "broth", "area": { "center": { "x": 0.8, "y": 0.43 }, "radii": { "x": 0.105, "y": 0.078 } } },
+        { "id": "platter-garnish-well", "role": "toppings", "renderScale": 0.3, "area": { "center": { "x": 0.8, "y": 0.57 }, "radii": { "x": 0.08, "y": 0.06 } } }
+      ],
+      "frontOcclusionMaskAssetId": "BWL029",
+      "note": "Draft multi-surface platter candidate. The three ellipses were estimated from the existing 1536x1536 artwork and need rendered alignment review; broth, orderly noodles and draggable toppings are routed to independent wells. The base and rim remain rights-pending; do not call approved."
+    },
+    {
       "id": "vessel.tamba_ware_bowl",
       "nameJa": "丹波焼モチーフ器",
       "visualAssetId": "BWL027",

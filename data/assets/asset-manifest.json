@@ -4330,6 +4330,21 @@
       "depends_on": ["BWL027"]
     },
     {
+      "id": "BWL029",
+      "group": "tableware",
+      "name_ja": "仕切りワンプレート・手前縁レイヤー",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/bowls/bwl006/bwl006-foreground-rim.png",
+      "format": "PNG RGBA 1536x1536; alpha cutout aligned to the BWL006 divided-platter canvas",
+      "production_method": "existing_asset_layer_registration",
+      "prompt_document": "docs/assets/prompts/tableware.md#bwl006",
+      "prompt_en": "Existing near/front-rim layer for the BWL006 divided platter, registered to the exact base canvas. Draft composition layer; verify that broth and toppings are naturally occluded before selection. No distribution approval implied.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["BWL006"]
+    },
+    {
       "id": "CMP001",
       "group": "lookdev-composites",
       "name_ja": "藍色の器・鶏清湯・細麺の完成見本（斜め視点・作業用）",

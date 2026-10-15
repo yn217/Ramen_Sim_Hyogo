@@ -43,7 +43,7 @@ export class PrototypePlatingDrag {
     const moved = nudgeVesselPoint({ x: slot.placement.x, y: slot.placement.y }, direction, vesselMask);
     if (!moved.accepted) return { accepted: false, slotId, reason: moved.reason };
     const placement = { ...slot.placement, ...moved.point };
-    if (!createFootprintContainmentTester(prototypePlatingFootprintFor(slot), vesselMask)(placement)) {
+    if (!createFootprintContainmentTester(prototypePlatingFootprintFor(slot, snapshot.recipe.vesselId), vesselMask)(placement)) {
       return { accepted: false, slotId, reason: "outside_mask" };
     }
     const changed = placement.x !== slot.placement.x || placement.y !== slot.placement.y;
@@ -86,7 +86,7 @@ export class PrototypePlatingDrag {
     const changed = JSON.stringify(original) !== JSON.stringify(result.candidate);
     const slot = snapshot.recipe.slots[result.slotId];
     if (changed && slot) {
-      const containsPlacement = createFootprintContainmentTester(prototypePlatingFootprintFor(slot), vesselMask);
+      const containsPlacement = createFootprintContainmentTester(prototypePlatingFootprintFor(slot, snapshot.recipe.vesselId), vesselMask);
       if (!containsPlacement(result.candidate)) {
         const nearestBoundarySuggestion = nearestFeasiblePlacement(original, result.candidate, containsPlacement);
         return {

@@ -478,6 +478,19 @@ it("rejects a newly added topping whose visible footprint crosses the vessel wit
   expect(session.snapshot).toEqual(before);
 });
 
+it("adds a topping to the divided platter's smaller garnish well using its vessel-scaled footprint", () => {
+  const platterRecipe = structuredClone(recipes[0]!);
+  platterRecipe.vesselId = "vessel.divided_platter";
+  platterRecipe.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(platterRecipe, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const added = session.addTopping("ingredient.scallion", 8, { x: 0.8, y: 0.57 });
+  expect(added.recipe.slots[0]?.placement).toMatchObject({ x: 0.8, y: 0.57 });
+
+  const beforeInvalidPlacement = session.snapshot;
+  expect(() => session.addTopping("ingredient.scallion", 8, { x: 0.5, y: 0.5 })).toThrow("topping_outside_vessel");
+  expect(session.snapshot).toEqual(beforeInvalidPlacement);
+});
+
 it("rejects dragging an existing topping beyond the vessel without changing the recipe or edit history", () => {
   const emptyToppings = structuredClone(recipes[0]!);
   emptyToppings.slots = Array.from({ length: 12 }, () => null);

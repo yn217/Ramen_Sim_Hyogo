@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, bowlSurfaceRegionInCanvas, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVessel, prototypeVesselForId, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
@@ -291,4 +291,33 @@ it("derives bowl image fit, broth plane, and pointer projection from the selecte
   expect(liquid.centerY).toBeCloseTo(layout.bowlCenterY + layout.scale * bounds.height * 0.05, 12);
   expect(broth.width).toBeCloseTo(liquid.width * 1.08, 12);
   expect(point).toEqual([opening.left + opening.width * 0.25, opening.top + opening.height * 0.75]);
+});
+
+it("keeps divided-platter broth, noodles, and topping wells on independent vessel regions", () => {
+  const platter = prototypeVesselForId("vessel.divided_platter");
+  expect(platter).toBeDefined();
+  const noodleWell = bowlSurfaceRegionInCanvas(1280, 720, "noodles", platter);
+  const brothWell = bowlSurfaceRegionInCanvas(1280, 720, "broth", platter);
+  const toppingWell = bowlSurfaceRegionInCanvas(1280, 720, "toppings", platter);
+  expect(bowlLiquidSurfaceInCanvas(1280, 720, platter)).toEqual(noodleWell);
+  const placementPlane = bowlOpeningInCanvas(1280, 720, platter);
+  expect(placementPlane.centerX).toBeCloseTo(640, 12);
+  expect(placementPlane.centerY).not.toBeCloseTo(toppingWell.centerY, 1);
+  expect(placementPlane.width).toBeGreaterThan(toppingWell.width * 4);
+  expect(bowlBrothSurfaceInCanvas(1280, 720, 1, platter).centerX).toBeCloseTo(brothWell.centerX, 12);
+  expect(bowlBrothSurfaceInCanvas(1280, 720, 1, platter).centerY).toBeCloseTo(brothWell.centerY, 12);
+  expect(Math.abs(noodleWell.centerX - brothWell.centerX)).toBeGreaterThan(100);
+  expect(Math.abs(toppingWell.centerY - brothWell.centerY)).toBeGreaterThan(70);
+});
+
+it("does not apply vessel projection twice to an ingredient drop viewport", () => {
+  const platter = prototypeVesselForId("vessel.divided_platter");
+  expect(platter).toBeDefined();
+  if (!platter) throw new Error("missing_divided_platter");
+  const canvasViewport = { left: 70, top: 90, width: 500, height: 500 };
+  const projected = bowlOpeningViewport(canvasViewport, platter);
+  const passedThroughLegacyHandler = bowlOpeningViewport(projected);
+  expect(passedThroughLegacyHandler).toBe(projected);
+  const target = { x: projected.left + projected.width * 0.8, y: projected.top + projected.height * 0.57 };
+  expect(screenToVesselPoint(target, passedThroughLegacyHandler)).toEqual({ x: 0.8, y: 0.57 });
 });

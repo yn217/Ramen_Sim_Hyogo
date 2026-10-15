@@ -7,6 +7,7 @@ import arrangementSource from "../../../data/dishes/auto-layouts.prototype.json"
 import ingredientSeeds from "../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../systems/cooking/prototype/index.js";
 import type { EllipseMask } from "../../systems/plating/geometry/ellipse-mask.js";
+import type { VesselSurfaceRegion } from "./multi-surface-vessel.js";
 import { loadArrangementTemplateCatalog } from "../../systems/plating/auto/template-catalog.js";
 export { prototypeArrangementFootprints, prototypeFootprintCatalog, prototypePlatingFootprintFor } from "../../systems/plating/geometry/prototype-footprints.js";
 
@@ -30,6 +31,8 @@ export interface PrototypeVessel {
   placementArea: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
   placementMask: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
   liquidSurfaceMask: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
+  /** Optional independent content planes for divided platters and multi-bowl sets. */
+  surfaceRegions?: VesselSurfaceRegion[];
   frontOcclusionMaskAssetId?: string;
 }
 

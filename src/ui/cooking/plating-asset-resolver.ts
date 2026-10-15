@@ -7,6 +7,8 @@ export interface ResolvedBrothAsset {
 }
 
 const vesselLayerAssets: Readonly<Record<string, string>> = {
+  BWL006: new URL("../../../assets/food/bowls/bwl006/bwl006-base.png", import.meta.url).href,
+  BWL029: new URL("../../../assets/food/bowls/bwl006/bwl006-foreground-rim.png", import.meta.url).href,
   BWL015: new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v6.png", import.meta.url).href,
   BWL016: new URL("../../../assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png", import.meta.url).href,
   BWL017: new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v7.png", import.meta.url).href,

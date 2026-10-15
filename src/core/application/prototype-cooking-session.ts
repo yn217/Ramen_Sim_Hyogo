@@ -235,7 +235,7 @@ export class PrototypeCookingSession {
       placement: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false, ...placement },
     };
     const vesselMask = prototypeVesselMaskFor(this.state.recipe.vesselId);
-    if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(newSlot), vesselMask)(newSlot.placement)) {
+    if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(newSlot, this.state.recipe.vesselId), vesselMask)(newSlot.placement)) {
       throw new Error("topping_outside_vessel");
     }
     recipe.slots[slotId] = newSlot;
@@ -266,7 +266,7 @@ export class PrototypeCookingSession {
     if (typeof placement.locked !== "boolean") throw new Error("invalid_topping_placement");
     if (JSON.stringify(placement) === JSON.stringify(current.placement)) return this.snapshot;
     const vesselMask = prototypeVesselMaskFor(this.state.recipe.vesselId);
-    if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(current), vesselMask)(placement)) {
+    if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(current, this.state.recipe.vesselId), vesselMask)(placement)) {
       throw new Error("topping_outside_vessel");
     }
     const recipe = structuredClone(this.state.recipe);
