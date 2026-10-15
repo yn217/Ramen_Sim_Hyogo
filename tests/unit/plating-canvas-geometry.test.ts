@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVessel, prototypeVesselForId, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
@@ -120,6 +120,14 @@ it("keeps the BWL008 ceramic bowl's liquid and drag planes centered on its obliq
   expect(placement.width).toBeLessThan(1280);
   expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
   expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
+});
+
+it("uses the selected vessel's placement mask instead of the legacy bowl mask", () => {
+  const shallowPlate = prototypeVesselForId("vessel.french_soup_plate");
+  expect(shallowPlate).toBeDefined();
+  if (!shallowPlate) throw new Error("missing_french_soup_plate");
+  expect(placementMaskForVessel(shallowPlate, prototypeVesselMask)).toBe(shallowPlate.placementMask);
+  expect(placementMaskForVessel(undefined, prototypeVesselMask)).toBe(prototypeVesselMask);
 });
 
 it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(

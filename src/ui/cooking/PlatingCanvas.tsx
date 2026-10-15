@@ -7,7 +7,7 @@ import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
-import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel, prototypeVesselForId } from "./prototype-data.js";
 
@@ -396,6 +396,7 @@ function drawDish(
     return;
   }
   delete host.dataset.vesselError;
+  const vesselPlacementMask = placementMaskForVessel(vessel, props.vesselMask);
   const bowlAssetUrl = resolveVesselLayerAsset(vessel.visualAssetId);
   const bowlFrontAssetUrl = vessel.frontOcclusionMaskAssetId ? resolveVesselLayerAsset(vessel.frontOcclusionMaskAssetId) : undefined;
   const artBounds = obliqueBowlArtBounds(vessel);
@@ -534,7 +535,7 @@ function drawDish(
       height: footprintHeight,
       mask: { width: 1, height: 1, rows: ["1"] },
     };
-    const containsPlacement = createFootprintContainmentTester(containmentFootprint, props.vesselMask);
+    const containsPlacement = createFootprintContainmentTester(containmentFootprint, vesselPlacementMask);
     const assetUrl = resolveToppingAsset(slot);
     const texture = assetUrl ? dishTextures.get(assetUrl) : undefined;
     const previousVisual = toppingSnapshotsRef.current.get(slot.slotId);

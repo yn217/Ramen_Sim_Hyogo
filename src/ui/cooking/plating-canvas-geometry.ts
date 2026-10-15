@@ -1,5 +1,6 @@
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
+import type { NormalizedPlatingMask } from "../../systems/plating/geometry/normalized-mask.js";
 import { prototypeVessel, type PrototypeVessel } from "./prototype-data.js";
 
 const OBLIQUE_BOWL_ART_WIDTH = 1.1;
@@ -13,6 +14,11 @@ export function obliqueBowlArtBounds(vessel: PrototypeVessel = prototypeVessel):
     throw new Error("invalid_vessel_canvas_size");
   }
   return { width: OBLIQUE_BOWL_ART_WIDTH, height: OBLIQUE_BOWL_ART_WIDTH * vessel.canvasSize.height / vessel.canvasSize.width };
+}
+
+/** Uses the active vessel's registered containment mask; the prop fallback is only for unregistered fixtures. */
+export function placementMaskForVessel(vessel: PrototypeVessel | undefined, fallback: NormalizedPlatingMask): NormalizedPlatingMask {
+  return vessel?.placementMask ?? fallback;
 }
 
 export interface ObliqueDishLayout {
