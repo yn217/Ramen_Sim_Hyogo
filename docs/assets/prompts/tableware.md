@@ -133,7 +133,7 @@ Quality constraints / negative prompt: No noodles, soup, garnish, hands, letteri
 
 ## BWL005 — フレンチ平皿
 
-- **優先度:** P0 / **状態:** 未制作
+- **優先度:** P0 / **状態:** 真上素材あり、斜め視点派生素材ドラフト
 - **保存先:** `assets/food/bowls/bwl005/`
 - **形式:** PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered
 
@@ -148,6 +148,16 @@ Target deliverable: PNG RGBA 1536x1536; pack interior+front rim+alpha mask all r
 
 Quality constraints / negative prompt: No noodles, soup, garnish, hands, lettering, logo or character; preserve repeatable registration across layers.
 ```
+
+### 斜め視点ランタイム候補
+
+- **アセットID:** BWL025（器）、BWL026（手前縁マスク）
+- **保存先:** `assets/food/bowls/bwl005/`
+- **状態:** ドラフト。器の液面・盛り付け面・マスクはPixi実画面で要確認。
+
+**BWL025 prompt:** Edit BWL005 as the target, preserving the broad white porcelain French flat-plate identity and restrained gold lines. Change only the camera to an elevated three-quarter oblique view consistent with BWL017. Keep a shallow plate and empty center; use a real transparent alpha background, not a checkerboard. No food, utensils, lettering, logo, copied blue motifs, or added objects. Output registered RGBA PNG 1562x1007.
+
+**BWL026 mask:** Provisional near/front rim alpha path registered to the BWL025 canvas. Validate the visible soup/noodle/topping edge and pointer geometry in Pixi before enabling selection.
 
 <a id="bwl006"></a>
 

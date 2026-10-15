@@ -82,6 +82,26 @@ it("keeps the BWL004 shallow soup plate's liquid and placement planes distinct",
   expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
 });
 
+it("keeps the BWL005 French plate's liquid, topping, and pointer planes registered", () => {
+  const plate = prototypeVesselForId("vessel.french_flat_plate");
+  expect(plate).toBeDefined();
+  const layout = fitObliqueDish(1600, 900, plate);
+  const placement = bowlOpeningInCanvas(1600, 900, plate);
+  const liquid = bowlLiquidSurfaceInCanvas(1600, 900, plate);
+  const broth = bowlBrothSurfaceInCanvas(1600, 900, 1.15, plate);
+  const pointer = { x: 0.37, y: 0.64 };
+  const [screenX, screenY] = projectBowlPoint(pointer, 1600, 900, plate);
+  const viewport = bowlOpeningViewport({ left: 9, top: 14, width: 1600, height: 900 }, plate);
+  const roundTrip = screenToVesselPoint({ x: screenX + 9, y: screenY + 14 }, viewport);
+
+  expect(liquid.centerY).toBeCloseTo(layout.foodCenterY, 12);
+  expect(broth.width).toBeCloseTo(liquid.width * 1.15, 6);
+  expect(placement.width).toBeLessThan(liquid.width);
+  expect(placement.width).toBeLessThan(1600);
+  expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
+  expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
+});
+
 it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
   "keeps the slightly enlarged broth surface aligned with the liquid plane at %i×%i",
   (width, height) => {

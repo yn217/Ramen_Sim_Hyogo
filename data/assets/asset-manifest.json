@@ -4270,6 +4270,36 @@
       "depends_on": ["BWL023"]
     },
     {
+      "id": "BWL025",
+      "group": "tableware",
+      "name_ja": "フレンチ平皿・斜め視点 v1",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/bowls/bwl005/bwl005-oblique-v1.png",
+      "format": "PNG RGBA 1562x1007; elevated three-quarter view, shallow white porcelain plate, transparent background",
+      "production_method": "openai_image_generation",
+      "prompt_document": "docs/assets/prompts/tableware.md#bwl025",
+      "prompt_en": "Camera-angle derivative of BWL005 preserving its broad white porcelain flat-plate identity and restrained gold linework. Empty plate, true transparent background, elevated oblique camera matched to BWL017. Keep a broad front rim and shallow well; draft geometry needs Pixi review.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["BWL005", "BWL017"]
+    },
+    {
+      "id": "BWL026",
+      "group": "tableware",
+      "name_ja": "フレンチ平皿・斜め視点手前縁マスク v1",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/bowls/bwl005/bwl005-foreground-mask-oblique-v1.svg",
+      "format": "SVG alpha mask 1562x1007; provisional near-wall path registered to BWL025",
+      "production_method": "vector_mask_from_vessel_geometry",
+      "prompt_document": "docs/assets/prompts/tableware.md#bwl026",
+      "prompt_en": "Provisional white near-wall alpha path aligned to the BWL025 PNG canvas for Pixi foreground occlusion. The flat-plate rim and food edge require rendered review before selection is enabled.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["BWL025"]
+    },
+    {
       "id": "CMP001",
       "group": "lookdev-composites",
       "name_ja": "藍色の器・鶏清湯・細麺の完成見本（斜め視点・作業用）",
