@@ -48,6 +48,34 @@ it("selects the lowest supplied loss, preserves locked slots, and makes one undo
   expect(session.redo().recipe).toEqual(result.snapshot.recipe);
 });
 
+it("uses the selected vessel mask and rejects auto-layouts whose visible topping spills over a shallow plate", () => {
+  const shallowPlateRecipe = structuredClone(recipe);
+  shallowPlateRecipe.vesselId = "vessel.french_soup_plate";
+  shallowPlateRecipe.slots[0]!.placement = { x: 0.6, y: 0.54, rotationDeg: 0, scale: 1, locked: false };
+  const session = new PrototypeCookingSession(shallowPlateRecipe, {}, catalogue, rules, unlocked);
+  const before = session.snapshot;
+  const score = Object.assign(
+    (_recipe: PrototypeRecipe, placements: Readonly<Record<number, { x: number; y: number; rotationDeg: number; scale: number; locked: boolean }>>) =>
+      placements[0]!.x < 0.6 ? 1 : 0,
+  );
+
+  const result = session.autoArrange({
+    layoutVersion: "wrong-default-mask",
+    // This broad mask models the old UI call, which always passed the default bowl geometry.
+    mask: { center: { x: 0.5, y: 0.5 }, radii: { x: 0.49, y: 0.49 } },
+    templates: [
+      { id: "spill-off-plate", placements: { 0: { x: 0.78, y: 0.54, rotationDeg: 0, scale: 1 } } },
+      { id: "inside-plate", placements: { 0: { x: 0.5, y: 0.54, rotationDeg: 0, scale: 1 } } },
+    ],
+    score,
+  });
+
+  expect(result.templateId).toBe("inside-plate");
+  expect(result.snapshot.recipe.slots[0]?.placement).toMatchObject({ x: 0.5, y: 0.54 });
+  expect(result.snapshot.revision).toBe(before.revision + 1);
+  expect(session.undo().recipe).toEqual(before.recipe);
+});
+
 it("arranges all twelve occupied topping slots while leaving a locked location fixed", () => {
   const full = structuredClone(recipe);
   const first = full.slots[0]!;

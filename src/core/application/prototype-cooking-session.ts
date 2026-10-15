@@ -282,7 +282,33 @@ export class PrototypeCookingSession {
   }
 
   autoArrange(options: AutoArrangeOptions): { snapshot: PrototypeCookingSnapshot; templateId: string | null; score: number } {
-    const result = autoArrangeRecipe(this.state.recipe, options);
+    const vesselId = this.state.recipe.vesselId;
+    const vesselMask = prototypeVesselMaskFor(vesselId);
+    const callerFeasibility = options.score.isFeasible;
+    const score: AutoArrangeOptions["score"] = Object.assign(
+      (recipe: PrototypeRecipe, placements: Readonly<Record<number, RecipeSlot["placement"]>>) => options.score(recipe, placements),
+      {
+        isFeasible: (recipe: PrototypeRecipe, placements: Readonly<Record<number, RecipeSlot["placement"]>>) => {
+          if (callerFeasibility && !callerFeasibility(recipe, placements)) return false;
+          if (!vesselMask) return true;
+          return recipe.slots.every((slot) => {
+            if (!slot) return true;
+            const placement = placements[slot.slotId];
+            return !!placement && createFootprintContainmentTester(
+              prototypePlatingFootprintFor(slot, vesselId),
+              vesselMask,
+            )(placement);
+          });
+        },
+      },
+    );
+    const result = autoArrangeRecipe(this.state.recipe, {
+      ...options,
+      // The selected recipe's vessel is authoritative; callers cannot accidentally arrange against
+      // the default bowl mask after a vessel switch.
+      mask: vesselMask ?? options.mask,
+      score,
+    });
     const snapshot = JSON.stringify(result.recipe) === JSON.stringify(this.state.recipe) ? this.snapshot : this.setRecipe(result.recipe);
     return { snapshot, templateId: result.templateId, score: result.score };
   }
