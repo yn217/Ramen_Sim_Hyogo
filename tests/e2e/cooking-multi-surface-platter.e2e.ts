@@ -54,3 +54,55 @@ test("Pixi draws noodles, dipping broth, and topping well on the divided platter
   })).toEqual({ x: 0.8, y: 0.57 });
   await pixiCanvas.screenshot({ path: "docs/screenshots/bwl006-multisurface-pixi-canvas.png" });
 });
+
+test("Pixi renders a tsukemen set with separate noodle and dipping-broth bowls and accepts topping placement", async ({ page }) => {
+  test.setTimeout(60_000);
+  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
+  const unlocked = new Set([
+    ...catalogue.ingredients.map((item) => item.unlockEventId),
+    ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
+  ]);
+  const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
+  recipe.vesselId = "vessel.tsukemen_set";
+  recipe.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
+  const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
+
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.addInitScript((savedRecord) => {
+    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
+  }, record);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "つづきから" }).click();
+
+  const host = page.locator(".dish-canvas");
+  await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
+  await expect(host).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
+  await expect(host).not.toHaveAttribute("data-vessel-error");
+  const pixiCanvas = host.locator("canvas");
+  await expect(pixiCanvas).toBeVisible();
+  const hostBounds = await host.boundingBox();
+  const vessel = prototypeVesselForId("vessel.tsukemen_set");
+  if (!hostBounds) throw new Error("missing_dish_canvas_bounds");
+  if (!vessel) throw new Error("missing_tsukemen_set");
+
+  const noodleWell = bowlSurfaceRegionInCanvas(hostBounds.width, hostBounds.height, "noodles", vessel);
+  const brothWell = bowlSurfaceRegionInCanvas(hostBounds.width, hostBounds.height, "broth", vessel);
+  expect(noodleWell.centerX).toBeLessThan(brothWell.centerX);
+  expect(noodleWell.width).toBeGreaterThan(brothWell.width);
+  await page.locator('[data-ingredient-id="ingredient.onion"]').dragTo(host, {
+    targetPosition: { x: noodleWell.centerX, y: noodleWell.centerY },
+  });
+  const readSavedPlacement = () => page.evaluate(() => {
+    const saved = localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype");
+    if (!saved) return null;
+    const record = JSON.parse(saved) as { state?: { recipe?: { slots?: Array<{ placement?: { x: number; y: number } } | null> } } };
+    return record.state?.recipe?.slots?.find(Boolean)?.placement ?? null;
+  });
+  await expect.poll(readSavedPlacement).not.toBeNull();
+  const savedPlacement = await readSavedPlacement();
+  if (!savedPlacement) throw new Error("tsukemen_topping_placement_not_saved");
+  expect(Math.abs(savedPlacement.x - 0.5)).toBeLessThan(0.02);
+  expect(Math.abs(savedPlacement.y - 0.5)).toBeLessThan(0.02);
+  await pixiCanvas.screenshot({ path: "docs/screenshots/bwl007-tsukemen-multisurface-pixi-canvas.png" });
+});
