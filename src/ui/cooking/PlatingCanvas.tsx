@@ -212,7 +212,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       dishTexturesRef.current = textureByUrl;
       settledTextureRevisionRef.current = dishTextureRevision(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting");
       updateTextureStatus(host, renderPropsRef.current.recipe, textureByUrl);
-      reportTastingStageFailure(host, renderPropsRef.current);
+      reportTastingStageFailure(host, renderPropsRef.current, textureByUrl);
       const vessel = prototypeVesselForId(renderPropsRef.current.recipe.vesselId);
       const bowlAssetUrl = vessel ? resolveVesselLayerAsset(vessel.visualAssetId) : undefined;
       const hasBowlTexture = bowlAssetUrl !== undefined && textureByUrl.has(bowlAssetUrl);
@@ -329,7 +329,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       settledTextureRevisionRef.current = textureRevision;
       if (host) {
         updateTextureStatus(host, renderPropsRef.current.recipe, textures);
-        reportTastingStageFailure(host, renderPropsRef.current);
+        reportTastingStageFailure(host, renderPropsRef.current, textures);
         host.setAttribute("data-toppings-loaded", "true");
       }
       if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef, tastingRevealRef);
@@ -400,6 +400,7 @@ function drawDish(
   tastingRevealRef: { current: TastingRevealHandle | null },
 ): void {
   const completedRunId = tastingRevealRef.current?.completed ? tastingRevealRef.current.runId : null;
+  const tastingStaticFallback = reportTastingStageFailure(host, props, dishTextures);
     // Rebuilding the Pixi scene destroys the display objects held by an active drag.
     // Cancel the matching domain gesture first, then restore its visual origin.
     const activeDrag = dragRef.current;
@@ -808,7 +809,7 @@ function drawDish(
   sceneRoot.position.set(width / 2, height / 2);
   host.dataset.presentationMode = props.presentationMode ?? "editing";
   host.dataset.tastingRevealActive = String(props.presentationMode === "tasting");
-  if (props.presentationMode === "tasting") {
+  if (props.presentationMode === "tasting" && !tastingStaticFallback) {
     const steamAnchors = [-0.28, 0, 0.28].map((offset) => ({
       x: (brothSurface.centerX + brothSurface.width * offset) / width,
       y: (brothSurface.centerY - brothSurface.height * 0.08) / height,
@@ -836,6 +837,8 @@ function drawDish(
       get completed() { return completion.complete; },
       dispose: reveal.dispose,
     };
+  } else if (props.presentationMode === "tasting") {
+    host.dataset.tastingRevealActive = "false";
   }
 
   // Give global pointer handlers the current render maps/callbacks after a recipe change.
@@ -1102,8 +1105,28 @@ function updateTextureStatus(host: HTMLElement, recipe: PrototypeRecipe, texture
   }
 }
 
-function reportTastingStageFailure(host: HTMLElement, props: PlatingCanvasProps): void {
-  if (props.presentationMode === "tasting" && host.dataset.textureError) props.tastingStage?.onStageFailed?.();
+function reportTastingStageFailure(
+  host: HTMLElement,
+  props: PlatingCanvasProps,
+  textures?: ReadonlyMap<string, Texture>,
+): boolean {
+  if (props.presentationMode !== "tasting") {
+    delete host.dataset.tastingStaticFallback;
+    delete host.dataset.tastingFailureRun;
+    return false;
+  }
+  const steamLoaded = textures?.has(tastingSteamAssetUrl) ?? host.dataset.tastingSteamLoaded === "true";
+  host.dataset.tastingSteamLoaded = String(steamLoaded);
+  const failed = Boolean(host.dataset.textureError) || !steamLoaded;
+  host.dataset.tastingStaticFallback = String(failed);
+  if (failed) {
+    const runId = String(props.tastingStage?.runId ?? 0);
+    if (host.dataset.tastingFailureRun !== runId) {
+      host.dataset.tastingFailureRun = runId;
+      props.tastingStage?.onStageFailed?.();
+    }
+  }
+  return failed;
 }
 
 function recordDiscardedTextureLoad(host: HTMLElement): void {

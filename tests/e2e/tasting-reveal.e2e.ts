@@ -125,6 +125,22 @@ test("reduced motion shows the finished result at once, English UI works", async
   await page.screenshot({ path: `${SHOTS}/reduced-en-1280x720.png` });
 });
 
+test("missing FX001 falls back to a static completed dish and results", async ({ page }) => {
+  test.setTimeout(90_000);
+  await startFree(page, SIZES[2]);
+  await page.route("**/fx001-steam-strip*.png", (route) => route.abort("failed"));
+
+  await page.locator(".kitchen-taste").click();
+  await expect(scene(page)).toBeVisible();
+  const stage = page.locator('[data-role="tasting.stage"] .dish-canvas');
+  await expect(stage).toHaveAttribute("data-tasting-steam-loaded", "false");
+  await expect(stage).toHaveAttribute("data-tasting-static-fallback", "true");
+  await expect(stage).toHaveAttribute("data-tasting-reveal-active", "false");
+  await expect(scene(page)).toHaveAttribute("data-phase", "result");
+  await expect(page.locator(".tasting-gauge[data-shown='true']")).toHaveCount(6, { timeout: 8_000 });
+  await expect(page.locator(".tasting-history li")).toHaveCount(1);
+});
+
 for (const locale of ["ja", "en"] as const) {
   test(`quality @1280x720 ${locale}: nothing clipped or overlapped, no input block after leaving, low-scoring bowl still presents`, async ({ page }) => {
     test.setTimeout(120_000);
