@@ -260,5 +260,16 @@
   "proto.tasting.replay_from_panel": "完成披露をもう一度見る",
   "proto.tasting.line.intro": "できあがり！ いただきます！",
   "proto.tasting.line.reveal": "わぁ、いい香り…！ 湯気がふわっと立ちのぼってきたよ。",
-  "proto.tasting.line.result": "ごちそうさま！ 結果を見てみよう！"
+  "proto.tasting.line.result": "ごちそうさま！ 結果を見てみよう！",
+  "proto.tasting.trend.first": "最初の一杯！ ここから良くしていこう。",
+  "proto.tasting.trend.improved": "前回より良くなったよ！",
+  "proto.tasting.trend.same": "前回と同じくらいかな。",
+  "proto.tasting.trend.worse": "前回より少し下がっちゃった…。次で取り返そう！",
+  "proto.tasting.hint.taste": "次のヒント: 味をもう少し整えてみよう。",
+  "proto.tasting.hint.texture": "次のヒント: 食感を足せる具材を試してみよう。",
+  "proto.tasting.hint.visual": "次のヒント: 具材を増やして見た目を華やかにしてみよう。",
+  "proto.tasting.hint.novelty": "次のヒント: 地元の食材や調理法で独創性を出してみよう。",
+  "proto.tasting.hint.regionalIdentity": "次のヒント: その土地ならではの食材を入れてみよう。",
+  "proto.tasting.hint.costEfficiency": "次のヒント: 原価を抑える組み合わせを探してみよう。",
+  "proto.tasting.delta_label": "前回との差"
 }

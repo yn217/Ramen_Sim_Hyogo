@@ -37,3 +37,10 @@
 .tasting-result .flat-gauge-track { background: rgba(255, 243, 214, .18); }
 .tasting-result .flat-gauge { grid-template-columns: calc(var(--u) * 150) 1fr calc(var(--u) * 44); }
 .tasting-result .flat-gauge-track { background: rgba(255, 243, 214, .18); }
+/* Change from the previous tasting (Issue #82). The sign is part of the text, so the colour is never the only cue. */
+.tasting-gauge { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: calc(var(--u) * 8); }
+.tasting-delta { min-width: calc(var(--u) * 56); text-align: right; font-size: calc(var(--u) * 20); font-weight: 700; color: #d9c9a3; }
+.tasting-delta[data-direction="up"] { color: #8fe388; }
+.tasting-delta[data-direction="down"] { color: #ff9a8a; }
+.tasting-comment .tasting-trend { margin-top: calc(var(--u) * 10); font-weight: 700; color: #f2c466; }
+.tasting-comment .tasting-hint { margin-top: calc(var(--u) * 6); font-size: calc(var(--u) * 20); color: #e9dcc0; }

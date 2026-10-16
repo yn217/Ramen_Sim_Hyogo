@@ -50,6 +50,7 @@ import "./kitchen-stage.css";
 import "./tasting-presentation.css";
 import { TastingPresentation, type TastingGauge } from "./TastingPresentation.js";
 import { createTasteFeedback } from "../../systems/cooking/tasting/taste-feedback.js";
+import { compareTastings, formatDelta, tastingHintKey, tastingTrendKey } from "./tasting-compare.js";
 import { FreeCookingModeCard, GameButton, ModeSelectionArea, SaveProgressBadge, StoryModeCard, TitleFooterMenu, TitleHeroCharacter, TitleLogoBlock, TitleScreenLayout } from "../title/TitleScreenComponents.js";
 import { IngredientCard as SkinIngredientCard } from "../skin/cooking/IngredientCard.js";
 import { ToppingSlotGrid12 } from "../skin/cooking/ToppingSlotGrid12.js";
@@ -134,7 +135,7 @@ export function CookingWorkbenchScreen() {
   const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   /** Display-only tasting reveal (Issue #50). Holds a read-only copy of a committed tasting; closing it never touches cooking state. */
-  const [presentation, setPresentation] = useState<{ key: string; recipe: PrototypeRecipe; evaluation: EvaluationResult } | null>(null);
+  const [presentation, setPresentation] = useState<{ key: string; recipe: PrototypeRecipe; evaluation: EvaluationResult; previous: EvaluationResult | undefined } | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
   const sessionRef = useRef<PrototypeCookingSession | null>(null);
   /** "story" = the shared kitchen over the story GameSession (committed through the story port, never the free-cooking slot). */
@@ -699,7 +700,10 @@ export function CookingWorkbenchScreen() {
     const fingerprint = JSON.stringify(snap.recipe);
     const entry = snap.tastingHistory.find((candidate) => candidate.recipeFingerprint === fingerprint);
     if (!entry) return;
-    setPresentation({ key: `${entry.transactionId}:${Date.now()}`, recipe: structuredClone(entry.recipe), evaluation: structuredClone(entry.evaluation) });
+    // Compare with the tasting that came right before THIS entry, so replaying an older one stays consistent.
+    const entryIndex = snap.tastingHistory.indexOf(entry);
+    const previous = entryIndex > 0 ? structuredClone(snap.tastingHistory[entryIndex - 1]!.evaluation) : undefined;
+    setPresentation({ key: `${entry.transactionId}:${Date.now()}`, recipe: structuredClone(entry.recipe), evaluation: structuredClone(entry.evaluation), previous });
   }, []);
   const closeTastingPresentation = useCallback(() => {
     setPresentation(null);
@@ -1211,10 +1215,13 @@ export function CookingWorkbenchScreen() {
           <MockActionButton tone="sale" label={text("proto.ui.sale_short")} ariaLabel={text("proto.ui.sale_unavailable")} disabled />
         </div>
         {presentation ? <TastingPresentation key={presentation.key} recipe={presentation.recipe} reducedMotion={settings.reducedMotion}
-          gauges={scoreAxes.map((axis, index): TastingGauge => ({ axis, label: text(`proto.play.axes.${axis}`), value: presentation.evaluation.scores[axis], tone: (["red", "amber", "blue", "purple", "green", "amber"] as const)[index]! }))}
+          gauges={scoreAxes.map((axis, index): TastingGauge => {
+            const delta = compareTastings(presentation.evaluation.scores, presentation.previous?.scores).deltas?.[axis];
+            return { axis, label: text(`proto.play.axes.${axis}`), value: presentation.evaluation.scores[axis], tone: (["red", "amber", "blue", "purple", "green", "amber"] as const)[index]!, ...(delta === undefined ? {} : { delta: { text: formatDelta(delta), direction: delta > 0 ? "up" as const : delta < 0 ? "down" as const : "same" as const } }) };
+          })}
           portraitSrc={storyMapPortrait ?? ""} speakerName={text("proto.ui.koharu_name")}
-          lines={{ intro: text("proto.tasting.line.intro"), reveal: text("proto.tasting.line.reveal"), result: text("proto.tasting.line.result"), comment: (() => { const key = createTasteFeedback(presentation.evaluation).diagnosticTextKey; return text(key ?? "proto.tasting.comment_default"); })() }}
-          labels={{ dialog: text("proto.tasting.title"), stage: text("proto.tasting.stage"), skip: text("proto.tasting.skip"), replay: text("proto.tasting.replay"), back: text("proto.tasting.back"), commentTitle: text("proto.tasting.comment_title") }}
+          lines={{ intro: text("proto.tasting.line.intro"), reveal: text("proto.tasting.line.reveal"), result: text("proto.tasting.line.result"), comment: (() => { const key = createTasteFeedback(presentation.evaluation).diagnosticTextKey; return text(key ?? "proto.tasting.comment_default"); })(), trend: text(tastingTrendKey(compareTastings(presentation.evaluation.scores, presentation.previous?.scores).trend)), hint: text(tastingHintKey(compareTastings(presentation.evaluation.scores, presentation.previous?.scores).weakestAxis)) }}
+          labels={{ dialog: text("proto.tasting.title"), stage: text("proto.tasting.stage"), skip: text("proto.tasting.skip"), replay: text("proto.tasting.replay"), back: text("proto.tasting.back"), commentTitle: text("proto.tasting.comment_title"), deltaLabel: text("proto.tasting.delta_label") }}
           renderStage={(stageProps) => (
             <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
               <TastingPixiStageBoundary {...stageProps} vesselLabel={text("proto.tasting.stage")} />

@@ -3,7 +3,7 @@ import type { PrototypeRecipe } from "../../systems/cooking/prototype/index.js";
 import { FlatGauge } from "./MockControls.js";
 import { initialTastingState, timingFor, tastingReducer, type TastingStageProps } from "./tasting-presentation.js";
 
-export interface TastingGauge { axis: string; label: string; value: number; tone: "red" | "amber" | "blue" | "purple" | "green" }
+export interface TastingGauge { axis: string; label: string; value: number; tone: "red" | "amber" | "blue" | "purple" | "green"; /** Change from the previous tasting (display only); absent on the first tasting. */ delta?: { text: string; direction: "up" | "down" | "same" } }
 
 export interface TastingPresentationProps {
   recipe: PrototypeRecipe;
@@ -12,8 +12,8 @@ export interface TastingPresentationProps {
   portraitSrc: string;
   speakerName: string;
   /** Koharu lines by phase and the evaluation comment (all already localized by the caller). */
-  lines: { intro: string; reveal: string; result: string; comment: string };
-  labels: { dialog: string; stage: string; skip: string; replay: string; back: string; commentTitle: string };
+  lines: { intro: string; reveal: string; result: string; comment: string; /** Trend against the previous tasting and the next-step hint. */ trend?: string; hint?: string };
+  labels: { dialog: string; stage: string; skip: string; replay: string; back: string; commentTitle: string; deltaLabel?: string };
   /** Renders the Pixi stage (camera, steam). Receives the contract props; Codex owns what is drawn. */
   renderStage: (props: TastingStageProps) => ReactNode;
   onBackToEdit: () => void;
@@ -83,10 +83,11 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, portraitSrc
             const shown = index < state.gaugesShown;
             return <div key={gauge.axis} className="tasting-gauge" data-shown={shown} data-axis={gauge.axis}>
               <FlatGauge tone={gauge.tone} value={shown ? gauge.value / 100 : 0} label={gauge.label} valueText={shown ? String(gauge.value) : "—"} />
+              {shown && gauge.delta ? <span className="tasting-delta" data-direction={gauge.delta.direction} data-role="tasting.delta" title={labels.deltaLabel} aria-label={`${labels.deltaLabel ?? ""} ${gauge.delta.text}`.trim()}>{gauge.delta.text}</span> : null}
             </div>;
           })}
         </div>
-        <div className="tasting-comment" data-visible={resultReady}><h3>{labels.commentTitle}</h3><p data-role="tasting.comment">{lines.comment}</p></div>
+        <div className="tasting-comment" data-visible={resultReady}><h3>{labels.commentTitle}</h3><p data-role="tasting.comment">{lines.comment}</p>{lines.trend ? <p className="tasting-trend" data-role="tasting.trend">{lines.trend}</p> : null}{lines.hint ? <p className="tasting-hint" data-role="tasting.hint">{lines.hint}</p> : null}</div>
       </section>
       <div className="tasting-controls">
         {resultReady
