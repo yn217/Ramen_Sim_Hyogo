@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
+import { containsNormalizedMaskPoint } from "../../src/systems/plating/geometry/normalized-mask.js";
+import { prototypeVesselMaskFor } from "../../src/systems/plating/geometry/prototype-footprints.js";
 import { loadArrangementTemplateCatalog } from "../../src/systems/plating/auto/template-catalog.js";
 import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
 import { runCookingScenario, type CookingScenarioDeps } from "../../src/systems/qa/index.js";
@@ -54,13 +56,41 @@ describe("QA04 cooking and plating invariants (seeded property runs)", () => {
     expect(second.operationCounts).toEqual(first.operationCounts);
   });
 
-  it("detects a broken arrangement vessel rather than passing silently", () => {
-    // The caller hands the harness a vessel mask so small that nothing fits. Since the session treats the recipe's own vessel as
-    // authoritative (PR #45), it arranges against the real mask instead of throwing; the harness's independent containment check
-    // against the injected mask must therefore report the mismatch instead of passing silently.
-    const deps = buildDeps({ vesselMaskRadius: 0.0001 });
-    const result = runCookingScenario(3, deps, 40);
-    expect(result.violations.some((violation) => violation.property === "arrangement_inside_vessel")).toBe(true);
+  it("the recipe's own vessel mask is authoritative: a hostile caller mask neither breaks arranging nor raises false violations", () => {
+    // The caller passes a mask so small that nothing fits. The session must ignore it (PR #45) and arrange inside the REAL vessel mask,
+    // and the harness must judge containment against that real mask, so a correct arrangement is never reported as a violation.
+    const hostile = buildDeps({ vesselMaskRadius: 0.0001 });
+    const results = Array.from({ length: 10 }, (_, seed) => runCookingScenario(seed, hostile, 40));
+    expect(results.flatMap((result) => result.violations)).toEqual([]);
+    expect(results.reduce((total, result) => total + (result.operationCounts["arrange"] ?? 0), 0)).toBeGreaterThan(0);
+    // Same seeds with the honest mask give the same final recipes: the caller mask really had no influence.
+    const honest = buildDeps();
+    for (let seed = 0; seed < 10; seed += 1) expect(runCookingScenario(seed, hostile, 40).finalFingerprint).toBe(runCookingScenario(seed, honest, 40).finalFingerprint);
+  });
+
+  it("detects arranged toppings that leave the REAL vessel mask (the invariant itself still bites)", () => {
+    const deps = buildDeps();
+    const session = new PrototypeCookingSession(deps.baseRecipe, deps.inventoryGrams, deps.catalogue, deps.rules, deps.unlockedEventIds);
+    session.addTopping(deps.toppingIds[0]!, 20);
+    const realMask = prototypeVesselMaskFor(session.snapshot.recipe.vesselId)!;
+    const arranged = session.autoArrange({ layoutVersion: deps.arrangement.layoutVersion, mask: deps.arrangement.mask, templates: [...deps.arrangement.templates], score: () => 0 });
+    expect(containsNormalizedMaskPoint(realMask, arranged.snapshot.recipe.slots[0]!.placement)).toBe(true);
+    // A point far outside the real mask must be reported as outside by the same predicate the harness uses.
+    expect(containsNormalizedMaskPoint(realMask, { ...arranged.snapshot.recipe.slots[0]!.placement, x: 5, y: 5 })).toBe(false);
+  });
+
+  it("genuinely invalid vessel data is rejected at the validation boundaries, not by the property harness", () => {
+    const vessels = load("../../data/dishes/vessels.prototype.json");
+    const layouts = load("../../data/dishes/auto-layouts.prototype.json");
+    const id = vessels.vessels[0].id;
+    const good = vessels.vessels[0].placementMask;
+    // Layout templates that do not fit the declared vessel mask are refused when the catalogue is loaded.
+    expect(() => loadArrangementTemplateCatalog(layouts, { [id]: { ...good, radii: { x: 0.0001, y: 0.0001 } } })).toThrow(/arrangement_placement_outside_mask/);
+    // A degenerate (non-positive radius) mask is refused by the geometry itself.
+    expect(() => containsNormalizedMaskPoint({ ...good, radii: { x: 0, y: 0.2 } }, { x: 0.5, y: 0.5 })).toThrow(/radii must be greater than zero/);
+    // A recipe with no vessel identity is refused by the domain before any mutation.
+    const deps = buildDeps();
+    expect(() => new PrototypeCookingSession({ ...deps.baseRecipe, vesselId: "" }, deps.inventoryGrams, deps.catalogue, deps.rules, deps.unlockedEventIds)).toThrow(/invalid_vessel_id/);
   });
 
   it("a locked topping refuses to move with topping_locked and leaves the recipe untouched (regression for the QA place branch)", () => {

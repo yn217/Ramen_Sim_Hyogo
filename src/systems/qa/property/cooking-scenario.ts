@@ -3,6 +3,7 @@ import { evaluateRecipe, type PrototypeCatalogue, type PrototypeRecipe, type Pro
 import type { MassInventory } from "../../ingredients/prototype-inventory.js";
 import type { ArrangementTemplate, AutoArrangeOptions } from "../../plating/auto/auto-arrange.js";
 import { containsNormalizedMaskPoint, type NormalizedPlatingMask } from "../../plating/geometry/normalized-mask.js";
+import { prototypeVesselMaskFor } from "../../plating/geometry/prototype-footprints.js";
 import { MemoryPrototypeCookingSavePort } from "../../save/prototype-cooking-save.js";
 import { createSeededRandom, type SeededRandom } from "./prng.js";
 
@@ -118,12 +119,14 @@ export function runCookingScenario(seed: number, deps: CookingScenarioDeps, step
       } else if (operation === "arrange") {
         const result = session.autoArrange(options);
         const after = result.snapshot.recipe;
+        // The recipe's own vessel is the authority (the session ignores the caller's mask); containment is judged against it.
+        const authoritativeMask = prototypeVesselMaskFor(after.vesselId) ?? deps.arrangement.mask;
         for (const slotId of occupied) {
           const slot = before.recipe.slots[slotId]!;
           if (slot.placement.locked && fingerprint(after.slots[slotId]?.placement) !== fingerprint(slot.placement)) {
             fail(step, operation, "locked_slot_immutable", `slot ${slotId} moved while locked`);
           }
-          if (!slot.placement.locked && !containsNormalizedMaskPoint(deps.arrangement.mask, after.slots[slotId]!.placement)) {
+          if (!slot.placement.locked && !containsNormalizedMaskPoint(authoritativeMask, after.slots[slotId]!.placement)) {
             fail(step, operation, "arrangement_inside_vessel", `slot ${slotId} left the vessel mask`);
           }
         }
