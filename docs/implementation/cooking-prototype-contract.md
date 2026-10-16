@@ -16,6 +16,8 @@
 
 `*.prototype.json` はリリース用のバランス値ではない。仮IDは物語データの `ingredient.*` と `tech.*` をそのまま使う。画像IDのING/TOP/NDL/BRO/BWLは[既存素材台帳](../../data/assets/asset-manifest.json)へ参照し、素材は全てplannedのまま。
 
+> **画面操作との関係（2026-10-14）：** [新しい料理操作仕様](../game-design/cooking-mockup-2026-10-14.md)に従い、g/mlは内部評価・在庫・保存の単位として維持するが**プレイヤーには数値入力欄を出さない**。調味料はデータ定義の1回用量×使用回数で換算。旧セーブの非整数回の内部量は黙って丸めない。
+
 ## 量・原価の単位
 
 - 食材量は全て **g**、スープ液量は **ml**。具材の`portion = quantityGrams/referenceQuantityGrams`。
@@ -51,7 +53,7 @@
 
 - 選択食材の技法ボタン（例：**ロースト**）の`click`/`tap`/`Enter`が、そのまま1回の`APPLY_TECHNIQUE`コマンドになる。ロースト開始・停止・温度設定・時間設定の二段階UIは存在しない。
 - 技法定義には`interactionMode: "single_press"`を設定。ユーザー指定`temperature`、`seconds`、`timingScore`、`manualMode`をAPIに追加しない。
-- 分量は別途レシピ編集で調整し、技法の効果は`flavorDeltaPerReference`から決定。結果が`CFX007`で表示されても、スキップで同じ味・完成画像。
+- 分量はレシピマスタの基準量または調味料の整数回数を内部質量に換算し、技法の効果は`flavorDeltaPerReference`から決定。結果が`CFX007`で表示されても、スキップで同じ味・完成画像。
 - ミニゲームは[別仕様](../game-design/minigames.md)に隔離し、料理試作・12スロット・大会への必須ステップにしない。
 
 ```ts
