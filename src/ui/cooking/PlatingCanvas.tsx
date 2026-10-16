@@ -10,10 +10,13 @@ import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/n
 import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
 import { surfaceRegionRenderScaleForRole } from "./multi-surface-vessel.js";
+import { startTastingReveal } from "./tasting-reveal-fx.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel, prototypeVesselForId } from "./prototype-data.js";
 
 export interface PlatingCanvasProps {
   recipe: PrototypeRecipe;
+  /** Read-only cinematic presentation after a tasting has already committed. */
+  presentationMode?: "editing" | "tasting";
   selectedSlotId: number | null;
   vesselMask: EllipseMask;
   vesselLabel: string;
@@ -42,6 +45,7 @@ type DropSettleAnimation = { visual: Container; ticker: (ticker: Ticker) => void
 type ToppingVisualSnapshot = { ingredientId: string; variantState: string; visualAssetId: string | null; texture: Texture | null };
 type CookingTransition = { ingredientId: string; variantState: string; visualAssetId: string | null; fromTexture: Texture; startedAt: number };
 type CookingTransitionAnimation = { ticker: (ticker: Ticker) => void };
+type TastingRevealHandle = { dispose: () => void };
 type BrothVisualSnapshot = { visualAssetId: string; techniqueId: string | null; texture: Texture | null };
 type BrothTransition = { fromVisualAssetId: string; targetVisualAssetId: string; fromTexture: Texture; startedAt: number };
 
@@ -63,6 +67,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   const brothSnapshotRef = useRef<BrothVisualSnapshot | null>(null);
   const brothTransitionRef = useRef<BrothTransition | null>(null);
   const brothTransitionTickerRef = useRef<((ticker: Ticker) => void) | null>(null);
+  const tastingRevealRef = useRef<TastingRevealHandle | null>(null);
   const toppingsRef = useRef(new Map<number, Container>());
   const toppingVisualsRef = useRef(new Map<number, Container>());
   const originRef = useRef(new Map<number, Point2>());
@@ -76,6 +81,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   const textureRevision = dishTextureRevision(props.recipe);
   const renderRevision = JSON.stringify({
     recipeId,
+    presentationMode: props.presentationMode ?? "editing",
     brothVisualAssetId,
     noodleVisualAssetId,
     vesselId: props.recipe.vesselId,
@@ -209,7 +215,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       host.dataset.ready = "true";
       host.dataset.toppingsLoaded = "true";
       host.dataset.dishAssetsLoaded = "true";
-      drawDish(app, host, renderPropsRef.current, textureByUrl, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef);
+      drawDish(app, host, renderPropsRef.current, textureByUrl, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef, tastingRevealRef);
 
       // resizeTo updates the renderer's screen, not the dimensions baked into Graphics.
       // Observe the host (including layout-only changes) and redraw in the new coordinate
@@ -235,7 +241,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
           resizeFrame = 0;
           if (!cancelled && appRef.current === app) {
             const latestTextures = dishTexturesRef.current;
-            if (latestTextures) drawDish(app, host, renderPropsRef.current, latestTextures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef);
+            if (latestTextures) drawDish(app, host, renderPropsRef.current, latestTextures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef, tastingRevealRef);
           }
         });
       };
@@ -282,6 +288,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       clearDropSettleAnimations(app, host, settleAnimationsRef.current);
       clearCookingTransitionAnimations(app, host, cookingTransitionAnimationsRef.current);
       clearBrothTransitionAnimation(app, host, brothTransitionTickerRef);
+      tastingRevealRef.current?.dispose();
+      tastingRevealRef.current = null;
       if (pendingSettleFrameRef.current !== null) cancelAnimationFrame(pendingSettleFrameRef.current);
       dragRef.current = null;
       app.stage.off("globalpointermove", onMove);
@@ -312,7 +320,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         updateTextureStatus(host, renderPropsRef.current.recipe, textures);
         host.setAttribute("data-toppings-loaded", "true");
       }
-      if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef);
+      if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef, tastingRevealRef);
     }).catch(() => {
       if (!cancelled && hostRef.current) hostRef.current.dataset.textureError = "ingredient_asset_load_failed";
     });
@@ -325,16 +333,18 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     const textures = dishTexturesRef.current;
     if (!app?.renderer || !textures || settledTextureRevisionRef.current !== textureRevision) return;
     const host = hostRef.current;
-    if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef);
+    if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef, tastingRevealRef);
   }, [renderRevision, props.selectedSlotId, textureRevision]);
 
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (props.presentationMode === "tasting") return;
     if (!event.dataTransfer.types.includes("application/x-ramen-ingredient")) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
     setDropActive(true);
   };
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
+    if (props.presentationMode === "tasting") return;
     if (!event.dataTransfer.types.includes("application/x-ramen-ingredient")) return;
     event.preventDefault();
     setDropActive(false);
@@ -372,6 +382,7 @@ function drawDish(
   brothSnapshotRef: { current: BrothVisualSnapshot | null },
   brothTransitionRef: { current: BrothTransition | null },
   brothTransitionTickerRef: { current: ((ticker: Ticker) => void) | null },
+  tastingRevealRef: { current: TastingRevealHandle | null },
 ): void {
     // Rebuilding the Pixi scene destroys the display objects held by an active drag.
     // Cancel the matching domain gesture first, then restore its visual origin.
@@ -390,6 +401,8 @@ function drawDish(
   clearDropSettleAnimations(app, host, settleAnimationsRef.current);
   clearCookingTransitionAnimations(app, host, cookingTransitionAnimationsRef.current);
   clearBrothTransitionAnimation(app, host, brothTransitionTickerRef);
+  tastingRevealRef.current?.dispose();
+  tastingRevealRef.current = null;
   app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
   const width = app.screen.width;
   const height = app.screen.height;
@@ -649,6 +662,7 @@ function drawDish(
       applyDragLift(dragRef.current, dragRef.current.liftElapsedMs);
     }
     toppingArt.on("pointerdown", (event: FederatedPointerEvent) => {
+      if (props.presentationMode === "tasting") return;
       if (dragRef.current) return;
       const native = event.nativeEvent as PointerEvent;
       const rect = app.canvas.getBoundingClientRect();
@@ -747,6 +761,30 @@ function drawDish(
   // Match the cooking scene-graph contract: food is occluded by the near rim,
   // while the selected-only transform gizmo remains visible above the vessel.
   if (selectionGizmo) app.stage.addChild(selectionGizmo);
+
+  // Group the finished dish after layout so cinematic transforms never alter the
+  // normalized recipe placements or the screen-to-vessel drag transform.
+  const sceneRoot = new Container();
+  sceneRoot.label = "ramen-dish-scene";
+  sceneRoot.eventMode = props.presentationMode === "tasting" ? "none" : "passive";
+  sceneRoot.pivot.set(width / 2, height / 2);
+  sceneRoot.position.set(width / 2, height / 2);
+  sceneRoot.addChild(...app.stage.removeChildren());
+  app.stage.addChild(sceneRoot);
+  host.dataset.presentationMode = props.presentationMode ?? "editing";
+  host.dataset.tastingRevealActive = String(props.presentationMode === "tasting");
+  if (props.presentationMode === "tasting") {
+    const steamAnchors = [-0.28, 0, 0.28].map((offset) => ({
+      x: (brothSurface.centerX + brothSurface.width * offset) / width,
+      y: (brothSurface.centerY - brothSurface.height * 0.08) / height,
+    }));
+    tastingRevealRef.current = startTastingReveal(
+      app,
+      sceneRoot,
+      steamAnchors,
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+  }
 
   // Give global pointer handlers the current render maps/callbacks after a recipe change.
   toppingsRef.current = toppingGraphics;
