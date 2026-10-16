@@ -263,9 +263,9 @@ Quality constraints / negative prompt: No noodles, soup, garnish, hands, letteri
 
 ## BWL010 — 小皿・薬味
 
-- **優先度:** P1 / **状態:** 未制作
+- **優先度:** P1 / **状態:** ドラフト（従来素材は視点/レイヤー不整合。斜め視点候補 BWL031 を追加）
 - **保存先:** `assets/food/bowls/bwl010/`
-- **形式:** PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered
+- **形式:** PNG RGBA; BWL031 は斜め視点の単独小皿候補。器前縁/配置マスクは未整備
 
 ```text
 Asset BWL010 — 小皿・薬味. Specific creative direction: Small plain neutral ceramic garnish saucer for side toppings, top-down, mask and rim pack.
@@ -277,6 +277,25 @@ Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate
 Target deliverable: PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered.
 
 Quality constraints / negative prompt: No noodles, soup, garnish, hands, lettering, logo or character; preserve repeatable registration across layers.
+```
+
+### BWL031 — BWL010薬味小皿・斜め視点候補 v1
+
+- **状態:** ドラフト。BWL010の小皿セットをPixi上で確認するための候補画像。配布承認・権利承認・独立前縁マスクの完成を意味しない。
+- **保存先:** `assets/food/bowls/bwl010/bwl010-oblique-v1.png`
+- **構成:** 空の小皿1点、透明背景、斜め俯瞰。現在はBWL017ラーメン鉢の後方へ小さく合成して表示する。
+
+```text
+Use case: stylized-concept
+Asset type: original game-ready ramen serviceware sprite, BWL010 garnish saucer, for a 2D PixiJS cooking game
+Primary request: Create one empty small shallow ceramic side saucer used for serving ramen condiments; it must read unmistakably as a small garnish saucer, not a ramen bowl.
+Scene/backdrop: none; isolated object only
+Subject: a single small round shallow ivory ceramic saucer with a restrained cobalt-blue rim motif, clean empty interior, subtle visible thickness and a soft contact shadow directly beneath it
+Style/medium: polished semi-painterly 2D game food illustration, warm natural highlights, crisp silhouette, hand-painted ceramic details; visually compatible with an elevated three-quarter oblique ramen bowl asset
+Composition/framing: elevated three-quarter oblique camera matching a wide ramen bowl seen from slightly above and in front; saucer centered, viewed as a low oval, fully visible with comfortable transparent padding, object occupies about 70% of canvas
+Lighting/mood: soft warm upper-left light, gentle grounded shadow
+Materials/textures: glazed ivory stoneware, subtle cobalt decorative rim, no metallic parts
+Constraints: true transparent background, single isolated empty saucer, no text, no brand, no watermark, no chopsticks, no ramen bowl, no soup, no noodles, no food, no garnish contents; not top-down; match an oblique camera rather than overhead. Preserve clean alpha transparency around the full silhouette.
 ```
 
 <a id="bwl019"></a>

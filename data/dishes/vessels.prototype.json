@@ -221,6 +221,24 @@
       "note": "Composite serving surface: the existing BWL009 wooden tray is rendered under the supported BWL017 ramen bowl. The tray is an accessory, not a bowl containing soup. Underlay scale and placement are prototype estimates; verify visual alignment and retain draft/license-pending status."
     },
     {
+      "id": "vessel.condiment_saucer_set",
+      "nameJa": "藍色の器・薬味小皿添え",
+      "visualAssetId": "BWL017",
+      "cameraVersion": "oblique-saucer-set-v1",
+      "canvasSize": { "width": 1561, "height": 1007 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.010249839846252402, "top": 0.01787487586891758, "right": 0.988468930172966, "bottom": 0.9920556107249255 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.51 }, "radii": { "x": 0.38, "y": 0.25 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.49, "y": 0.49 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.52 }, "radii": { "x": 0.35, "y": 0.23 } },
+      "underlayAssetId": "BWL031",
+      "underlayScale": 0.48,
+      "underlayOffset": { "x": -0.1, "y": -0.39 },
+      "frontOcclusionMaskAssetId": "BWL018",
+      "note": "Serving-set prototype: an empty BWL010 condiment saucer candidate (BWL031) is composed behind the working BWL017 ramen bowl. Food remains in the main bowl; saucer placement and scale are visual estimates. Candidate image is draft, not a registered mask pack or approved production asset."
+    },
+    {
       "id": "vessel.tamba_ware_bowl",
       "nameJa": "丹波焼モチーフ器",
       "visualAssetId": "BWL027",

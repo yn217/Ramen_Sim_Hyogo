@@ -38,6 +38,8 @@ export interface PrototypeVessel {
   underlayAssetId?: string;
   /** Underlay square-canvas size relative to the fitted main-vessel width. */
   underlayScale?: number;
+  /** Optional underlay center offset in main-vessel-width units. */
+  underlayOffset?: { x: number; y: number };
   frontOcclusionMaskAssetId?: string;
 }
 

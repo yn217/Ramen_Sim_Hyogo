@@ -458,7 +458,10 @@ function drawDish(
     const underlayWidth = size * (vessel.underlayScale ?? 1);
     underlay.width = underlayWidth;
     underlay.height = underlayWidth * underlayTexture.height / underlayTexture.width;
-    underlay.position.set(cx, dishLayout.bowlCenterY);
+    underlay.position.set(
+      cx + size * (vessel.underlayOffset?.x ?? 0),
+      dishLayout.bowlCenterY + size * (vessel.underlayOffset?.y ?? 0),
+    );
     app.stage.addChild(underlay);
   }
   if (bowlTexture) {

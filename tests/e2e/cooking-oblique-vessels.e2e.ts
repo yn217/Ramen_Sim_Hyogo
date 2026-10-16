@@ -16,6 +16,7 @@ const obliqueVessels = [
   { assetId: "BWL005", vesselId: "vessel.french_flat_plate" },
   { assetId: "BWL008", vesselId: "vessel.tamba_ware_bowl" },
   { assetId: "BWL009", vesselId: "vessel.serving_tray" },
+  { assetId: "BWL010", vesselId: "vessel.condiment_saucer_set" },
 ] as const;
 
 for (const { assetId, vesselId } of obliqueVessels) {
@@ -58,6 +59,9 @@ for (const { assetId, vesselId } of obliqueVessels) {
     const [dropX, dropY] = projectBowlPoint(target, bounds.width, bounds.height, vessel);
     if (vesselId === "vessel.serving_tray" && width === 1600) {
       await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl009-service-tray-pixi-canvas.png" });
+    }
+    if (vesselId === "vessel.condiment_saucer_set" && width === 1600) {
+      await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl010-saucer-set-pixi-canvas.png" });
     }
     // Capture the unselected dish before interaction highlights affect visual review.
     await host.locator("canvas").screenshot({ path: `test-results/${assetId.toLowerCase()}-oblique-vessel-${width}x${height}.png` });

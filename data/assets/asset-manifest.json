@@ -4360,6 +4360,21 @@
       "depends_on": ["BWL007"]
     },
     {
+      "id": "BWL031",
+      "group": "tableware",
+      "name_ja": "薬味小皿・斜め視点候補 v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/bowls/bwl010/bwl010-oblique-v1.png",
+      "format": "PNG RGBA 1536x1024; isolated shallow saucer sprite with transparent background; no separate registered foreground mask",
+      "production_method": "image_generation_candidate",
+      "prompt_document": "docs/assets/prompts/tableware.md#bwl010",
+      "prompt_en": "Use case: stylized-concept. Generate one empty shallow ivory ceramic condiment saucer with a subtle cobalt rim, elevated three-quarter oblique camera, soft upper-left light and grounded shadow, isolated on genuinely transparent background. No ramen bowl, food, text, brand, watermark, or extra objects. Candidate for a Pixi composite serving set; geometry and rights require review.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["BWL010", "BWL017"]
+    },
+    {
       "id": "CMP001",
       "group": "lookdev-composites",
       "name_ja": "藍色の器・鶏清湯・細麺の完成見本（斜め視点・作業用）",
