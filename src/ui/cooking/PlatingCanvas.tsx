@@ -15,6 +15,7 @@ import type { TastingStageProps } from "./tasting-presentation.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel, prototypeVesselForId } from "./prototype-data.js";
 
 const tastingSteamAssetUrl = resolveEffectAsset("FX001")!;
+import { createAsyncResourceCache } from "./async-resource-cache.js";
 
 export interface PlatingCanvasProps {
   recipe: PrototypeRecipe;
@@ -52,6 +53,28 @@ type CookingTransitionAnimation = { ticker: (ticker: Ticker) => void };
 type TastingRevealHandle = { dispose: () => void; runId: number; readonly completed: boolean; readonly elapsedMs: number };
 type BrothVisualSnapshot = { visualAssetId: string; techniqueId: string | null; texture: Texture | null };
 type BrothTransition = { fromVisualAssetId: string; targetVisualAssetId: string; fromTexture: Texture; startedAt: number };
+
+const loadDishTexture = createAsyncResourceCache<Texture>((url) => Assets.load<Texture>(url));
+let reusablePixiApplication: Application | null = null;
+let reusablePixiApplicationExpiry: number | null = null;
+const PIXI_APPLICATION_IDLE_TTL_MS = 120_000;
+
+function recyclePixiApplication(app: Application): void {
+  app.ticker.stop();
+  // Pixi's resize plugin accepts null to detach its global resize listener; its 8.22 typings omit null.
+  Reflect.set(app, "resizeTo", null);
+  app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
+  app.canvas.remove();
+  if (reusablePixiApplicationExpiry !== null) window.clearTimeout(reusablePixiApplicationExpiry);
+  reusablePixiApplication?.destroy({ removeView: true }, { children: true });
+  reusablePixiApplication = app;
+  reusablePixiApplicationExpiry = window.setTimeout(() => {
+    if (reusablePixiApplication !== app) return;
+    reusablePixiApplication = null;
+    reusablePixiApplicationExpiry = null;
+    app.destroy({ removeView: true }, { children: true });
+  }, PIXI_APPLICATION_IDLE_TTL_MS);
+}
 
 /** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
 export function PlatingCanvas(props: PlatingCanvasProps) {
@@ -107,7 +130,13 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     if (!host) return;
     let cancelled = false;
     let initialized = false;
-    const app = new Application();
+    let released = false;
+    let cleanupResize = () => {};
+    const reusedApplication = reusablePixiApplication !== null;
+    const app = reusablePixiApplication ?? new Application();
+    reusablePixiApplication = null;
+    if (reusablePixiApplicationExpiry !== null) window.clearTimeout(reusablePixiApplicationExpiry);
+    reusablePixiApplicationExpiry = null;
 
     const onMove = (event: FederatedPointerEvent) => {
       const drag = dragRef.current;
@@ -179,15 +208,35 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
     };
 
-    void app.init({
+    const releaseApplication = (reuse: boolean) => {
+      if (released) return;
+      released = true;
+      cleanupResize();
+      if (initialized) {
+        app.stage.off("globalpointermove", onMove);
+        app.stage.off("pointerup", finishDrag);
+        app.stage.off("pointerupoutside", finishDrag);
+        app.stage.off("pointercancel", cancelDrag);
+      }
+      if (appRef.current === app) appRef.current = null;
+      if ((initialized || reusedApplication) && reuse) {
+        recyclePixiApplication(app);
+      } else {
+        // Application.init can reject before its renderer/stage become usable.
+        try { app.destroy({ removeView: true }, { children: true }); } catch { /* partial init has nothing further to release */ }
+      }
+    };
+
+    const applicationReady = reusedApplication ? Promise.resolve() : app.init({
       backgroundAlpha: 0,
       antialias: true,
       autoDensity: true,
       resolution: Math.min(window.devicePixelRatio || 1, 2),
       resizeTo: host,
-    }).then(async () => {
+    });
+    void applicationReady.then(async () => {
       if (cancelled) {
-        app.destroy({ removeView: true }, { children: true });
+        releaseApplication(reusedApplication);
         return;
       }
       initialized = true;
@@ -201,6 +250,10 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       appRef.current = app;
       host.dataset.dragActive = "false";
       host.dataset.settleActive = "false";
+      if (reusedApplication) {
+        app.resizeTo = host;
+        app.ticker.start();
+      }
       host.dataset.toppingsLoaded = "false";
       const textureLoadRevision = ++textureLoadRevisionRef.current;
       const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting");
@@ -275,16 +328,15 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         if (resizeFrame) cancelAnimationFrame(resizeFrame);
       };
     }).catch((error: unknown) => {
+      releaseApplication(false);
       if (!cancelled) {
         host.dataset.error = error instanceof Error ? error.message : "renderer_init_failed";
         renderPropsRef.current.tastingStage?.onStageFailed?.();
       }
     });
 
-    let cleanupResize = () => {};
     return () => {
       cancelled = true;
-      cleanupResize();
       const drag = dragRef.current;
       if (drag) {
           callbacksRef.current.onDragCancel();
@@ -303,12 +355,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       tastingRevealRef.current = null;
       if (pendingSettleFrameRef.current !== null) cancelAnimationFrame(pendingSettleFrameRef.current);
       dragRef.current = null;
-      app.stage.off("globalpointermove", onMove);
-      app.stage.off("pointerup", finishDrag);
-      app.stage.off("pointerupoutside", finishDrag);
-      app.stage.off("pointercancel", cancelDrag);
-      if (appRef.current === app) appRef.current = null;
-      if (initialized) app.destroy({ removeView: true }, { children: true });
+      if (initialized) releaseApplication(true);
     };
   }, []);
 
@@ -1076,7 +1123,7 @@ async function loadDishTextures(recipe: PrototypeRecipe, includeTastingFx = fals
   const textures = new Map<string, Texture>();
   await Promise.all([...urls].map(async (url) => {
     try {
-      textures.set(url, await Assets.load<Texture>(url));
+      textures.set(url, await loadDishTexture(url));
     } catch {
       // Missing art uses deterministic Pixi shapes so recipe editing remains available.
     }
