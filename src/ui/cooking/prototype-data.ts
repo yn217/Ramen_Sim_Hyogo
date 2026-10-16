@@ -5,19 +5,30 @@ import recipeSource from "../../../data/recipes/examples.prototype.json" with { 
 import vesselSource from "../../../data/dishes/vessels.prototype.json" with { type: "json" };
 import arrangementSource from "../../../data/dishes/auto-layouts.prototype.json" with { type: "json" };
 import ingredientSeeds from "../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
-import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../systems/cooking/prototype/index.js";
+import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules, type RecipeStyle } from "../../systems/cooking/prototype/index.js";
 import type { EllipseMask } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { VesselSurfaceRegion } from "./multi-surface-vessel.js";
 import { loadArrangementTemplateCatalog } from "../../systems/plating/auto/template-catalog.js";
 import { buildIngredientAvailabilityCatalog } from "../../systems/ingredients/ingredient-availability.js";
 export { prototypeArrangementFootprints, prototypeFootprintCatalog, prototypePlatingFootprintFor } from "../../systems/plating/geometry/prototype-footprints.js";
 
-export const prototypeCatalog = createPrototypeCatalog(ingredientSource, techniqueSource);
+export const prototypeCatalog = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
 export const prototypeRules = rulesSource as PrototypeRules;
 export const prototypeRecipes = recipeSource.recipes.map((recipe) => ({
   ...recipe,
   slots: [...recipe.slots],
 })) as PrototypeRecipe[];
+// A selectable style fixture reuses an existing recipe's sourced quantities and ingredients;
+// only its service form and compatible dual-bowl vessel differ.
+const tsukemenBase = prototypeRecipes.find((recipe) => recipe.id === "recipe.prototype.clear_chicken")!;
+prototypeRecipes.push({
+  ...structuredClone(tsukemenBase),
+  id: "recipe.prototype.tsukemen_trial",
+  style: "tsukemen",
+  vesselId: "vessel.tsukemen_set",
+  nameKey: "proto.recipe.tsukemen_trial",
+  notesJa: "既存の試作値を使ったつけ麺形式の表示・操作確認用レシピ。",
+} as PrototypeRecipe);
 export const prototypeRecipeDocument = recipeSource;
 export const prototypeIngredientSeeds = ingredientSeeds.items;
 /** All named items for palette/inspection UI, without treating narrative-only seeds as cookable data. */
@@ -30,7 +41,7 @@ export interface PrototypeVessel {
   canvasSize: { width: number; height: number };
   anchor: { x: number; y: number };
   imageBounds: { left: number; top: number; right: number; bottom: number };
-  allowedStyles: string[];
+  allowedStyles: RecipeStyle[];
   placementArea: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
   placementMask: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
   liquidSurfaceMask: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
@@ -81,6 +92,7 @@ const recipeNameKeys: Readonly<Record<string, string>> = {
   "recipe.prototype.clear_chicken": "proto.recipe.clear_chicken",
   "recipe.prototype.roasted_onion": "proto.recipe.roasted_onion",
   "recipe.prototype.sea_breeze": "proto.recipe.sea_breeze",
+  "recipe.prototype.tsukemen_trial": "proto.recipe.tsukemen_trial",
 };
 
 export function getRecipeNameKey(recipeId: string): string {
