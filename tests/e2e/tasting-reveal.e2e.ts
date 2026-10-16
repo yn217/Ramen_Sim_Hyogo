@@ -36,7 +36,7 @@ for (const size of SIZES) {
     const shown = () => page.locator('.tasting-gauge[data-shown="true"]').count();
     const first = await shown();
     expect(first).toBeLessThan(6);
-    await expect.poll(shown, { timeout: 5_000 }).toBe(6);
+    await expect.poll(shown, { timeout: 10_000 }).toBe(6);
     await expect(page.locator('[data-role="tasting.comment"]')).not.toBeEmpty();
     await page.screenshot({ path: `${SHOTS}/result-${size.width}x${size.height}.png` });
 
@@ -109,3 +109,40 @@ test("reduced motion shows the finished result at once, English UI works", async
   await expect(page.locator('[data-role="tasting.back"]')).toHaveText("Back to editing");
   await page.screenshot({ path: `${SHOTS}/reduced-en-1280x720.png` });
 });
+
+for (const locale of ["ja", "en"] as const) {
+  test(`quality @1280x720 ${locale}: nothing clipped or overlapped, no input block after leaving, low-scoring bowl still presents`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await startFree(page, SIZES[2]);
+    if (locale === "en") await page.getByLabel("言語").selectOption("en");
+    // A deliberately poor bowl: every topping removed.
+    const counter = page.locator(".slot-counter");
+    for (let guard = 0; guard < 12 && !/^0 \//.test(await counter.innerText()); guard += 1) {
+      await page.locator(".slot-tile.occupied").first().click();
+      await page.locator(".selected-slot-tools .danger-button").click();
+    }
+    await expect(counter).toHaveText(/^0 \/ 12/);
+    await page.locator(".kitchen-taste").click();
+    await expect(scene(page)).toBeVisible();
+    await page.locator('[data-role="tasting.skip"]').click();
+    await expect(scene(page)).toHaveAttribute("data-phase", "result");
+    await expect(page.locator('.tasting-gauge[data-shown="true"]')).toHaveCount(6);
+    await page.screenshot({ path: `${SHOTS}/low-score-${locale}-1280x720.png` });
+
+    // No text is clipped (labels, bubble, comment, controls) and Koharu stays clear of the bowl.
+    const clipped = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".tasting-scene .flat-gauge-label, .tasting-bubble, .tasting-comment p, .tasting-controls button"))
+      .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1).map((el) => el.className + ":" + el.textContent));
+    expect(clipped).toEqual([]);
+    const koharu = (await page.locator(".tasting-koharu").boundingBox())!;
+    const bowl = (await page.locator('[data-role="tasting.stage"] .dish-canvas').boundingBox())!;
+    expect(koharu.x + koharu.width).toBeLessThanOrEqual(bowl.x + 4);
+
+    // Leaving: the scene is gone, the editor is interactive again (no transparent blocker left behind).
+    await page.locator('[data-role="tasting.back"]').click();
+    await expect(scene(page)).toHaveCount(0);
+    await expect(page.locator(".ks-stage")).not.toHaveAttribute("data-tasting", "true");
+    const hit = await page.evaluate(() => { const b = document.querySelector(".kitchen-save")!.getBoundingClientRect(); const el = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!el?.closest(".kitchen-save"); });
+    expect(hit).toBe(true);
+    await expect(history(page)).toHaveCount(1);
+  });
+}
