@@ -86,6 +86,7 @@ const dictionaries = {
 };
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
+const TastingPixiStageBoundary = lazy(() => import("./TastingPixiStage.js").then((module) => ({ default: module.TastingPixiStage })));
 const bowlPreviewUrls = import.meta.glob("../../../assets/food/bowls/*/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const foodImageUrls = import.meta.glob("../../../assets/food/**/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyMapImages = import.meta.glob(["../../../assets/backgrounds/harbor-kitchen-20261012.png", "../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
@@ -1214,11 +1215,9 @@ export function CookingWorkbenchScreen() {
           portraitSrc={storyMapPortrait ?? ""} speakerName={text("proto.ui.koharu_name")}
           lines={{ intro: text("proto.tasting.line.intro"), reveal: text("proto.tasting.line.reveal"), result: text("proto.tasting.line.result"), comment: (() => { const key = createTasteFeedback(presentation.evaluation).diagnosticTextKey; return text(key ?? "proto.tasting.comment_default"); })() }}
           labels={{ dialog: text("proto.tasting.title"), stage: text("proto.tasting.stage"), skip: text("proto.tasting.skip"), replay: text("proto.tasting.replay"), back: text("proto.tasting.back"), commentTitle: text("proto.tasting.comment_title") }}
-          renderStage={({ recipe }) => (
-            // Provisional stage: the same view-only Pixi dish, no camera move and no steam yet (Codex's TastingStage replaces this).
+          renderStage={(stageProps) => (
             <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
-              <PlatingCanvasBoundary recipe={recipe} selectedSlotId={null} vesselMask={prototypeVesselMask} vesselLabel={text("proto.tasting.stage")}
-                onDragStart={() => false} onDragMove={() => { throw new Error("tasting_view_only"); }} onDragEnd={() => { throw new Error("tasting_view_only"); }} onDragCancel={() => undefined} onSelectSlot={() => undefined} />
+              <TastingPixiStageBoundary {...stageProps} vesselLabel={text("proto.tasting.stage")} />
             </Suspense>
           )}
           onBackToEdit={closeTastingPresentation} /> : null}

@@ -21,6 +21,8 @@ export interface TastingSteamPose {
   progress: number;
 }
 
+export type TastingRevealPhase = "intro" | "reveal" | "result";
+
 const CAMERA_DURATION_MS = 1_350;
 const CAMERA_ZOOM = 1.13;
 const CAMERA_PAN_Y_RATIO = 0.028;
@@ -97,7 +99,9 @@ export function startTastingReveal(
   steamAnchors: readonly Point2[],
   reducedMotion: boolean,
   steamLayerIndex = sceneRoot.children.length,
+  options: { phase?: TastingRevealPhase; onRevealComplete?: () => void } = {},
 ): { dispose(): void } {
+  const phase = options.phase ?? "reveal";
   const viewport = { width: app.screen.width, height: app.screen.height };
   const anchors = steamAnchors.map((anchor) => mapTastingSteamAnchor(anchor, viewport));
   const base = {
@@ -118,6 +122,7 @@ export function startTastingReveal(
   const particles = anchors.map((anchor, index) => createSteamParticle(steamLayer, anchor, index, anchors.length));
   let disposed = false;
   let elapsedMs = 0;
+  let completionReported = false;
   let ticker: ((ticker: Ticker) => void) | null = null;
   let tickerAttached = false;
   const hasDocument = typeof document !== "undefined";
@@ -138,7 +143,15 @@ export function startTastingReveal(
       particle.node.position.set(particle.anchor.x, particle.anchor.y - 12);
       particle.node.alpha = 0.11;
     }
-  } else {
+  } else if (phase === "result") {
+    const camera = tastingCameraPoseAt(CAMERA_DURATION_MS, CAMERA_DURATION_MS, base, focus, CAMERA_ZOOM, tastingCameraPanForViewport(viewport.height));
+    sceneRoot.position.set(camera.x, camera.y);
+    sceneRoot.scale.set(camera.scaleX, camera.scaleY);
+    for (const particle of particles) {
+      particle.node.position.set(particle.anchor.x, particle.anchor.y - 12);
+      particle.node.alpha = 0.11;
+    }
+  } else if (phase === "reveal") {
     ticker = (frame) => {
       elapsedMs += Math.min(MAX_TICK_MS, Math.max(0, frame.deltaMS || 0));
       const camera = tastingCameraPoseAt(elapsedMs, CAMERA_DURATION_MS, base, focus, CAMERA_ZOOM, tastingCameraPanForViewport(viewport.height));
@@ -149,9 +162,15 @@ export function startTastingReveal(
         particle.node.position.set(particle.anchor.x + pose.x, particle.anchor.y + pose.y);
         particle.node.alpha = pose.alpha;
       }
+      if (!completionReported && elapsedMs >= CAMERA_DURATION_MS) {
+        completionReported = true;
+        options.onRevealComplete?.();
+      }
     };
     if (hasDocument) document.addEventListener("visibilitychange", syncTickerVisibility);
     syncTickerVisibility();
+  } else {
+    for (const particle of particles) particle.node.alpha = 0;
   }
 
   return {
