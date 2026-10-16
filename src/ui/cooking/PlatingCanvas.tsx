@@ -81,6 +81,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     if (!host) return;
     let cancelled = false;
     let initialized = false;
+    let released = false;
+    let cleanupResize = () => {};
     const reusedApplication = reusablePixiApplication !== null;
     const app = reusablePixiApplication ?? new Application();
     reusablePixiApplication = null;
@@ -132,6 +134,25 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
     };
 
+    const releaseApplication = (reuse: boolean) => {
+      if (released) return;
+      released = true;
+      cleanupResize();
+      if (initialized) {
+        app.stage.off("globalpointermove", onMove);
+        app.stage.off("pointerup", finishDrag);
+        app.stage.off("pointerupoutside", finishDrag);
+        app.stage.off("pointercancel", cancelDrag);
+      }
+      if (appRef.current === app) appRef.current = null;
+      if ((initialized || reusedApplication) && reuse) {
+        recyclePixiApplication(app);
+      } else {
+        // Application.init can reject before its renderer/stage become usable.
+        try { app.destroy({ removeView: true }, { children: true }); } catch { /* partial init has nothing further to release */ }
+      }
+    };
+
     const applicationReady = reusedApplication ? Promise.resolve() : app.init({
       backgroundAlpha: 0,
       antialias: true,
@@ -141,8 +162,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     });
     void applicationReady.then(async () => {
       if (cancelled) {
-        if (reusedApplication) recyclePixiApplication(app);
-        else app.destroy({ removeView: true }, { children: true });
+        releaseApplication(reusedApplication);
         return;
       }
       initialized = true;
@@ -220,20 +240,14 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         if (resizeFrame) cancelAnimationFrame(resizeFrame);
       };
     }).catch((error: unknown) => {
+      releaseApplication(false);
       if (!cancelled) host.dataset.error = error instanceof Error ? error.message : "renderer_init_failed";
     });
 
-    let cleanupResize = () => {};
     return () => {
       cancelled = true;
-      cleanupResize();
       dragRef.current = null;
-      app.stage.off("globalpointermove", onMove);
-      app.stage.off("pointerup", finishDrag);
-      app.stage.off("pointerupoutside", finishDrag);
-      app.stage.off("pointercancel", cancelDrag);
-      if (appRef.current === app) appRef.current = null;
-      if (initialized) recyclePixiApplication(app);
+      if (initialized) releaseApplication(true);
     };
   }, []);
 
