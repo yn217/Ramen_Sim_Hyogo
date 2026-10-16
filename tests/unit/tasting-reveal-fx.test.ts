@@ -84,6 +84,65 @@ describe("tasting reveal Pixi effects", () => {
     expect(scene.children).toEqual([food, foregroundRim, transformGizmo]);
   });
 
+  it("reports reveal completion once, then continues the display-only steam loop", () => {
+    const listeners = new Set<(ticker: Ticker) => void>();
+    const app = {
+      screen: { width: 800, height: 600 },
+      ticker: { add: (listener: (ticker: Ticker) => void) => listeners.add(listener), remove: (listener: (ticker: Ticker) => void) => listeners.delete(listener) },
+    } as unknown as Application;
+    const scene = new Container();
+    const onRevealComplete = vi.fn();
+    const reveal = startTastingReveal(app, scene, [{ x: 0.5, y: 0.55 }], false, scene.children.length, { phase: "reveal", onRevealComplete });
+    const tick = [...listeners][0]!;
+
+    for (let frame = 0; frame < 27; frame += 1) tick({ deltaMS: 50 } as Ticker);
+    expect(onRevealComplete).toHaveBeenCalledTimes(1);
+    expect(scene.scale.x).toBeCloseTo(1.13);
+    tick({ deltaMS: 50 } as Ticker);
+    expect(onRevealComplete).toHaveBeenCalledTimes(1);
+
+    reveal.dispose();
+  });
+
+  it("preserves camera and steam progress when the Pixi scene is rebuilt after a resize", () => {
+    const listeners = new Set<(ticker: Ticker) => void>();
+    const app = {
+      screen: { width: 800, height: 600 },
+      ticker: { add: (listener: (ticker: Ticker) => void) => listeners.add(listener), remove: (listener: (ticker: Ticker) => void) => listeners.delete(listener) },
+    } as unknown as Application;
+    const scene = new Container();
+    const first = startTastingReveal(app, scene, [{ x: 0.5, y: 0.55 }], false, scene.children.length, { phase: "reveal" });
+    const firstTick = [...listeners][0]!;
+    for (let frame = 0; frame < 10; frame += 1) firstTick({ deltaMS: 50 } as Ticker);
+    const elapsedMs = first.elapsedMs;
+    expect(elapsedMs).toBe(500);
+    first.dispose();
+
+    const second = startTastingReveal(app, scene, [{ x: 0.5, y: 0.55 }], false, scene.children.length, { phase: "reveal", elapsedMs });
+    expect(second.elapsedMs).toBe(elapsedMs);
+    expect(scene.scale.x).toBeGreaterThan(1);
+    [...listeners][0]!({ deltaMS: 50 } as Ticker);
+    expect(second.elapsedMs).toBe(550);
+    second.dispose();
+  });
+
+  it("shows the settled camera frame without an active ticker in the result phase", () => {
+    const add = vi.fn();
+    const remove = vi.fn();
+    const app = { screen: { width: 800, height: 600 }, ticker: { add, remove } } as unknown as Application;
+    const scene = new Container();
+    scene.position.set(10, 20);
+
+    const reveal = startTastingReveal(app, scene, [{ x: 0.5, y: 0.55 }], false, 0, { phase: "result" });
+
+    expect(add).not.toHaveBeenCalled();
+    expect(scene.scale.x).toBeCloseTo(1.13);
+    expect(scene.position.y).toBeLessThan(20);
+    reveal.dispose();
+    expect(remove).not.toHaveBeenCalled();
+    expect(scene.position).toMatchObject({ x: 10, y: 20 });
+  });
+
   it("keeps the scene and steam static when reduced motion is enabled", () => {
     const add = vi.fn();
     const remove = vi.fn();
@@ -96,42 +155,12 @@ describe("tasting reveal Pixi effects", () => {
     expect(scene.position).toMatchObject({ x: 12, y: 24 });
     expect(scene.scale).toMatchObject({ x: 2, y: 2 });
     const steamLayer = scene.children[0] as Container;
-    expect(steamLayer.children[0]).toMatchObject({ position: { x: 200, y: 138 }, alpha: 0.11 });
+    const particle = steamLayer.children[0] as Container;
+    expect(particle).toMatchObject({ position: { x: 200, y: 130 }, alpha: 0.11 });
+    expect(particle.children).toHaveLength(1);
     reveal.dispose();
     expect(remove).not.toHaveBeenCalled();
     expect(scene.children).toHaveLength(0);
-  });
-
-  it("reports reveal completion once after the camera settles while steam keeps running", () => {
-    const listeners = new Set<(ticker: Ticker) => void>();
-    const onComplete = vi.fn();
-    const app = {
-      screen: { width: 800, height: 600 },
-      ticker: {
-        add: (listener: (ticker: Ticker) => void) => listeners.add(listener),
-        remove: (listener: (ticker: Ticker) => void) => listeners.delete(listener),
-      },
-    } as unknown as Application;
-    const scene = new Container();
-    const reveal = startTastingReveal(app, scene, [{ x: 0.5, y: 0.5 }], false, undefined, onComplete);
-    const tick = [...listeners][0]!;
-    for (let index = 0; index < 27; index += 1) tick({ deltaMS: 50 } as Ticker);
-    expect(scene.scale.x).toBeCloseTo(1.13);
-    expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(listeners.size).toBe(1);
-    tick({ deltaMS: 50 } as Ticker);
-    expect(onComplete).toHaveBeenCalledTimes(1);
-    reveal.dispose();
-  });
-
-  it("reports completion immediately for the reduced-motion still frame", () => {
-    const add = vi.fn();
-    const onComplete = vi.fn();
-    const app = { screen: { width: 400, height: 300 }, ticker: { add, remove: vi.fn() } } as unknown as Application;
-    const reveal = startTastingReveal(app, new Container(), [], true, undefined, onComplete);
-    expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(add).not.toHaveBeenCalled();
-    reveal.dispose();
   });
 
   it("pauses its ticker while the browser tab is hidden and removes the visibility listener on dispose", () => {

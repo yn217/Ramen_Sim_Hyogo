@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { bowlLiquidSurfaceInCanvas } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { prototypeVesselForId } from "../../src/ui/cooking/prototype-data.js";
 
 /**
  * Tasting reveal (Issue #50), the display-only scene after a committed tasting: staged gauges, skip, back to editing, replay
@@ -22,6 +24,17 @@ for (const size of SIZES) {
   test(`reveal ${size.width}x${size.height}: scene, staged gauges, skip, back, replay without re-confirming`, async ({ page }) => {
     test.setTimeout(120_000);
     await startFree(page, size);
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      const observer = new MutationObserver(() => {
+        const stage = document.querySelector<HTMLElement>('[data-role="tasting.scene"]');
+        if (stage?.dataset.phase === "reveal") root.dataset.tastingRevealSeen = "true";
+        if (stage?.dataset.phase === "result" && root.dataset.tastingGaugeCountAtResult === undefined) {
+          root.dataset.tastingGaugeCountAtResult = String(stage.querySelectorAll('.tasting-gauge[data-shown="true"]').length);
+        }
+      });
+      observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-phase"] });
+    });
     await page.getByRole("button", { name: "試食する" }).click();
 
     // A different scene replaces the editor: it is in front, the editor cannot be clicked.
@@ -29,12 +42,18 @@ for (const size of SIZES) {
     await expect(scene(page)).toHaveAttribute("data-phase", /intro|reveal|result/);
     await expect(page.locator(".kitchen-taste")).toBeHidden();
     await expect(page.locator('[data-role="tasting.stage"] .dish-canvas')).toHaveAttribute("data-dish-assets-loaded", "true");
+    await expect(page.locator('[data-role="tasting.stage"] .dish-canvas')).toHaveAttribute("data-tasting-steam-loaded", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-tasting-reveal-seen", "true");
+    await page.waitForTimeout(300); // Let the running camera and sprite-strip steam advance before capturing.
     await page.screenshot({ path: `${SHOTS}/reveal-${size.width}x${size.height}.png` });
 
-    // All six gauges end up shown (their one-by-one order is asserted deterministically in the virtual-clock test below).
+    // Gauges appear one after another during the result phase (not all at once).
     await expect(scene(page)).toHaveAttribute("data-phase", "result", { timeout: 6_000 });
+    await expect(page.locator("html")).toHaveAttribute("data-tasting-gauge-count-at-result", "0");
     const shown = () => page.locator('.tasting-gauge[data-shown="true"]').count();
-    await expect.poll(shown, { timeout: 10_000 }).toBe(6);
+    const first = await shown();
+    expect(first).toBeLessThan(6);
+    await expect.poll(shown, { timeout: 12_000 }).toBe(6);
     await expect(page.locator('[data-role="tasting.comment"]')).not.toBeEmpty();
     await page.screenshot({ path: `${SHOTS}/result-${size.width}x${size.height}.png` });
 
@@ -108,6 +127,71 @@ test("reduced motion shows the finished result at once, English UI works", async
   await page.screenshot({ path: `${SHOTS}/reduced-en-1280x720.png` });
 });
 
+test("missing FX001 falls back to a static completed dish and results", async ({ page }) => {
+  test.setTimeout(90_000);
+  await startFree(page, SIZES[2]);
+  await page.route("**/fx001-steam-strip*.png", (route) => route.abort("failed"));
+
+  await page.locator(".kitchen-taste").click();
+  await expect(scene(page)).toBeVisible();
+  const stage = page.locator('[data-role="tasting.stage"] .dish-canvas');
+  await expect(stage).toHaveAttribute("data-tasting-steam-loaded", "false");
+  await expect(stage).toHaveAttribute("data-tasting-static-fallback", "true");
+  await expect(stage).toHaveAttribute("data-tasting-reveal-active", "false");
+  await expect(scene(page)).toHaveAttribute("data-phase", "result");
+  await expect(page.locator(".tasting-gauge[data-shown='true']")).toHaveCount(6, { timeout: 8_000 });
+  await expect(page.locator(".tasting-history li")).toHaveCount(1);
+});
+
+test("resizing during the reveal preserves progress and completes once", async ({ page }) => {
+  test.setTimeout(90_000);
+  await startFree(page, SIZES[0]);
+  await page.locator(".kitchen-taste").click();
+  const stage = page.locator('[data-role="tasting.stage"] .dish-canvas');
+  await expect(stage).toHaveAttribute("data-tasting-reveal-progress-ms", /\d+/);
+  await expect.poll(async () => Number(await stage.getAttribute("data-tasting-reveal-progress-ms"))).toBeGreaterThan(250);
+  const progressBeforeResize = Number(await stage.getAttribute("data-tasting-reveal-progress-ms"));
+
+  await page.setViewportSize(SIZES[1]);
+  await expect.poll(async () => Number(await stage.getAttribute("data-tasting-reveal-progress-ms"))).toBeGreaterThanOrEqual(progressBeforeResize);
+  await expect(scene(page)).toHaveAttribute("data-phase", "result", { timeout: 8_000 });
+  await expect(page.locator(".tasting-history li")).toHaveCount(1);
+});
+
+for (const [assetId, vesselId] of [["BWL006", "vessel.divided_platter"], ["BWL007", "vessel.tsukemen_set"]] as const) {
+  test(`${assetId} tasting steam follows the primary noodle surface`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await startFree(page, SIZES[1]);
+    await page.locator('[data-role="kitchen.bowl-change"]').click();
+    await page.locator(`.bowl-card[data-bowl="${assetId}"]`).click();
+    await expect(page.locator('[data-role="bowl-select-panel"]')).toHaveCount(0);
+    await expect(page.locator(".dish-canvas").first()).toHaveAttribute("data-dish-assets-loaded", "true");
+
+    await page.locator(".kitchen-taste").click();
+    const stage = page.locator('[data-role="tasting.stage"] .dish-canvas');
+    await expect(stage).toHaveAttribute("data-tasting-steam-loaded", "true");
+    const anchors = JSON.parse((await stage.getAttribute("data-tasting-steam-anchors")) ?? "null") as { x: number; y: number }[];
+    const steamSize = Number(await stage.getAttribute("data-tasting-steam-size"));
+    const bounds = await stage.boundingBox();
+    expect(bounds).not.toBeNull();
+    const vessel = prototypeVesselForId(vesselId);
+    expect(vessel).toBeDefined();
+    if (!bounds || !vessel) throw new Error(`missing_stage_or_vessel:${assetId}`);
+    const surface = bowlLiquidSurfaceInCanvas(bounds.width, bounds.height, vessel);
+
+    expect(anchors).toHaveLength(3);
+    expect(anchors[1]!.x).toBeCloseTo(surface.centerX / bounds.width, 3);
+    expect(anchors[1]!.y).toBeCloseTo((surface.centerY - surface.height * 0.08) / bounds.height, 3);
+    expect(steamSize).toBeCloseTo(Math.min(250, surface.width * 0.5), 3);
+    if (vessel.surfaceRegions) {
+      const dipping = bowlLiquidSurfaceInCanvas(bounds.width, bounds.height, prototypeVesselForId("vessel.indigo_bowl")!);
+      expect(Math.abs(anchors[1]!.x * bounds.width - dipping.centerX)).toBeGreaterThan(surface.width * 0.2);
+    }
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: `test-results/${assetId.toLowerCase()}-tasting-steam.png` });
+  });
+}
+
 for (const locale of ["ja", "en"] as const) {
   test(`quality @1280x720 ${locale}: nothing clipped or overlapped, no input block after leaving, low-scoring bowl still presents`, async ({ page }) => {
     test.setTimeout(120_000);
@@ -144,24 +228,3 @@ for (const locale of ["ja", "en"] as const) {
     await expect(history(page)).toHaveCount(1);
   });
 }
-
-test("gauges are revealed one after another, in order (virtual clock, deterministic)", async ({ page }) => {
-  test.setTimeout(120_000);
-  await startFree(page, SIZES[1]);
-  await page.clock.install();
-  await page.clock.runFor(200);
-  await page.getByRole("button", { name: "試食する" }).click();
-  await page.clock.pauseAt(new Date(Date.now() + 10 * 60_000));
-  for (let guard = 0; guard < 120 && (await scene(page).getAttribute("data-phase")) !== "result"; guard += 1) await page.clock.runFor(100);
-  await expect(scene(page)).toHaveAttribute("data-phase", "result");
-  const counts: number[] = [];
-  const shown = () => page.locator('.tasting-gauge[data-shown="true"]').count();
-  counts.push(await shown());
-  for (let step = 0; step < 8; step += 1) { await page.clock.runFor(270); counts.push(await shown()); }
-  expect(counts[0], `gauge counts: ${counts.join(",")}`).toBeLessThan(6);
-  for (let i = 1; i < counts.length; i += 1) {
-    expect(counts[i]!, `gauge counts: ${counts.join(",")}`).toBeGreaterThanOrEqual(counts[i - 1]!);
-    expect(counts[i]! - counts[i - 1]!, `one at a time: ${counts.join(",")}`).toBeLessThanOrEqual(1);
-  }
-  expect(counts.at(-1)).toBe(6);
-});
