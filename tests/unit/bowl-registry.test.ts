@@ -38,11 +38,9 @@ describe("bowl registry", () => {
     const actualOptions = bowlOptions(prototypeVessels, "vessel.indigo_bowl");
 
     expect(actualOptions.filter((option) => option.supported).map((option) => option.entry.assetId)).toEqual([
-      "BWL001", "BWL002", "BWL003", "BWL004", "BWL005", "BWL006", "BWL007", "BWL008",
+      "BWL001", "BWL002", "BWL003", "BWL004", "BWL005", "BWL006", "BWL007", "BWL008", "BWL009", "BWL010",
     ]);
-    expect(actualOptions.filter((option) => !option.supported).map((option) => option.entry.assetId)).toEqual([
-      "BWL009", "BWL010",
-    ]);
+    expect(actualOptions.filter((option) => !option.supported)).toEqual([]);
     for (const assetId of ["BWL002", "BWL003", "BWL004", "BWL005", "BWL008"]) {
       expect(BOWL_REGISTRY.find((entry) => entry.assetId === assetId)!.preview).toMatch(/oblique/);
     }

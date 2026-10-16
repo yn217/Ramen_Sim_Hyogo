@@ -19,6 +19,7 @@ export const prototypeRecipes = recipeSource.recipes.map((recipe) => ({
 })) as PrototypeRecipe[];
 export const prototypeRecipeDocument = recipeSource;
 export const prototypeIngredientSeeds = ingredientSeeds.items;
+/** All named items for palette/inspection UI, without treating narrative-only seeds as cookable data. */
 export interface PrototypeVessel {
   id: string;
   nameJa: string;
@@ -33,6 +34,12 @@ export interface PrototypeVessel {
   liquidSurfaceMask: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
   /** Optional independent content planes for divided platters and multi-bowl sets. */
   surfaceRegions?: VesselSurfaceRegion[];
+  /** Optional transparent service surface rendered behind the main vessel. */
+  underlayAssetId?: string;
+  /** Underlay square-canvas size relative to the fitted main-vessel width. */
+  underlayScale?: number;
+  /** Optional underlay center offset in main-vessel-width units. */
+  underlayOffset?: { x: number; y: number };
   frontOcclusionMaskAssetId?: string;
 }
 
