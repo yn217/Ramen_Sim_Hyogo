@@ -91,12 +91,16 @@ test("free cooking: oblique bowl, drag/history, roast, taste/improve, save/reloa
 
   const taste = page.getByRole("button", { name: "試食する" });
   await taste.click();
+  await page.locator('[data-role="tasting.skip"]').click();
+  await page.locator('[data-role="tasting.back"]').click();
   await expect(page.getByRole("heading", { name: "試食履歴" })).toBeVisible();
   await expect(taste).toBeDisabled();
   await page.getByRole("button", { name: "多く" }).click(); // the amount changes in portion steps, never in typed grams
   await expect(taste).toBeEnabled();
   const portionAfterChange = await page.locator('[data-role="kitchen.portion"]').innerText();
   await taste.click();
+  await page.locator('[data-role="tasting.skip"]').click();
+  await page.locator('[data-role="tasting.back"]').click();
   await expect(page.locator(".tasting-history li")).toHaveCount(2);
   await expect(page.locator('[data-role="kitchen.portion"]')).toHaveText(portionAfterChange);
   await page.getByRole("button", { name: "保存", exact: true }).click();

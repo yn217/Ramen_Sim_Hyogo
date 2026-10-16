@@ -248,5 +248,16 @@
   "proto.ui.mode_back_map": "マップへ戻る",
   "proto.bubble.start": "さあ、食材を選んで器にのせてみよう！",
   "proto.bubble.placed": "いい香りがしてきたね！ どんな一杯になるか楽しみ！ いろいろ試してみてね。",
-  "proto.bubble.tasted": "どうだった？ 結果をヒントに、もうひと工夫してみよう！"
+  "proto.bubble.tasted": "どうだった？ 結果をヒントに、もうひと工夫してみよう！",
+  "proto.tasting.title": "試食：完成披露",
+  "proto.tasting.stage": "完成した一杯",
+  "proto.tasting.skip": "演出をスキップ",
+  "proto.tasting.replay": "もう一度見る",
+  "proto.tasting.back": "編集に戻る",
+  "proto.tasting.comment_title": "小春のひとこと",
+  "proto.tasting.comment_default": "おいしくいただきました！ 次はどこを工夫しようかな？",
+  "proto.tasting.replay_from_panel": "完成披露をもう一度見る",
+  "proto.tasting.line.intro": "できあがり！ いただきます！",
+  "proto.tasting.line.reveal": "わぁ、いい香り…！ 湯気がふわっと立ちのぼってきたよ。",
+  "proto.tasting.line.result": "ごちそうさま！ 結果を見てみよう！"
 }

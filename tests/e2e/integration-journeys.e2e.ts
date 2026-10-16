@@ -73,6 +73,8 @@ test("free cooking journey at 1920x1080, 1600x900 and 1280x720: drop lands under
 
     const taste = page.getByRole("button", { name: "試食する" });
     await taste.click();
+    await page.locator('[data-role="tasting.skip"]').click();
+    await page.locator('[data-role="tasting.back"]').click();
     await expect(page.getByRole("heading", { name: "試食履歴" })).toBeVisible();
     await expectNoPageScroll(page);
     await page.getByRole("button", { name: "保存", exact: true }).click();
@@ -127,6 +129,8 @@ test("story journey: prologue -> map -> event -> shared kitchen (no stock) -> sh
 
   // Taste once: packs are consumed exactly once even on a double click.
   await page.locator(".kitchen-taste").dblclick();
+  await page.locator('[data-role="tasting.skip"]').click();
+  await page.locator('[data-role="tasting.back"]').click();
   await page.locator('.mock-nav-item[data-id="shop"]').click();
   expect(await noodles()).toBe(0);
   await expect(page.locator('[data-role="story.facts.techniques"]')).toContainText("tech.clear_stock");
