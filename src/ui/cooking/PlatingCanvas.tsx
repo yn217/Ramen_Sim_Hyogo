@@ -58,6 +58,42 @@ const loadDishTexture = createAsyncResourceCache<Texture>((url) => Assets.load<T
 let reusablePixiApplication: Application | null = null;
 let reusablePixiApplicationExpiry: number | null = null;
 const PIXI_APPLICATION_IDLE_TTL_MS = 120_000;
+let nextPixiProfileId = 0;
+
+type PixiProfile = { enabled: boolean; id: string | null; start(name: string): void; end(name: string): void };
+
+/** Optional User Timing diagnostics, enabled only by `?profilePixi=1`. */
+function createPixiProfile(): PixiProfile {
+  const enabled = new URLSearchParams(window.location.search).get("profilePixi") === "1";
+  const prefix = `ramen-pixi-${++nextPixiProfileId}`;
+  const active = new Map<string, string[]>();
+  let sequence = 0;
+  return {
+    enabled,
+    id: enabled ? prefix : null,
+    start(name) {
+      if (!enabled) return;
+      const id = `${prefix}:${name}:${++sequence}`;
+      const ids = active.get(name) ?? [];
+      ids.push(id);
+      active.set(name, ids);
+      performance.mark(`${id}:start`);
+    },
+    end(name) {
+      if (!enabled) return;
+      const id = active.get(name)?.pop();
+      if (!id) return;
+      performance.mark(`${id}:end`);
+      performance.measure(id, `${id}:start`, `${id}:end`);
+    },
+  };
+}
+
+function endPixiProfileAfterFrames(profile: PixiProfile, name: string, frames = 2): void {
+  if (!profile.enabled) return;
+  if (frames <= 0) { profile.end(name); return; }
+  requestAnimationFrame(() => endPixiProfileAfterFrames(profile, name, frames - 1));
+}
 
 function recyclePixiApplication(app: Application): void {
   app.ticker.stop();
@@ -95,6 +131,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   const brothTransitionRef = useRef<BrothTransition | null>(null);
   const brothTransitionTickerRef = useRef<((ticker: Ticker) => void) | null>(null);
   const tastingRevealRef = useRef<TastingRevealHandle | null>(null);
+  const pixiProfileRef = useRef<PixiProfile | null>(null);
+  if (!pixiProfileRef.current) pixiProfileRef.current = createPixiProfile();
   const toppingsRef = useRef(new Map<number, Container>());
   const toppingVisualsRef = useRef(new Map<number, Container>());
   const originRef = useRef(new Map<number, Point2>());
@@ -128,6 +166,9 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    const profile = pixiProfileRef.current!;
+    if (profile.id) host.dataset.pixiProfileId = profile.id;
+    profile.start("mount-to-two-frames");
     let cancelled = false;
     let initialized = false;
     let released = false;
@@ -227,6 +268,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       }
     };
 
+    profile.start("application-init-or-reuse");
     const applicationReady = reusedApplication ? Promise.resolve() : app.init({
       backgroundAlpha: 0,
       antialias: true,
@@ -235,6 +277,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       resizeTo: host,
     });
     void applicationReady.then(async () => {
+      profile.end("application-init-or-reuse");
       if (cancelled) {
         releaseApplication(reusedApplication);
         return;
@@ -246,7 +289,9 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       app.stage.on("pointerup", finishDrag);
       app.stage.on("pointerupoutside", finishDrag);
       app.stage.on("pointercancel", cancelDrag);
+      profile.start("canvas-attach");
       host.appendChild(app.canvas);
+      profile.end("canvas-attach");
       appRef.current = app;
       host.dataset.dragActive = "false";
       host.dataset.settleActive = "false";
@@ -256,7 +301,9 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       }
       host.dataset.toppingsLoaded = "false";
       const textureLoadRevision = ++textureLoadRevisionRef.current;
+      profile.start("texture-cache-load-and-decode");
       const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting");
+      profile.end("texture-cache-load-and-decode");
       if (cancelled) return;
       if (textureLoadRevision !== textureLoadRevisionRef.current) {
         recordDiscardedTextureLoad(host);
@@ -276,7 +323,12 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       host.dataset.ready = "true";
       host.dataset.toppingsLoaded = "true";
       host.dataset.dishAssetsLoaded = "true";
+      profile.start("draw-dish");
       drawDish(app, host, renderPropsRef.current, textureByUrl, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef, tastingRevealRef);
+      profile.end("draw-dish");
+      profile.start("post-draw-two-frames");
+      endPixiProfileAfterFrames(profile, "post-draw-two-frames");
+      endPixiProfileAfterFrames(profile, "mount-to-two-frames");
 
       // resizeTo updates the renderer's screen, not the dimensions baked into Graphics.
       // Observe the host (including layout-only changes) and redraw in the new coordinate
