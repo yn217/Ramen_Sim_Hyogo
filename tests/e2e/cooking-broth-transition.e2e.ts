@@ -9,6 +9,8 @@ import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   test(`CFX005 commits clear stock immediately and ${reducedMotion === "reduce" ? "skips" : "plays"} its Pixi crossfade`, async ({ page }) => {
+    // Three WebGL canvas captures (each a GPU read-back, several seconds on a software-GL runner) put the flow at ~20-25 s of the 30 s default.
+    test.setTimeout(60_000);
     const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
     const unlocked = new Set([
       ...catalogue.ingredients.map((item) => item.unlockEventId),
@@ -40,7 +42,12 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(canvas).toHaveAttribute("data-toppings-loaded", "true");
     await expect(canvas).toHaveAttribute("data-dish-assets-loaded", "true");
     const pixiCanvas = canvas.locator("canvas");
+    // Virtual clock, installed once the dish is loaded: the crossfade is driven by requestAnimationFrame / performance.now, so
+    // stepping the clock makes the assertions independent of machine load while asset loading still runs in real time.
+    await page.clock.install();
+    await page.clock.runFor(300);
     const before = await pixiCanvas.screenshot();
+    await page.clock.pauseAt(new Date(Date.now() + 60 * 60_000)); // frozen before the click, so the crossfade cannot finish unobserved
     const clearStock = page.getByRole("button", { name: "清湯をとる" });
     await expect(clearStock).toBeEnabled();
     await clearStock.click();
@@ -49,8 +56,11 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       await expect(canvas).toHaveAttribute("data-broth-transition-active", "false");
     } else {
       await expect(canvas).toHaveAttribute("data-broth-transition-active", "true");
+      await page.clock.runFor(120); // mid-crossfade
+      await expect(canvas).toHaveAttribute("data-broth-transition-active", "true");
       expect(Buffer.compare(before, await pixiCanvas.screenshot())).not.toBe(0);
-      await expect(canvas).toHaveAttribute("data-broth-transition-active", "false", { timeout: 5_000 });
+      await page.clock.runFor(4_000); // far beyond the crossfade length
+      await expect(canvas).toHaveAttribute("data-broth-transition-active", "false");
     }
     expect(Buffer.compare(before, await pixiCanvas.screenshot())).not.toBe(0);
   });

@@ -95,5 +95,5 @@ test("Pixi cancels an active drag before rebuilding the dish after an ingredient
   await page.mouse.move(retry.x + bounds.width * 0.04, retry.y);
   await page.mouse.up();
   await expect(dish).toHaveAttribute("data-drag-active", "false");
-  await expect(page.getByRole("button", { name: "元に戻す" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "ひとつ戻す" })).toBeEnabled();
 });

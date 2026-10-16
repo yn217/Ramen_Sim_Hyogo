@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
-const { validatePrototypeData } = createRequire(import.meta.url)("../../tools/validate-prototype-data.mjs") as {
+// Imported (not required) so Vitest's dist/src -> src alias applies; see vitest.config.ts.
+// @ts-expect-error the .mjs tool ships no type declarations
+const { validatePrototypeData } = (await import("../../tools/validate-prototype-data.mjs")) as unknown as {
   validatePrototypeData: (data: any) => { recipes: number; ingredients: number; techniques: number };
 };
 
