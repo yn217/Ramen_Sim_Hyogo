@@ -1,4 +1,4 @@
-import { Application, Container, Graphics, type Ticker } from "pixi.js";
+import { Application, Container, Graphics, Rectangle, Sprite, Texture, type Ticker } from "pixi.js";
 import type { Point2 } from "../../systems/plating/geometry/ellipse-mask.js";
 
 export interface TastingRevealViewport {
@@ -30,6 +30,8 @@ const STEAM_CYCLE_MS = 1_900;
 const STEAM_RISE_PX = 42;
 const STEAM_DRIFT_PX = 9;
 const MAX_TICK_MS = 50;
+const STEAM_FRAME_SIZE = 512;
+const STEAM_FRAME_MS = 260;
 
 /** Maps a normalized bowl-local anchor into the logical coordinates used by sceneRoot. */
 export function mapTastingSteamAnchor(anchor: Point2, viewport: TastingRevealViewport): Point2 {
@@ -99,7 +101,7 @@ export function startTastingReveal(
   steamAnchors: readonly Point2[],
   reducedMotion: boolean,
   steamLayerIndex = sceneRoot.children.length,
-  options: { phase?: TastingRevealPhase; onRevealComplete?: () => void } = {},
+  options: { phase?: TastingRevealPhase; onRevealComplete?: () => void; steamTexture?: Texture } = {},
 ): { dispose(): void } {
   const phase = options.phase ?? "reveal";
   const viewport = { width: app.screen.width, height: app.screen.height };
@@ -119,7 +121,13 @@ export function startTastingReveal(
   steamLayer.eventMode = "none";
   sceneRoot.addChildAt(steamLayer, Math.max(0, Math.min(sceneRoot.children.length, steamLayerIndex)));
 
-  const particles = anchors.map((anchor, index) => createSteamParticle(steamLayer, anchor, index, anchors.length));
+  const steamFrames = options.steamTexture && options.steamTexture.width >= STEAM_FRAME_SIZE * 4 && options.steamTexture.height >= STEAM_FRAME_SIZE
+    ? Array.from({ length: 4 }, (_, index) => new Texture({
+      source: options.steamTexture!.source,
+      frame: new Rectangle(index * STEAM_FRAME_SIZE, 0, STEAM_FRAME_SIZE, STEAM_FRAME_SIZE),
+    }))
+    : [];
+  const particles = anchors.map((anchor, index) => createSteamParticle(steamLayer, anchor, index, anchors.length, steamFrames, viewport));
   let disposed = false;
   let elapsedMs = 0;
   let completionReported = false;
@@ -140,16 +148,18 @@ export function startTastingReveal(
 
   if (reducedMotion) {
     for (const particle of particles) {
-      particle.node.position.set(particle.anchor.x, particle.anchor.y - 12);
-      particle.node.alpha = 0.11;
+      particle.node.position.set(particle.anchor.x, particle.anchor.y - 20);
+      particle.node.alpha = steamFrames.length ? 0.9 : 0.11;
+      if (particle.sprite && steamFrames.length) particle.sprite.texture = steamFrames[2]!;
     }
   } else if (phase === "result") {
     const camera = tastingCameraPoseAt(CAMERA_DURATION_MS, CAMERA_DURATION_MS, base, focus, CAMERA_ZOOM, tastingCameraPanForViewport(viewport.height));
     sceneRoot.position.set(camera.x, camera.y);
     sceneRoot.scale.set(camera.scaleX, camera.scaleY);
     for (const particle of particles) {
-      particle.node.position.set(particle.anchor.x, particle.anchor.y - 12);
-      particle.node.alpha = 0.11;
+      particle.node.position.set(particle.anchor.x, particle.anchor.y - 20);
+      particle.node.alpha = steamFrames.length ? 0.9 : 0.11;
+      if (particle.sprite && steamFrames.length) particle.sprite.texture = steamFrames[2]!;
     }
   } else if (phase === "reveal") {
     ticker = (frame) => {
@@ -160,7 +170,10 @@ export function startTastingReveal(
       for (const particle of particles) {
         const pose = tastingSteamPoseAt(elapsedMs, particle.phaseMs, STEAM_CYCLE_MS, STEAM_RISE_PX, STEAM_DRIFT_PX);
         particle.node.position.set(particle.anchor.x + pose.x, particle.anchor.y + pose.y);
-        particle.node.alpha = pose.alpha;
+        particle.node.alpha = steamFrames.length ? pose.alpha * 4 : pose.alpha;
+        if (particle.sprite && steamFrames.length) {
+          particle.sprite.texture = steamFrames[Math.floor((elapsedMs + particle.phaseMs) / STEAM_FRAME_MS) % steamFrames.length]!;
+        }
       }
       if (!completionReported && elapsedMs >= CAMERA_DURATION_MS) {
         completionReported = true;
@@ -184,19 +197,31 @@ export function startTastingReveal(
       sceneRoot.scale.set(base.scaleX, base.scaleY);
       if (steamLayer.parent) steamLayer.parent.removeChild(steamLayer);
       steamLayer.destroy({ children: true });
+      for (const frame of steamFrames) frame.destroy(false);
     },
   };
 }
 
-type SteamParticle = { node: Container; anchor: Point2; phaseMs: number };
+type SteamParticle = { node: Container; anchor: Point2; phaseMs: number; sprite: Sprite | null };
 
-function createSteamParticle(parent: Container, anchor: Point2, index: number, count: number): SteamParticle {
+function createSteamParticle(parent: Container, anchor: Point2, index: number, count: number, frames: readonly Texture[], viewport: TastingRevealViewport): SteamParticle {
   const node = new Container();
-  const puff = new Graphics()
-    .ellipse(0, 0, 8, 20).fill({ color: 0xfff5e6, alpha: 0.18 })
-    .ellipse(-1, -5, 6, 14).fill({ color: 0xfff8ef, alpha: 0.18 })
-    .ellipse(1, 4, 5, 11).fill({ color: 0xfff8ef, alpha: 0.18 });
-  node.addChild(puff);
+  let sprite: Sprite | null = null;
+  if (frames.length) {
+    sprite = new Sprite(frames[index % frames.length]!);
+    sprite.anchor.set(0.5, 0.88);
+    const size = Math.min(250, viewport.width * 0.23);
+    sprite.width = size;
+    sprite.height = size;
+    sprite.eventMode = "none";
+    node.addChild(sprite);
+  } else {
+    const puff = new Graphics()
+      .ellipse(0, 0, 8, 20).fill({ color: 0xfff5e6, alpha: 0.18 })
+      .ellipse(-1, -5, 6, 14).fill({ color: 0xfff8ef, alpha: 0.18 })
+      .ellipse(1, 4, 5, 11).fill({ color: 0xfff8ef, alpha: 0.18 });
+    node.addChild(puff);
+  }
   parent.addChild(node);
-  return { node, anchor, phaseMs: (index / Math.max(1, count)) * STEAM_CYCLE_MS };
+  return { node, anchor, phaseMs: (index / Math.max(1, count)) * STEAM_CYCLE_MS, sprite };
 }

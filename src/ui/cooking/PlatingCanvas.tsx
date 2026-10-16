@@ -14,6 +14,8 @@ import { startTastingReveal } from "./tasting-reveal-fx.js";
 import type { TastingStageProps } from "./tasting-presentation.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel, prototypeVesselForId } from "./prototype-data.js";
 
+const tastingSteamAssetUrl = new URL("../../../assets/effects/fx001/fx001-steam-strip.png", import.meta.url).href;
+
 export interface PlatingCanvasProps {
   recipe: PrototypeRecipe;
   /** Read-only cinematic presentation after a tasting has already committed. */
@@ -80,7 +82,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   const recipeId = props.recipe.id;
   const brothVisualAssetId = props.recipe.broth.visualAssetId;
   const noodleVisualAssetId = props.recipe.noodles.visualAssetId;
-  const textureRevision = dishTextureRevision(props.recipe);
+  const textureRevision = dishTextureRevision(props.recipe, props.presentationMode === "tasting");
   const renderRevision = JSON.stringify({
     recipeId,
     presentationMode: props.presentationMode ?? "editing",
@@ -201,14 +203,14 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       host.dataset.settleActive = "false";
       host.dataset.toppingsLoaded = "false";
       const textureLoadRevision = ++textureLoadRevisionRef.current;
-      const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe);
+      const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting");
       if (cancelled) return;
       if (textureLoadRevision !== textureLoadRevisionRef.current) {
         recordDiscardedTextureLoad(host);
         return;
       }
       dishTexturesRef.current = textureByUrl;
-      settledTextureRevisionRef.current = dishTextureRevision(renderPropsRef.current.recipe);
+      settledTextureRevisionRef.current = dishTextureRevision(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting");
       updateTextureStatus(host, renderPropsRef.current.recipe, textureByUrl);
       reportTastingStageFailure(host, renderPropsRef.current);
       const vessel = prototypeVesselForId(renderPropsRef.current.recipe.vesselId);
@@ -317,7 +319,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     const host = hostRef.current;
     if (host) host.dataset.toppingsLoaded = "false";
     const textureLoadRevision = ++textureLoadRevisionRef.current;
-    void loadDishTextures(renderPropsRef.current.recipe).then((textures) => {
+    void loadDishTextures(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting").then((textures) => {
       if (cancelled || appRef.current !== app) return;
       if (textureLoadRevision !== textureLoadRevisionRef.current) {
         if (host) recordDiscardedTextureLoad(host);
@@ -449,6 +451,8 @@ function drawDish(
   const foodY = dishLayout.foodCenterY;
   const brothAsset = resolveBrothAsset(props.recipe.broth.visualAssetId);
   const noodleAssetUrl = resolveNoodleAsset(props.recipe.noodles.visualAssetId);
+  if (props.presentationMode === "tasting") host.dataset.tastingSteamLoaded = String(dishTextures.has(tastingSteamAssetUrl));
+  else delete host.dataset.tastingSteamLoaded;
   const brothTexture = dishTextures.get(brothAsset.url);
   const previousBroth = brothSnapshotRef.current;
   const currentBrothTechniqueId = props.recipe.broth.sourceItems[0]?.techniqueId ?? null;
@@ -804,6 +808,7 @@ function drawDish(
       tastingSteamLayerIndex,
       {
         phase: completion.complete ? "result" : props.tastingStage?.phase ?? "reveal",
+        ...(dishTextures.has(tastingSteamAssetUrl) ? { steamTexture: dishTextures.get(tastingSteamAssetUrl)! } : {}),
         onRevealComplete: () => {
           if (completion.complete) return;
           completion.complete = true;
@@ -1036,8 +1041,8 @@ function clearDropSettleAnimations(
   for (const slotId of animationsBySlot.keys()) stopDropSettleAnimation(app, host, animationsBySlot, slotId);
 }
 
-async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<string, Texture>> {
-  const urls = dishAssetUrls(recipe);
+async function loadDishTextures(recipe: PrototypeRecipe, includeTastingFx = false): Promise<ReadonlyMap<string, Texture>> {
+  const urls = dishAssetUrls(recipe, includeTastingFx);
   const textures = new Map<string, Texture>();
   await Promise.all([...urls].map(async (url) => {
     try {
@@ -1049,7 +1054,7 @@ async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<st
   return textures;
 }
 
-function dishAssetUrls(recipe: PrototypeRecipe): Set<string> {
+function dishAssetUrls(recipe: PrototypeRecipe, includeTastingFx = false): Set<string> {
   const urls = new Set([resolveBrothAsset(recipe.broth.visualAssetId).url, resolveNoodleAsset(recipe.noodles.visualAssetId)]);
   const vessel = prototypeVesselForId(recipe.vesselId);
   const bowlAssetUrl = vessel ? resolveVesselLayerAsset(vessel.visualAssetId) : undefined;
@@ -1061,11 +1066,12 @@ function dishAssetUrls(recipe: PrototypeRecipe): Set<string> {
     const url = resolveToppingAsset(slot);
     if (url) urls.add(url);
   }
+  if (includeTastingFx) urls.add(tastingSteamAssetUrl);
   return urls;
 }
 
-function dishTextureRevision(recipe: PrototypeRecipe): string {
-  return JSON.stringify([...dishAssetUrls(recipe)].sort());
+function dishTextureRevision(recipe: PrototypeRecipe, includeTastingFx = false): string {
+  return JSON.stringify([...dishAssetUrls(recipe, includeTastingFx)].sort());
 }
 
 function updateTextureStatus(host: HTMLElement, recipe: PrototypeRecipe, textures: ReadonlyMap<string, Texture>): void {

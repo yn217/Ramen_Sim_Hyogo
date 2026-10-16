@@ -133,7 +133,9 @@ describe("tasting reveal Pixi effects", () => {
     expect(scene.position).toMatchObject({ x: 12, y: 24 });
     expect(scene.scale).toMatchObject({ x: 2, y: 2 });
     const steamLayer = scene.children[0] as Container;
-    expect(steamLayer.children[0]).toMatchObject({ position: { x: 200, y: 138 }, alpha: 0.11 });
+    const particle = steamLayer.children[0] as Container;
+    expect(particle).toMatchObject({ position: { x: 200, y: 130 }, alpha: 0.11 });
+    expect(particle.children).toHaveLength(1);
     reveal.dispose();
     expect(remove).not.toHaveBeenCalled();
     expect(scene.children).toHaveLength(0);

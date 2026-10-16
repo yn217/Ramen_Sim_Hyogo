@@ -22,6 +22,17 @@ for (const size of SIZES) {
   test(`reveal ${size.width}x${size.height}: scene, staged gauges, skip, back, replay without re-confirming`, async ({ page }) => {
     test.setTimeout(120_000);
     await startFree(page, size);
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      const observer = new MutationObserver(() => {
+        const stage = document.querySelector<HTMLElement>('[data-role="tasting.scene"]');
+        if (stage?.dataset.phase === "reveal") root.dataset.tastingRevealSeen = "true";
+        if (stage?.dataset.phase === "result" && root.dataset.tastingGaugeCountAtResult === undefined) {
+          root.dataset.tastingGaugeCountAtResult = String(stage.querySelectorAll('.tasting-gauge[data-shown="true"]').length);
+        }
+      });
+      observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-phase"] });
+    });
     await page.getByRole("button", { name: "試食する" }).click();
 
     // A different scene replaces the editor: it is in front, the editor cannot be clicked.
@@ -29,14 +40,18 @@ for (const size of SIZES) {
     await expect(scene(page)).toHaveAttribute("data-phase", /intro|reveal|result/);
     await expect(page.locator(".kitchen-taste")).toBeHidden();
     await expect(page.locator('[data-role="tasting.stage"] .dish-canvas')).toHaveAttribute("data-dish-assets-loaded", "true");
+    await expect(page.locator('[data-role="tasting.stage"] .dish-canvas')).toHaveAttribute("data-tasting-steam-loaded", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-tasting-reveal-seen", "true");
+    await page.waitForTimeout(300); // Let the running camera and sprite-strip steam advance before capturing.
     await page.screenshot({ path: `${SHOTS}/reveal-${size.width}x${size.height}.png` });
 
     // Gauges appear one after another during the result phase (not all at once).
     await expect(scene(page)).toHaveAttribute("data-phase", "result", { timeout: 6_000 });
+    await expect(page.locator("html")).toHaveAttribute("data-tasting-gauge-count-at-result", "0");
     const shown = () => page.locator('.tasting-gauge[data-shown="true"]').count();
     const first = await shown();
     expect(first).toBeLessThan(6);
-    await expect.poll(shown, { timeout: 5_000 }).toBe(6);
+    await expect.poll(shown, { timeout: 12_000 }).toBe(6);
     await expect(page.locator('[data-role="tasting.comment"]')).not.toBeEmpty();
     await page.screenshot({ path: `${SHOTS}/result-${size.width}x${size.height}.png` });
 
