@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { FiveRegionMapScreen } from "./FiveRegionMapScreen.js";
+import { FiveRegionMapScreen, ingredientImage } from "./FiveRegionMapScreen.js";
 import { StoryDialogueOverlay } from "./StoryDialogueOverlay.js";
 import { StoryEventPresentation } from "./StoryEventPresentation.js";
+import { StoryRewardReveal } from "./StoryRewardReveal.js";
 import { effectiveMode, resolveStoryPresentation } from "./story-presentation.js";
 import { STORY_MAP_LABELS, STORY_MAP_NOTICES, type StoryMapLang } from "./story-map-strings.js";
 import { createHudTranslate } from "../hud/strings.js";
@@ -148,15 +149,10 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
         </StoryEventPresentation>
       ) : null}
       {reward ? (
-        <div role="status" data-role="story.reward" style={{ ...toast, border: "calc(var(--u) * 3) solid #2f7a3a" }}>
-          <strong>{notices.rewardTitle}</strong>
-          <ul style={{ margin: "calc(var(--u) * 6) 0 calc(var(--u) * 10)", paddingLeft: "calc(var(--u) * 24)" }}>
-            {reward.ingredientIds.length ? <li>{notices.rewardIngredients}: {reward.ingredientIds.map((id) => dict[`story.item.${id}`] ?? id).join("、")}</li> : null}
-            {reward.techniqueIds.length ? <li>{notices.rewardTechniques}: {reward.techniqueIds.map((id) => dict[`story.technique.${id}`] ?? id).join("、")}</li> : null}
-            {reward.moneyDelta !== 0 ? <li>{notices.rewardMoney}: {reward.moneyDelta > 0 ? "+" : ""}{reward.moneyDelta}</li> : null}
-          </ul>
-          <button type="button" style={btn} data-role="story.reward-close" onClick={() => setReward(undefined)}>{notices.dismiss}</button>
-        </div>
+        <StoryRewardReveal key={`${reward.ingredientIds.join(",")}|${reward.techniqueIds.join(",")}|${reward.moneyDelta}`} summary={reward} reducedMotion={prefersReduced}
+          labels={{ title: notices.rewardTitle, ingredient: notices.rewardIngredients, technique: notices.rewardTechniques, money: notices.rewardMoney, dismiss: notices.dismiss }}
+          itemName={(id) => dict[`story.item.${id}`] ?? id} techniqueName={(id) => dict[`story.technique.${id}`] ?? id}
+          ingredientImage={(id) => ingredientImage(VISUALS[id])} onClose={() => setReward(undefined)} />
       ) : null}
       {hint ? (
         <div role="status" data-role="story.objective-hint" style={{ ...toast, border: "calc(var(--u) * 3) solid #c8892a" }}>
