@@ -36,6 +36,26 @@ type DragState = {
 const bowlAssetUrl = new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v6.png", import.meta.url).href;
 const bowlFrontAssetUrl = new URL("../../../assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png", import.meta.url).href;
 const loadDishTexture = createAsyncResourceCache<Texture>((url) => Assets.load<Texture>(url));
+let reusablePixiApplication: Application | null = null;
+let reusablePixiApplicationExpiry: number | null = null;
+const PIXI_APPLICATION_IDLE_TTL_MS = 120_000;
+
+function recyclePixiApplication(app: Application): void {
+  app.ticker.stop();
+  // Pixi's resize plugin accepts null to detach its global resize listener; its 8.22 typings omit null.
+  Reflect.set(app, "resizeTo", null);
+  app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
+  app.canvas.remove();
+  if (reusablePixiApplicationExpiry !== null) window.clearTimeout(reusablePixiApplicationExpiry);
+  reusablePixiApplication?.destroy({ removeView: true }, { children: true });
+  reusablePixiApplication = app;
+  reusablePixiApplicationExpiry = window.setTimeout(() => {
+    if (reusablePixiApplication !== app) return;
+    reusablePixiApplication = null;
+    reusablePixiApplicationExpiry = null;
+    app.destroy({ removeView: true }, { children: true });
+  }, PIXI_APPLICATION_IDLE_TTL_MS);
+}
 
 /** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
 export function PlatingCanvas(props: PlatingCanvasProps) {
@@ -61,7 +81,11 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     if (!host) return;
     let cancelled = false;
     let initialized = false;
-    const app = new Application();
+    const reusedApplication = reusablePixiApplication !== null;
+    const app = reusablePixiApplication ?? new Application();
+    reusablePixiApplication = null;
+    if (reusablePixiApplicationExpiry !== null) window.clearTimeout(reusablePixiApplicationExpiry);
+    reusablePixiApplicationExpiry = null;
 
     const onMove = (event: FederatedPointerEvent) => {
       const drag = dragRef.current;
@@ -108,15 +132,17 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height));
     };
 
-    void app.init({
+    const applicationReady = reusedApplication ? Promise.resolve() : app.init({
       backgroundAlpha: 0,
       antialias: true,
       autoDensity: true,
       resolution: Math.min(window.devicePixelRatio || 1, 2),
       resizeTo: host,
-    }).then(async () => {
+    });
+    void applicationReady.then(async () => {
       if (cancelled) {
-        app.destroy({ removeView: true }, { children: true });
+        if (reusedApplication) recyclePixiApplication(app);
+        else app.destroy({ removeView: true }, { children: true });
         return;
       }
       initialized = true;
@@ -128,6 +154,10 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       app.stage.on("pointercancel", cancelDrag);
       host.appendChild(app.canvas);
       appRef.current = app;
+      if (reusedApplication) {
+        app.resizeTo = host;
+        app.ticker.start();
+      }
       host.dataset.toppingsLoaded = "false";
       const textureLoadRevision = ++textureLoadRevisionRef.current;
       const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe);
@@ -203,7 +233,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       app.stage.off("pointerupoutside", finishDrag);
       app.stage.off("pointercancel", cancelDrag);
       if (appRef.current === app) appRef.current = null;
-      if (initialized) app.destroy({ removeView: true }, { children: true });
+      if (initialized) recyclePixiApplication(app);
     };
   }, []);
 
