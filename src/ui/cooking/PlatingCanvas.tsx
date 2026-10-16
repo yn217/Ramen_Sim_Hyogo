@@ -8,13 +8,13 @@ import type { ViewportRect } from "../../systems/plating/geometry/coordinate-tra
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
 import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "./plating-canvas-geometry.js";
-import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
+import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
 import { surfaceRegionRenderScaleForRole } from "./multi-surface-vessel.js";
 import { startTastingReveal } from "./tasting-reveal-fx.js";
 import type { TastingStageProps } from "./tasting-presentation.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel, prototypeVesselForId } from "./prototype-data.js";
 
-const tastingSteamAssetUrl = new URL("../../../assets/effects/fx001/fx001-steam-strip.png", import.meta.url).href;
+const tastingSteamAssetUrl = resolveEffectAsset("FX001")!;
 
 export interface PlatingCanvasProps {
   recipe: PrototypeRecipe;
