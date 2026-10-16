@@ -48,6 +48,34 @@ it("selects the lowest supplied loss, preserves locked slots, and makes one undo
   expect(session.redo().recipe).toEqual(result.snapshot.recipe);
 });
 
+it("uses the selected vessel mask and rejects auto-layouts whose visible topping spills over a shallow plate", () => {
+  const shallowPlateRecipe = structuredClone(recipe);
+  shallowPlateRecipe.vesselId = "vessel.french_soup_plate";
+  shallowPlateRecipe.slots[0]!.placement = { x: 0.6, y: 0.54, rotationDeg: 0, scale: 1, locked: false };
+  const session = new PrototypeCookingSession(shallowPlateRecipe, {}, catalogue, rules, unlocked);
+  const before = session.snapshot;
+  const score = Object.assign(
+    (_recipe: PrototypeRecipe, placements: Readonly<Record<number, { x: number; y: number; rotationDeg: number; scale: number; locked: boolean }>>) =>
+      placements[0]!.x < 0.6 ? 1 : 0,
+  );
+
+  const result = session.autoArrange({
+    layoutVersion: "wrong-default-mask",
+    // This broad mask models the old UI call, which always passed the default bowl geometry.
+    mask: { center: { x: 0.5, y: 0.5 }, radii: { x: 0.49, y: 0.49 } },
+    templates: [
+      { id: "spill-off-plate", placements: { 0: { x: 0.78, y: 0.54, rotationDeg: 0, scale: 1 } } },
+      { id: "inside-plate", placements: { 0: { x: 0.5, y: 0.54, rotationDeg: 0, scale: 1 } } },
+    ],
+    score,
+  });
+
+  expect(result.templateId).toBe("inside-plate");
+  expect(result.snapshot.recipe.slots[0]?.placement).toMatchObject({ x: 0.5, y: 0.54 });
+  expect(result.snapshot.revision).toBe(before.revision + 1);
+  expect(session.undo().recipe).toEqual(before.recipe);
+});
+
 it("arranges all twelve occupied topping slots while leaving a locked location fixed", () => {
   const full = structuredClone(recipe);
   const first = full.slots[0]!;
@@ -103,6 +131,20 @@ it("does not create an edit when every occupied topping is locked", () => {
   const session = new PrototypeCookingSession(source, {}, catalogue, rules, unlocked);
   const before = session.snapshot;
   expect(session.autoArrange({ ...options(), templates: [] })).toMatchObject({ snapshot: before, templateId: null, score: 0 });
+});
+
+it("rejects templates when an immutable locked topping is outside the selected vessel mask", () => {
+  const source = structuredClone(recipe);
+  source.slots[0]!.placement = { ...source.slots[0]!.placement, x: 0.99, y: 0.5, locked: true };
+  source.slots[1] = { ...structuredClone(source.slots[0]!), slotId: 1, placement: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false } };
+  const before = structuredClone(source);
+
+  expect(() => autoArrangeRecipe(source, {
+    ...options(),
+    templates: [{ id: "valid-unlocked-only", placements: { 1: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1 } } }],
+  })).toThrow("no_valid_auto_arrangement");
+  expect(source).toEqual(before);
+  expect(source.slots[0]?.placement).toMatchObject({ x: 0.99, locked: true });
 });
 
 it("loads the checked-in vessel templates and feeds them to the arrangement session", () => {

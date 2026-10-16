@@ -235,7 +235,7 @@ export class PrototypeCookingSession {
       placement: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false, ...placement },
     };
     const vesselMask = prototypeVesselMaskFor(this.state.recipe.vesselId);
-    if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(newSlot), vesselMask)(newSlot.placement)) {
+    if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(newSlot, this.state.recipe.vesselId), vesselMask)(newSlot.placement)) {
       throw new Error("topping_outside_vessel");
     }
     recipe.slots[slotId] = newSlot;
@@ -264,9 +264,13 @@ export class PrototypeCookingSession {
     const current = requireToppingSlot(this.state.recipe, slotId);
     if (![placement.x, placement.y, placement.rotationDeg, placement.scale].every(Number.isFinite) || placement.x < 0 || placement.x > 1 || placement.y < 0 || placement.y > 1 || placement.scale <= 0) throw new Error("invalid_topping_placement");
     if (typeof placement.locked !== "boolean") throw new Error("invalid_topping_placement");
+    if (current.placement.locked && (placement.x !== current.placement.x || placement.y !== current.placement.y ||
+      placement.rotationDeg !== current.placement.rotationDeg || placement.scale !== current.placement.scale)) {
+      throw new Error("topping_locked");
+    }
     if (JSON.stringify(placement) === JSON.stringify(current.placement)) return this.snapshot;
     const vesselMask = prototypeVesselMaskFor(this.state.recipe.vesselId);
-    if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(current), vesselMask)(placement)) {
+    if (vesselMask && !createFootprintContainmentTester(prototypePlatingFootprintFor(current, this.state.recipe.vesselId), vesselMask)(placement)) {
       throw new Error("topping_outside_vessel");
     }
     const recipe = structuredClone(this.state.recipe);
@@ -282,7 +286,33 @@ export class PrototypeCookingSession {
   }
 
   autoArrange(options: AutoArrangeOptions): { snapshot: PrototypeCookingSnapshot; templateId: string | null; score: number } {
-    const result = autoArrangeRecipe(this.state.recipe, options);
+    const vesselId = this.state.recipe.vesselId;
+    const vesselMask = prototypeVesselMaskFor(vesselId);
+    const callerFeasibility = options.score.isFeasible;
+    const score: AutoArrangeOptions["score"] = Object.assign(
+      (recipe: PrototypeRecipe, placements: Readonly<Record<number, RecipeSlot["placement"]>>) => options.score(recipe, placements),
+      {
+        isFeasible: (recipe: PrototypeRecipe, placements: Readonly<Record<number, RecipeSlot["placement"]>>) => {
+          if (callerFeasibility && !callerFeasibility(recipe, placements)) return false;
+          if (!vesselMask) return true;
+          return recipe.slots.every((slot) => {
+            if (!slot) return true;
+            const placement = placements[slot.slotId];
+            return !!placement && createFootprintContainmentTester(
+              prototypePlatingFootprintFor(slot, vesselId),
+              vesselMask,
+            )(placement);
+          });
+        },
+      },
+    );
+    const result = autoArrangeRecipe(this.state.recipe, {
+      ...options,
+      // The selected recipe's vessel is authoritative; callers cannot accidentally arrange against
+      // the default bowl mask after a vessel switch.
+      mask: vesselMask ?? options.mask,
+      score,
+    });
     const snapshot = JSON.stringify(result.recipe) === JSON.stringify(this.state.recipe) ? this.snapshot : this.setRecipe(result.recipe);
     return { snapshot, templateId: result.templateId, score: result.score };
   }

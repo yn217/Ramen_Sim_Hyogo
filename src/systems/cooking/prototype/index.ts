@@ -101,6 +101,7 @@ function validateQuantity(q: number, max?: number) { if (!Number.isFinite(q) || 
 function addLine(flavor: Flavor, item: PrototypeIngredient, quantity: number, tech: TechniqueRule | undefined) { const scale = quantity / item.referenceQuantityGrams; for (const axis of Object.keys(flavor) as FlavorAxis[]) flavor[axis] += (item.baseFlavor[axis] + (tech?.flavorDeltaPerReference[axis] ?? 0)) * scale; }
 export function validateRecipe(recipe: PrototypeRecipe, catalogue: PrototypeCatalogue, rules: PrototypeRules): void {
   if (recipe.style !== "ramen" || recipe.slots.length !== rules.limits.toppingSlots) throw new Error("topping_slots_must_be_exactly_12");
+  if (typeof recipe.vesselId !== "string" || !recipe.vesselId.trim()) throw new Error("invalid_vessel_id");
   if (recipe.seasoningDoseMasterVersion !== undefined && (typeof recipe.seasoningDoseMasterVersion !== "string" || !recipe.seasoningDoseMasterVersion.trim())) throw new Error("invalid_seasoning_dose_master_version");
   validateQuantity(recipe.broth.volumeMl);
   for (const line of recipe.broth.sourceItems) validateRecipeLine(line, "broth_source", catalogue);

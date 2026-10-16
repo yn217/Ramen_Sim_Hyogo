@@ -59,6 +59,199 @@
       },
       "frontOcclusionMaskAssetId": "BWL018",
       "note": "BWL017 is a draft wide/shallow bowl candidate generated to better match the cooking mockup; its canvasSize and imageBounds are measured from the referenced PNG at alpha>8. BWL018 is a transparent vector alpha mask registered to the exact BWL017 canvas for near-rim occlusion. BWL016 remains a foreground layer for the older BWL015 image and is intentionally not used here. cameraVersion identifies this candidate camera; anchor, placementArea, placementMask, liquidSurfaceMask, and the vector occlusion path remain provisional and require rendered alignment review."
+    },
+    {
+      "id": "vessel.ivory_bowl",
+      "nameJa": "白磁ラーメン鉢",
+      "visualAssetId": "BWL019",
+      "cameraVersion": "oblique-3q-v1",
+      "canvasSize": {
+        "width": 1562,
+        "height": 1007
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "imageBounds": {
+        "left": 0.023687580025608194,
+        "top": 0.022840119165839125,
+        "right": 0.9756722151088348,
+        "bottom": 0.9940417080436942
+      },
+      "allowedStyles": [
+        "ramen"
+      ],
+      "placementArea": {
+        "kind": "ellipse",
+        "center": {
+          "x": 0.5,
+          "y": 0.38
+        },
+        "radii": {
+          "x": 0.34,
+          "y": 0.22
+        }
+      },
+      "placementMask": {
+        "kind": "ellipse",
+        "center": {
+          "x": 0.5,
+          "y": 0.38
+        },
+        "radii": {
+          "x": 0.37,
+          "y": 0.25
+        }
+      },
+      "liquidSurfaceMask": {
+        "kind": "ellipse",
+        "center": {
+          "x": 0.5,
+          "y": 0.37
+        },
+        "radii": {
+          "x": 0.38,
+          "y": 0.26
+        }
+      },
+      "frontOcclusionMaskAssetId": "BWL020",
+      "note": "Draft oblique conversion of BWL002; geometry and foreground mask are initial estimates and must remain selectable only after rendered broth, noodle, topping, and pointer-alignment review. Original top-down BWL002 assets remain unchanged."
+    },
+    {
+      "id": "vessel.black_glaze_bowl",
+      "nameJa": "黒釉ラーメン鉢",
+      "visualAssetId": "BWL021",
+      "cameraVersion": "oblique-3q-v1",
+      "canvasSize": { "width": 1562, "height": 1007 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.01856594110115237, "top": 0.014895729891757696, "right": 0.9827144686299616, "bottom": 0.9900695134061579 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.4 }, "radii": { "x": 0.35, "y": 0.22 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.4 }, "radii": { "x": 0.38, "y": 0.25 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.39 }, "radii": { "x": 0.39, "y": 0.26 } },
+      "frontOcclusionMaskAssetId": "BWL022",
+      "note": "Draft oblique camera derivative of BWL003. The geometry and near-wall mask are provisional estimates; verify Pixi broth, noodle, topping, and pointer alignment before exposing bowl selection. Original top-down BWL003 assets remain unchanged."
+    },
+    {
+      "id": "vessel.french_soup_plate",
+      "nameJa": "フレンチ風浅皿",
+      "visualAssetId": "BWL023",
+      "cameraVersion": "oblique-3q-v2",
+      "canvasSize": { "width": 1562, "height": 1007 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.003201024327785147, "top": 0.08540218470705065, "right": 0.9974391805377721, "bottom": 0.9563068520357498 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.54 }, "radii": { "x": 0.32, "y": 0.21 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.54 }, "radii": { "x": 0.35, "y": 0.24 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.53 }, "radii": { "x": 0.31, "y": 0.22 } },
+      "frontOcclusionMaskAssetId": "BWL024",
+      "note": "Draft oblique camera derivative of BWL004. Vessel-specific geometry and shallow-plate occlusion are initial estimates requiring Pixi broth, noodle, topping and pointer review. Original top-down BWL004 art remains unchanged."
+    },
+    {
+      "id": "vessel.french_flat_plate",
+      "nameJa": "フレンチ平皿",
+      "visualAssetId": "BWL025",
+      "cameraVersion": "oblique-3q-v1",
+      "canvasSize": { "width": 1562, "height": 1007 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.030729833546734956, "top": 0.13406156802383316, "right": 0.969910371318821, "bottom": 0.9076464746772592 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.52 }, "radii": { "x": 0.31, "y": 0.19 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.52 }, "radii": { "x": 0.34, "y": 0.22 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.51 }, "radii": { "x": 0.32, "y": 0.20 } },
+      "frontOcclusionMaskAssetId": "BWL026",
+      "note": "Draft camera derivative of BWL005. Geometry and foreground mask are initial estimates; verify broth, noodle, topping and drag-pointer registration in Pixi before enabling vessel selection. Original overhead assets remain unchanged."
+    },
+    {
+      "id": "vessel.divided_platter",
+      "nameJa": "仕切りワンプレート",
+      "visualAssetId": "BWL006",
+      "cameraVersion": "oblique-platter-v1",
+      "canvasSize": { "width": 1536, "height": 1536 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.009114583333333334, "top": 0.212890625, "right": 0.99609375, "bottom": 0.7740885416666666 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.5, "y": 0.5 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.8, "y": 0.57 }, "radii": { "x": 0.08, "y": 0.06 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.8, "y": 0.43 }, "radii": { "x": 0.105, "y": 0.078 } },
+      "surfaceRegions": [
+        { "id": "platter-noodle-well", "role": "noodles", "area": { "center": { "x": 0.34, "y": 0.46 }, "radii": { "x": 0.29, "y": 0.17 } } },
+        { "id": "platter-dipping-well", "role": "broth", "area": { "center": { "x": 0.8, "y": 0.43 }, "radii": { "x": 0.105, "y": 0.078 } } },
+        { "id": "platter-garnish-well", "role": "toppings", "renderScale": 0.3, "area": { "center": { "x": 0.8, "y": 0.57 }, "radii": { "x": 0.08, "y": 0.06 } } }
+      ],
+      "frontOcclusionMaskAssetId": "BWL029",
+      "note": "Draft multi-surface platter candidate. The three ellipses were estimated from the existing 1536x1536 artwork and need rendered alignment review; broth, orderly noodles and draggable toppings are routed to independent wells. The base and rim remain rights-pending; do not call approved."
+    },
+    {
+      "id": "vessel.tsukemen_set",
+      "nameJa": "つけ麺セット",
+      "visualAssetId": "BWL007",
+      "cameraVersion": "oblique-tsukemen-set-v1",
+      "canvasSize": { "width": 1536, "height": 1536 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.015625, "top": 0.263671875, "right": 0.9869791666666666, "bottom": 0.779296875 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.29, "y": 0.16 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.47, "y": 0.44 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } },
+      "surfaceRegions": [
+        { "id": "tsukemen-noodle-bowl", "role": "noodles", "area": { "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } } },
+        { "id": "tsukemen-dipping-bowl", "role": "broth", "area": { "center": { "x": 0.81, "y": 0.565 }, "radii": { "x": 0.125, "y": 0.08 } } },
+        { "id": "tsukemen-toppings", "role": "toppings", "renderScale": 0.82, "area": { "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } } }
+      ],
+      "frontOcclusionMaskAssetId": "BWL030",
+      "note": "Prototype dual-bowl set. The large bowl hosts noodles and toppings; the smaller bowl hosts dipping broth. Surface ellipses are measured estimates from the existing combined BWL007 artwork and require visual correction in Pixi. Both asset layers remain draft and rights-pending."
+    },
+    {
+      "id": "vessel.serving_tray",
+      "nameJa": "彩色木製トレイと藍色の器",
+      "visualAssetId": "BWL017",
+      "cameraVersion": "oblique-tray-bowl-v1",
+      "canvasSize": { "width": 1561, "height": 1007 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.010249839846252402, "top": 0.01787487586891758, "right": 0.988468930172966, "bottom": 0.9920556107249255 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.51 }, "radii": { "x": 0.38, "y": 0.25 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.49, "y": 0.49 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.52 }, "radii": { "x": 0.35, "y": 0.23 } },
+      "underlayAssetId": "BWL009",
+      "underlayScale": 1.18,
+      "frontOcclusionMaskAssetId": "BWL018",
+      "note": "Composite serving surface: the existing BWL009 wooden tray is rendered under the supported BWL017 ramen bowl. The tray is an accessory, not a bowl containing soup. Underlay scale and placement are prototype estimates; verify visual alignment and retain draft/license-pending status."
+    },
+    {
+      "id": "vessel.condiment_saucer_set",
+      "nameJa": "藍色の器・薬味小皿添え",
+      "visualAssetId": "BWL017",
+      "cameraVersion": "oblique-saucer-set-v1",
+      "canvasSize": { "width": 1561, "height": 1007 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.010249839846252402, "top": 0.01787487586891758, "right": 0.988468930172966, "bottom": 0.9920556107249255 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.51 }, "radii": { "x": 0.38, "y": 0.25 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.49, "y": 0.49 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.52 }, "radii": { "x": 0.35, "y": 0.23 } },
+      "underlayAssetId": "BWL031",
+      "underlayScale": 0.48,
+      "underlayOffset": { "x": -0.1, "y": -0.39 },
+      "frontOcclusionMaskAssetId": "BWL018",
+      "note": "Serving-set prototype: an empty BWL010 condiment saucer candidate (BWL031) is composed behind the working BWL017 ramen bowl. Food remains in the main bowl; saucer placement and scale are visual estimates. Candidate image is draft, not a registered mask pack or approved production asset."
+    },
+    {
+      "id": "vessel.tamba_ware_bowl",
+      "nameJa": "丹波焼モチーフ器",
+      "visualAssetId": "BWL027",
+      "cameraVersion": "oblique-3q-v1",
+      "canvasSize": { "width": 1562, "height": 1007 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.014084507042253521, "top": 0.014895729891757696, "right": 0.9865556978233034, "bottom": 0.9950347567030785 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.43 }, "radii": { "x": 0.34, "y": 0.22 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.43 }, "radii": { "x": 0.37, "y": 0.25 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.42 }, "radii": { "x": 0.36, "y": 0.24 } },
+      "frontOcclusionMaskAssetId": "BWL028",
+      "note": "Draft oblique camera derivative of BWL008 preserving the brown/olive handmade glaze. Vessel geometry and foreground mask are initial estimates and require Pixi review before bowl selection. Original overhead art remains unchanged."
     }
   ]
 }

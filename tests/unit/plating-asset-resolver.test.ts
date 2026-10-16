@@ -48,10 +48,28 @@ it.each(["BRO001", "BRO002", "BRO003", "BRO004", "BRO005", "BRO006", "BRO007", "
 );
 
 it("selects oblique noodle artwork from the recipe visual asset ID", () => {
-  expect(resolveNoodleAsset("NDL001")).toContain("ndl001-oblique-v8.png");
+  expect(resolveNoodleAsset("NDL001")).toContain("ndl001-oblique-v7.png");
   for (const id of ["NDL002", "NDL003", "NDL004", "NDL005"]) {
     expect(resolveNoodleAsset(id)).toContain(`${id.toLowerCase()}-oblique-v5.png`);
   }
+});
+
+it("resolves the divided platter base and registered foreground-rim layer", () => {
+  expect(resolveVesselLayerAsset("BWL006")).toContain("bwl006-base.png");
+  expect(resolveVesselLayerAsset("BWL029")).toContain("bwl006-foreground-rim.png");
+});
+
+it("resolves the tsukemen set base and its separately registered front-rim layer", () => {
+  expect(resolveVesselLayerAsset("BWL007")).toContain("bwl007-base.png");
+  expect(resolveVesselLayerAsset("BWL030")).toContain("bwl007-foreground-rim.png");
+});
+
+it("resolves the wooden service tray as a composited vessel underlay", () => {
+  expect(resolveVesselLayerAsset("BWL009")).toContain("bwl009-base.png");
+});
+
+it("resolves the draft oblique condiment-saucer candidate for the BWL010 serving set", () => {
+  expect(resolveVesselLayerAsset("BWL031")).toContain("bwl010-oblique-v1.png");
 });
 
 it("resolves the aligned fine-noodle draft asset used by prototype recipes", () => {
@@ -88,11 +106,12 @@ it("resolves the aligned fine-noodle draft asset used by prototype recipes", () 
   expect(createHash("sha256").update(asset).digest("hex")).toBe(metadata.sha256);
 });
 
-it("validates the new parallel fine-noodle draft as transparent, versioned runtime art", () => {
-  expect(resolveNoodleAsset("NDL013")).toContain("ndl001-oblique-v8.png");
+it.each([["NDL013", "v8"], ["NDL014", "v9"], ["NDL015", "v10"]] as const)("validates parallel fine-noodle draft %s as transparent, versioned runtime art", (assetId, version) => {
+  expect(resolveNoodleAsset(assetId)).toContain(`ndl001-oblique-${version}.png`);
   expect(resolveNoodleAsset("NDL012")).toContain("ndl001-oblique-v7.png");
-  const asset = readFileSync("assets/food/noodles/ndl001-oblique-v8.png");
-  const metadata = JSON.parse(readFileSync("assets/food/noodles/ndl001-oblique-v8.json", "utf8")) as {
+  const assetPath = `assets/food/noodles/ndl001-oblique-${version}`;
+  const asset = readFileSync(`${assetPath}.png`);
+  const metadata = JSON.parse(readFileSync(`${assetPath}.json`, "utf8")) as {
     id: string;
     status: string;
     runtimeUse: boolean;
@@ -113,7 +132,7 @@ it("validates the new parallel fine-noodle draft as transparent, versioned runti
     right = Math.max(right, x);
     bottom = Math.max(bottom, y);
   }
-  expect(metadata).toMatchObject({ id: "NDL013", status: "draft", runtimeUse: true, releaseAllowed: false });
+  expect(metadata).toMatchObject({ id: assetId, status: "draft", runtimeUse: true, releaseAllowed: false });
   expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
   expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
   expect(asset.byteLength).toBe(metadata.bytes);
@@ -147,6 +166,183 @@ it("resolves the vessel's registered bowl and near-wall layer IDs to existing ar
   expect(svgMask).toContain('id="near-rim-alpha" fill="#fff"');
   expect(svgMask).not.toContain("<image");
   expect(resolveVesselLayerAsset("BWL999")).toBeUndefined();
+});
+
+it("keeps the ivory BWL002 oblique draft synchronized with its metadata and Pixi layers", () => {
+  const bowlUrl = resolveVesselLayerAsset("BWL019");
+  const maskUrl = resolveVesselLayerAsset("BWL020");
+  expect(bowlUrl).toContain("bwl002-oblique-v1.png");
+  expect(maskUrl).toContain("bwl002-foreground-mask-oblique-v1.svg");
+
+  const png = readFileSync(fileURLToPath(bowlUrl!));
+  const metadata = JSON.parse(readFileSync("assets/food/bowls/bwl002/bwl002-oblique-v1.json", "utf8")) as {
+    id: string;
+    status: string;
+    runtimeUse: boolean;
+    releaseAllowed: boolean;
+    sha256: string;
+    bytes: number;
+    canvas: { width: number; height: number; alphaBoundsThreshold: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
+  };
+  const decoded = decodeRgbaPngAlpha(png);
+  let left = decoded.width;
+  let top = decoded.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < decoded.height; y += 1) for (let x = 0; x < decoded.width; x += 1) {
+    if (decoded.alpha[y * decoded.width + x]! <= metadata.canvas.alphaBoundsThreshold) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  expect(metadata).toMatchObject({ id: "BWL019", status: "draft", runtimeUse: true, releaseAllowed: false });
+  expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
+  expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
+  expect(png.byteLength).toBe(metadata.bytes);
+  expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+  expect(decoded.alpha[0]).toBe(0);
+
+  const mask = readFileSync(fileURLToPath(maskUrl!), "utf8");
+  expect(mask).toContain('viewBox="0 0 1562 1007"');
+  expect(mask).toContain('id="near-rim-alpha" fill="#fff"');
+  expect(mask).not.toContain("<image");
+});
+
+it("resolves the black-glaze BWL003 oblique draft with its registered transparent Pixi layers", () => {
+  const bowlUrl = resolveVesselLayerAsset("BWL021");
+  const maskUrl = resolveVesselLayerAsset("BWL022");
+  expect(bowlUrl).toContain("bwl003-oblique-v1.png");
+  expect(maskUrl).toContain("bwl003-foreground-mask-oblique-v1.svg");
+  const png = readFileSync(fileURLToPath(bowlUrl!));
+  const decoded = decodeRgbaPngAlpha(png);
+  const metadata = JSON.parse(readFileSync("assets/food/bowls/bwl003/bwl003-oblique-v1.json", "utf8")) as {
+    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
+    canvas: { width: number; height: number; alphaBoundsThreshold: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
+  };
+  let left = decoded.width;
+  let top = decoded.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < decoded.height; y += 1) for (let x = 0; x < decoded.width; x += 1) {
+    if (decoded.alpha[y * decoded.width + x]! <= metadata.canvas.alphaBoundsThreshold) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  expect(metadata).toMatchObject({ id: "BWL021", status: "draft", runtimeUse: true, releaseAllowed: false });
+  expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
+  expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
+  expect(png.byteLength).toBe(metadata.bytes);
+  expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+  expect(decoded.alpha[0]).toBe(0);
+  const mask = readFileSync(fileURLToPath(maskUrl!), "utf8");
+  expect(mask).toContain('viewBox="0 0 1562 1007"');
+  expect(mask).toContain('id="near-rim-alpha" fill="#fff"');
+  expect(mask).not.toContain("<image");
+});
+
+it("resolves the French shallow plate draft with clean transparent bounds and an external Pixi mask", () => {
+  const bowlUrl = resolveVesselLayerAsset("BWL023");
+  const maskUrl = resolveVesselLayerAsset("BWL024");
+  expect(bowlUrl).toContain("bwl004-oblique-v2.png");
+  expect(maskUrl).toContain("bwl004-foreground-mask-oblique-v1.svg");
+  const png = readFileSync(fileURLToPath(bowlUrl!));
+  const decoded = decodeRgbaPngAlpha(png);
+  const metadata = JSON.parse(readFileSync("assets/food/bowls/bwl004/bwl004-oblique-v2.json", "utf8")) as {
+    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
+    canvas: { width: number; height: number; alphaBoundsThreshold: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
+  };
+  let left = decoded.width;
+  let top = decoded.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < decoded.height; y += 1) for (let x = 0; x < decoded.width; x += 1) {
+    if (decoded.alpha[y * decoded.width + x]! <= metadata.canvas.alphaBoundsThreshold) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  expect(metadata).toMatchObject({ id: "BWL023", status: "draft", runtimeUse: true, releaseAllowed: false });
+  expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
+  expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
+  expect(png.byteLength).toBe(metadata.bytes);
+  expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+  expect(decoded.alpha[0]).toBe(0);
+  const mask = readFileSync(fileURLToPath(maskUrl!), "utf8");
+  expect(mask).toContain('viewBox="0 0 1562 1007"');
+  expect(mask).toContain('id="near-rim-alpha" fill="#fff"');
+  expect(mask).not.toContain("<image");
+});
+
+it("resolves the French flat plate draft with true alpha and a separate foreground mask", () => {
+  const bowlUrl = resolveVesselLayerAsset("BWL025");
+  const maskUrl = resolveVesselLayerAsset("BWL026");
+  expect(bowlUrl).toContain("bwl005-oblique-v1.png");
+  expect(maskUrl).toContain("bwl005-foreground-mask-oblique-v1.svg");
+  const png = readFileSync(fileURLToPath(bowlUrl!));
+  const decoded = decodeRgbaPngAlpha(png);
+  const metadata = JSON.parse(readFileSync("assets/food/bowls/bwl005/bwl005-oblique-v1.json", "utf8")) as {
+    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
+    canvas: { width: number; height: number; alphaBoundsThreshold: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
+  };
+  let left = decoded.width;
+  let top = decoded.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < decoded.height; y += 1) for (let x = 0; x < decoded.width; x += 1) {
+    if (decoded.alpha[y * decoded.width + x]! <= metadata.canvas.alphaBoundsThreshold) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  expect(metadata).toMatchObject({ id: "BWL025", status: "draft", runtimeUse: true, releaseAllowed: false });
+  expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
+  expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
+  expect(png.byteLength).toBe(metadata.bytes);
+  expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+  expect(decoded.alpha[0]).toBe(0);
+  const mask = readFileSync(fileURLToPath(maskUrl!), "utf8");
+  expect(mask).toContain('viewBox="0 0 1562 1007"');
+  expect(mask).toContain('id="near-rim-alpha" fill="#fff"');
+  expect(mask).not.toContain("<image");
+});
+
+it("resolves the Tamba-style ceramic bowl draft with true alpha and its own foreground mask", () => {
+  const bowlUrl = resolveVesselLayerAsset("BWL027");
+  const maskUrl = resolveVesselLayerAsset("BWL028");
+  expect(bowlUrl).toContain("bwl008-oblique-v1.png");
+  expect(maskUrl).toContain("bwl008-foreground-mask-oblique-v1.svg");
+  const png = readFileSync(fileURLToPath(bowlUrl!));
+  const decoded = decodeRgbaPngAlpha(png);
+  const metadata = JSON.parse(readFileSync("assets/food/bowls/bwl008/bwl008-oblique-v1.json", "utf8")) as {
+    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
+    canvas: { width: number; height: number; alphaBoundsThreshold: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
+  };
+  let left = decoded.width;
+  let top = decoded.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < decoded.height; y += 1) for (let x = 0; x < decoded.width; x += 1) {
+    if (decoded.alpha[y * decoded.width + x]! <= metadata.canvas.alphaBoundsThreshold) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  expect(metadata).toMatchObject({ id: "BWL027", status: "draft", runtimeUse: true, releaseAllowed: false });
+  expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
+  expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
+  expect(png.byteLength).toBe(metadata.bytes);
+  expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+  expect(decoded.alpha[0]).toBe(0);
+  const mask = readFileSync(fileURLToPath(maskUrl!), "utf8");
+  expect(mask).toContain('viewBox="0 0 1562 1007"');
+  expect(mask).toContain('id="near-rim-alpha" fill="#fff"');
+  expect(mask).not.toContain("<image");
 });
 
 it("resolves the active wide oblique bowl candidate to its draft art", () => {

@@ -7,10 +7,26 @@ export interface ResolvedBrothAsset {
 }
 
 const vesselLayerAssets: Readonly<Record<string, string>> = {
+  BWL006: new URL("../../../assets/food/bowls/bwl006/bwl006-base.png", import.meta.url).href,
+  BWL029: new URL("../../../assets/food/bowls/bwl006/bwl006-foreground-rim.png", import.meta.url).href,
+  BWL007: new URL("../../../assets/food/bowls/bwl007/bwl007-base.png", import.meta.url).href,
+  BWL030: new URL("../../../assets/food/bowls/bwl007/bwl007-foreground-rim.png", import.meta.url).href,
+  BWL009: new URL("../../../assets/food/bowls/bwl009/bwl009-base.png", import.meta.url).href,
+  BWL031: new URL("../../../assets/food/bowls/bwl010/bwl010-oblique-v1.png", import.meta.url).href,
   BWL015: new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v6.png", import.meta.url).href,
   BWL016: new URL("../../../assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png", import.meta.url).href,
   BWL017: new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v7.png", import.meta.url).href,
   BWL018: new URL("../../../assets/food/bowls/bwl001/bwl001-foreground-mask-oblique-v3.svg", import.meta.url).href,
+  BWL019: new URL("../../../assets/food/bowls/bwl002/bwl002-oblique-v1.png", import.meta.url).href,
+  BWL020: new URL("../../../assets/food/bowls/bwl002/bwl002-foreground-mask-oblique-v1.svg", import.meta.url).href,
+  BWL021: new URL("../../../assets/food/bowls/bwl003/bwl003-oblique-v1.png", import.meta.url).href,
+  BWL022: new URL("../../../assets/food/bowls/bwl003/bwl003-foreground-mask-oblique-v1.svg", import.meta.url).href,
+  BWL023: new URL("../../../assets/food/bowls/bwl004/bwl004-oblique-v2.png", import.meta.url).href,
+  BWL024: new URL("../../../assets/food/bowls/bwl004/bwl004-foreground-mask-oblique-v1.svg", import.meta.url).href,
+  BWL025: new URL("../../../assets/food/bowls/bwl005/bwl005-oblique-v1.png", import.meta.url).href,
+  BWL026: new URL("../../../assets/food/bowls/bwl005/bwl005-foreground-mask-oblique-v1.svg", import.meta.url).href,
+  BWL027: new URL("../../../assets/food/bowls/bwl008/bwl008-oblique-v1.png", import.meta.url).href,
+  BWL028: new URL("../../../assets/food/bowls/bwl008/bwl008-foreground-mask-oblique-v1.svg", import.meta.url).href,
 };
 
 export function resolveVesselLayerAsset(assetId: string): string | undefined {
@@ -57,12 +73,14 @@ const brothAssetAliases: Readonly<Record<string, ResolvedBrothAsset>> = {
 };
 
 const noodleAssets: Readonly<Record<string, string>> = {
-  // NDL001 remains on saved prototypes; resolve it to the latest aligned-noodle draft
+  // NDL001 remains on saved prototypes; resolve it to the orderly parallel-strand draft
   // without rewriting the player's saved recipe. Earlier oblique drafts remain addressable.
-  NDL001: new URL("../../../assets/food/noodles/ndl001-oblique-v8.png", import.meta.url).href,
+  NDL001: new URL("../../../assets/food/noodles/ndl001-oblique-v7.png", import.meta.url).href,
   NDL011: new URL("../../../assets/food/noodles/ndl001-oblique-v6.png", import.meta.url).href,
   NDL012: new URL("../../../assets/food/noodles/ndl001-oblique-v7.png", import.meta.url).href,
   NDL013: new URL("../../../assets/food/noodles/ndl001-oblique-v8.png", import.meta.url).href,
+  NDL014: new URL("../../../assets/food/noodles/ndl001-oblique-v9.png", import.meta.url).href,
+  NDL015: new URL("../../../assets/food/noodles/ndl001-oblique-v10.png", import.meta.url).href,
   NDL002: new URL("../../../assets/food/noodles/ndl002-oblique-v5.png", import.meta.url).href,
   NDL003: new URL("../../../assets/food/noodles/ndl003-oblique-v5.png", import.meta.url).href,
   NDL004: new URL("../../../assets/food/noodles/ndl004-oblique-v5.png", import.meta.url).href,

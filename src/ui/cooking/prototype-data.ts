@@ -7,6 +7,7 @@ import arrangementSource from "../../../data/dishes/auto-layouts.prototype.json"
 import ingredientSeeds from "../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../systems/cooking/prototype/index.js";
 import type { EllipseMask } from "../../systems/plating/geometry/ellipse-mask.js";
+import type { VesselSurfaceRegion } from "./multi-surface-vessel.js";
 import { loadArrangementTemplateCatalog } from "../../systems/plating/auto/template-catalog.js";
 export { prototypeArrangementFootprints, prototypeFootprintCatalog, prototypePlatingFootprintFor } from "../../systems/plating/geometry/prototype-footprints.js";
 
@@ -18,13 +19,41 @@ export const prototypeRecipes = recipeSource.recipes.map((recipe) => ({
 })) as PrototypeRecipe[];
 export const prototypeRecipeDocument = recipeSource;
 export const prototypeIngredientSeeds = ingredientSeeds.items;
-export const prototypeVessel = vesselSource.vessels[0]!;
+/** All named items for palette/inspection UI, without treating narrative-only seeds as cookable data. */
+export interface PrototypeVessel {
+  id: string;
+  nameJa: string;
+  visualAssetId: string;
+  cameraVersion: string;
+  canvasSize: { width: number; height: number };
+  anchor: { x: number; y: number };
+  imageBounds: { left: number; top: number; right: number; bottom: number };
+  allowedStyles: string[];
+  placementArea: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
+  placementMask: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
+  liquidSurfaceMask: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
+  /** Optional independent content planes for divided platters and multi-bowl sets. */
+  surfaceRegions?: VesselSurfaceRegion[];
+  /** Optional transparent service surface rendered behind the main vessel. */
+  underlayAssetId?: string;
+  /** Underlay square-canvas size relative to the fitted main-vessel width. */
+  underlayScale?: number;
+  /** Optional underlay center offset in main-vessel-width units. */
+  underlayOffset?: { x: number; y: number };
+  frontOcclusionMaskAssetId?: string;
+}
+
+export const prototypeVessels = vesselSource.vessels as PrototypeVessel[];
+export const prototypeVessel = prototypeVessels[0]!;
+export function prototypeVesselForId(vesselId: string): PrototypeVessel | undefined {
+  return prototypeVessels.find((vessel) => vessel.id === vesselId);
+}
 export const prototypeVesselMask: EllipseMask = {
   center: prototypeVessel.placementMask.center,
   radii: prototypeVessel.placementMask.radii,
 };
 export const prototypeArrangementCatalog = loadArrangementTemplateCatalog(arrangementSource, {
-  [prototypeVessel.id]: prototypeVessel.placementMask,
+  ...Object.fromEntries(prototypeVessels.map((vessel) => [vessel.id, vessel.placementMask])),
 });
 
 // The browser slice is a content preview, so its three fixture recipes are explicitly unlocked.

@@ -51,6 +51,18 @@ it("edits broth source, broth volume, and noodles independently with history and
   expect(loaded.snapshot.recipe.noodles).toEqual(edited.noodles);
 });
 
+it("rejects a blank vessel id atomically before editing or persisting the recipe", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const before = session.snapshot;
+  const malformed = structuredClone(before.recipe);
+  malformed.vesselId = " ";
+  expect(() => session.setRecipe(malformed)).toThrow("invalid_vessel_id");
+  expect(session.snapshot).toEqual(before);
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "vessel-validation");
+  expect(PrototypeCookingSession.load(port, "vessel-validation", catalogue, rules, new Set(["PRO001", "PRO002"])).snapshot).toEqual(before);
+});
+
 it("edits broth, noodles, and seasonings through category-safe atomic APIs", () => {
   const unlocked = new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]);
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked);
@@ -495,6 +507,37 @@ it("rejects a newly added topping whose visible footprint crosses the vessel wit
 
   expect(() => session.addTopping("ingredient.scallion", 8, { x: 0.93, y: 0.5 })).toThrow("topping_outside_vessel");
   expect(session.snapshot).toEqual(before);
+});
+
+it("keeps a locked topping immovable until an explicit unlock", () => {
+  const emptyToppings = structuredClone(recipes[0]!);
+  emptyToppings.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(emptyToppings, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  session.addTopping("ingredient.scallion", 8, { x: 0.5, y: 0.5 });
+  session.setToppingLocked(0, true);
+  const locked = session.snapshot;
+  const lockedPlacement = locked.recipe.slots[0]!.placement;
+
+  expect(() => session.setToppingPlacement(0, { ...lockedPlacement, x: 0.6 })).toThrow("topping_locked");
+  // A caller cannot evade the lock by combining a move with an unlock in one command.
+  expect(() => session.setToppingPlacement(0, { ...lockedPlacement, x: 0.6, locked: false })).toThrow("topping_locked");
+  expect(session.snapshot).toEqual(locked);
+
+  session.setToppingLocked(0, false);
+  expect(session.setToppingPlacement(0, { ...lockedPlacement, x: 0.6, locked: false }).recipe.slots[0]?.placement.x).toBe(0.6);
+});
+
+it("adds a topping to the divided platter's smaller garnish well using its vessel-scaled footprint", () => {
+  const platterRecipe = structuredClone(recipes[0]!);
+  platterRecipe.vesselId = "vessel.divided_platter";
+  platterRecipe.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(platterRecipe, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const added = session.addTopping("ingredient.scallion", 8, { x: 0.8, y: 0.57 });
+  expect(added.recipe.slots[0]?.placement).toMatchObject({ x: 0.8, y: 0.57 });
+
+  const beforeInvalidPlacement = session.snapshot;
+  expect(() => session.addTopping("ingredient.scallion", 8, { x: 0.5, y: 0.5 })).toThrow("topping_outside_vessel");
+  expect(session.snapshot).toEqual(beforeInvalidPlacement);
 });
 
 it("rejects dragging an existing topping beyond the vessel without changing the recipe or edit history", () => {

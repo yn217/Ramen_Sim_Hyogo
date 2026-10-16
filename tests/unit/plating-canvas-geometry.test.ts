@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
-import { prototypeVessel, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
+import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, bowlSurfaceRegionInCanvas, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, placementMaskForVessel, pointerToVesselPlacement, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { prototypeVessel, prototypeVesselForId, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
+import { surfaceRegionRenderScaleForRole } from "../../src/ui/cooking/multi-surface-vessel.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
 
 it.each([
@@ -24,6 +25,112 @@ it("rejects an empty Pixi viewport instead of emitting invalid sprite bounds", (
   expect(() => fitObliqueDish(0, 720)).toThrow("invalid_dish_viewport");
 });
 
+it("projects BWL002 broth, noodles, and placement through its own draft geometry", () => {
+  const ivory = prototypeVesselForId("vessel.ivory_bowl");
+  expect(ivory).toBeDefined();
+  const layout = fitObliqueDish(600, 720, ivory);
+  const opening = bowlOpeningInCanvas(600, 720, ivory);
+  const liquid = bowlLiquidSurfaceInCanvas(600, 720, ivory);
+  const viewport = bowlOpeningViewport({ left: 20, top: 40, width: 600, height: 720 }, ivory);
+  const point = { x: 0.72, y: 0.47 };
+  const [projectedX, projectedY] = projectBowlPoint(point, 600, 720, ivory);
+  const recovered = screenToVesselPoint({ x: 20 + projectedX, y: 40 + projectedY }, viewport);
+
+  expect(layout.foodCenterY).toBeCloseTo(liquid.centerY, 12);
+  expect(opening.width).toBeCloseTo(600 * 0.68, 6);
+  expect(liquid.width).toBeCloseTo(600 * 0.76, 6);
+  expect(recovered.x).toBeCloseTo(point.x, 12);
+  expect(recovered.y).toBeCloseTo(point.y, 12);
+});
+
+it("projects BWL003 liquid and topping placement through its own draft geometry", () => {
+  const blackGlaze = prototypeVesselForId("vessel.black_glaze_bowl");
+  expect(blackGlaze).toBeDefined();
+  const layout = fitObliqueDish(900, 600, blackGlaze);
+  const opening = bowlOpeningInCanvas(900, 600, blackGlaze);
+  const liquid = bowlLiquidSurfaceInCanvas(900, 600, blackGlaze);
+  const pointer = { x: 0.33, y: 0.62 };
+  const [screenX, screenY] = projectBowlPoint(pointer, 900, 600, blackGlaze);
+  const viewport = bowlOpeningViewport({ left: 15, top: 30, width: 900, height: 600 }, blackGlaze);
+  const roundTrip = screenToVesselPoint({ x: screenX + 15, y: screenY + 30 }, viewport);
+
+  expect(opening.centerY).toBeGreaterThan(liquid.centerY);
+  expect(layout.foodCenterY).toBeCloseTo(liquid.centerY, 12);
+  expect(opening.width).toBeCloseTo(900 * 0.70, 6);
+  expect(liquid.width).toBeCloseTo(900 * 0.78, 6);
+  expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
+  expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
+});
+
+it("keeps the BWL004 shallow soup plate's liquid and placement planes distinct", () => {
+  const shallowPlate = prototypeVesselForId("vessel.french_soup_plate");
+  expect(shallowPlate).toBeDefined();
+  const layout = fitObliqueDish(1280, 720, shallowPlate);
+  const placement = bowlOpeningInCanvas(1280, 720, shallowPlate);
+  const liquid = bowlLiquidSurfaceInCanvas(1280, 720, shallowPlate);
+  const broth = bowlBrothSurfaceInCanvas(1280, 720, 1.15, shallowPlate);
+  const pointer = { x: 0.67, y: 0.58 };
+  const [screenX, screenY] = projectBowlPoint(pointer, 1280, 720, shallowPlate);
+  const viewport = bowlOpeningViewport({ left: 12, top: 20, width: 1280, height: 720 }, shallowPlate);
+  const roundTrip = screenToVesselPoint({ x: screenX + 12, y: screenY + 20 }, viewport);
+
+  expect(placement.centerY).toBeGreaterThan(liquid.centerY);
+  expect(liquid.centerY).toBeCloseTo(layout.foodCenterY, 12);
+  expect(broth.width).toBeCloseTo(liquid.width * 1.15, 6);
+  expect(placement.width).toBeGreaterThan(liquid.width);
+  expect(placement.width).toBeLessThan(1280);
+  expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
+  expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
+});
+
+it("keeps the BWL005 French plate's liquid, topping, and pointer planes registered", () => {
+  const plate = prototypeVesselForId("vessel.french_flat_plate");
+  expect(plate).toBeDefined();
+  const layout = fitObliqueDish(1600, 900, plate);
+  const placement = bowlOpeningInCanvas(1600, 900, plate);
+  const liquid = bowlLiquidSurfaceInCanvas(1600, 900, plate);
+  const broth = bowlBrothSurfaceInCanvas(1600, 900, 1.15, plate);
+  const pointer = { x: 0.37, y: 0.64 };
+  const [screenX, screenY] = projectBowlPoint(pointer, 1600, 900, plate);
+  const viewport = bowlOpeningViewport({ left: 9, top: 14, width: 1600, height: 900 }, plate);
+  const roundTrip = screenToVesselPoint({ x: screenX + 9, y: screenY + 14 }, viewport);
+
+  expect(liquid.centerY).toBeCloseTo(layout.foodCenterY, 12);
+  expect(broth.width).toBeCloseTo(liquid.width * 1.15, 6);
+  expect(placement.width).toBeLessThan(liquid.width);
+  expect(placement.width).toBeLessThan(1600);
+  expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
+  expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
+});
+
+it("keeps the BWL008 ceramic bowl's liquid and drag planes centered on its oblique mouth", () => {
+  const vessel = prototypeVesselForId("vessel.tamba_ware_bowl");
+  expect(vessel).toBeDefined();
+  const layout = fitObliqueDish(1280, 720, vessel);
+  const placement = bowlOpeningInCanvas(1280, 720, vessel);
+  const liquid = bowlLiquidSurfaceInCanvas(1280, 720, vessel);
+  const broth = bowlBrothSurfaceInCanvas(1280, 720, 1.15, vessel);
+  const pointer = { x: 0.72, y: 0.34 };
+  const [screenX, screenY] = projectBowlPoint(pointer, 1280, 720, vessel);
+  const viewport = bowlOpeningViewport({ left: 8, top: 12, width: 1280, height: 720 }, vessel);
+  const roundTrip = screenToVesselPoint({ x: screenX + 8, y: screenY + 12 }, viewport);
+
+  expect(liquid.centerY).toBeCloseTo(layout.foodCenterY, 12);
+  expect(broth.width).toBeCloseTo(liquid.width * 1.15, 6);
+  expect(placement.centerY).toBeGreaterThan(liquid.centerY);
+  expect(placement.width).toBeLessThan(1280);
+  expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
+  expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
+});
+
+it("uses the selected vessel's placement mask instead of the legacy bowl mask", () => {
+  const shallowPlate = prototypeVesselForId("vessel.french_soup_plate");
+  expect(shallowPlate).toBeDefined();
+  if (!shallowPlate) throw new Error("missing_french_soup_plate");
+  expect(placementMaskForVessel(shallowPlate, prototypeVesselMask)).toBe(shallowPlate.placementMask);
+  expect(placementMaskForVessel(undefined, prototypeVesselMask)).toBe(prototypeVesselMask);
+});
+
 it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
   "keeps the slightly enlarged broth surface aligned with the liquid plane at %i×%i",
   (width, height) => {
@@ -33,25 +140,25 @@ it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
     expect(broth.height).toBeGreaterThan(base.height);
     expect(broth.centerX).toBe(base.centerX);
     expect(broth.centerY).toBe(base.centerY);
-    expect(broth.width / base.width).toBeCloseTo(1.12, 12);
-    expect(broth.height / base.height).toBeCloseTo(1.12, 12);
+    expect(broth.width / base.width).toBeCloseTo(BROTH_SURFACE_SCALE, 12);
+    expect(broth.height / base.height).toBeCloseTo(BROTH_SURFACE_SCALE, 12);
   },
 );
 
 it("renders the broth a little fuller while preserving the authored noodle size", () => {
   const base = bowlLiquidSurfaceInCanvas(1280, 720);
   const fullerBroth = bowlBrothSurfaceInCanvas(1280, 720);
-  expect(fullerBroth.width / base.width).toBeCloseTo(1.12, 12);
-  expect(fullerBroth.height / base.height).toBeCloseTo(1.12, 12);
+  expect(fullerBroth.width / base.width).toBeCloseTo(BROTH_SURFACE_SCALE, 12);
+  expect(fullerBroth.height / base.height).toBeCloseTo(BROTH_SURFACE_SCALE, 12);
   const previousVolume = bowlBrothSurfaceInCanvas(1280, 720, 1.1);
-  expect(fullerBroth.width / previousVolume.width).toBeCloseTo(1.12 / 1.1, 12);
-  expect(fullerBroth.height / previousVolume.height).toBeCloseTo(1.12 / 1.1, 12);
+  expect(fullerBroth.width / previousVolume.width).toBeCloseTo(BROTH_SURFACE_SCALE / 1.1, 12);
+  expect(fullerBroth.height / previousVolume.height).toBeCloseTo(BROTH_SURFACE_SCALE / 1.1, 12);
 });
 
 it("rejects invalid broth surface expansion factors", () => {
   expect(() => bowlBrothSurfaceInCanvas(1280, 720, 0.99)).toThrow("invalid_broth_surface_scale");
   expect(() => bowlBrothSurfaceInCanvas(1280, 720, Number.NaN)).toThrow("invalid_broth_surface_scale");
-  expect(() => bowlBrothSurfaceInCanvas(1280, 720, 1.13)).toThrow("invalid_broth_surface_scale");
+  expect(() => bowlBrothSurfaceInCanvas(1280, 720, BROTH_SURFACE_SCALE + 0.01)).toThrow("invalid_broth_surface_scale");
 });
 
 it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
@@ -60,7 +167,7 @@ it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
     const surface = bowlLiquidSurfaceInCanvas(width, height);
     const fitted = noodleSpriteSize(surface.width, 1619, 971);
     expect(fitted.width / fitted.height).toBeCloseTo(1619 / 971, 12);
-    expect(fitted.width).toBeCloseTo(surface.width * 0.75, 12);
+    expect(fitted.width).toBeCloseTo(surface.width * 0.85, 12);
     // The v8 sprite has transparent vertical margins; assert its authored alpha content stays
     // inside the liquid ellipse rather than incorrectly constraining the transparent canvas.
     expect(fitted.height * ((850 - 218) / 971)).toBeLessThan(surface.height);
@@ -162,4 +269,74 @@ it("keeps the active wide bowl's image bounds and native aspect synchronized wit
 
 it("rejects malformed alpha bounds rather than emitting invalid renderer geometry", () => {
   expect(() => fitAlphaContentToRect({ centerX: 0, centerY: 0, width: 1, height: 1 }, { left: 0.7, top: 0, right: 0.6, bottom: 1 })).toThrow("invalid_alpha_content_fit");
+});
+
+it("derives bowl image fit, broth plane, and pointer projection from the selected vessel definition", () => {
+  const alternate = {
+    ...prototypeVessel,
+    id: "vessel.test_wide",
+    canvasSize: { width: 1800, height: 900 },
+    placementArea: { kind: "ellipse" as const, center: { x: 0.5, y: 0.6 }, radii: { x: 0.4, y: 0.24 } },
+    liquidSurfaceMask: { kind: "ellipse" as const, center: { x: 0.5, y: 0.55 }, radii: { x: 0.34, y: 0.2 } },
+  };
+  const bounds = obliqueBowlArtBounds(alternate);
+  const layout = fitObliqueDish(1280, 720, alternate);
+  const opening = bowlOpeningInCanvas(1280, 720, alternate);
+  const liquid = bowlLiquidSurfaceInCanvas(1280, 720, alternate);
+  const broth = bowlBrothSurfaceInCanvas(1280, 720, 1.08, alternate);
+  const point = projectBowlPoint({ x: 0.25, y: 0.75 }, 1280, 720, alternate);
+
+  expect(bounds.width / bounds.height).toBeCloseTo(2, 12);
+  expect(layout.scale * bounds.height).toBeLessThanOrEqual(720);
+  expect(opening.centerY).toBeCloseTo(layout.bowlCenterY + layout.scale * bounds.height * 0.1, 12);
+  expect(liquid.centerY).toBeCloseTo(layout.bowlCenterY + layout.scale * bounds.height * 0.05, 12);
+  expect(broth.width).toBeCloseTo(liquid.width * 1.08, 12);
+  expect(point).toEqual([opening.left + opening.width * 0.25, opening.top + opening.height * 0.75]);
+});
+
+it("keeps divided-platter broth, noodles, and topping wells on independent vessel regions", () => {
+  const platter = prototypeVesselForId("vessel.divided_platter");
+  expect(platter).toBeDefined();
+  const noodleWell = bowlSurfaceRegionInCanvas(1280, 720, "noodles", platter);
+  const brothWell = bowlSurfaceRegionInCanvas(1280, 720, "broth", platter);
+  const toppingWell = bowlSurfaceRegionInCanvas(1280, 720, "toppings", platter);
+  expect(bowlLiquidSurfaceInCanvas(1280, 720, platter)).toEqual(noodleWell);
+  const placementPlane = bowlOpeningInCanvas(1280, 720, platter);
+  expect(placementPlane.centerX).toBeCloseTo(640, 12);
+  expect(placementPlane.centerY).not.toBeCloseTo(toppingWell.centerY, 1);
+  expect(placementPlane.width).toBeGreaterThan(toppingWell.width * 4);
+  expect(bowlBrothSurfaceInCanvas(1280, 720, 1, platter).centerX).toBeCloseTo(brothWell.centerX, 12);
+  expect(bowlBrothSurfaceInCanvas(1280, 720, 1, platter).centerY).toBeCloseTo(brothWell.centerY, 12);
+  expect(Math.abs(noodleWell.centerX - brothWell.centerX)).toBeGreaterThan(100);
+  expect(Math.abs(toppingWell.centerY - brothWell.centerY)).toBeGreaterThan(70);
+  expect(surfaceRegionRenderScaleForRole(platter?.surfaceRegions, "toppings")).toBe(0.3);
+  expect(surfaceRegionRenderScaleForRole(prototypeVessel.surfaceRegions, "toppings")).toBe(1);
+});
+
+it("does not apply vessel projection twice to an ingredient drop viewport", () => {
+  const platter = prototypeVesselForId("vessel.divided_platter");
+  expect(platter).toBeDefined();
+  if (!platter) throw new Error("missing_divided_platter");
+  const canvasViewport = { left: 70, top: 90, width: 500, height: 500 };
+  const projected = bowlOpeningViewport(canvasViewport, platter);
+  const passedThroughLegacyHandler = bowlOpeningViewport(projected);
+  expect(passedThroughLegacyHandler).toBe(projected);
+  const target = { x: projected.left + projected.width * 0.8, y: projected.top + projected.height * 0.57 };
+  expect(screenToVesselPoint(target, passedThroughLegacyHandler)).toEqual({ x: 0.8, y: 0.57 });
+});
+
+it("validates palette drops against the selected vessel instead of the default bowl mask", () => {
+  const plate = prototypeVesselForId("vessel.french_soup_plate");
+  expect(plate).toBeDefined();
+  if (!plate) throw new Error("missing_french_soup_plate");
+  const canvas = { left: 70, top: 90, width: 500, height: 500 };
+  const selectedOpening = bowlOpeningViewport(canvas, plate);
+  const toScreen = (point: { x: number; y: number }) => ({
+    x: selectedOpening.left + point.x * selectedOpening.width,
+    y: selectedOpening.top + point.y * selectedOpening.height,
+  });
+
+  expect(pointerToVesselPlacement(toScreen(plate.placementMask.center), selectedOpening, plate)).toEqual(plate.placementMask.center);
+  // This point is inside the broad BWL001 fallback ellipse but outside the selected shallow plate.
+  expect(pointerToVesselPlacement(toScreen({ x: 0.89, y: 0.54 }), selectedOpening, plate)).toBeNull();
 });
