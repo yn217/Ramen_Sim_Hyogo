@@ -268,3 +268,14 @@
 .mock-card-name { margin: 0 calc(var(--u) * -2) calc(var(--u) * -2); padding: calc(var(--u) * 3) calc(var(--u) * 2); border-radius: calc(var(--u) * 6); background: #7a4a22; color: #fff3d6; font-size: calc(var(--u) * 14); font-weight: 700; line-height: 1.1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mock-card[data-state="selected"] .mock-card-name { background: #b8741f; }
 .mock-card-stock { position: absolute; top: calc(var(--u) * 6); left: calc(var(--u) * 6); padding: 0 calc(var(--u) * 6); border-radius: calc(var(--u) * 8); background: #2a2119; color: #f2c466; font-size: calc(var(--u) * 14); font-weight: 700; }
+/* Action feedback on the 12 slot tiles (Issue #81): pop when a topping is placed, a warm flash with a spark when cooked. Display only. */
+.slot-grid .slot-tile[data-pulse="added"] { animation: slot-pop .42s ease-out; }
+.slot-grid .slot-tile[data-pulse="cooked"] { animation: slot-cooked .7s ease-out; }
+.slot-grid .slot-tile[data-pulse="cooked"]::after { content: "✦"; position: absolute; right: calc(var(--u) * 6); top: calc(var(--u) * 2); font-size: calc(var(--u) * 24); color: #e8731c; animation: slot-spark .7s ease-out forwards; pointer-events: none; }
+@keyframes slot-pop { 0% { transform: scale(.82); } 55% { transform: scale(1.1); box-shadow: 0 0 0 calc(var(--u) * 5) rgba(226, 154, 43, .6); } 100% { transform: none; } }
+@keyframes slot-cooked { 0% { background: #ffd08a; } 100% { background: rgba(255, 248, 230, .85); } }
+@keyframes slot-spark { 0% { opacity: 0; transform: scale(.4) rotate(-30deg); } 40% { opacity: 1; transform: scale(1.3) rotate(10deg); } 100% { opacity: 0; transform: scale(1) translateY(calc(var(--u) * -8)); } }
+.mock-action:active:not(:disabled) { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { .slot-grid .slot-tile[data-pulse] { animation: none !important; } .slot-grid .slot-tile[data-pulse]::after { animation: none !important; opacity: 0; } }
+.ks-root[data-reduced-motion="true"] .slot-grid .slot-tile[data-pulse], .ks-root[data-reduced-motion="true"] .slot-grid .slot-tile[data-pulse]::after { animation: none !important; }
+.ks-root[data-reduced-motion="true"] .slot-grid .slot-tile[data-pulse]::after { opacity: 0; }

@@ -50,6 +50,7 @@ import "./kitchen-stage.css";
 import "./tasting-presentation.css";
 import { TastingPresentation, type TastingGauge } from "./TastingPresentation.js";
 import { createTasteFeedback } from "../../systems/cooking/tasting/taste-feedback.js";
+import { diffSlotFeedback, type SlotFeedback } from "./action-feedback.js";
 import { nextStoryGoal } from "../screens/story-goal.js";
 import storyEventData from "../../../data/events/story-events.json" with { type: "json" };
 import storyJaStrings from "../../../locales/ja/story.json" with { type: "json" };
@@ -139,6 +140,9 @@ export function CookingWorkbenchScreen() {
   const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   /** Display-only tasting reveal (Issue #50). Holds a read-only copy of a committed tasting; closing it never touches cooking state. */
+  // Brief per-slot reaction after an add / cook (Issue #81). View state only; cleared by a timer and ignored by the game rules.
+  const [slotPulses, setSlotPulses] = useState<ReadonlyMap<number, SlotFeedback>>(new Map());
+  const previousSlotsRef = useRef<PrototypeRecipe["slots"] | undefined>(undefined);
   const [presentation, setPresentation] = useState<{ key: string; recipe: PrototypeRecipe; evaluation: EvaluationResult; previous: EvaluationResult | undefined } | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
   const sessionRef = useRef<PrototypeCookingSession | null>(null);
@@ -716,6 +720,17 @@ export function CookingWorkbenchScreen() {
     jumpToRef.current("tasting", KITCHEN_STEP_SECTION.tasting);
   }, []);
 
+  const feedbackSlots = snapshot?.recipe.slots;
+  useEffect(() => {
+    if (!feedbackSlots) return undefined;
+    const pulses = diffSlotFeedback(previousSlotsRef.current, feedbackSlots);
+    previousSlotsRef.current = feedbackSlots;
+    if (pulses.size === 0) return undefined;
+    setSlotPulses(pulses);
+    const timer = setTimeout(() => setSlotPulses(new Map()), 800);
+    return () => clearTimeout(timer);
+  }, [feedbackSlots]);
+
   const tasteNow = useCallback(() => {
     const session = sessionRef.current;
     if (!session) return;
@@ -1152,7 +1167,7 @@ export function CookingWorkbenchScreen() {
                   }}>
                     {activeRecipe.slots.map((slot, index) => {
                       const art = slot ? visualAssetUrl(prototypeCatalog.ingredients.find((item) => item.id === slot.ingredientId)?.visualAssetId) : undefined;
-                      return <button key={index} className={`slot-tile ${slot ? "occupied" : "empty"} ${selectedSlotId === index ? "selected" : ""}`} onClick={() => setSelectedSlotId(index)} aria-pressed={selectedSlotId === index} aria-label={`${String(index + 1).padStart(2, "0")} ${slot ? ingredientName(slot.ingredientId, text) : "+"}`}>
+                      return <button key={index} className={`slot-tile ${slot ? "occupied" : "empty"} ${selectedSlotId === index ? "selected" : ""}`} data-pulse={slotPulses.get(index)} onClick={() => setSelectedSlotId(index)} aria-pressed={selectedSlotId === index} aria-label={`${String(index + 1).padStart(2, "0")} ${slot ? ingredientName(slot.ingredientId, text) : "+"}`}>
                         <span className="slot-number">{String(index + 1).padStart(2, "0")}</span>
                         {art ? <img className="slot-food-art" src={art} alt="" /> : null}
                         <span className="slot-name">{slot ? ingredientName(slot.ingredientId, text) : "+"}</span>
