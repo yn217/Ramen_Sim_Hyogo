@@ -16,7 +16,8 @@ export interface BowlEntry {
 
 export const BOWL_REGISTRY: readonly BowlEntry[] = [
   { assetId: "BWL001", nameKey: "proto.bowl.name.bwl001", vesselId: "vessel.indigo_bowl", preview: "bowl-oblique-v7.png" },
-  ...["002", "003", "004", "005", "006", "007", "008", "009", "010"].map((n): BowlEntry => ({ assetId: `BWL${n}`, nameKey: `proto.bowl.name.bwl${n}`, vesselId: null, preview: `bwl${n}-base.png` })),
+  { assetId: "BWL006", nameKey: "proto.bowl.name.bwl006", vesselId: "vessel.divided_platter", preview: "bwl006-base.png" },
+  ...["002", "003", "004", "005", "007", "008", "009", "010"].map((n): BowlEntry => ({ assetId: `BWL${n}`, nameKey: `proto.bowl.name.bwl${n}`, vesselId: null, preview: `bwl${n}-base.png` })),
 ];
 
 export interface BowlOption {

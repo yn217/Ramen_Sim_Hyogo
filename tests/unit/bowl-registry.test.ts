@@ -23,6 +23,16 @@ describe("bowl registry", () => {
     expect(options.filter((o) => o.supported).map((o) => o.entry.assetId)).toEqual(["BWL001"]);
     expect(options.find((o) => o.entry.assetId === "BWL001")!.current).toBe(true);
   });
+  it("enables the divided platter only when its multi-surface vessel is registered", () => {
+    const withPlatter = bowlOptions(
+      [{ id: "vessel.indigo_bowl" }, { id: "vessel.divided_platter" }],
+      "vessel.divided_platter",
+    );
+    const platter = withPlatter.find((option) => option.entry.assetId === "BWL006");
+
+    expect(platter).toMatchObject({ supported: true, current: true });
+    expect(vesselIdForSelection(platter!)).toBe("vessel.divided_platter");
+  });
   it("never yields a vessel id for an unsupported bowl, so the recipe cannot change", () => {
     for (const option of options.filter((o) => !o.supported)) expect(vesselIdForSelection(option)).toBeNull();
   });
