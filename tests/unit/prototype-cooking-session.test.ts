@@ -188,6 +188,18 @@ it("updates only the explicitly edited seasoning master version across undo, red
   const restored = PrototypeCookingSession.load(port, "mixed-seasoning-versions", extendedCatalogue, rules, unlocked);
   expect(restored.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
   expect(restored.preview().inventory.requirements).toMatchObject({ "ingredient.salt": 1, "ingredient.pepper": 0.7 });
+
+  restored.undo();
+  expect(restored.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+  restored.save(port, "mixed-seasoning-versions");
+  const undoRestored = PrototypeCookingSession.load(port, "mixed-seasoning-versions", extendedCatalogue, rules, unlocked);
+  expect(undoRestored.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+  undoRestored.redo();
+  expect(undoRestored.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
+  undoRestored.save(port, "mixed-seasoning-versions");
+  const redoRestored = PrototypeCookingSession.load(port, "mixed-seasoning-versions", extendedCatalogue, rules, unlocked);
+  expect(redoRestored.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
+  expect(redoRestored.preview().inventory.requirements).toMatchObject({ "ingredient.salt": 1, "ingredient.pepper": 0.7 });
 });
 
 it("keeps revision, tasting result, and edit history unchanged when replacing a recipe with itself", () => {
