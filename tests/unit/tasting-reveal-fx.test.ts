@@ -102,6 +102,38 @@ describe("tasting reveal Pixi effects", () => {
     expect(scene.children).toHaveLength(0);
   });
 
+  it("reports reveal completion once after the camera settles while steam keeps running", () => {
+    const listeners = new Set<(ticker: Ticker) => void>();
+    const onComplete = vi.fn();
+    const app = {
+      screen: { width: 800, height: 600 },
+      ticker: {
+        add: (listener: (ticker: Ticker) => void) => listeners.add(listener),
+        remove: (listener: (ticker: Ticker) => void) => listeners.delete(listener),
+      },
+    } as unknown as Application;
+    const scene = new Container();
+    const reveal = startTastingReveal(app, scene, [{ x: 0.5, y: 0.5 }], false, undefined, onComplete);
+    const tick = [...listeners][0]!;
+    for (let index = 0; index < 27; index += 1) tick({ deltaMS: 50 } as Ticker);
+    expect(scene.scale.x).toBeCloseTo(1.13);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(listeners.size).toBe(1);
+    tick({ deltaMS: 50 } as Ticker);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    reveal.dispose();
+  });
+
+  it("reports completion immediately for the reduced-motion still frame", () => {
+    const add = vi.fn();
+    const onComplete = vi.fn();
+    const app = { screen: { width: 400, height: 300 }, ticker: { add, remove: vi.fn() } } as unknown as Application;
+    const reveal = startTastingReveal(app, new Container(), [], true, undefined, onComplete);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(add).not.toHaveBeenCalled();
+    reveal.dispose();
+  });
+
   it("pauses its ticker while the browser tab is hidden and removes the visibility listener on dispose", () => {
     let hidden = false;
     const visibilityListeners = new Set<() => void>();

@@ -97,6 +97,7 @@ export function startTastingReveal(
   steamAnchors: readonly Point2[],
   reducedMotion: boolean,
   steamLayerIndex = sceneRoot.children.length,
+  onComplete: () => void = () => undefined,
 ): { dispose(): void } {
   const viewport = { width: app.screen.width, height: app.screen.height };
   const anchors = steamAnchors.map((anchor) => mapTastingSteamAnchor(anchor, viewport));
@@ -118,6 +119,7 @@ export function startTastingReveal(
   const particles = anchors.map((anchor, index) => createSteamParticle(steamLayer, anchor, index, anchors.length));
   let disposed = false;
   let elapsedMs = 0;
+  let completed = false;
   let ticker: ((ticker: Ticker) => void) | null = null;
   let tickerAttached = false;
   const hasDocument = typeof document !== "undefined";
@@ -138,6 +140,8 @@ export function startTastingReveal(
       particle.node.position.set(particle.anchor.x, particle.anchor.y - 12);
       particle.node.alpha = 0.11;
     }
+    completed = true;
+    onComplete();
   } else {
     ticker = (frame) => {
       elapsedMs += Math.min(MAX_TICK_MS, Math.max(0, frame.deltaMS || 0));
@@ -148,6 +152,10 @@ export function startTastingReveal(
         const pose = tastingSteamPoseAt(elapsedMs, particle.phaseMs, STEAM_CYCLE_MS, STEAM_RISE_PX, STEAM_DRIFT_PX);
         particle.node.position.set(particle.anchor.x + pose.x, particle.anchor.y + pose.y);
         particle.node.alpha = pose.alpha;
+      }
+      if (!completed && elapsedMs >= CAMERA_DURATION_MS) {
+        completed = true;
+        onComplete();
       }
     };
     if (hasDocument) document.addEventListener("visibilitychange", syncTickerVisibility);
