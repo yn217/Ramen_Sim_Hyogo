@@ -116,4 +116,38 @@ describe("tasting reveal Pixi effects", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("does not start the reveal ticker when mounted in an already-hidden tab", () => {
+    const visibilityListeners = new Set<() => void>();
+    const pageVisibility = {
+      hidden: true,
+      addEventListener: vi.fn((_type: string, listener: () => void) => visibilityListeners.add(listener)),
+      removeEventListener: vi.fn((_type: string, listener: () => void) => visibilityListeners.delete(listener)),
+    };
+    vi.stubGlobal("document", pageVisibility);
+    try {
+      const activeTickers = new Set<(ticker: Ticker) => void>();
+      const app = {
+        screen: { width: 800, height: 600 },
+        ticker: {
+          add: (listener: (ticker: Ticker) => void) => activeTickers.add(listener),
+          remove: (listener: (ticker: Ticker) => void) => activeTickers.delete(listener),
+        },
+      } as unknown as Application;
+      const scene = new Container();
+      const reveal = startTastingReveal(app, scene, [{ x: 0.5, y: 0.55 }], false);
+      expect(activeTickers.size).toBe(0);
+      expect(visibilityListeners.size).toBe(1);
+
+      pageVisibility.hidden = false;
+      for (const listener of visibilityListeners) listener();
+      expect(activeTickers.size).toBe(1);
+
+      reveal.dispose();
+      expect(activeTickers.size).toBe(0);
+      expect(visibilityListeners.size).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
