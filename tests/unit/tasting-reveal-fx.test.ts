@@ -104,6 +104,28 @@ describe("tasting reveal Pixi effects", () => {
     reveal.dispose();
   });
 
+  it("preserves camera and steam progress when the Pixi scene is rebuilt after a resize", () => {
+    const listeners = new Set<(ticker: Ticker) => void>();
+    const app = {
+      screen: { width: 800, height: 600 },
+      ticker: { add: (listener: (ticker: Ticker) => void) => listeners.add(listener), remove: (listener: (ticker: Ticker) => void) => listeners.delete(listener) },
+    } as unknown as Application;
+    const scene = new Container();
+    const first = startTastingReveal(app, scene, [{ x: 0.5, y: 0.55 }], false, scene.children.length, { phase: "reveal" });
+    const firstTick = [...listeners][0]!;
+    for (let frame = 0; frame < 10; frame += 1) firstTick({ deltaMS: 50 } as Ticker);
+    const elapsedMs = first.elapsedMs;
+    expect(elapsedMs).toBe(500);
+    first.dispose();
+
+    const second = startTastingReveal(app, scene, [{ x: 0.5, y: 0.55 }], false, scene.children.length, { phase: "reveal", elapsedMs });
+    expect(second.elapsedMs).toBe(elapsedMs);
+    expect(scene.scale.x).toBeGreaterThan(1);
+    [...listeners][0]!({ deltaMS: 50 } as Ticker);
+    expect(second.elapsedMs).toBe(550);
+    second.dispose();
+  });
+
   it("shows the settled camera frame without an active ticker in the result phase", () => {
     const add = vi.fn();
     const remove = vi.fn();

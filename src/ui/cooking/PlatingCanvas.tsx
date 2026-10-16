@@ -49,7 +49,7 @@ type DropSettleAnimation = { visual: Container; ticker: (ticker: Ticker) => void
 type ToppingVisualSnapshot = { ingredientId: string; variantState: string; visualAssetId: string | null; texture: Texture | null };
 type CookingTransition = { ingredientId: string; variantState: string; visualAssetId: string | null; fromTexture: Texture; startedAt: number };
 type CookingTransitionAnimation = { ticker: (ticker: Ticker) => void };
-type TastingRevealHandle = { dispose: () => void; runId: number; readonly completed: boolean };
+type TastingRevealHandle = { dispose: () => void; runId: number; readonly completed: boolean; readonly elapsedMs: number };
 type BrothVisualSnapshot = { visualAssetId: string; techniqueId: string | null; texture: Texture | null };
 type BrothTransition = { fromVisualAssetId: string; targetVisualAssetId: string; fromTexture: Texture; startedAt: number };
 
@@ -399,7 +399,10 @@ function drawDish(
   brothTransitionTickerRef: { current: ((ticker: Ticker) => void) | null },
   tastingRevealRef: { current: TastingRevealHandle | null },
 ): void {
-  const completedRunId = tastingRevealRef.current?.completed ? tastingRevealRef.current.runId : null;
+  const priorTastingReveal = tastingRevealRef.current;
+  const tastingRunId = props.tastingStage?.runId ?? 0;
+  const completedRunId = priorTastingReveal?.completed ? priorTastingReveal.runId : null;
+  const preservedTastingElapsedMs = priorTastingReveal?.runId === tastingRunId ? priorTastingReveal.elapsedMs : 0;
   const tastingStaticFallback = reportTastingStageFailure(host, props, dishTextures);
     // Rebuilding the Pixi scene destroys the display objects held by an active drag.
     // Cancel the matching domain gesture first, then restore its visual origin.
@@ -824,6 +827,8 @@ function drawDish(
       tastingSteamLayerIndex,
       {
         phase: completion.complete ? "result" : props.tastingStage?.phase ?? "reveal",
+        elapsedMs: preservedTastingElapsedMs,
+        onProgress: (elapsedMs) => { host.dataset.tastingRevealProgressMs = String(elapsedMs); },
         ...(dishTextures.has(tastingSteamAssetUrl) ? { steamTexture: dishTextures.get(tastingSteamAssetUrl)! } : {}),
         onRevealComplete: () => {
           if (completion.complete) return;
@@ -835,6 +840,7 @@ function drawDish(
     tastingRevealRef.current = {
       runId,
       get completed() { return completion.complete; },
+      get elapsedMs() { return reveal.elapsedMs; },
       dispose: reveal.dispose,
     };
   } else if (props.presentationMode === "tasting") {

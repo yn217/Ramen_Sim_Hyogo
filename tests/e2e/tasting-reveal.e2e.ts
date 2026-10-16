@@ -141,6 +141,21 @@ test("missing FX001 falls back to a static completed dish and results", async ({
   await expect(page.locator(".tasting-history li")).toHaveCount(1);
 });
 
+test("resizing during the reveal preserves progress and completes once", async ({ page }) => {
+  test.setTimeout(90_000);
+  await startFree(page, SIZES[0]);
+  await page.locator(".kitchen-taste").click();
+  const stage = page.locator('[data-role="tasting.stage"] .dish-canvas');
+  await expect(stage).toHaveAttribute("data-tasting-reveal-progress-ms", /\d+/);
+  await expect.poll(async () => Number(await stage.getAttribute("data-tasting-reveal-progress-ms"))).toBeGreaterThan(250);
+  const progressBeforeResize = Number(await stage.getAttribute("data-tasting-reveal-progress-ms"));
+
+  await page.setViewportSize(SIZES[1]);
+  await expect.poll(async () => Number(await stage.getAttribute("data-tasting-reveal-progress-ms"))).toBeGreaterThanOrEqual(progressBeforeResize);
+  await expect(scene(page)).toHaveAttribute("data-phase", "result", { timeout: 8_000 });
+  await expect(page.locator(".tasting-history li")).toHaveCount(1);
+});
+
 for (const locale of ["ja", "en"] as const) {
   test(`quality @1280x720 ${locale}: nothing clipped or overlapped, no input block after leaving, low-scoring bowl still presents`, async ({ page }) => {
     test.setTimeout(120_000);

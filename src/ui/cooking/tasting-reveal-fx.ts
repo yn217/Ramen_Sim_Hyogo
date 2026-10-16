@@ -101,8 +101,8 @@ export function startTastingReveal(
   steamAnchors: readonly Point2[],
   reducedMotion: boolean,
   steamLayerIndex = sceneRoot.children.length,
-  options: { phase?: TastingRevealPhase; onRevealComplete?: () => void; steamTexture?: Texture } = {},
-): { dispose(): void } {
+  options: { phase?: TastingRevealPhase; onRevealComplete?: () => void; onProgress?: (elapsedMs: number) => void; elapsedMs?: number; steamTexture?: Texture } = {},
+): { readonly elapsedMs: number; dispose(): void } {
   const phase = options.phase ?? "reveal";
   const viewport = { width: app.screen.width, height: app.screen.height };
   const anchors = steamAnchors.map((anchor) => mapTastingSteamAnchor(anchor, viewport));
@@ -129,7 +129,7 @@ export function startTastingReveal(
     : [];
   const particles = anchors.map((anchor, index) => createSteamParticle(steamLayer, anchor, index, anchors.length, steamFrames, viewport));
   let disposed = false;
-  let elapsedMs = 0;
+  let elapsedMs = Number.isFinite(options.elapsedMs) ? Math.max(0, options.elapsedMs ?? 0) : 0;
   let completionReported = false;
   let ticker: ((ticker: Ticker) => void) | null = null;
   let tickerAttached = false;
@@ -164,6 +164,7 @@ export function startTastingReveal(
   } else if (phase === "reveal") {
     ticker = (frame) => {
       elapsedMs += Math.min(MAX_TICK_MS, Math.max(0, frame.deltaMS || 0));
+      options.onProgress?.(elapsedMs);
       const camera = tastingCameraPoseAt(elapsedMs, CAMERA_DURATION_MS, base, focus, CAMERA_ZOOM, tastingCameraPanForViewport(viewport.height));
       sceneRoot.position.set(camera.x, camera.y);
       sceneRoot.scale.set(camera.scaleX, camera.scaleY);
@@ -182,11 +183,15 @@ export function startTastingReveal(
     };
     if (hasDocument) document.addEventListener("visibilitychange", syncTickerVisibility);
     syncTickerVisibility();
+    // Apply the preserved pose immediately after a resize/rebuild, rather than
+    // flashing the unzoomed bowl until the next browser frame.
+    ticker({ deltaMS: 0 } as Ticker);
   } else {
     for (const particle of particles) particle.node.alpha = 0;
   }
 
   return {
+    get elapsedMs() { return elapsedMs; },
     dispose() {
       if (disposed) return;
       disposed = true;
