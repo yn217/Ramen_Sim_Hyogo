@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 for (const [w, h] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
   test(`bowl zoom ${w}x${h}: view-only modal, 100-150%, three ways to close, recipe untouched`, async ({ page }) => {
+    test.setTimeout(90_000); // a second Pixi app is created per modal open; several seconds on a software-GL runner
     await page.setViewportSize({ width: w, height: h });
     await page.goto("/");
     await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
