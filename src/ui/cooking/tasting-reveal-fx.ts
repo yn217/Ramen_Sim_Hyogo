@@ -118,6 +118,19 @@ export function startTastingReveal(
   let disposed = false;
   let elapsedMs = 0;
   let ticker: ((ticker: Ticker) => void) | null = null;
+  let tickerAttached = false;
+  const hasDocument = typeof document !== "undefined";
+  const syncTickerVisibility = () => {
+    if (!ticker || disposed) return;
+    const shouldRun = !hasDocument || !document.hidden;
+    if (shouldRun && !tickerAttached) {
+      app.ticker.add(ticker);
+      tickerAttached = true;
+    } else if (!shouldRun && tickerAttached) {
+      app.ticker.remove(ticker);
+      tickerAttached = false;
+    }
+  };
 
   if (reducedMotion) {
     for (const particle of particles) {
@@ -136,14 +149,17 @@ export function startTastingReveal(
         particle.node.alpha = pose.alpha;
       }
     };
-    app.ticker.add(ticker);
+    if (hasDocument) document.addEventListener("visibilitychange", syncTickerVisibility);
+    syncTickerVisibility();
   }
 
   return {
     dispose() {
       if (disposed) return;
       disposed = true;
-      if (ticker) app.ticker.remove(ticker);
+      if (hasDocument) document.removeEventListener("visibilitychange", syncTickerVisibility);
+      if (ticker && tickerAttached) app.ticker.remove(ticker);
+      tickerAttached = false;
       sceneRoot.position.set(base.x, base.y);
       sceneRoot.scale.set(base.scaleX, base.scaleY);
       if (steamLayer.parent) steamLayer.parent.removeChild(steamLayer);
