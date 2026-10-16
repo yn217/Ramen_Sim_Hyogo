@@ -1,0 +1,101 @@
+import { useCallback, useEffect, useReducer, useRef, type ReactNode } from "react";
+import type { PrototypeRecipe } from "../../systems/cooking/prototype/index.js";
+import { FlatGauge } from "./MockControls.js";
+import { initialTastingState, timingFor, tastingReducer, type TastingStageProps } from "./tasting-presentation.js";
+
+export interface TastingGauge { axis: string; label: string; value: number; tone: "red" | "amber" | "blue" | "purple" | "green" }
+
+export interface TastingPresentationProps {
+  recipe: PrototypeRecipe;
+  reducedMotion: boolean;
+  gauges: readonly TastingGauge[];
+  portraitSrc: string;
+  speakerName: string;
+  /** Koharu lines by phase and the evaluation comment (all already localized by the caller). */
+  lines: { intro: string; reveal: string; result: string; comment: string };
+  labels: { dialog: string; stage: string; skip: string; replay: string; back: string; commentTitle: string };
+  /** Renders the Pixi stage (camera, steam). Receives the contract props; Codex owns what is drawn. */
+  renderStage: (props: TastingStageProps) => ReactNode;
+  onBackToEdit: () => void;
+}
+
+/**
+ * Full-screen reveal scene: dims the editor, shows the stage, Koharu's reaction and the six gauges one after another.
+ * Holds only view state (phase, run id, how many gauges are visible); results are inputs, never recomputed here.
+ */
+export function TastingPresentation({ recipe, reducedMotion, gauges, portraitSrc, speakerName, lines, labels, renderStage, onBackToEdit }: TastingPresentationProps) {
+  const count = gauges.length;
+  const [state, dispatch] = useReducer(
+    (current: ReturnType<typeof initialTastingState>, event: Parameters<typeof tastingReducer>[1]) => tastingReducer(current, event, reducedMotion, count),
+    undefined,
+    () => initialTastingState(reducedMotion, count),
+  );
+  const timing = timingFor(reducedMotion);
+  const primaryRef = useRef<HTMLButtonElement>(null);
+
+  // Phase timers. Every timer is cleared on phase change/unmount, so leaving mid-way leaves nothing running.
+  useEffect(() => {
+    if (state.phase === "intro") { const id = window.setTimeout(() => dispatch({ type: "introDone" }), timing.introMs); return () => window.clearTimeout(id); }
+    if (state.phase === "reveal") { const id = window.setTimeout(() => dispatch({ type: "revealDone" }), timing.revealMaxMs); return () => window.clearTimeout(id); }
+    return undefined;
+  }, [state.phase, state.runId, timing.introMs, timing.revealMaxMs]);
+  useEffect(() => {
+    if (state.phase !== "result" || state.gaugesShown >= count) return undefined;
+    const id = window.setTimeout(() => dispatch({ type: "gaugeTick", gaugeCount: count }), timing.gaugeStepMs);
+    return () => window.clearTimeout(id);
+  }, [state.phase, state.gaugesShown, count, timing.gaugeStepMs]);
+
+  const onRevealComplete = useCallback(() => dispatch({ type: "revealDone" }), []);
+  const onStageFailed = useCallback(() => dispatch({ type: "stageFailed" }), []);
+
+  // Esc: first press skips the show, second press returns to editing. Focus moves into the dialog and is restored on close.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    primaryRef.current?.focus();
+    return () => opener?.focus?.();
+  }, []);
+  const resultReady = state.phase === "result" && state.gaugesShown >= count;
+  useEffect(() => { if (resultReady) primaryRef.current?.focus(); }, [resultReady]);
+  const stateRef = useRef({ resultReady, onBackToEdit });
+  stateRef.current = { resultReady, onBackToEdit };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      if (stateRef.current.resultReady) stateRef.current.onBackToEdit(); else dispatch({ type: "skip", gaugeCount: count });
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [count]);
+
+  const line = state.phase === "intro" ? lines.intro : state.phase === "reveal" ? lines.reveal : lines.result;
+  return (
+    <div className="tasting-scene" role="dialog" aria-modal="true" aria-label={labels.dialog} data-role="tasting.scene" data-phase={state.phase} data-run={state.runId} data-stage-failed={state.stageFailed} data-reduced-motion={reducedMotion}>
+      <div className="tasting-dim" aria-hidden="true" />
+      <div className="tasting-stage" data-role="tasting.stage" aria-label={labels.stage}>
+        {renderStage({ recipe, phase: state.phase, reducedMotion, runId: state.runId, onRevealComplete, onStageFailed })}
+      </div>
+      <div className="tasting-koharu" aria-hidden="true"><img src={portraitSrc} alt="" draggable={false} /></div>
+      <p className="tasting-bubble" role="status" aria-live="polite" data-role="tasting.bubble"><strong>{speakerName}</strong><span>{line}</span></p>
+      <section className="tasting-result" data-role="tasting.result" data-visible={state.phase === "result"} aria-hidden={state.phase !== "result"}>
+        <div className="tasting-gauges" role="group" aria-label={labels.dialog}>
+          {gauges.map((gauge, index) => {
+            const shown = index < state.gaugesShown;
+            return <div key={gauge.axis} className="tasting-gauge" data-shown={shown} data-axis={gauge.axis}>
+              <FlatGauge tone={gauge.tone} value={shown ? gauge.value / 100 : 0} label={gauge.label} valueText={shown ? String(gauge.value) : "—"} />
+            </div>;
+          })}
+        </div>
+        <div className="tasting-comment" data-visible={resultReady}><h3>{labels.commentTitle}</h3><p data-role="tasting.comment">{lines.comment}</p></div>
+      </section>
+      <div className="tasting-controls">
+        {resultReady
+          ? <>
+              <button type="button" className="secondary-button" data-role="tasting.replay" onClick={() => dispatch({ type: "replay" })}>{labels.replay}</button>
+              <button ref={primaryRef} type="button" className="primary-button" data-role="tasting.back" onClick={onBackToEdit}>{labels.back}</button>
+            </>
+          : <button ref={primaryRef} type="button" className="secondary-button" data-role="tasting.skip" onClick={() => dispatch({ type: "skip", gaugeCount: count })}>{labels.skip}</button>}
+      </div>
+    </div>
+  );
+}
