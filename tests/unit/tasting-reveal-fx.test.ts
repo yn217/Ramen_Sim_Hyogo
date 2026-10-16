@@ -63,6 +63,25 @@ describe("tasting reveal Pixi effects", () => {
     expect(scene.scale).toMatchObject({ x: 1.5, y: 1.25 });
   });
 
+  it("inserts steam at the requested scene depth, below foreground bowl layers", () => {
+    const app = {
+      screen: { width: 800, height: 600 },
+      ticker: { add: vi.fn(), remove: vi.fn() },
+    } as unknown as Application;
+    const scene = new Container();
+    const food = new Container();
+    const foregroundRim = new Container();
+    scene.addChild(food, foregroundRim);
+
+    const reveal = startTastingReveal(app, scene, [{ x: 0.5, y: 0.5 }], true, 1);
+
+    expect(scene.children[0]).toBe(food);
+    expect(scene.children[1]).not.toBe(foregroundRim);
+    expect(scene.children[2]).toBe(foregroundRim);
+    reveal.dispose();
+    expect(scene.children).toEqual([food, foregroundRim]);
+  });
+
   it("keeps the scene and steam static when reduced motion is enabled", () => {
     const add = vi.fn();
     const remove = vi.fn();
