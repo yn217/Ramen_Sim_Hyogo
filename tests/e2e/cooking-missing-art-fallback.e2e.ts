@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+// Production builds hash asset file names (name-v5-<hash>.png), so the patterns match any version and hash.
 test("keeps the dish editable with state-aware Pixi placeholders when food art is missing", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.route("**/bowl-oblique-v6.png", (route) => route.abort());
-  await page.route("**/bro001-oblique-v5.png", (route) => route.abort());
-  await page.route("**/ndl001-oblique-v5.png", (route) => route.abort());
-  await page.route("**/top*-oblique-v5.png", (route) => route.abort());
+  await page.route("**/bowl-oblique-*.png", (route) => route.abort());
+  await page.route("**/bro001-oblique-*.png", (route) => route.abort());
+  await page.route("**/ndl*-oblique-*.png", (route) => route.abort());
+  await page.route("**/top*-oblique-*.png", (route) => route.abort());
   await page.goto("/");
   await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
 

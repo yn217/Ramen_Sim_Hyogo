@@ -17,7 +17,7 @@ test("renders the TOP038 oblique sea-bream draft in Pixi without adding it to th
     localStorage.setItem(key, JSON.stringify(save));
   }, saveKey);
 
-  const toppingRequest = page.waitForResponse((response) => response.url().includes("top014-oblique-v6.png") && response.ok());
+  const toppingRequest = page.waitForResponse((response) => response.url().includes("top014-oblique-v6") && response.ok());
   await page.reload();
   await page.locator(".mode-card-button.primary").click();
   await toppingRequest;
