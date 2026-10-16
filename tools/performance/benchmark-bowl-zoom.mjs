@@ -15,10 +15,7 @@ const browser = await chromium.launch({
 
 async function measure(label, url) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  let actionSequence = 0;
-  const profiledUrl = new URL(url);
-  profiledUrl.searchParams.set("profilePixi", "1");
-  await page.goto(profiledUrl.toString());
+  await page.goto(url);
   await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
 
   const openButton = page.getByRole("button", { name: "拡大表示" });
@@ -31,42 +28,22 @@ async function measure(label, url) {
     await ready.waitFor({ state: "visible" });
     await page.waitForFunction(() => document.querySelector('[data-role="bowl-zoom"] .dish-canvas')?.getAttribute("data-toppings-loaded") === "true");
   };
-  const measureAction = async (action, clickTarget) => {
-    const clickMark = `bowl-zoom:actual-click:${++actionSequence}`;
-    const existingMeasures = await page.evaluate(() => performance.getEntriesByType("measure").map((entry) => entry.name));
-    await clickTarget.evaluate((element, markName) => {
-      element.addEventListener("click", () => performance.mark(markName), { once: true });
-    }, clickMark);
+  const measureAction = async (action) => {
+    const started = await page.evaluate(() => performance.now());
     await action();
-    const clicked = await page.evaluate((markName) => performance.getEntriesByName(markName, "mark").at(-1)?.startTime ?? performance.now(), clickMark);
     await waitForReady();
-    const pixiReady = await page.evaluate(() => performance.now());
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    return page.evaluate(({ clicked, pixiReady, existingMeasures }) => {
-      const profileId = document.querySelector('[data-role="bowl-zoom"] .dish-canvas')?.getAttribute("data-pixi-profile-id");
-      const previous = new Set(existingMeasures);
-      const phases = performance.getEntriesByType("measure")
-        .filter((entry) => profileId && entry.name.startsWith(`${profileId}:`) && !previous.has(entry.name))
-        .map((entry) => ({ phase: entry.name.split(":").slice(1, -1).join(":"), durationMs: Math.round(entry.duration * 100) / 100 }));
-      return {
-        totalMs: Math.round(performance.now() - clicked),
-        afterClickToAssetsReadyMs: Math.round(pixiReady - clicked),
-        readyToTwoFramesMs: Math.round(performance.now() - pixiReady),
-        pixiProfileId: profileId,
-        pixiPhases: phases,
-      };
-    }, { clicked, pixiReady, existingMeasures });
+    return Math.round((await page.evaluate(() => performance.now())) - started);
   };
 
-  const firstOpen = await measureAction(() => openButton.click(), openButton);
+  const firstOpenMs = await measureAction(() => openButton.click());
   const firstCanvas = await canvas.elementHandle();
-  const zoomButton = dialog.getByRole("button", { name: "150%" });
-  const zoom = await measureAction(() => zoomButton.click(), zoomButton);
+  const zoomMs = await measureAction(() => dialog.getByRole("button", { name: "150%" }).click());
   const sameCanvasAfterZoom = await firstCanvas.evaluate((element) => element.isConnected);
   const zoomWidth = (await canvas.boundingBox())?.width ?? 0;
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "detached" });
-  const reopen = await measureAction(() => openButton.click(), openButton);
+  const reopenMs = await measureAction(() => openButton.click());
   const sameCanvasAfterReopen = await firstCanvas.evaluate((element) => element.isConnected);
   const renderer = await page.evaluate(() => {
     const canvas = document.querySelector('[data-role="bowl-zoom"] .dish-canvas canvas');
@@ -76,7 +53,7 @@ async function measure(label, url) {
   });
 
   await page.close();
-  return { label, url, renderer, firstOpen, zoom, reopen, zoomWidth, sameCanvasAfterZoom, sameCanvasAfterReopen };
+  return { label, url, renderer, firstOpenMs, zoomMs, reopenMs, zoomWidth, sameCanvasAfterZoom, sameCanvasAfterReopen };
 }
 
 function median(values) {
@@ -91,28 +68,6 @@ function percentile95(values) {
   const rank = (ordered.length - 1) * 0.95;
   const lower = Math.floor(rank);
   return ordered[lower] + (ordered[Math.ceil(rank)] - ordered[lower]) * (rank - lower);
-}
-
-function timingSummary(values) {
-  return { median: median(values), p95: percentile95(values) };
-}
-
-function summarizeAction(runs, action) {
-  const samples = runs.map((run) => run[action]);
-  const phaseNames = [...new Set(samples.flatMap((sample) => sample.pixiPhases.map((phase) => phase.phase)))];
-  const pixiPhaseMs = Object.fromEntries(phaseNames.map((phaseName) => [
-    phaseName,
-    timingSummary(samples.flatMap((sample) => {
-      const phase = sample.pixiPhases.find((entry) => entry.phase === phaseName);
-      return phase ? [phase.durationMs] : [];
-    })),
-  ]));
-  return {
-    totalMs: timingSummary(samples.map((sample) => sample.totalMs)),
-    afterClickToAssetsReadyMs: timingSummary(samples.map((sample) => sample.afterClickToAssetsReadyMs)),
-    readyToTwoFramesMs: timingSummary(samples.map((sample) => sample.readyToTwoFramesMs)),
-    pixiPhaseMs,
-  };
 }
 
 try {
@@ -131,17 +86,12 @@ try {
   const summarize = (runs) => ({
     sampleCount: runs.length,
     renderer: runs[0]?.renderer ?? "unknown",
-    timingMs: {
-      firstOpen: timingSummary(runs.map((run) => run.firstOpen.totalMs)),
-      zoom: timingSummary(runs.map((run) => run.zoom.totalMs)),
-      reopen: timingSummary(runs.map((run) => run.reopen.totalMs)),
-    },
-    actionBreakdown: {
-      firstOpen: summarizeAction(runs, "firstOpen"),
-      zoom: summarizeAction(runs, "zoom"),
-      reopen: summarizeAction(runs, "reopen"),
-    },
     runs,
+    timingMs: {
+      firstOpen: { median: median(runs.map((run) => run.firstOpenMs)), p95: percentile95(runs.map((run) => run.firstOpenMs)) },
+      zoom: { median: median(runs.map((run) => run.zoomMs)), p95: percentile95(runs.map((run) => run.zoomMs)) },
+      reopen: { median: median(runs.map((run) => run.reopenMs)), p95: percentile95(runs.map((run) => run.reopenMs)) },
+    },
   });
   console.log(JSON.stringify({ baseline: summarize(baseline), candidate: summarize(candidate) }, null, 2));
 } finally {
