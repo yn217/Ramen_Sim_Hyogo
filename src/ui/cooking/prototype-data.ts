@@ -9,6 +9,7 @@ import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } fro
 import type { EllipseMask } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { VesselSurfaceRegion } from "./multi-surface-vessel.js";
 import { loadArrangementTemplateCatalog } from "../../systems/plating/auto/template-catalog.js";
+import { buildIngredientAvailabilityCatalog } from "../../systems/ingredients/ingredient-availability.js";
 export { prototypeArrangementFootprints, prototypeFootprintCatalog, prototypePlatingFootprintFor } from "../../systems/plating/geometry/prototype-footprints.js";
 
 export const prototypeCatalog = createPrototypeCatalog(ingredientSource, techniqueSource);
@@ -20,6 +21,7 @@ export const prototypeRecipes = recipeSource.recipes.map((recipe) => ({
 export const prototypeRecipeDocument = recipeSource;
 export const prototypeIngredientSeeds = ingredientSeeds.items;
 /** All named items for palette/inspection UI, without treating narrative-only seeds as cookable data. */
+export const prototypeIngredientAvailability = buildIngredientAvailabilityCatalog(prototypeIngredientSeeds, prototypeCatalog.ingredients);
 export interface PrototypeVessel {
   id: string;
   nameJa: string;
