@@ -4345,6 +4345,21 @@
       "depends_on": ["BWL006"]
     },
     {
+      "id": "BWL030",
+      "group": "tableware",
+      "name_ja": "つけ麺セット・手前縁レイヤー",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/bowls/bwl007/bwl007-foreground-rim.png",
+      "format": "PNG RGBA 1536x1536; alpha cutout aligned to the BWL007 dual-bowl canvas",
+      "production_method": "existing_asset_layer_registration",
+      "prompt_document": "docs/assets/prompts/tableware.md#bwl030",
+      "prompt_en": "Existing near/front-rim layer for the BWL007 tsukemen set, registered to the exact BWL007 canvas. Draft layer for Pixi occlusion review; no distribution approval implied.",
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["BWL007"]
+    },
+    {
       "id": "CMP001",
       "group": "lookdev-composites",
       "name_ja": "藍色の器・鶏清湯・細麺の完成見本（斜め視点・作業用）",
