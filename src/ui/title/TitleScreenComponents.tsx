@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+// Bundled (hashed) URL: a raw absolute asset path only exists on the dev server and 404s in a production build.
+const koharuPortraitUrl = new URL("../../../assets/characters/portraits/ch001/CH001_base_standing.png", import.meta.url).href;
+
 type TitleAction = { label: string; onClick?: () => void; disabled?: boolean | undefined; tone?: "primary" | "secondary" | undefined };
 
 export function TitleBackground({ children }: { children: ReactNode }) {
@@ -29,7 +32,7 @@ export function TitleLogoBlock({ text }: { text: (key: string) => string }) {
 export function TitleHeroCharacter() {
   return <div className="title-hero-character" aria-label="小春">
     <div className="hero-glow" />
-    <img src="/assets/characters/portraits/ch001/CH001_base_standing.png" alt="" />
+    <img src={koharuPortraitUrl} alt="" />
     <span className="hero-caption">小春といっしょに、いただきます！</span>
   </div>;
 }

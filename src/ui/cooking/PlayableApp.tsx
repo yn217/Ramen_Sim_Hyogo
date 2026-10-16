@@ -1005,7 +1005,7 @@ export function CookingWorkbenchScreen() {
           <StepTabs selected={kitchenStep} onSelect={(id) => jumpTo(id, KITCHEN_STEP_SECTION[id])} label={text("proto.play.kitchen")} labels={stepLabels} />
         </div>
 
-        <CharacterSidebar label={text("proto.ui.koharu_panel")} name={text("proto.ui.koharu_name")} portrait="/assets/characters/portraits/ch001/CH001_base_standing.png">{text(bubbleKey)}</CharacterSidebar>
+        <CharacterSidebar label={text("proto.ui.koharu_panel")} name={text("proto.ui.koharu_name")} portrait={storyMapPortrait ?? ""}>{text(bubbleKey)}</CharacterSidebar>
 
         <GamePanelFrame className="ingredient-panel ks-palette" id="toppings-panel">
           <div className="panel-title-row"><h2><span aria-hidden="true" className="ks-title-icon">🧺</span>{text("proto.ui.palette_title")}</h2></div>
