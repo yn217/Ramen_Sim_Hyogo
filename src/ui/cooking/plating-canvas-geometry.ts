@@ -7,7 +7,7 @@ import { surfaceRegionForRole, type VesselSurfaceRole } from "./multi-surface-ve
 import { prototypeVessel, type PrototypeVessel } from "./prototype-data.js";
 
 const OBLIQUE_BOWL_ART_WIDTH = 1.1;
-export const BROTH_SURFACE_SCALE = 1.23;
+export const BROTH_SURFACE_SCALE = 1.26;
 const vesselViewportSpace: unique symbol = Symbol("vessel-viewport-space");
 interface VesselViewportRect extends ViewportRect {
   [vesselViewportSpace]: true;
@@ -172,7 +172,7 @@ export function bowlBrothSurfaceInCanvas(width: number, height: number, requeste
 }
 
 /** Sizes a noodle sprite on the liquid plane without stretching its authored camera/art ratio. */
-export function noodleSpriteSize(liquidWidth: number, textureWidth: number, textureHeight: number, widthFraction = 0.85): AspectFitSize {
+export function noodleSpriteSize(liquidWidth: number, textureWidth: number, textureHeight: number, widthFraction = 0.9): AspectFitSize {
   if (![liquidWidth, textureWidth, textureHeight, widthFraction].every(Number.isFinite) ||
       liquidWidth <= 0 || textureWidth <= 0 || textureHeight <= 0 || widthFraction <= 0 || widthFraction > 1) {
     throw new Error("invalid_noodle_sprite_size");
