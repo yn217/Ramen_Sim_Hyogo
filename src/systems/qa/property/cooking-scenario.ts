@@ -104,7 +104,17 @@ export function runCookingScenario(seed: number, deps: CookingScenarioDeps, step
       } else if (operation === "place" && occupied.length > 0) {
         const slotId = random.pick(occupied);
         const current = before.recipe.slots[slotId]!.placement;
-        session.setToppingPlacement(slotId, { x: random.next(), y: random.next(), rotationDeg: random.int(-30, 31), scale: 0.5 + random.next(), locked: current.locked });
+        const moved = { x: random.next(), y: random.next(), rotationDeg: random.int(-30, 31), scale: 0.5 + random.next(), locked: current.locked };
+        if (current.locked) {
+          // A locked topping must refuse to move (locked_slot_immutable); the refusal is the property, not an unexpected exception.
+          try {
+            session.setToppingPlacement(slotId, moved);
+            fail(step, operation, "locked_slot_immutable", `locked slot ${slotId} accepted a move`);
+          } catch (error) {
+            if (!(error instanceof Error) || error.message !== "topping_locked") fail(step, operation, "locked_slot_immutable", `unexpected rejection: ${String(error)}`);
+            else if (fingerprint(session.snapshot.recipe) !== fingerprint(before.recipe)) fail(step, operation, "rejected_operation_is_atomic", "locked move changed the recipe");
+          }
+        } else session.setToppingPlacement(slotId, moved);
       } else if (operation === "arrange") {
         const result = session.autoArrange(options);
         const after = result.snapshot.recipe;

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { loadArrangementTemplateCatalog } from "../../src/systems/plating/auto/template-catalog.js";
+import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
 import { runCookingScenario, type CookingScenarioDeps } from "../../src/systems/qa/index.js";
 
 const load = <T = any>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as T;
@@ -54,9 +55,22 @@ describe("QA04 cooking and plating invariants (seeded property runs)", () => {
   });
 
   it("detects a broken arrangement vessel rather than passing silently", () => {
-    // A vessel mask so small that no template fits: auto-arrange must fail, and the harness must report it.
+    // The caller hands the harness a vessel mask so small that nothing fits. Since the session treats the recipe's own vessel as
+    // authoritative (PR #45), it arranges against the real mask instead of throwing; the harness's independent containment check
+    // against the injected mask must therefore report the mismatch instead of passing silently.
     const deps = buildDeps({ vesselMaskRadius: 0.0001 });
     const result = runCookingScenario(3, deps, 40);
-    expect(result.violations.some((violation) => violation.property === "no_unexpected_exception" && /no_valid_auto_arrangement|invalid_auto_arrangement/.test(violation.detail))).toBe(true);
+    expect(result.violations.some((violation) => violation.property === "arrangement_inside_vessel")).toBe(true);
+  });
+
+  it("a locked topping refuses to move with topping_locked and leaves the recipe untouched (regression for the QA place branch)", () => {
+    const deps = buildDeps();
+    const session = new PrototypeCookingSession(deps.baseRecipe, deps.inventoryGrams, deps.catalogue, deps.rules, deps.unlockedEventIds);
+    session.addTopping(deps.toppingIds[0]!, 20);
+    session.setToppingLocked(0, true);
+    const before = JSON.stringify(session.snapshot.recipe);
+    const placement = session.snapshot.recipe.slots[0]!.placement;
+    expect(() => session.setToppingPlacement(0, { ...placement, x: 0.5, y: 0.5, rotationDeg: placement.rotationDeg + 7 })).toThrow("topping_locked");
+    expect(JSON.stringify(session.snapshot.recipe)).toBe(before);
   });
 });
