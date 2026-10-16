@@ -96,6 +96,7 @@ export function startTastingReveal(
   sceneRoot: Container,
   steamAnchors: readonly Point2[],
   reducedMotion: boolean,
+  steamLayerIndex = sceneRoot.children.length,
 ): { dispose(): void } {
   const viewport = { width: app.screen.width, height: app.screen.height };
   const anchors = steamAnchors.map((anchor) => mapTastingSteamAnchor(anchor, viewport));
@@ -112,7 +113,7 @@ export function startTastingReveal(
     : { x: viewport.width / 2, y: viewport.height / 2 };
   const steamLayer = new Container();
   steamLayer.eventMode = "none";
-  sceneRoot.addChild(steamLayer);
+  sceneRoot.addChildAt(steamLayer, Math.max(0, Math.min(sceneRoot.children.length, steamLayerIndex)));
 
   const particles = anchors.map((anchor, index) => createSteamParticle(steamLayer, anchor, index, anchors.length));
   let disposed = false;

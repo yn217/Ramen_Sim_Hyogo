@@ -693,7 +693,7 @@ function drawDish(
   if (!hasIndependentToppingSurface) app.stage.addChild(toppingLayer);
 
   let selectionGizmo: Container | null = null;
-  if (props.selectedSlotId !== null) {
+  if (props.presentationMode !== "tasting" && props.selectedSlotId !== null) {
     const selected = occupied.find((slot) => slot.slotId === props.selectedSlotId);
     if (selected) {
       const selectedFootprint = prototypePlatingFootprintFor(selected, props.recipe.vesselId);
@@ -719,6 +719,7 @@ function drawDish(
   const bowlHeight = size * artBounds.height;
   const bowlLeft = cx - bowlWidth / 2;
   const bowlTop = dishLayout.bowlCenterY - bowlHeight / 2;
+  const tastingSteamLayerIndex = app.stage.children.length;
   if (bowlFrontTexture && bowlTexture) {
     const frontMask = new Sprite(bowlFrontTexture);
     frontMask.eventMode = "none";
@@ -783,6 +784,7 @@ function drawDish(
       sceneRoot,
       steamAnchors,
       window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      tastingSteamLayerIndex,
     );
   }
 
