@@ -260,5 +260,7 @@
   "proto.tasting.replay_from_panel": "完成披露をもう一度見る",
   "proto.tasting.line.intro": "できあがり！ いただきます！",
   "proto.tasting.line.reveal": "わぁ、いい香り…！ 湯気がふわっと立ちのぼってきたよ。",
-  "proto.tasting.line.result": "ごちそうさま！ 結果を見てみよう！"
+  "proto.tasting.line.result": "ごちそうさま！ 結果を見てみよう！",
+  "proto.play.taste_disabled.already": "この一杯はもう試食したよ。具材や技法を変えると、もう一度試食できるよ。",
+  "proto.play.taste_disabled.empty": "具材を置くと試食できるよ。"
 }

@@ -243,7 +243,8 @@
 .mock-action-save { background: #8a4a14; }
 .mock-action-sale { background: #4a4038; border-color: #8a7a68; }
 .mock-action:hover:not(:disabled) { filter: brightness(1.12); }
-.mock-action:disabled { opacity: .5; cursor: not-allowed; }
+/* Disabled actions keep readable text (opaque muted colours, dashed border) instead of fading the whole button. */
+.mock-action:disabled { opacity: 1; cursor: not-allowed; background: #5a4a44; border: calc(var(--u) * 3) dashed #a8987f; color: #f1e6d0; }
 .mock-action:focus-visible { outline: calc(var(--u) * 3) solid #fff; outline-offset: calc(var(--u) * 2); }
 
 .flat-gauge { display: grid; grid-template-columns: calc(var(--u) * 104) 1fr calc(var(--u) * 44); align-items: center; gap: calc(var(--u) * 10); font-weight: 700; color: #3a2410; }

@@ -260,5 +260,7 @@
   "proto.tasting.replay_from_panel": "Watch the reveal again",
   "proto.tasting.line.intro": "It's ready! Let's dig in!",
   "proto.tasting.line.reveal": "Wow, what a smell…! Look at the steam rising.",
-  "proto.tasting.line.result": "That was great! Let's see how it did!"
+  "proto.tasting.line.result": "That was great! Let's see how it did!",
+  "proto.play.taste_disabled.already": "This bowl has already been tasted. Change an ingredient or technique to taste again.",
+  "proto.play.taste_disabled.empty": "Place an ingredient to taste."
 }
