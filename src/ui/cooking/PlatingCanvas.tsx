@@ -719,7 +719,6 @@ function drawDish(
   const bowlHeight = size * artBounds.height;
   const bowlLeft = cx - bowlWidth / 2;
   const bowlTop = dishLayout.bowlCenterY - bowlHeight / 2;
-  const tastingSteamLayerIndex = app.stage.children.length;
   if (bowlFrontTexture && bowlTexture) {
     const frontMask = new Sprite(bowlFrontTexture);
     frontMask.eventMode = "none";
@@ -758,6 +757,10 @@ function drawDish(
   }
 
   if (hasIndependentToppingSurface) app.stage.addChild(toppingLayer);
+
+  // Dish-top steam sits above the foreground rim and any independent garnish surface,
+  // but below editing-only transform gizmos.
+  const tastingSteamLayerIndex = app.stage.children.length;
 
   // Match the cooking scene-graph contract: food is occluded by the near rim,
   // while the selected-only transform gizmo remains visible above the vessel.
