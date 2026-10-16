@@ -271,5 +271,7 @@
   "proto.tasting.hint.novelty": "次のヒント: 地元の食材や調理法で独創性を出してみよう。",
   "proto.tasting.hint.regionalIdentity": "次のヒント: その土地ならではの食材を入れてみよう。",
   "proto.tasting.hint.costEfficiency": "次のヒント: 原価を抑える組み合わせを探してみよう。",
-  "proto.tasting.delta_label": "前回との差"
+  "proto.tasting.delta_label": "前回との差",
+  "proto.play.taste_disabled.already": "この一杯はもう試食したよ。具材や技法を変えると、もう一度試食できるよ。",
+  "proto.play.taste_disabled.empty": "具材を置くと試食できるよ。"
 }

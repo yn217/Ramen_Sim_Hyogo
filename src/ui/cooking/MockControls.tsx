@@ -3,8 +3,8 @@ import { useRef, type ReactNode } from "react";
 /**
  * Mockup-style controls drawn with CSS (no bitmap, no baked text): action buttons, flat status gauges and ingredient cards. Provisional, not approved as final art; labels come from localization via props.
  */
-export function MockActionButton({ tone, label, ariaLabel, disabled, onPress, className = "" }: { tone: "taste" | "save" | "sale"; label: string; ariaLabel?: string; disabled?: boolean; onPress?: () => void; className?: string }) {
-  return <button type="button" className={`mock-action mock-action-${tone} ${className}`} aria-label={ariaLabel ?? label} disabled={disabled} onClick={onPress}>{label}</button>;
+export function MockActionButton({ tone, label, ariaLabel, disabled, disabledReason, onPress, className = "" }: { tone: "taste" | "save" | "sale"; label: string; ariaLabel?: string; disabled?: boolean; /** Why the button is unavailable (tooltip and description); shown only while disabled. */ disabledReason?: string; onPress?: () => void; className?: string }) {
+  return <button type="button" className={`mock-action mock-action-${tone} ${className}`} aria-label={ariaLabel ?? label} disabled={disabled} title={disabled ? disabledReason : undefined} data-disabled-reason={disabled && disabledReason ? "true" : undefined} onClick={onPress}>{label}</button>;
 }
 
 export function FlatGauge({ label, value, valueText, tone }: { label: string; value: number; valueText: string; tone: "red" | "amber" | "blue" | "purple" | "green" }) {

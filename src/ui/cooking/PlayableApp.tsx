@@ -1210,9 +1210,9 @@ export function CookingWorkbenchScreen() {
           </GamePanelFrame>
         </aside>
         <div className="ks-actions" data-role="kitchen.actions">
-          <MockActionButton tone="taste" label={text("proto.play.taste")} disabled={!previewEvaluation || currentRecipeAlreadyTasted} onPress={tasteNow} className="kitchen-taste" />
+          <MockActionButton tone="taste" label={text("proto.play.taste")} disabled={!previewEvaluation || currentRecipeAlreadyTasted} disabledReason={currentRecipeAlreadyTasted ? text("proto.play.taste_disabled.already") : text("proto.play.taste_disabled.empty")} onPress={tasteNow} className="kitchen-taste" />
           <MockActionButton tone="save" label={text("proto.play.save")} onPress={saveNow} className="kitchen-save" />
-          <MockActionButton tone="sale" label={text("proto.ui.sale_short")} ariaLabel={text("proto.ui.sale_unavailable")} disabled />
+          <MockActionButton tone="sale" label={text("proto.ui.sale_short")} ariaLabel={text("proto.ui.sale_unavailable")} disabledReason={text("proto.ui.sale_unavailable")} disabled />
         </div>
         {presentation ? <TastingPresentation key={presentation.key} recipe={presentation.recipe} reducedMotion={settings.reducedMotion}
           gauges={scoreAxes.map((axis, index): TastingGauge => {

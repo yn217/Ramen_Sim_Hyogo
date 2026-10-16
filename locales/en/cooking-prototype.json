@@ -271,5 +271,7 @@
   "proto.tasting.hint.novelty": "Next hint: use local ingredients or techniques to be more original.",
   "proto.tasting.hint.regionalIdentity": "Next hint: add an ingredient special to the region.",
   "proto.tasting.hint.costEfficiency": "Next hint: look for a combination that keeps costs down.",
-  "proto.tasting.delta_label": "Change from last time"
+  "proto.tasting.delta_label": "Change from last time",
+  "proto.play.taste_disabled.already": "This bowl has already been tasted. Change an ingredient or technique to taste again.",
+  "proto.play.taste_disabled.empty": "Place an ingredient to taste."
 }
