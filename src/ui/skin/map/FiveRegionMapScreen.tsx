@@ -40,7 +40,7 @@ export interface FiveRegionMapScreenProps {
 
 const ingredientImgs = import.meta.glob("../../../../assets/food/ingredients/ing0*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 /** ING006 -> assets/food/ingredients/ing006.png (the plain, non-oblique sprite); undefined when the asset has no such file. */
-const ingredientImage = (assetId: string | undefined): string | undefined => (assetId ? ingredientImgs[`../../../../assets/food/ingredients/${assetId.toLowerCase()}.png`] : undefined);
+export const ingredientImage = (assetId: string | undefined): string | undefined => (assetId ? ingredientImgs[`../../../../assets/food/ingredients/${assetId.toLowerCase()}.png`] : undefined);
 
 const px = (n: number): string => `calc(var(--u) * ${n})`;
 const at = (x: number, y: number, w?: number, z = 2): CSSProperties => ({ position: "absolute", left: px(x), top: px(y), ...(w === undefined ? {} : { width: px(w) }), zIndex: z });
