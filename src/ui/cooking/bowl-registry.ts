@@ -21,7 +21,7 @@ export const BOWL_REGISTRY: readonly BowlEntry[] = [
   { assetId: "BWL004", nameKey: "proto.bowl.name.bwl004", vesselId: "vessel.french_soup_plate", preview: "bwl004-oblique-v2.png" },
   { assetId: "BWL005", nameKey: "proto.bowl.name.bwl005", vesselId: "vessel.french_flat_plate", preview: "bwl005-oblique-v1.png" },
   { assetId: "BWL006", nameKey: "proto.bowl.name.bwl006", vesselId: "vessel.divided_platter", preview: "bwl006-base.png" },
-  { assetId: "BWL007", nameKey: "proto.bowl.name.bwl007", vesselId: null, preview: "bwl007-base.png" },
+  { assetId: "BWL007", nameKey: "proto.bowl.name.bwl007", vesselId: "vessel.tsukemen_set", preview: "bwl007-base.png" },
   { assetId: "BWL008", nameKey: "proto.bowl.name.bwl008", vesselId: "vessel.tamba_ware_bowl", preview: "bwl008-oblique-v1.png" },
   { assetId: "BWL009", nameKey: "proto.bowl.name.bwl009", vesselId: null, preview: "bwl009-base.png" },
   { assetId: "BWL010", nameKey: "proto.bowl.name.bwl010", vesselId: null, preview: "bwl010-base.png" },

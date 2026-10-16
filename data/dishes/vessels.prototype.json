@@ -184,6 +184,26 @@
       "note": "Draft multi-surface platter candidate. The three ellipses were estimated from the existing 1536x1536 artwork and need rendered alignment review; broth, orderly noodles and draggable toppings are routed to independent wells. The base and rim remain rights-pending; do not call approved."
     },
     {
+      "id": "vessel.tsukemen_set",
+      "nameJa": "つけ麺セット",
+      "visualAssetId": "BWL007",
+      "cameraVersion": "oblique-tsukemen-set-v1",
+      "canvasSize": { "width": 1536, "height": 1536 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.015625, "top": 0.263671875, "right": 0.9869791666666666, "bottom": 0.779296875 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.29, "y": 0.16 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.47, "y": 0.44 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } },
+      "surfaceRegions": [
+        { "id": "tsukemen-noodle-bowl", "role": "noodles", "area": { "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } } },
+        { "id": "tsukemen-dipping-bowl", "role": "broth", "area": { "center": { "x": 0.81, "y": 0.565 }, "radii": { "x": 0.125, "y": 0.08 } } },
+        { "id": "tsukemen-toppings", "role": "toppings", "renderScale": 0.82, "area": { "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } } }
+      ],
+      "frontOcclusionMaskAssetId": "BWL030",
+      "note": "Prototype dual-bowl set. The large bowl hosts noodles and toppings; the smaller bowl hosts dipping broth. Surface ellipses are measured estimates from the existing combined BWL007 artwork and require visual correction in Pixi. Both asset layers remain draft and rights-pending."
+    },
+    {
       "id": "vessel.tamba_ware_bowl",
       "nameJa": "丹波焼モチーフ器",
       "visualAssetId": "BWL027",

@@ -93,7 +93,7 @@ Quality constraints / negative prompt: No noodles, soup, garnish, hands, letteri
 
 ## BWL003 — 黒釉ラーメン鉢
 
-- **優先度:** P1 / **状態:** 未制作
+- **優先度:** P1 / **状態:** 既存PNG一式あり、Pixi配置は試作検証中（配布承認なし）
 - **保存先:** `assets/food/bowls/bwl003/`
 - **形式:** PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered
 
@@ -198,6 +198,16 @@ Target deliverable: PNG RGBA 1536x1536; pack interior+front rim+alpha mask all r
 
 Quality constraints / negative prompt: No noodles, soup, garnish, hands, lettering, logo or character; preserve repeatable registration across layers.
 ```
+
+<a id="bwl030"></a>
+
+## BWL030 — つけ麺セット・手前縁レイヤー
+
+- **状態:** ドラフト（既存レイヤーをBWL007へ登録。Pixiでの遮蔽検収前）
+- **保存先:** `assets/food/bowls/bwl007/bwl007-foreground-rim.png`
+- **形式:** PNG RGBA 1536x1536、BWL007と同一キャンバス
+
+独立した大鉢・小鉢の前縁を食材の上へ重ねる既存透過レイヤー。器の境界、麺・つけ汁・具材への遮蔽を実画面で検証する。ドラフト素材であり、配布許諾・承認を意味しない。
 
 <a id="bwl008"></a>
 

@@ -12,20 +12,27 @@ test(`bowl panel ${w}x${h}: verified bowls switch, unsupported bowls do not`, as
     await expect(panel).toBeVisible();
     const cards = panel.locator(".bowl-card");
     await expect(cards).toHaveCount(10);
-    await expect(panel.locator('.bowl-card[data-supported="true"]')).toHaveCount(7);
-    await expect(panel.locator('.bowl-card[data-supported="false"]')).toHaveCount(3);
+    await expect(panel.locator('.bowl-card[data-supported="true"]')).toHaveCount(8);
+    await expect(panel.locator('.bowl-card[data-supported="false"]')).toHaveCount(2);
     await expect(panel.locator('.bowl-card[data-supported="false"]').first()).toBeDisabled();
     await expect(panel.locator('.bowl-card[data-supported="false"]').first()).toContainText("画像調整中");
     await expect(panel.locator('.bowl-card[data-bowl="BWL001"]')).toContainText("藍色の伝統ラーメン鉢");
     await page.screenshot({ path: `docs/ui-skin/screenshots/cooking-ui2/bowl-panel-${w}x${h}.png` });
 
-    await panel.locator('.bowl-card[data-bowl="BWL007"]').click({ force: true }); // unsupported: no effect
+    await panel.locator('.bowl-card[data-bowl="BWL009"]').click({ force: true }); // unsupported: no effect
     await expect(panel).toBeVisible();
     await expect(undo).toBeDisabled();
 
-    await panel.locator('.bowl-card[data-bowl="BWL002"]').click();
+    await panel.locator('.bowl-card[data-bowl="BWL007"]').click();
     await expect(panel).toHaveCount(0);
     const dish = page.locator(".dish-canvas");
+    await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
+    await expect(dish).not.toHaveAttribute("data-vessel-error");
+
+    await page.getByRole("button", { name: "器を変える" }).click();
+    await expect(panel.locator('.bowl-card[data-bowl="BWL007"]')).toHaveAttribute("aria-pressed", "true");
+    await panel.locator('.bowl-card[data-bowl="BWL002"]').click();
+    await expect(panel).toHaveCount(0);
     await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
     await expect(dish).not.toHaveAttribute("data-vessel-error");
 
