@@ -191,9 +191,9 @@
       "canvasSize": { "width": 1536, "height": 1536 },
       "anchor": { "x": 0.5, "y": 0.5 },
       "imageBounds": { "left": 0.015625, "top": 0.263671875, "right": 0.9869791666666666, "bottom": 0.779296875 },
-      "allowedStyles": ["ramen"],
+      "allowedStyles": ["tsukemen"],
       "placementArea": { "kind": "ellipse", "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.29, "y": 0.16 } },
-      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.47, "y": 0.44 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.4310344827586207, "y": 0.390625 } },
       "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } },
       "surfaceRegions": [
         { "id": "tsukemen-noodle-bowl", "role": "noodles", "area": { "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } } },

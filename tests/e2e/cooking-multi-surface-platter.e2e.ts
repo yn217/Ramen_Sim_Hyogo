@@ -3,6 +3,7 @@ import ingredientSource from "../../data/ingredients/catalog.prototype.json" wit
 import techniqueSource from "../../data/techniques/catalog.prototype.json" with { type: "json" };
 import rulesSource from "../../data/balance/cooking-prototype-rules.json" with { type: "json" };
 import recipeSource from "../../data/recipes/examples.prototype.json" with { type: "json" };
+import vesselSource from "../../data/dishes/vessels.prototype.json" with { type: "json" };
 import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype-cooking-save.js";
@@ -13,7 +14,7 @@ test("Pixi draws noodles, dipping broth, and topping well on the divided platter
   test.setTimeout(60_000);
   page.on("pageerror", (error) => console.error("browser page error:", error));
   page.on("console", (message) => { if (message.type() === "error") console.error("browser console error:", message.text()); });
-  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
+  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
   const unlocked = new Set([
     ...catalogue.ingredients.map((item) => item.unlockEventId),
     ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
@@ -26,7 +27,8 @@ test("Pixi draws noodles, dipping broth, and topping well on the divided platter
 
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.addInitScript((savedRecord) => {
-    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
+    const key = "ramen-sim-hyogo:prototype-cooking:browser-prototype";
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(savedRecord));
   }, record);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "つづきから" }).click();
@@ -61,12 +63,13 @@ test("Pixi draws noodles, dipping broth, and topping well on the divided platter
 
 test("Pixi renders a tsukemen set with separate noodle and dipping-broth bowls and accepts topping placement", async ({ page }) => {
   test.setTimeout(60_000);
-  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
+  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
   const unlocked = new Set([
     ...catalogue.ingredients.map((item) => item.unlockEventId),
     ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
   ]);
   const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
+  recipe.style = "tsukemen";
   recipe.vesselId = "vessel.tsukemen_set";
   recipe.slots = Array.from({ length: 12 }, () => null);
   const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
@@ -74,7 +77,8 @@ test("Pixi renders a tsukemen set with separate noodle and dipping-broth bowls a
 
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.addInitScript((savedRecord) => {
-    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
+    const key = "ramen-sim-hyogo:prototype-cooking:browser-prototype";
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(savedRecord));
   }, record);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "つづきから" }).click();
@@ -94,19 +98,39 @@ test("Pixi renders a tsukemen set with separate noodle and dipping-broth bowls a
   const brothWell = bowlSurfaceRegionInCanvas(hostBounds.width, hostBounds.height, "broth", vessel);
   expect(noodleWell.centerX).toBeLessThan(brothWell.centerX);
   expect(noodleWell.width).toBeGreaterThan(brothWell.width);
-  await page.locator('[data-ingredient-id="ingredient.onion"]').dragTo(host, {
-    targetPosition: { x: noodleWell.centerX, y: noodleWell.centerY },
-  });
   const readSavedPlacement = () => page.evaluate(() => {
     const saved = localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype");
     if (!saved) return null;
     const record = JSON.parse(saved) as { state?: { recipe?: { slots?: Array<{ placement?: { x: number; y: number } } | null> } } };
     return record.state?.recipe?.slots?.find(Boolean)?.placement ?? null;
   });
+  await page.locator('[data-ingredient-id="ingredient.onion"]').dragTo(host, {
+    targetPosition: { x: brothWell.centerX, y: brothWell.centerY },
+  });
+  expect(await readSavedPlacement()).toBeNull();
+  await page.locator('[data-ingredient-id="ingredient.onion"]').dragTo(host, {
+    targetPosition: { x: noodleWell.centerX, y: noodleWell.centerY },
+  });
   await expect.poll(readSavedPlacement).not.toBeNull();
+  const handPlaced = await readSavedPlacement();
+  if (!handPlaced) throw new Error("tsukemen_topping_placement_not_saved");
+  await page.getByRole("button", { name: "おまかせ" }).click();
+  await expect.poll(readSavedPlacement).not.toEqual(handPlaced);
   const savedPlacement = await readSavedPlacement();
   if (!savedPlacement) throw new Error("tsukemen_topping_placement_not_saved");
-  expect(Math.abs(savedPlacement.x - 0.5)).toBeLessThan(0.02);
-  expect(Math.abs(savedPlacement.y - 0.5)).toBeLessThan(0.02);
+  expect(savedPlacement).not.toEqual(handPlaced);
+  const toppingMask = vessel.placementMask;
+  const normalizedRadius = ((savedPlacement.x - toppingMask.center.x) / toppingMask.radii.x) ** 2 +
+    ((savedPlacement.y - toppingMask.center.y) / toppingMask.radii.y) ** 2;
+  expect(normalizedRadius).toBeLessThanOrEqual(1);
+  await page.getByRole("button", { name: "ひとつ戻す" }).click();
+  await expect.poll(readSavedPlacement).toEqual(handPlaced);
+  await page.getByRole("button", { name: "やり直す" }).click();
+  await expect.poll(readSavedPlacement).toEqual(savedPlacement);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "つづきから" }).click();
+  await expect(page.locator(".dish-canvas")).toHaveAttribute("data-dish-assets-loaded", "true");
+  const resumedPlacement = await readSavedPlacement();
+  expect(resumedPlacement).toEqual(savedPlacement);
   await pixiCanvas.screenshot({ path: "docs/screenshots/bwl007-tsukemen-multisurface-pixi-canvas.png" });
 });
