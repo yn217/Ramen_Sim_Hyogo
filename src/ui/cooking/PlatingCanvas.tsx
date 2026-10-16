@@ -407,6 +407,7 @@ function drawDish(
   const hasIndependentToppingSurface = vessel.surfaceRegions?.some((region) => region.role === "toppings") ?? false;
   const toppingRenderScale = surfaceRegionRenderScaleForRole(vessel.surfaceRegions, "toppings");
   const bowlAssetUrl = resolveVesselLayerAsset(vessel.visualAssetId);
+  const underlayAssetUrl = vessel.underlayAssetId ? resolveVesselLayerAsset(vessel.underlayAssetId) : undefined;
   const bowlFrontAssetUrl = vessel.frontOcclusionMaskAssetId ? resolveVesselLayerAsset(vessel.frontOcclusionMaskAssetId) : undefined;
   const artBounds = obliqueBowlArtBounds(vessel);
   const dishLayout = fitObliqueDish(width, height, vessel);
@@ -447,8 +448,19 @@ function drawDish(
   const origins = new Map<number, Point2>();
 
   const bowlTexture = bowlAssetUrl ? dishTextures.get(bowlAssetUrl) : undefined;
+  const underlayTexture = underlayAssetUrl ? dishTextures.get(underlayAssetUrl) : undefined;
   const bowlFrontTexture = bowlFrontAssetUrl ? dishTextures.get(bowlFrontAssetUrl) : undefined;
   host.dataset.vesselOcclusionSource = bowlFrontTexture && bowlTexture ? "registered-mask-asset" : bowlTexture ? "same-texture-mask" : "fallback-geometry";
+  if (underlayTexture) {
+    const underlay = new Sprite(underlayTexture);
+    underlay.eventMode = "none";
+    underlay.anchor.set(0.5);
+    const underlayWidth = size * (vessel.underlayScale ?? 1);
+    underlay.width = underlayWidth;
+    underlay.height = underlayWidth * underlayTexture.height / underlayTexture.width;
+    underlay.position.set(cx, dishLayout.bowlCenterY);
+    app.stage.addChild(underlay);
+  }
   if (bowlTexture) {
     const bowl = new Sprite(bowlTexture);
     bowl.anchor.set(0.5);
@@ -983,8 +995,10 @@ function dishAssetUrls(recipe: PrototypeRecipe): Set<string> {
   const urls = new Set([resolveBrothAsset(recipe.broth.visualAssetId).url, resolveNoodleAsset(recipe.noodles.visualAssetId)]);
   const vessel = prototypeVesselForId(recipe.vesselId);
   const bowlAssetUrl = vessel ? resolveVesselLayerAsset(vessel.visualAssetId) : undefined;
+  const underlayAssetUrl = vessel?.underlayAssetId ? resolveVesselLayerAsset(vessel.underlayAssetId) : undefined;
   const bowlFrontAssetUrl = vessel?.frontOcclusionMaskAssetId ? resolveVesselLayerAsset(vessel.frontOcclusionMaskAssetId) : undefined;
   if (bowlAssetUrl) urls.add(bowlAssetUrl);
+  if (underlayAssetUrl) urls.add(underlayAssetUrl);
   if (bowlFrontAssetUrl) urls.add(bowlFrontAssetUrl);
   for (const slot of recipe.slots) {
     if (!slot) continue;

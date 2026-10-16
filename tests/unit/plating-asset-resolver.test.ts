@@ -64,6 +64,10 @@ it("resolves the tsukemen set base and its separately registered front-rim layer
   expect(resolveVesselLayerAsset("BWL030")).toContain("bwl007-foreground-rim.png");
 });
 
+it("resolves the wooden service tray as a composited vessel underlay", () => {
+  expect(resolveVesselLayerAsset("BWL009")).toContain("bwl009-base.png");
+});
+
 it("resolves the aligned fine-noodle draft asset used by prototype recipes", () => {
   const url = resolveNoodleAsset("NDL011");
   expect(url).toContain("ndl001-oblique-v6.png");

@@ -204,6 +204,23 @@
       "note": "Prototype dual-bowl set. The large bowl hosts noodles and toppings; the smaller bowl hosts dipping broth. Surface ellipses are measured estimates from the existing combined BWL007 artwork and require visual correction in Pixi. Both asset layers remain draft and rights-pending."
     },
     {
+      "id": "vessel.serving_tray",
+      "nameJa": "彩色木製トレイと藍色の器",
+      "visualAssetId": "BWL017",
+      "cameraVersion": "oblique-tray-bowl-v1",
+      "canvasSize": { "width": 1561, "height": 1007 },
+      "anchor": { "x": 0.5, "y": 0.5 },
+      "imageBounds": { "left": 0.010249839846252402, "top": 0.01787487586891758, "right": 0.988468930172966, "bottom": 0.9920556107249255 },
+      "allowedStyles": ["ramen"],
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.51 }, "radii": { "x": 0.38, "y": 0.25 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.49, "y": 0.49 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.52 }, "radii": { "x": 0.35, "y": 0.23 } },
+      "underlayAssetId": "BWL009",
+      "underlayScale": 1.18,
+      "frontOcclusionMaskAssetId": "BWL018",
+      "note": "Composite serving surface: the existing BWL009 wooden tray is rendered under the supported BWL017 ramen bowl. The tray is an accessory, not a bowl containing soup. Underlay scale and placement are prototype estimates; verify visual alignment and retain draft/license-pending status."
+    },
+    {
       "id": "vessel.tamba_ware_bowl",
       "nameJa": "丹波焼モチーフ器",
       "visualAssetId": "BWL027",

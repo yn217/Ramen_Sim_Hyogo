@@ -15,6 +15,7 @@ const obliqueVessels = [
   { assetId: "BWL004", vesselId: "vessel.french_soup_plate" },
   { assetId: "BWL005", vesselId: "vessel.french_flat_plate" },
   { assetId: "BWL008", vesselId: "vessel.tamba_ware_bowl" },
+  { assetId: "BWL009", vesselId: "vessel.serving_tray" },
 ] as const;
 
 for (const { assetId, vesselId } of obliqueVessels) {
@@ -47,6 +48,7 @@ for (const { assetId, vesselId } of obliqueVessels) {
     await expect(host).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
     await expect(host).not.toHaveAttribute("data-vessel-error");
     await expect(host.locator("canvas")).toBeVisible();
+    await expect(host).not.toHaveAttribute("data-texture-error");
 
     const bounds = await host.boundingBox();
     const vessel = prototypeVesselForId(vesselId);
@@ -54,6 +56,9 @@ for (const { assetId, vesselId } of obliqueVessels) {
     if (!vessel) throw new Error(`missing_registered_vessel:${vesselId}`);
     const target = vessel.placementMask.center;
     const [dropX, dropY] = projectBowlPoint(target, bounds.width, bounds.height, vessel);
+    if (vesselId === "vessel.serving_tray" && width === 1600) {
+      await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl009-service-tray-pixi-canvas.png" });
+    }
     // Capture the unselected dish before interaction highlights affect visual review.
     await host.locator("canvas").screenshot({ path: `test-results/${assetId.toLowerCase()}-oblique-vessel-${width}x${height}.png` });
     await page.locator('[data-ingredient-id="ingredient.onion"]').dragTo(host, {
