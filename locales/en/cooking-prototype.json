@@ -273,5 +273,6 @@
   "proto.tasting.hint.costEfficiency": "Next hint: look for a combination that keeps costs down.",
   "proto.tasting.delta_label": "Change from last time",
   "proto.play.taste_disabled.already": "This bowl has already been tasted. Change an ingredient or technique to taste again.",
-  "proto.play.taste_disabled.empty": "Place an ingredient to taste."
+  "proto.play.taste_disabled.empty": "Place an ingredient to taste.",
+  "proto.hud.story_goal": "Goal: {goal}"
 }

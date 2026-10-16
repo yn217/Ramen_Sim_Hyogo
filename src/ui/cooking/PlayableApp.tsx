@@ -50,6 +50,10 @@ import "./kitchen-stage.css";
 import "./tasting-presentation.css";
 import { TastingPresentation, type TastingGauge } from "./TastingPresentation.js";
 import { createTasteFeedback } from "../../systems/cooking/tasting/taste-feedback.js";
+import { nextStoryGoal } from "../screens/story-goal.js";
+import storyEventData from "../../../data/events/story-events.json" with { type: "json" };
+import storyJaStrings from "../../../locales/ja/story.json" with { type: "json" };
+import storyEnStrings from "../../../locales/en/story.json" with { type: "json" };
 import { compareTastings, formatDelta, tastingHintKey, tastingTrendKey } from "./tasting-compare.js";
 import { FreeCookingModeCard, GameButton, ModeSelectionArea, SaveProgressBadge, StoryModeCard, TitleFooterMenu, TitleHeroCharacter, TitleLogoBlock, TitleScreenLayout } from "../title/TitleScreenComponents.js";
 import { IngredientCard as SkinIngredientCard } from "../skin/cooking/IngredientCard.js";
@@ -829,8 +833,11 @@ export function CookingWorkbenchScreen() {
   }
 
   // The cooking screen is entered from free cooking today; the story branch reads the real story GameSession values.
+  // Current story goal (Issue #82): read-only view of the save; shown only in Story mode.
+  const storyGoal = kitchenMode === "story" ? nextStoryGoal((storyEventData as { events: { id: string; category: string; titleKey: string; requiresCompleted: string[] }[] }).events, storyProgress?.completedEventIds ?? []) : null;
+  const storyGoalTitle = storyGoal ? ((locale === "ja" ? storyJaStrings : { ...storyJaStrings, ...storyEnStrings }) as Record<string, string>)[storyGoal.titleKey] : undefined;
   const hudSource: KitchenHudSource = kitchenMode === "story"
-    ? { kind: "story", gameDay: storyPort.gameDay, money: storyPort.money, calendar: (storySeasonData as unknown as RegionalSeasonData).calendar }
+    ? { kind: "story", gameDay: storyPort.gameDay, money: storyPort.money, calendar: (storySeasonData as unknown as RegionalSeasonData).calendar, goalTitle: storyGoalTitle }
     : { kind: "free" };
   const hud = describeKitchenHud(hudSource, text);
 
@@ -1032,6 +1039,7 @@ export function CookingWorkbenchScreen() {
         <header className="ks-sign" data-role="kitchen.sign">
           <MockFrame kind="plate"><div className="ks-sign-text"><strong data-role="kitchen.hud-title">{hud.title}</strong>{hud.subtitle ? <small data-role="kitchen.hud-subtitle">{hud.subtitle}</small> : <small>{text("proto.ui.sign_subtitle")}</small>}</div></MockFrame>
         </header>
+        {hud.goal ? <p className="ks-goal" data-role="kitchen.goal">{hud.goal}</p> : null}
         <div className="ks-nav" data-role="kitchen.topnav">
           <GameTopNav label={text("proto.ui.game_navigation")} cooking={text("proto.ui.nav.cooking")} map={text("proto.ui.nav.map")} shop={text("proto.ui.nav.shop")} events={text("proto.ui.nav.events")} currency={hud.right} showCoin={hud.showCoin}{...(kitchenMode === "story" ? { onMap: leaveStoryKitchen, onShop: () => setStoryShopOpen(true) } : {})} />
         </div>
