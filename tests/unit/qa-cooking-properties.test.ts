@@ -18,7 +18,7 @@ function buildDeps(options: { vesselMaskRadius?: number } = {}): CookingScenario
   const layouts = load("../../data/dishes/auto-layouts.prototype.json");
   const vesselMask = vessels.vessels[0].placementMask;
   const mask = options.vesselMaskRadius === undefined ? vesselMask : { ...vesselMask, radii: { x: options.vesselMaskRadius, y: options.vesselMaskRadius } };
-  const catalogueTemplates = loadArrangementTemplateCatalog(layouts, { [vessels.vessels[0].id]: vesselMask });
+  const catalogueTemplates = loadArrangementTemplateCatalog(layouts, Object.fromEntries(vessels.vessels.map((vessel: { id: string; placementMask: unknown }) => [vessel.id, vessel.placementMask])));
   const example = load<{ recipes: PrototypeRecipe[] }>("../../data/recipes/examples.prototype.json").recipes[0]!;
   const baseRecipe: PrototypeRecipe = { ...structuredClone(example), slots: Array.from({ length: 12 }, () => null) };
   const toppingIds = catalogue.ingredients.filter((item) => item.category === "topping").map((item) => item.id);
@@ -85,7 +85,7 @@ describe("QA04 cooking and plating invariants (seeded property runs)", () => {
     const id = vessels.vessels[0].id;
     const good = vessels.vessels[0].placementMask;
     // Layout templates that do not fit the declared vessel mask are refused when the catalogue is loaded.
-    expect(() => loadArrangementTemplateCatalog(layouts, { [id]: { ...good, radii: { x: 0.0001, y: 0.0001 } } })).toThrow(/arrangement_placement_outside_mask/);
+    expect(() => loadArrangementTemplateCatalog(layouts, { ...Object.fromEntries(vessels.vessels.map((vessel: { id: string; placementMask: unknown }) => [vessel.id, vessel.placementMask])), [id]: { ...good, radii: { x: 0.0001, y: 0.0001 } } })).toThrow(/arrangement_placement_outside_mask/);
     // A degenerate (non-positive radius) mask is refused by the geometry itself.
     expect(() => containsNormalizedMaskPoint({ ...good, radii: { x: 0, y: 0.2 } }, { x: 0.5, y: 0.5 })).toThrow(/radii must be greater than zero/);
     // A recipe with no vessel identity is refused by the domain before any mutation.
