@@ -702,7 +702,12 @@ function drawDish(
       const footprintHeight = selectedFootprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
       const ringTransform = new Container();
       ringTransform.position.set(...projectCanvasPoint(selected.placement, width, height, props.recipe.vesselId));
-      ringTransform.scale.set(openingSize.width * selected.placement.scale, openingSize.height * selected.placement.scale);
+      // Keep the selection affordance aligned with the topping sprite, including
+      // vessels whose garnish well uses an authored render-scale multiplier.
+      ringTransform.scale.set(
+        openingSize.width * selected.placement.scale * toppingRenderScale,
+        openingSize.height * selected.placement.scale * toppingRenderScale,
+      );
       const ring = new Graphics()
         .ellipse(0, 0, footprintWidth * 0.56, footprintHeight * 0.56)
         .stroke({ color: 0xf8f1df, width: 0.014 });

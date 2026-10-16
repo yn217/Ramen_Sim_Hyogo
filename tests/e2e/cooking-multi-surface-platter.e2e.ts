@@ -52,6 +52,10 @@ test("Pixi draws noodles, dipping broth, and topping well on the divided platter
     const placement = record.state?.recipe?.slots?.find(Boolean)?.placement;
     return placement ? { x: Number(placement.x.toFixed(2)), y: Number(placement.y.toFixed(2)) } : null;
   })).toEqual({ x: 0.8, y: 0.57 });
+  // Selecting the placed garnish must render its affordance at the same authored
+  // scale as the garnish well (BWL006 uses a 0.3 topping render multiplier).
+  await page.locator(".dish-canvas canvas").click({ position: { x: toppingWell.centerX, y: toppingWell.centerY } });
+  await expect(page.locator(".slot-tile").nth(0)).toHaveAttribute("aria-pressed", "true");
   await pixiCanvas.screenshot({ path: "docs/screenshots/bwl006-multisurface-pixi-canvas.png" });
 });
 
