@@ -1,0 +1,10 @@
+{
+  "version": "0.1.0",
+  "note": "Presentation of story events (Issues #41/#42). Data only: never a reward trigger. illustrationAssetId must be a valid asset-ledger id; no event CG exists yet, so every fullscreen_cg entry falls back to the portrait scene behind the chapter title card (provisional, not final art).",
+  "default": { "mode": "portrait", "preset": "dialogue" },
+  "rules": [
+    { "when": { "chapter": ["finale", "epilogue"] }, "use": { "mode": "fullscreen_cg", "preset": "chapter_cg", "illustrationAssetId": null } },
+    { "when": { "rewardKind": "unlockIngredient" }, "use": { "mode": "cutin", "preset": "discovery" } }
+  ],
+  "byEvent": {}
+}
