@@ -3,7 +3,7 @@ import { deflateSync } from "node:zlib";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AssetTool,
   inspectAssetFiles,
@@ -201,8 +201,54 @@ describe("ASSET03 pipeline on repository fixtures", () => {
     expect(result.findings.find((finding) => finding.code === "alpha_decode_failed")).toMatchObject({ severity: "warning", id: "CH003" });
   });
 
+  it("keeps PNG dimension errors while skipping optional pixel alpha statistics", async () => {
+    const root = await repo(
+      [{ id: "CH004", status: "draft", deliverable: "assets/characters/ch004/", format: "PNG RGBA 4x4" }],
+      { "assets/characters/ch004/base.png": makePng(2, 2, pixelsRgba) },
+    );
+    const decodeAlpha = vi.fn(() => { throw new Error("pixel decode should be skipped"); });
+
+    const result = await runAssetPipeline({
+      manifestPath: "data/assets/asset-manifest.json",
+      repositoryRoot: root,
+      decodeAlpha,
+      includeAlphaStats: false,
+    });
+
+    expect(decodeAlpha).not.toHaveBeenCalled();
+    expect(result.ok).toBe(false);
+    expect(result.findings.some((finding) => finding.code === "dimension_mismatch" && finding.severity === "error")).toBe(true);
+  });
+
+  it("still decodes pixels for a requested mask while omitting alpha statistics", async () => {
+    const root = await repo(
+      [{ id: "CH005", status: "draft", deliverable: "assets/characters/ch005/", format: "PNG RGBA 2x2" }],
+      { "assets/characters/ch005/base.png": makePng(2, 2, pixelsRgba) },
+    );
+    const decodeAlpha = vi.fn(() => ({ width: 2, height: 2, alpha: new Uint8Array([255, 0, 128, 255]) }));
+    const deriveMask = vi.fn(() => ({ derived: true }));
+
+    const result = await runAssetPipeline({
+      manifestPath: "data/assets/asset-manifest.json",
+      repositoryRoot: root,
+      decodeAlpha,
+      deriveMask,
+      includeAlphaStats: false,
+    });
+
+    const assetFiles = result.assets[0]?.["files"] as Array<{ alpha?: unknown; mask?: unknown }>;
+    expect(decodeAlpha).toHaveBeenCalledOnce();
+    expect(deriveMask).toHaveBeenCalledOnce();
+    expect(assetFiles[0]).toMatchObject({ mask: { derived: true } });
+    expect(assetFiles[0]).not.toHaveProperty("alpha");
+  });
+
   it("surfaces current declared-vs-delivered dimension gaps and blocks release eligibility", async () => {
-    const result = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: repoRoot });
+    const result = await runAssetPipeline({
+      manifestPath: "data/assets/asset-manifest.json",
+      repositoryRoot: repoRoot,
+      includeAlphaStats: false,
+    });
     const errors = result.findings.filter((finding) => finding.severity === "error");
     expect(result.ok).toBe(false);
     expect(result.summary.total).toBeGreaterThan(0);
@@ -212,6 +258,5 @@ describe("ASSET03 pipeline on repository fixtures", () => {
     expect(errors.some((finding) => finding.id === "BWL001")).toBe(true);
     expect(errors.some((finding) => finding.id === "CH001")).toBe(true);
     expect(AssetTool.renderPipelineMarkdown(result)).toContain("errors found");
-    // The scan now decodes every PNG that exists in the repository, so it needs more than vitest's 5 s default.
-  }, 60_000);
+  }, 20_000);
 });

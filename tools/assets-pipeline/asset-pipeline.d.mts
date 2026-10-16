@@ -70,6 +70,7 @@ export function runAssetPipeline(options: {
   repositoryRoot: string;
   decodeAlpha?: AlphaDecoderPort;
   deriveMask?: ((alpha: Uint8Array, width: number, height: number) => unknown) | null;
+  includeAlphaStats?: boolean;
 }): Promise<PipelineResult>;
 export function renderPipelineMarkdown(result: PipelineResult): string;
 
