@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Production builds hash asset file names (name-v5-<hash>.png), so the patterns match any version and hash.
+// The asset versions move (bowl v7, noodles v10, ...): match any version, and any content hash a production build appends.
 test("keeps the dish editable with state-aware Pixi placeholders when food art is missing", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/bowl-oblique-*.png", (route) => route.abort());
