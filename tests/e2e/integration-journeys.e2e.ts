@@ -115,6 +115,14 @@ test("story journey: prologue -> map -> event -> shared kitchen (no stock) -> sh
   await expect(page.locator('[data-role="kitchen.hud-title"]')).toContainText("1日目");
   await expect(page.locator('[data-role="kitchen.hud-subtitle"]')).toContainText(/\d/);
 
+  // Choosing a seasoning only changes the selected ingredient. It must not write a Story draft or charge stock.
+  const storySaveKey = "ramen-sim-hyogo:game:story-slot-1";
+  const storySaveBeforeSeasoningSelect = await page.evaluate((key) => localStorage.getItem(key), storySaveKey);
+  await page.getByRole("tab", { name: "タレ・調味料" }).click();
+  await page.locator(".ingredient-panel").getByRole("button", { name: /白塩の海塩/ }).click();
+  await expect(page.locator('.ks-count-chip[data-count="0"]')).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate((key) => localStorage.getItem(key), storySaveKey)).toBe(storySaveBeforeSeasoningSelect);
+
   // No packs: tasting is refused, and the shop panel is the way to get stock.
   await page.locator(".kitchen-taste").click();
   await expect(page.locator(".notice-area")).toContainText("材料が足りません");
