@@ -10,6 +10,7 @@ import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/n
 import { bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, projectBowlPoint } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset } from "./plating-asset-resolver.js";
 import { prototypeArrangementFootprints, prototypeFootprintCatalog } from "./prototype-data.js";
+import { createAsyncResourceCache } from "./async-resource-cache.js";
 
 export interface PlatingCanvasProps {
   recipe: PrototypeRecipe;
@@ -34,6 +35,7 @@ type DragState = {
 
 const bowlAssetUrl = new URL("../../../assets/food/bowls/bwl001/bowl-oblique-v6.png", import.meta.url).href;
 const bowlFrontAssetUrl = new URL("../../../assets/food/bowls/bwl001/bwl001-foreground-oblique-v2.png", import.meta.url).href;
+const loadDishTexture = createAsyncResourceCache<Texture>((url) => Assets.load<Texture>(url));
 
 /** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
 export function PlatingCanvas(props: PlatingCanvasProps) {
@@ -229,7 +231,13 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     });
     return () => { cancelled = true; };
     // Recipe identity and slot content are the authoritative render inputs.
-  }, [recipeId, recipeRevision, brothVisualAssetId, noodleVisualAssetId, props.selectedSlotId]);
+  }, [recipeId, recipeRevision, brothVisualAssetId, noodleVisualAssetId]);
+
+  useEffect(() => {
+    const app = appRef.current;
+    const textures = dishTexturesRef.current;
+    if (app && textures) drawDish(app, renderPropsRef.current, textures, toppingsRef, originRef, dragRef);
+  }, [props.selectedSlotId]);
 
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
     if (!event.dataTransfer.types.includes("application/x-ramen-ingredient")) return;
@@ -453,7 +461,7 @@ async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<st
   const textures = new Map<string, Texture>();
   await Promise.all([...urls].map(async (url) => {
     try {
-      textures.set(url, await Assets.load<Texture>(url));
+      textures.set(url, await loadDishTexture(url));
     } catch {
       // Missing art uses deterministic Pixi shapes so recipe editing remains available.
     }
