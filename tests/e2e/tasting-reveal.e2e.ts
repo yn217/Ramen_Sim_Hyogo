@@ -31,11 +31,9 @@ for (const size of SIZES) {
     await expect(page.locator('[data-role="tasting.stage"] .dish-canvas')).toHaveAttribute("data-dish-assets-loaded", "true");
     await page.screenshot({ path: `${SHOTS}/reveal-${size.width}x${size.height}.png` });
 
-    // Gauges appear one after another during the result phase (not all at once).
+    // All six gauges end up shown (their one-by-one order is asserted deterministically in the virtual-clock test below).
     await expect(scene(page)).toHaveAttribute("data-phase", "result", { timeout: 6_000 });
     const shown = () => page.locator('.tasting-gauge[data-shown="true"]').count();
-    const first = await shown();
-    expect(first).toBeLessThan(6);
     await expect.poll(shown, { timeout: 10_000 }).toBe(6);
     await expect(page.locator('[data-role="tasting.comment"]')).not.toBeEmpty();
     await page.screenshot({ path: `${SHOTS}/result-${size.width}x${size.height}.png` });
@@ -146,3 +144,24 @@ for (const locale of ["ja", "en"] as const) {
     await expect(history(page)).toHaveCount(1);
   });
 }
+
+test("gauges are revealed one after another, in order (virtual clock, deterministic)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await startFree(page, SIZES[1]);
+  await page.clock.install();
+  await page.clock.runFor(200);
+  await page.getByRole("button", { name: "試食する" }).click();
+  await page.clock.pauseAt(new Date(Date.now() + 10 * 60_000));
+  for (let guard = 0; guard < 120 && (await scene(page).getAttribute("data-phase")) !== "result"; guard += 1) await page.clock.runFor(100);
+  await expect(scene(page)).toHaveAttribute("data-phase", "result");
+  const counts: number[] = [];
+  const shown = () => page.locator('.tasting-gauge[data-shown="true"]').count();
+  counts.push(await shown());
+  for (let step = 0; step < 8; step += 1) { await page.clock.runFor(270); counts.push(await shown()); }
+  expect(counts[0], `gauge counts: ${counts.join(",")}`).toBeLessThan(6);
+  for (let i = 1; i < counts.length; i += 1) {
+    expect(counts[i]!, `gauge counts: ${counts.join(",")}`).toBeGreaterThanOrEqual(counts[i - 1]!);
+    expect(counts[i]! - counts[i - 1]!, `one at a time: ${counts.join(",")}`).toBeLessThanOrEqual(1);
+  }
+  expect(counts.at(-1)).toBe(6);
+});
