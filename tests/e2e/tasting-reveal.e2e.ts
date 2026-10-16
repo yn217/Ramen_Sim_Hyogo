@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { bowlLiquidSurfaceInCanvas } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { prototypeVesselForId } from "../../src/ui/cooking/prototype-data.js";
 
 /**
  * Tasting reveal (Issue #50), the display-only scene after a committed tasting: staged gauges, skip, back to editing, replay
@@ -155,6 +157,40 @@ test("resizing during the reveal preserves progress and completes once", async (
   await expect(scene(page)).toHaveAttribute("data-phase", "result", { timeout: 8_000 });
   await expect(page.locator(".tasting-history li")).toHaveCount(1);
 });
+
+for (const [assetId, vesselId] of [["BWL006", "vessel.divided_platter"], ["BWL007", "vessel.tsukemen_set"]] as const) {
+  test(`${assetId} tasting steam follows the primary noodle surface`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await startFree(page, SIZES[1]);
+    await page.locator('[data-role="kitchen.bowl-change"]').click();
+    await page.locator(`.bowl-card[data-bowl="${assetId}"]`).click();
+    await expect(page.locator('[data-role="bowl-select-panel"]')).toHaveCount(0);
+    await expect(page.locator(".dish-canvas").first()).toHaveAttribute("data-dish-assets-loaded", "true");
+
+    await page.locator(".kitchen-taste").click();
+    const stage = page.locator('[data-role="tasting.stage"] .dish-canvas');
+    await expect(stage).toHaveAttribute("data-tasting-steam-loaded", "true");
+    const anchors = JSON.parse((await stage.getAttribute("data-tasting-steam-anchors")) ?? "null") as { x: number; y: number }[];
+    const steamSize = Number(await stage.getAttribute("data-tasting-steam-size"));
+    const bounds = await stage.boundingBox();
+    expect(bounds).not.toBeNull();
+    const vessel = prototypeVesselForId(vesselId);
+    expect(vessel).toBeDefined();
+    if (!bounds || !vessel) throw new Error(`missing_stage_or_vessel:${assetId}`);
+    const surface = bowlLiquidSurfaceInCanvas(bounds.width, bounds.height, vessel);
+
+    expect(anchors).toHaveLength(3);
+    expect(anchors[1]!.x).toBeCloseTo(surface.centerX / bounds.width, 3);
+    expect(anchors[1]!.y).toBeCloseTo((surface.centerY - surface.height * 0.08) / bounds.height, 3);
+    expect(steamSize).toBeCloseTo(Math.min(250, surface.width * 0.5), 3);
+    if (vessel.surfaceRegions) {
+      const dipping = bowlLiquidSurfaceInCanvas(bounds.width, bounds.height, prototypeVesselForId("vessel.indigo_bowl")!);
+      expect(Math.abs(anchors[1]!.x * bounds.width - dipping.centerX)).toBeGreaterThan(surface.width * 0.2);
+    }
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: `test-results/${assetId.toLowerCase()}-tasting-steam.png` });
+  });
+}
 
 for (const locale of ["ja", "en"] as const) {
   test(`quality @1280x720 ${locale}: nothing clipped or overlapped, no input block after leaving, low-scoring bowl still presents`, async ({ page }) => {

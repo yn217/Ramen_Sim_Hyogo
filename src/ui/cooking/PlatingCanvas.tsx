@@ -7,7 +7,7 @@ import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
-import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "./plating-canvas-geometry.js";
+import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint, tastingSteamAnchorsInCanvas } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
 import { surfaceRegionRenderScaleForRole } from "./multi-surface-vessel.js";
 import { startTastingReveal } from "./tasting-reveal-fx.js";
@@ -813,10 +813,10 @@ function drawDish(
   host.dataset.presentationMode = props.presentationMode ?? "editing";
   host.dataset.tastingRevealActive = String(props.presentationMode === "tasting");
   if (props.presentationMode === "tasting" && !tastingStaticFallback) {
-    const steamAnchors = [-0.28, 0, 0.28].map((offset) => ({
-      x: (brothSurface.centerX + brothSurface.width * offset) / width,
-      y: (brothSurface.centerY - brothSurface.height * 0.08) / height,
-    }));
+    const steamAnchors = tastingSteamAnchorsInCanvas(width, height, vessel);
+    const steamSize = Math.min(250, liquidSurface.width * 0.5);
+    host.dataset.tastingSteamAnchors = JSON.stringify(steamAnchors);
+    host.dataset.tastingSteamSize = String(steamSize);
     const runId = props.tastingStage?.runId ?? 0;
     const completion = { complete: completedRunId === runId };
     const reveal = startTastingReveal(
@@ -828,6 +828,7 @@ function drawDish(
       {
         phase: completion.complete ? "result" : props.tastingStage?.phase ?? "reveal",
         elapsedMs: preservedTastingElapsedMs,
+        steamSize,
         onProgress: (elapsedMs) => { host.dataset.tastingRevealProgressMs = String(elapsedMs); },
         ...(dishTextures.has(tastingSteamAssetUrl) ? { steamTexture: dishTextures.get(tastingSteamAssetUrl)! } : {}),
         onRevealComplete: () => {
@@ -845,6 +846,11 @@ function drawDish(
     };
   } else if (props.presentationMode === "tasting") {
     host.dataset.tastingRevealActive = "false";
+    delete host.dataset.tastingSteamAnchors;
+    delete host.dataset.tastingSteamSize;
+  } else {
+    delete host.dataset.tastingSteamAnchors;
+    delete host.dataset.tastingSteamSize;
   }
 
   // Give global pointer handlers the current render maps/callbacks after a recipe change.

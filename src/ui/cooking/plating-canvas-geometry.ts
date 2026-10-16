@@ -147,6 +147,15 @@ export function bowlLiquidSurfaceInCanvas(width: number, height: number, vessel:
   return bowlSurfaceRegionInCanvas(width, height, "noodles", vessel);
 }
 
+/** Places tasting steam over the primary eating surface (the noodle plane), not a separate tsukemen dipping cup. */
+export function tastingSteamAnchorsInCanvas(width: number, height: number, vessel: PrototypeVessel = prototypeVessel): Point2[] {
+  const surface = bowlLiquidSurfaceInCanvas(width, height, vessel);
+  return [-0.28, 0, 0.28].map((offset) => ({
+    x: (surface.centerX + surface.width * offset) / width,
+    y: (surface.centerY - surface.height * 0.08) / height,
+  }));
+}
+
 /** Slightly fuller broth surface; independent from the smaller topping placement plane. */
 export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = BROTH_SURFACE_SCALE, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
   if (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > BROTH_SURFACE_SCALE) throw new Error("invalid_broth_surface_scale");

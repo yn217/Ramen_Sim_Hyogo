@@ -101,11 +101,13 @@ export function startTastingReveal(
   steamAnchors: readonly Point2[],
   reducedMotion: boolean,
   steamLayerIndex = sceneRoot.children.length,
-  options: { phase?: TastingRevealPhase; onRevealComplete?: () => void; onProgress?: (elapsedMs: number) => void; elapsedMs?: number; steamTexture?: Texture } = {},
+  options: { phase?: TastingRevealPhase; onRevealComplete?: () => void; onProgress?: (elapsedMs: number) => void; elapsedMs?: number; steamSize?: number; steamTexture?: Texture } = {},
 ): { readonly elapsedMs: number; dispose(): void } {
   const phase = options.phase ?? "reveal";
   const viewport = { width: app.screen.width, height: app.screen.height };
   const anchors = steamAnchors.map((anchor) => mapTastingSteamAnchor(anchor, viewport));
+  const steamSize = options.steamSize ?? Math.min(250, viewport.width * 0.23);
+  if (!Number.isFinite(steamSize) || steamSize <= 0) throw new Error("invalid_tasting_steam_size");
   const base = {
     x: sceneRoot.position.x,
     y: sceneRoot.position.y,
@@ -127,7 +129,7 @@ export function startTastingReveal(
       frame: new Rectangle(index * STEAM_FRAME_SIZE, 0, STEAM_FRAME_SIZE, STEAM_FRAME_SIZE),
     }))
     : [];
-  const particles = anchors.map((anchor, index) => createSteamParticle(steamLayer, anchor, index, anchors.length, steamFrames, viewport));
+  const particles = anchors.map((anchor, index) => createSteamParticle(steamLayer, anchor, index, anchors.length, steamFrames, steamSize));
   let disposed = false;
   let elapsedMs = Number.isFinite(options.elapsedMs) ? Math.max(0, options.elapsedMs ?? 0) : 0;
   let completionReported = false;
@@ -209,22 +211,23 @@ export function startTastingReveal(
 
 type SteamParticle = { node: Container; anchor: Point2; phaseMs: number; sprite: Sprite | null };
 
-function createSteamParticle(parent: Container, anchor: Point2, index: number, count: number, frames: readonly Texture[], viewport: TastingRevealViewport): SteamParticle {
+function createSteamParticle(parent: Container, anchor: Point2, index: number, count: number, frames: readonly Texture[], size: number): SteamParticle {
   const node = new Container();
   let sprite: Sprite | null = null;
   if (frames.length) {
     sprite = new Sprite(frames[index % frames.length]!);
     sprite.anchor.set(0.5, 0.88);
-    const size = Math.min(250, viewport.width * 0.23);
     sprite.width = size;
     sprite.height = size;
     sprite.eventMode = "none";
     node.addChild(sprite);
   } else {
+    const halfWidth = Math.max(4, size * 0.064);
+    const halfHeight = Math.max(10, size * 0.16);
     const puff = new Graphics()
-      .ellipse(0, 0, 8, 20).fill({ color: 0xfff5e6, alpha: 0.18 })
-      .ellipse(-1, -5, 6, 14).fill({ color: 0xfff8ef, alpha: 0.18 })
-      .ellipse(1, 4, 5, 11).fill({ color: 0xfff8ef, alpha: 0.18 });
+      .ellipse(0, 0, halfWidth, halfHeight).fill({ color: 0xfff5e6, alpha: 0.18 })
+      .ellipse(-halfWidth * 0.12, -halfHeight * 0.25, halfWidth * 0.75, halfHeight * 0.7).fill({ color: 0xfff8ef, alpha: 0.18 })
+      .ellipse(halfWidth * 0.12, halfHeight * 0.2, halfWidth * 0.62, halfHeight * 0.55).fill({ color: 0xfff8ef, alpha: 0.18 });
     node.addChild(puff);
   }
   parent.addChild(node);
