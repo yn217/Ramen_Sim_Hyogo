@@ -4,6 +4,7 @@ import { FlatGauge } from "./MockControls.js";
 import { initialTastingState, timingFor, tastingReducer, type TastingStageProps } from "./tasting-presentation.js";
 import { SpriteStrip } from "../fx/SpriteStrip.js";
 import { efxUrl } from "../fx/fx-assets.js";
+import "./tasting-stamp.css";
 
 export interface TastingGauge { axis: string; label: string; value: number; tone: "red" | "amber" | "blue" | "purple" | "green"; /** Change from the previous tasting (display only); absent on the first tasting. */ delta?: { text: string; direction: "up" | "down" | "same" } }
 
@@ -17,7 +18,9 @@ export interface TastingPresentationProps {
   /** Rank badge (Issue #76); absent while the rank config is pending BAL01. */
   rank?: { label: string; line: string; index: number; /** Development review fixture (never a real judgement). */ reviewFixture?: boolean };
   lines: { intro: string; reveal: string; result: string; comment: string; /** Trend against the previous tasting and the next-step hint. */ trend?: string; hint?: string };
-  labels: { dialog: string; stage: string; skip: string; replay: string; back: string; commentTitle: string; deltaLabel?: string };
+  labels: { dialog: string; stage: string; skip: string; replay: string; back: string; commentTitle: string; deltaLabel?: string; /** Stamp shown when the tasting beats the previous one. */ stampImproved?: string };
+  /** Trend against the previous tasting (display only); the stamp appears only for "improved". */
+  trendKind?: "first" | "improved" | "same" | "worse";
   /** Renders the Pixi stage (camera, steam). Receives the contract props; Codex owns what is drawn. */
   renderStage: (props: TastingStageProps) => ReactNode;
   onBackToEdit: () => void;
@@ -130,7 +133,7 @@ function TastingEnterFx() {
  * Full-screen reveal scene: dims the editor, shows the stage, Koharu's reaction and the six gauges one after another.
  * Holds only view state (phase, run id, how many gauges are visible); results are inputs, never recomputed here.
  */
-export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portraitSrc, speakerName, lines, labels, renderStage, onBackToEdit }: TastingPresentationProps) {
+export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portraitSrc, speakerName, lines, labels, trendKind, renderStage, onBackToEdit }: TastingPresentationProps) {
   const count = gauges.length;
   const [state, dispatch] = useReducer(
     (current: ReturnType<typeof initialTastingState>, event: Parameters<typeof tastingReducer>[1]) => tastingReducer(current, event, reducedMotion, count),
@@ -217,6 +220,7 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
       <div className="tasting-koharu" aria-hidden="true"><img src={portraitSrc} alt="" draggable={false} /></div>
       <p className="tasting-bubble" role="status" aria-live="polite" data-role="tasting.bubble"><strong>{speakerName}</strong><span key={line} className="tasting-bubble-line">{line}</span></p>
       <section className="tasting-result" data-role="tasting.result" data-visible={state.phase === "result"} aria-hidden={state.phase !== "result"}>
+        {resultReady && trendKind === "improved" && labels.stampImproved ? <span className="tasting-stamp" aria-hidden="true">{labels.stampImproved}</span> : null}
         {rank ? <div className="tasting-rank" data-role="tasting.rank" data-rank={rank.label} data-rank-index={rank.index} data-visible={resultReady}><strong aria-label={rank.label}>{rank.label}</strong><span>{rank.line}</span></div> : null}
         <div className="tasting-gauges" role="group" aria-label={labels.dialog}>
           {gauges.map((gauge, index) => {

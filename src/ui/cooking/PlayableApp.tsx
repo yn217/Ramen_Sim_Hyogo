@@ -1313,8 +1313,9 @@ export function CookingWorkbenchScreen() {
             return { axis, label: text(`proto.play.axes.${axis}`), value: presentation.evaluation.scores[axis], tone: (["red", "amber", "blue", "purple", "green", "amber"] as const)[index]!, ...(delta === undefined ? {} : { delta: { text: formatDelta(delta), direction: delta > 0 ? "up" as const : delta < 0 ? "down" as const : "same" as const } }) };
           })}
           portraitSrc={storyMapPortrait ?? ""} speakerName={text("proto.ui.koharu_name")}
+          trendKind={compareTastings(presentation.evaluation.scores, presentation.previous?.scores).trend}
           lines={{ intro: text("proto.tasting.line.intro"), reveal: text("proto.tasting.line.reveal"), result: text("proto.tasting.line.result"), comment: (() => { const key = createTasteFeedback(presentation.evaluation).diagnosticTextKey; return text(key ?? "proto.tasting.comment_default"); })(), trend: text(tastingTrendKey(compareTastings(presentation.evaluation.scores, presentation.previous?.scores).trend)), hint: text(tastingHintKey(compareTastings(presentation.evaluation.scores, presentation.previous?.scores).weakestAxis)) }}
-          labels={{ dialog: text("proto.tasting.title"), stage: text("proto.tasting.stage"), skip: text("proto.tasting.skip"), replay: text("proto.tasting.replay"), back: text("proto.tasting.back"), commentTitle: text("proto.tasting.comment_title"), deltaLabel: text("proto.tasting.delta_label") }}
+          labels={{ dialog: text("proto.tasting.title"), stage: text("proto.tasting.stage"), skip: text("proto.tasting.skip"), replay: text("proto.tasting.replay"), back: text("proto.tasting.back"), commentTitle: text("proto.tasting.comment_title"), deltaLabel: text("proto.tasting.delta_label"), stampImproved: text("proto.tasting.stamp.improved") }}
           renderStage={(stageProps) => (
             <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
               <TastingPixiStageBoundary {...stageProps} vesselLabel={text("proto.tasting.stage")} />
