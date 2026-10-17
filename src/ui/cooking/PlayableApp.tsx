@@ -1108,7 +1108,7 @@ export function CookingWorkbenchScreen() {
       <div className="ks-stage" data-tasting={presentation ? "true" : undefined}>
         <CookingFxOverlay reducedMotion={settings.reducedMotion} />
         <KoharuReactions reducedMotion={settings.reducedMotion} />
-        <IdleNudge reducedMotion={settings.reducedMotion} disabled={Boolean(presentation)} />
+        <IdleNudge hintKey={tutorialHintKey} targetSelector={occupiedSlots > 0 && !snapshot.lastEvaluation ? ".kitchen-taste" : snapshot.lastEvaluation ? undefined : ".ingredient-panel"} text={text} reducedMotion={settings.reducedMotion} disabled={Boolean(presentation)} />
         <div className="ks-utility">
           <button className="text-button back-button" onClick={() => { if (kitchenMode === "story") { leaveStoryKitchen(); return; } audioServiceRef.current?.disposeScene("tasting"); audioServiceRef.current?.disposeScene("cooking"); returnToTitle(); }}>← {text(kitchenMode === "story" ? "proto.play.story_back_to_map" : "proto.play.back_title")}</button>
           <div className="header-actions">
