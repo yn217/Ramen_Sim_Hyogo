@@ -32,6 +32,8 @@ test("Pixi draws noodles, dipping broth, and topping well on the divided platter
   }, record);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "つづきから" }).click();
+  await page.getByRole("button", { name: "スキップ", exact: true }).click();
+  await expect(page.locator('[data-role="kitchen-tutorial"]')).toHaveCount(0);
 
   const host = page.locator(".dish-canvas");
   await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
@@ -59,6 +61,20 @@ test("Pixi draws noodles, dipping broth, and topping well on the divided platter
   await page.locator(".dish-canvas canvas").click({ position: { x: toppingWell.centerX, y: toppingWell.centerY } });
   await expect(page.locator(".slot-tile").nth(0)).toHaveAttribute("aria-pressed", "true");
   await pixiCanvas.screenshot({ path: "docs/screenshots/bwl006-multisurface-pixi-canvas.png" });
+  // Drag the already selected garnish: its outline should follow the same
+  // projected point instead of remaining behind at the original position.
+  const start = { x: hostBounds.x + toppingWell.centerX, y: hostBounds.y + toppingWell.centerY };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 8, start.y, { steps: 4 });
+  await expect(host).toHaveAttribute("data-drag-active", "true");
+  await pixiCanvas.screenshot({ path: test.info().outputPath("bwl006-selected-garnish-drag.png") });
+  await page.mouse.up();
+  await expect(host).toHaveAttribute("data-drag-active", "false");
+  await expect.poll(() => page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype") ?? "null");
+    return saved?.state?.recipe?.slots?.[0]?.placement?.x ?? 0;
+  })).toBeGreaterThan(0.8);
 });
 
 test("Pixi renders a tsukemen set with separate noodle and dipping-broth bowls and accepts topping placement", async ({ page }) => {
@@ -82,6 +98,8 @@ test("Pixi renders a tsukemen set with separate noodle and dipping-broth bowls a
   }, record);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "つづきから" }).click();
+  await page.getByRole("button", { name: "スキップ", exact: true }).click();
+  await expect(page.locator('[data-role="kitchen-tutorial"]')).toHaveCount(0);
 
   const host = page.locator(".dish-canvas");
   await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
