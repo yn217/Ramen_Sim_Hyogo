@@ -126,7 +126,7 @@ test("Story prologue requires harvest success and saves both three-pack rewards 
   await scene.getByRole("button", { name: "開始", exact: true }).click();
   await scene.getByRole("button", { name: "収穫", exact: true }).click();
   await expect(scene.getByRole("button", { name: "再挑戦", exact: true })).toBeVisible();
-  await expect(scene.locator('[data-role="harvest.koharu-reaction"]')).toContainText("もう一度やってみよう");
+  await expect(scene.locator('[data-role="harvest.koharu-reaction"]')).toContainText("次は落ち着いて狙おう");
   expect(await read()).toEqual(before);
   await scene.getByRole("button", { name: "再挑戦", exact: true }).click();
   for (let hit = 0; hit < 2; hit++) {
@@ -153,7 +153,7 @@ test("Story prologue requires harvest success and saves both three-pack rewards 
     await harvestButton.click();
   }
   expect(await read()).toEqual(before);
-  await expect(scene.locator('[data-role="harvest.koharu-reaction"]')).toContainText("3回収穫できたよ");
+  await expect(scene.locator('[data-role="harvest.koharu-reaction"]')).toContainText("これでだし作りに進めるよ");
   // Simulate a real storage write failure; the same completed attempt must remain retryable.
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
@@ -308,8 +308,8 @@ for (const viewport of [
   test(`English acquisition scene remains operable at ${viewport.width}×${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`http://127.0.0.1:${process.env["PW_DEV_PORT"] ?? 5198}/`);
-    await page.getByLabel("Language").selectOption("en");
+    await page.goto("/");
+    await page.getByLabel("言語").selectOption("en");
     await page.getByRole("button", { name: /Begin Story|Choose Story/ }).click();
     const dialogue = page.locator('[data-role="story.dialogue"]');
     await expect(dialogue).toBeVisible();
