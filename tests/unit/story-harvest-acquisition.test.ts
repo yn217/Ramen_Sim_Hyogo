@@ -66,3 +66,22 @@ it("rejects unlocking two ingredients with only one initial stock grant", () => 
   expect(game.snapshot.storyProgress?.completedEventIds ?? []).not.toContain("PRO001");
   expect(port.read("story")).toBeUndefined();
 });
+
+it("preserves a legacy partial unlock and grants only the newly unlocked ingredient", () => {
+  const port = new MemorySavePort();
+  const state = createNewGame({ offers: {}, ingredients: {}, techniques: {} }, 100);
+  state.storyProgress = {
+    completedEventIds: [], unlockedIngredientIds: ["ingredient.chicken_bones"],
+    unlockedTechniqueIds: [], flags: [], occurrenceHistory: [],
+  };
+  const game = new GameSession(state, port);
+  const acquisition = createStoryHarvestAcquisition(game, event, "story", { completedDialogues: ["dialogue.PRO001"] })!;
+  acquisition.start("legacy-save");
+  for (let seq = 1; seq <= 3; seq++) acquisition.submit({ seq, kind: "harvest", value: seq * 625 });
+  acquisition.finish();
+  expect(acquisition.commit("legacy-reward")).toEqual({ ok: true, code: "applied" });
+  expect(game.snapshot.inventory.quantities["ingredient.chicken_bones"]).toBeUndefined();
+  expect(game.snapshot.inventory.quantities["ingredient.noodles"]).toBe(3);
+  expect(game.snapshot.storyProgress?.unlockedIngredientIds).toContain("ingredient.chicken_bones");
+  expect(game.snapshot.storyProgress?.unlockedIngredientIds).toContain("ingredient.noodles");
+});
