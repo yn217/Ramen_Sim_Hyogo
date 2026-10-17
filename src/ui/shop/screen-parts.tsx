@@ -4,10 +4,21 @@
  * The components hold no domain state. `useScreenSubmit` only tracks what is
  * in flight and the last rejection reason; every outcome comes from the
  * `ScreenSubmitResult` returned by `controller.submit`.
+ *
+ * Decorative effects (count-up, sparkle, feedback pop) are display only. They
+ * never change what is submitted, and their final rendered text is the same
+ * string the non-animated screen would render.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ScreenSubmitResult, SceneActionView, SceneNoticeView, ShopScreenController } from "../screens/shop-screens.js";
 import type { Translate } from "./use-translate.js";
+
+const COUNT_UP_MS = 700;
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 export interface ScreenSubmitState {
   /** Action currently awaiting controller.submit, or null. */
@@ -60,6 +71,45 @@ export function useScreenSubmit(
   return { pendingActionId, errorKey, submit };
 }
 
+/**
+ * Eases a number from 0 up to `to` over ~700ms with requestAnimationFrame.
+ * The last frame is exactly `to`, and `render(to)` is the same text the
+ * static screen shows. Reduced motion renders the final value immediately.
+ */
+export function CountUp({ to, render }: { to: number; render: (value: number) => string }) {
+  const [value, setValue] = useState<number>(() => (prefersReducedMotion() ? to : 0));
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setValue(to);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    setValue(0);
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / COUNT_UP_MS);
+      if (progress >= 1) {
+        setValue(to);
+        return;
+      }
+      const eased = 1 - (1 - progress) ** 3;
+      const current = to * eased;
+      setValue(Number.isInteger(to) ? Math.round(current) : current);
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [to]);
+
+  return <>{render(value)}</>;
+}
+
+/** Decorative coin sparkle. Absolutely positioned, so it causes no layout shift. */
+export function Sparkle({ delayMs = 0 }: { delayMs?: number }) {
+  return <span className="shop-fx-sparkle" aria-hidden="true" style={{ animationDelay: `${delayMs}ms` }} />;
+}
+
 export function NoticeList({ notices, t }: { notices: readonly SceneNoticeView[]; t: Translate }) {
   if (notices.length === 0) return null;
   return (
@@ -73,6 +123,12 @@ export function NoticeList({ notices, t }: { notices: readonly SceneNoticeView[]
   );
 }
 
+/** Pulse shown on the action whose submit just succeeded. `seq` replays the animation. */
+export interface ActionFeedback {
+  actionId: string;
+  seq: number;
+}
+
 export interface ActionBarProps {
   sceneId: string;
   actions: readonly SceneActionView[];
@@ -81,10 +137,11 @@ export interface ActionBarProps {
   errorKey: string | null;
   t: Translate;
   onPress(actionId: string): void;
+  feedback?: ActionFeedback | null;
 }
 
 /** Button row. Every button is a native <button>, so Tab/Enter/Space work. */
-export function ActionBar({ sceneId, actions, busy, pendingActionId, errorKey, t, onPress }: ActionBarProps) {
+export function ActionBar({ sceneId, actions, busy, pendingActionId, errorKey, t, onPress, feedback }: ActionBarProps) {
   return (
     <div className="shop-screen__actions">
       {errorKey !== null && (
@@ -96,6 +153,7 @@ export function ActionBar({ sceneId, actions, busy, pendingActionId, errorKey, t
             ? `${sceneId}-hint-${action.actionId.replace(/\./g, "-")}`
             : undefined;
           const isPending = pendingActionId === action.actionId;
+          const showFeedback = feedback !== undefined && feedback !== null && feedback.actionId === action.actionId;
           return (
             <li key={action.actionId} className="shop-screen__action-item">
               <button
@@ -108,6 +166,12 @@ export function ActionBar({ sceneId, actions, busy, pendingActionId, errorKey, t
               >
                 {t(action.labelKey)}
               </button>
+              {showFeedback && (
+                <>
+                  <span key={`flash-${feedback.seq}`} className="shop-fx-flash" aria-hidden="true" />
+                  <span key={`pop-${feedback.seq}`} className="shop-fx-pop" aria-hidden="true">+1</span>
+                </>
+              )}
               {hintId !== undefined && action.disabledReasonKey !== undefined && (
                 <span id={hintId} className="shop-screen__hint">{t(action.disabledReasonKey)}</span>
               )}

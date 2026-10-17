@@ -6,7 +6,10 @@ const koharuPortraitUrl = new URL("../../../assets/characters/portraits/ch001/CH
 type TitleAction = { label: string; onClick?: () => void; disabled?: boolean | undefined; tone?: "primary" | "secondary" | undefined };
 
 export function TitleBackground({ children }: { children: ReactNode }) {
-  return <div className="title-background">{children}</div>;
+  return <div className="title-background">
+    <div className="title-fx-layer" aria-hidden="true">{Array.from({ length: 12 }, (_, index) => <span key={index} className="fx-mote" />)}</div>
+    {children}
+  </div>;
 }
 
 export function DecorativeFrame({ children, className = "" }: { children: ReactNode; className?: string }) {

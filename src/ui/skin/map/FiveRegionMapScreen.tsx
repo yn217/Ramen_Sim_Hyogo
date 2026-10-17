@@ -72,6 +72,13 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
     <div className={`five-map-screen ${p.className ?? ""}`} style={{ position: "relative", width: px(1920), height: px(1080), overflow: "hidden", background: "#2a1c12" }}>
       {p.backgroundSrc ? <img src={p.backgroundSrc} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(40,24,12,.18), rgba(40,24,12,.42))" }} />
+      {/* decorative: sea glint + drifting clouds (fx-ambient); pointer-events none, behind the map */}
+      <div aria-hidden="true" className="fx-ambient">
+        <span className="fx-shimmer" />
+        <span className="fx-cloud fx-cloud-a" />
+        <span className="fx-cloud fx-cloud-b" />
+        <span className="fx-cloud fx-cloud-c" />
+      </div>
 
       <div style={at(40, 24, undefined, 5)}><Hud day={p.day} phase="morning" money={p.money} t={p.hudT} plateWidth={330} /></div>
       <div style={at(1010, 14, undefined, 5)}><TopMenuTabs selected="map" labels={p.labels.topMenu} {...(p.onTopMenu ? { onSelect: p.onTopMenu } : {})} /></div>
@@ -92,7 +99,7 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
       <div style={{ ...at(440, 1000, 840, 4), textAlign: "center", color: "#fff7e8", fontWeight: 700, fontSize: px(24), textShadow: "0 1px 3px rgba(30,16,8,.9)" }}>{L.progress.replace("{n}", String(p.vm.visitedCount))}</div>
 
       {/* right: region detail */}
-      <div style={at(1300, 120, 600, 4)} data-role="map.detail">
+      <div key={selected?.node.id ?? "none"} className="fx-panel-in" style={at(1300, 120, 600, 4)} data-role="map.detail">
         <RegionInfoPanel width={600} title={selected?.node.name ?? L.noSelection} description={nextEvent ? (nextEvent.summary || nextEvent.title) : selected ? "" : L.noSelection}
           {...(selected && p.sceneSrcByRegion?.[selected.node.id] ? { sceneSrc: p.sceneSrcByRegion[selected.node.id]! } : {})}
           cards={cards}
