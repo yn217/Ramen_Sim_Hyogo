@@ -132,7 +132,7 @@
       "allowedStyles": ["ramen"],
       "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.4 }, "radii": { "x": 0.35, "y": 0.22 } },
       "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.4 }, "radii": { "x": 0.38, "y": 0.25 } },
-      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.39 }, "radii": { "x": 0.39, "y": 0.26 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.42 }, "radii": { "x": 0.35, "y": 0.22 } },
       "frontOcclusionMaskAssetId": "BWL022",
       "note": "Draft oblique camera derivative of BWL003. The geometry and near-wall mask are provisional estimates; verify Pixi broth, noodle, topping, and pointer alignment before exposing bowl selection. Original top-down BWL003 assets remain unchanged."
     },

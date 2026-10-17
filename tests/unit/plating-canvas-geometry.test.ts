@@ -60,10 +60,10 @@ it("projects BWL003 liquid and topping placement through its own draft geometry"
   const viewport = bowlOpeningViewport({ left: 15, top: 30, width: 900, height: 600 }, blackGlaze);
   const roundTrip = screenToVesselPoint({ x: screenX + 15, y: screenY + 30 }, viewport);
 
-  expect(opening.centerY).toBeGreaterThan(liquid.centerY);
+  expect(liquid.centerY).toBeGreaterThan(opening.centerY);
   expect(layout.foodCenterY).toBeCloseTo(liquid.centerY, 12);
   expect(opening.width).toBeCloseTo(900 * 0.70, 6);
-  expect(liquid.width).toBeCloseTo(900 * 0.78, 6);
+  expect(liquid.width).toBeCloseTo(900 * 0.70, 6);
   expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
   expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
 });
