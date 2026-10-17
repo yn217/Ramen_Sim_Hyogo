@@ -109,9 +109,14 @@ test("Story prologue requires harvest success and saves both three-pack rewards 
   await expect(scene.getByRole("button", { name: "開始", exact: true })).toBeEnabled();
   expect(await read()).toEqual(before);
   await scene.getByRole("button", { name: "開始", exact: true }).click();
-  for (let hit = 0; hit < 3; hit++) {
+  await page.clock.runFor(625);
+  const harvestButton = scene.getByRole("button", { name: "収穫", exact: true });
+  await harvestButton.focus();
+  await page.keyboard.press("Space");
+  await expect(scene.locator('[data-role="harvest.progress"]')).toContainText("成功 1 / 3");
+  for (let hit = 1; hit < 3; hit++) {
     await page.clock.runFor(625);
-    await scene.getByRole("button", { name: "収穫", exact: true }).click();
+    await harvestButton.click();
   }
   expect(await read()).toEqual(before);
   await expect(scene.locator('[data-role="harvest.koharu-reaction"]')).toContainText("3回収穫できたよ");
