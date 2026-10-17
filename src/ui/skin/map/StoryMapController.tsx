@@ -25,6 +25,7 @@ import markerLabelData from "../../../../data/map/region-marker-labels.json" wit
 import scenery from "../../../../data/map/region-scenery.json" with { type: "json" };
 import storyJa from "../../../../locales/ja/story.json" with { type: "json" };
 import storyEn from "../../../../locales/en/story.json" with { type: "json" };
+import bg017Url from "../../../../assets/backgrounds/bg017.png";
 
 /**
  * THE integration surface for the game shell (Codex): mount this with a `StoryProgressPort` over the game's own story save.
@@ -63,6 +64,8 @@ type EventRecord = MapEventLike & StoryMapSessionEvent & { chapter?: string };
 const REGIONS = (storyRegions as { regions: RegionLike[] }).regions;
 const EVENTS = (storyEvents as { events: EventRecord[] }).events;
 const ACQUISITIONS = (acquisitionData as { events: { eventId: string; contextIngredientId: string; initialStock: Record<string, number> }[] }).events;
+const HARVEST_BACKGROUND_BY_ASSET_ID: Readonly<Record<string, string>> = { BG017: bg017Url };
+const HARVEST_BACKGROUND_ASSET_ID_BY_INGREDIENT: Readonly<Record<string, string>> = { "ingredient.onion": "BG017" };
 const DIALOGUES = (dialogueData as unknown as { dialogues: DialogueDefinition[] }).dialogues;
 const CHARACTERS = (characterData as { characters: { id: string; nameJa: string; nameEn: string }[] }).characters;
 const SEASONS = validateRegionalSeasons(seasonData as unknown as RegionalSeasonData, REGIONS.map((r) => r.id), (unlockIngredients as { items: { id: string }[] }).items.map((i) => i.id));
@@ -95,7 +98,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const [hint, setHint] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const [acquisition, setAcquisition] = useState<StoryAcquisitionSession<HarvestTimingState> | undefined>();
-  const [acquisitionInfo, setAcquisitionInfo] = useState<{ eventTitle: string; target: string; targetImage?: string; rewards: { id: string; name: string; amount: number; image?: string }[] } | undefined>();
+  const [acquisitionInfo, setAcquisitionInfo] = useState<{ eventTitle: string; target: string; targetImage?: string; backgroundSrc?: string; rewards: { id: string; name: string; amount: number; image?: string }[] } | undefined>();
   const [acquisitionRevision, setAcquisitionRevision] = useState(0);
   const session = useMemo(
     () => new StoryMapSession(EVENTS, REGIONS, port, { gameDay, initialMoney: money, calendar: SEASONS.calendar, objectiveFacts: () => factsRef.current ?? NO_FACTS, ...(onChange ? { onChange } : {}), onSaveError: (reason) => { setSaveError(reason); onSaveError?.(reason); } }),
@@ -149,6 +152,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
       {acquisition && acquisitionInfo ? (
         <StoryEventPresentation key={`acquisition:${acquisitionInfo.eventTitle}`} lang={lang} eventTitle={acquisitionInfo.eventTitle} preset="minigame" mode="portrait" reducedMotion={prefersReduced}>
           <HarvestTimingScene acquisition={acquisition} lang={lang} targetName={acquisitionInfo.target} rewards={acquisitionInfo.rewards}
+            {...(acquisitionInfo.backgroundSrc ? { backgroundSrc: acquisitionInfo.backgroundSrc } : {})}
             {...(acquisitionInfo.targetImage ? { targetImage: acquisitionInfo.targetImage } : {})}
             onCancel={() => { setAcquisition(undefined); setAcquisitionInfo(undefined); setPlaying(null); setPrologueDeclined(true); }}
             onCommitted={() => {
@@ -187,10 +191,14 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
                   return;
                 }
                 const targetImage = ingredientImage(VISUALS[config.contextIngredientId]);
+                const backgroundAssetId = HARVEST_BACKGROUND_ASSET_ID_BY_INGREDIENT[config.contextIngredientId];
                 setAcquisitionInfo({
                   eventTitle: dict[activeEvent.titleKey] ?? activeEvent.id,
                   target: dict[`story.item.${config.contextIngredientId}`] ?? config.contextIngredientId,
                   ...(targetImage ? { targetImage } : {}),
+                  ...(backgroundAssetId && HARVEST_BACKGROUND_BY_ASSET_ID[backgroundAssetId]
+                    ? { backgroundSrc: HARVEST_BACKGROUND_BY_ASSET_ID[backgroundAssetId] }
+                    : {}),
                   rewards: Object.entries(config.initialStock).map(([id, amount]) => {
                     const image = ingredientImage(VISUALS[id]);
                     return { id, amount, name: dict[`story.item.${id}`] ?? id, ...(image ? { image } : {}) };

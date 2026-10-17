@@ -19,6 +19,7 @@ function completedPrerequisitesFor(eventId: string): Set<string> {
 test("a later regional acquisition event grants its ingredient and technique only after harvest success", async ({ page }) => {
   test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1600, height: 900 });
   const legacyKey = "ramen-sim.story-map.v1:slot1";
   const priorProgress = {
     completedEventIds: ["PRO001", "PRO002", "PRO003"],
@@ -45,6 +46,8 @@ test("a later regional acquisition event grants its ingredient and technique onl
     else await page.locator('[data-role="story.dialogue.next"]').click();
   }
   await expect(scene).toBeVisible();
+  await expect(scene).toHaveCSS("background-image", /bg017/);
+  await page.screenshot({ path: "test-results/story-harvest-onion-bg017-1600x900.png" });
   await expect(scene.locator('[data-role="harvest.target"]')).toContainText("玉ねぎ");
   await expect(scene.locator('[data-role="harvest.acquisition-summary"]')).toContainText("玉ねぎ × 3");
   expect(await read()).toEqual(before);

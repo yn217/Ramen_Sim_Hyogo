@@ -9,6 +9,7 @@ import en from "../../../locales/en/harvest-minigame.json" with { type: "json" }
 export interface HarvestTimingSceneProps {
   acquisition: StoryAcquisitionSession<HarvestTimingState>;
   lang: "ja" | "en";
+  backgroundSrc?: string;
   targetName: string;
   targetImage?: string;
   rewards: readonly { id: string; name: string; amount: number; image?: string }[];
@@ -19,7 +20,7 @@ export interface HarvestTimingSceneProps {
 const config = loadHarvestTimingConfig(rawConfig);
 const buttonStyle: CSSProperties = { padding: "12px 22px", font: "inherit", minHeight: 48, cursor: "pointer" };
 
-export function HarvestTimingScene({ acquisition, lang, targetName, targetImage, rewards, onCommitted, onCancel }: HarvestTimingSceneProps) {
+export function HarvestTimingScene({ acquisition, lang, backgroundSrc, targetName, targetImage, rewards, onCommitted, onCancel }: HarvestTimingSceneProps) {
   const dictionary = lang === "ja" ? ja : en;
   const text = Object.fromEntries(Object.entries(dictionary)
     .filter(([key]) => key.startsWith("story."))
@@ -211,7 +212,9 @@ export function HarvestTimingScene({ acquisition, lang, targetName, targetImage,
       }
     }}
     style={{ position: "fixed", inset: 0, zIndex: 100,
-    overflow: "auto", background: "#152633", color: "#fff", padding: "clamp(12px, 2vh, 28px)", boxSizing: "border-box" }}>
+    overflow: "auto", background: backgroundSrc
+      ? `linear-gradient(rgba(21,38,51,.42), rgba(21,38,51,.62)), url("${backgroundSrc}") center / cover no-repeat`
+      : "#152633", color: "#fff", padding: "clamp(12px, 2vh, 28px)", boxSizing: "border-box" }}>
     <div style={{ maxWidth: 900, margin: "auto", display: "grid", gap: "clamp(10px, 1.7vh, 20px)" }}>
       <h1 id="story-harvest-title" style={{ margin: 0 }}>{text.title}</h1>
       <p style={{ margin: 0, lineHeight: 1.7 }}>{text.instructions}</p>
