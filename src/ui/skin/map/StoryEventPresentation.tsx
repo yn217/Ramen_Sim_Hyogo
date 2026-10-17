@@ -133,6 +133,9 @@ export function StoryEventPresentation({ lang, eventTitle, preset, mode, reduced
     // Esc, Enter and Space skip the cover (keyboard; gamepad B sends Esc, gamepad A clicks the focused cover).
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" && event.key !== "Enter" && event.key !== " ") return;
+      // Enter/Space skip only when focus is on the cover itself (or nowhere): a control the player focused keeps its keys.
+      const active = document.activeElement;
+      if (event.key !== "Escape" && active && active !== document.body && active !== coverRef.current) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       if (!event.repeat) dispatch({ type: "skip", runId });
@@ -149,7 +152,11 @@ export function StoryEventPresentation({ lang, eventTitle, preset, mode, reduced
   useEffect(() => {
     if (covered) { coverRef.current?.focus({ preventScroll: true }); return undefined; }
     const frame = requestAnimationFrame(() => {
-      contentRef.current?.querySelector<HTMLElement>('[data-role="story.dialogue.next"], [role="dialog"] button:not([disabled])')?.focus({ preventScroll: true });
+      // Prefer Next explicitly: a selector list returns the first match in DOM order, which would be Log/Close (cancel).
+      const root = contentRef.current;
+      const target = root?.querySelector<HTMLElement>('[data-role="story.dialogue.next"]')
+        ?? root?.querySelector<HTMLElement>('[role="dialog"] .skin-dialogue, [role="dialog"] [tabindex="0"]');
+      target?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [covered, runId]);

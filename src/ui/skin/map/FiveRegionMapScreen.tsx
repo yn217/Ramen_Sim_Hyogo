@@ -168,10 +168,7 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
   /** Season for ambient effects: the selected region's current season when the vm provides it, else spring. */
   const season: MapSeason = selected?.currentSeason ?? "spring";
   const L = p.labels;
-  // Prefer an event the player can play right now, so an unmet objective event never hides the region's other available events.
-  const nextEvent = selected?.events.find((e) => e.status === "available" && (e.objective === "dialogue" || e.objectiveMet))
-    ?? selected?.events.find((e) => e.status === "available")
-    ?? selected?.events.find((e) => e.status === "complete");
+  const nextEvent = selected?.events.find((e) => e.status === "available") ?? selected?.events.find((e) => e.status === "complete");
   const needsObjective = nextEvent?.status === "available" && nextEvent.objective !== "dialogue" && !nextEvent.objectiveMet;
   /** Event row that gets the gentle pulse: the next one the player can act on. */
   const nextRowId = nextEvent?.status === "available" ? nextEvent.id : undefined;

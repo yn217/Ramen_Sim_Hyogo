@@ -37,5 +37,7 @@
   "title.hero.name": "Koharu",
   "title.hero.caption": "Let's dig in with Koharu!",
   "title.topbar.tagline": "A harbor-town ramen stall in Hyogo",
-  "title.language": "Language"
+  "title.language": "Language",
+  "title.mode.story.card": "Travel the five lands with Koharu and gather ingredients and techniques",
+  "title.mode.free.card": "Pick any ingredients and make a bowl all your own"
 }
