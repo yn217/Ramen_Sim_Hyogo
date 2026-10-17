@@ -145,6 +145,17 @@ it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
   },
 );
 
+it("keeps the calibrated ivory bowl inside its authored liquid plane instead of inheriting the indigo expansion", () => {
+  const vessel = prototypeVesselForId("vessel.ivory_bowl")!;
+  expect(bowlBrothSurfaceInCanvas(1600, 900, BROTH_SURFACE_SCALE, vessel))
+    .toEqual(bowlSurfaceRegionInCanvas(1600, 900, "broth", vessel));
+});
+
+it("rejects invalid vessel-specific broth calibration", () => {
+  expect(() => bowlBrothSurfaceInCanvas(1600, 900, BROTH_SURFACE_SCALE, { ...prototypeVessel, brothSurfaceScale: Number.NaN }))
+    .toThrow("invalid_vessel_broth_surface_scale");
+});
+
 it("renders the broth a little fuller while preserving the authored noodle size", () => {
   const base = bowlLiquidSurfaceInCanvas(1280, 720);
   const fullerBroth = bowlBrothSurfaceInCanvas(1280, 720);

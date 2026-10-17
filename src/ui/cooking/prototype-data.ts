@@ -46,6 +46,8 @@ export interface PrototypeVessel {
   placementArea: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
   placementMask: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
   liquidSurfaceMask: { kind: "ellipse"; center: { x: number; y: number }; radii: { x: number; y: number } };
+  /** Optional, visually calibrated expansion above the authored liquid plane. */
+  brothSurfaceScale?: number;
   /** Optional independent content planes for divided platters and multi-bowl sets. */
   surfaceRegions?: VesselSurfaceRegion[];
   /** Optional transparent service surface rendered behind the main vessel. */
