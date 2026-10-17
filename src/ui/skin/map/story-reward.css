@@ -24,7 +24,8 @@
   .story-reward, .story-reward__title, .story-reward__entry, .story-reward__icon, .story-reward__icon::after { animation: none !important; transition: none !important; }
 }
 /* Koharu's reaction line after the last reward appears (display only; the reward is already committed). */
-.story-reward__koharu { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 8); margin: calc(var(--u) * 6) 0 0; font-weight: 700; font-size: calc(var(--u) * 22); color: #5a3517; animation: story-reward-koharu-in .32s ease-out both; }
+/* Floats just above the card so the card never grows over the conversation behind it (it must not cover the Next button). */
+.story-reward__koharu { position: absolute; left: 0; right: 0; bottom: 100%; pointer-events: none; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 8); margin: 0 0 calc(var(--u) * 8); padding: calc(var(--u) * 6) calc(var(--u) * 14); border-radius: calc(var(--u) * 999); background: rgba(255, 244, 228, .96); border: calc(var(--u) * 3) solid #c9993f; font-weight: 700; font-size: calc(var(--u) * 22); color: #5a3517; animation: story-reward-koharu-in .32s ease-out both; }
 .story-reward__koharu-mark { width: calc(var(--u) * 40); height: calc(var(--u) * 40); pointer-events: none; }
 @keyframes story-reward-koharu-in { from { opacity: 0; transform: translateY(calc(var(--u) * 6)); } to { opacity: 1; transform: none; } }
 [data-reduced-motion="true"] .story-reward__koharu, .story-reward__koharu--static { animation: none !important; }

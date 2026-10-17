@@ -133,6 +133,9 @@ export function StoryEventPresentation({ lang, eventTitle, preset, mode, reduced
     // Esc, Enter and Space skip the cover (keyboard; gamepad B sends Esc, gamepad A clicks the focused cover).
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" && event.key !== "Enter" && event.key !== " ") return;
+      // Enter/Space skip only when focus is on the cover itself (or nowhere): a control the player focused keeps its keys.
+      const active = document.activeElement;
+      if (event.key !== "Escape" && active && active !== document.body && active !== coverRef.current) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       if (!event.repeat) dispatch({ type: "skip", runId });
