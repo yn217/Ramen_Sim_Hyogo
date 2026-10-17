@@ -37,7 +37,7 @@ const u = (n: number): string => `calc(var(--u) * ${n})`;
 /** Session-only backlog cap; the oldest entries are dropped first. */
 const LOG_CAP = 200;
 
-function appendLogEntry(prev: StoryBacklogEntry[], entry: StoryBacklogEntry): StoryBacklogEntry[] {
+export function appendLogEntry(prev: StoryBacklogEntry[], entry: StoryBacklogEntry): StoryBacklogEntry[] {
   if (prev.length > 0 && prev[prev.length - 1]!.nodeId === entry.nodeId) return prev;
   const next = [...prev, entry];
   return next.length > LOG_CAP ? next.slice(next.length - LOG_CAP) : next;
