@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useFxEvents } from "./fx-bus.js";
 import "./kitchen-tutorial.css";
 
@@ -14,15 +14,99 @@ const KITCHEN_SELECTOR = "main.kitchen-screen";
 const POLL_MS = 500;
 const TRACK_MS = 300;
 const PAD = 8;
+/** Gap between the target and the card when a target exists; leaves room for the pointing hand. */
+const HAND_GAP = 64;
+/** Gap used when there is no target, or when a caller of placeCoachCard does not specify one. */
+const DEFAULT_GAP = 16;
+const VIEWPORT_MARGIN = 12;
+const OVERLAP_PAD = 8;
+/** Card size used before the card has been measured (only before the first layout pass). */
+const FALLBACK_CARD: CoachSize = { width: 420, height: 160 };
 
 type Lang = "ja" | "en";
 type StepIndex = 0 | 1 | 2 | 3;
 
-interface Box {
+export interface Rect {
   left: number;
   top: number;
   width: number;
   height: number;
+}
+
+export interface CoachSize {
+  width: number;
+  height: number;
+}
+
+export type CoachSide = "right" | "left" | "bottom" | "top" | "center";
+
+export interface CoachPlacement {
+  left: number;
+  top: number;
+  side: CoachSide;
+}
+
+const CANDIDATE_SIDES = ["right", "left", "bottom", "top"] as const;
+type CandidateSide = (typeof CANDIDATE_SIDES)[number];
+
+function candidateOrigin(side: CandidateSide, target: Rect, card: CoachSize, gap: number): { left: number; top: number } {
+  const centerX = target.left + target.width / 2;
+  const centerY = target.top + target.height / 2;
+  switch (side) {
+    case "right":
+      return { left: target.left + target.width + gap, top: centerY - card.height / 2 };
+    case "left":
+      return { left: target.left - gap - card.width, top: centerY - card.height / 2 };
+    case "bottom":
+      return { left: centerX - card.width / 2, top: target.top + target.height + gap };
+    case "top":
+      return { left: centerX - card.width / 2, top: target.top - gap - card.height };
+  }
+}
+
+function clampToViewport(left: number, top: number, card: CoachSize, viewport: CoachSize): { left: number; top: number } {
+  return {
+    left: Math.max(VIEWPORT_MARGIN, Math.min(left, viewport.width - VIEWPORT_MARGIN - card.width)),
+    top: Math.max(VIEWPORT_MARGIN, Math.min(top, viewport.height - VIEWPORT_MARGIN - card.height)),
+  };
+}
+
+function overlapArea(a: Rect, b: Rect): number {
+  const width = Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
+  const height = Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
+  return width > 0 && height > 0 ? width * height : 0;
+}
+
+/**
+ * Pure placement of the coach card relative to its target. Tries right, left, bottom, top in that order and
+ * takes the first side whose clamped card rect does not intersect the target (inflated by OVERLAP_PAD). If every
+ * side overlaps, the side with the smallest overlap area wins (earliest side on ties). A null target centers the card.
+ */
+export function placeCoachCard(
+  target: Rect | null,
+  card: CoachSize,
+  viewport: CoachSize,
+  gap: number = DEFAULT_GAP,
+): CoachPlacement {
+  if (target === null) {
+    const centered = clampToViewport((viewport.width - card.width) / 2, (viewport.height - card.height) / 2, card, viewport);
+    return { left: centered.left, top: centered.top, side: "center" };
+  }
+  const inflated: Rect = {
+    left: target.left - OVERLAP_PAD,
+    top: target.top - OVERLAP_PAD,
+    width: target.width + OVERLAP_PAD * 2,
+    height: target.height + OVERLAP_PAD * 2,
+  };
+  const candidates = CANDIDATE_SIDES.map((side) => {
+    const origin = candidateOrigin(side, target, card, gap);
+    const clamped = clampToViewport(origin.left, origin.top, card, viewport);
+    const overlap = overlapArea({ left: clamped.left, top: clamped.top, width: card.width, height: card.height }, inflated);
+    return { side, left: clamped.left, top: clamped.top, overlap };
+  });
+  const clear = candidates.find((candidate) => candidate.overlap === 0);
+  const chosen = clear ?? candidates.reduce((best, next) => (next.overlap < best.overlap ? next : best));
+  return { left: chosen.left, top: chosen.top, side: chosen.side };
 }
 
 interface StepDef {
@@ -117,7 +201,7 @@ function prefersReducedMotion(): boolean {
   return kitchenElement()?.getAttribute("data-reduced-motion") === "true";
 }
 
-function measure(selector: string | null): Box | null {
+function measure(selector: string | null): Rect | null {
   if (selector === null) return null;
   const element = document.querySelector(selector);
   if (!element) return null;
@@ -126,16 +210,28 @@ function measure(selector: string | null): Box | null {
   return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
 }
 
-function sameBox(a: Box | null, b: Box | null): boolean {
+function sameBox(a: Rect | null, b: Rect | null): boolean {
   if (a === null || b === null) return a === b;
   return a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
+}
+
+interface Layout {
+  box: Rect | null;
+  left: number;
+  top: number;
+  side: CoachSide;
+}
+
+function sameLayout(a: Layout | null, b: Layout): boolean {
+  return a !== null && sameBox(a.box, b.box) && a.left === b.left && a.top === b.top && a.side === b.side;
 }
 
 export function KitchenTutorial() {
   const [running, setRunning] = useState(false);
   const [step, setStep] = useState<StepIndex>(0);
   const [lang, setLang] = useState<Lang>("ja");
-  const [box, setBox] = useState<Box | null>(null);
+  const [layout, setLayout] = useState<Layout | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const runningRef = useRef(false);
   const stepRef = useRef<StepIndex>(0);
   const dismissedRef = useRef(false);
@@ -190,15 +286,20 @@ export function KitchenTutorial() {
     // sync only touches refs and state setters, which are stable across renders.
   }, []);
 
-  useEffect(() => {
+  // Layout effect so the card is placed before paint; step changes alter the card's height.
+  useLayoutEffect(() => {
     if (!running) {
-      setBox(null);
+      setLayout(null);
       return;
     }
     const target = STEPS[step].target;
     const update = () => {
-      const next = measure(target);
-      setBox((previous) => (sameBox(previous, next) ? previous : next));
+      const box = measure(target);
+      const rect = cardRef.current?.getBoundingClientRect();
+      const card: CoachSize = rect && rect.height > 0 ? { width: rect.width, height: rect.height } : FALLBACK_CARD;
+      const placed = placeCoachCard(box, card, { width: window.innerWidth, height: window.innerHeight }, box ? HAND_GAP : DEFAULT_GAP);
+      const next: Layout = { box, left: placed.left, top: placed.top, side: placed.side };
+      setLayout((previous) => (sameLayout(previous, next) ? previous : next));
     };
     update();
     const id = window.setInterval(update, TRACK_MS);
@@ -215,21 +316,43 @@ export function KitchenTutorial() {
 
   const copy = COPY[lang];
   const reduced = prefersReducedMotion();
-  const viewportHeight = window.innerHeight;
   const isLast = step === 3;
+  const side: CoachSide = layout?.side ?? "center";
+  const box = layout?.box ?? null;
 
-  let spot: Box | null = null;
+  let spot: Rect | null = null;
   let handLeft = 0;
   let handTop = 0;
-  let handOnLeft = true;
-  let anchorClass = "kt-anchor--center";
-  if (box) {
+  let handClass = "";
+  if (layout && box) {
     spot = { left: box.left - PAD, top: box.top - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 };
+    const centerX = box.left + box.width / 2;
     const centerY = box.top + box.height / 2;
-    anchorClass = centerY < viewportHeight / 2 ? "kt-anchor--bottom" : "kt-anchor--top";
-    handOnLeft = box.left >= 80;
-    handLeft = handOnLeft ? spot.left - 46 : spot.left + spot.width + 8;
-    handTop = centerY - 20;
+    // The hand sits on the target's side that faces the card and points at the target.
+    switch (side) {
+      case "right":
+        handLeft = spot.left + spot.width + 8;
+        handTop = centerY - 20;
+        handClass = "is-flip";
+        break;
+      case "left":
+        handLeft = spot.left - 46;
+        handTop = centerY - 20;
+        break;
+      case "bottom":
+        handLeft = centerX - 18;
+        handTop = spot.top + spot.height + 4;
+        handClass = "kt-hand--up";
+        break;
+      case "top":
+        handLeft = centerX - 18;
+        handTop = spot.top - 40;
+        handClass = "kt-hand--down";
+        break;
+      case "center":
+        spot = null;
+        break;
+    }
   }
 
   return (
@@ -239,15 +362,19 @@ export function KitchenTutorial() {
           <div className="kt-spot" style={{ left: spot.left, top: spot.top, width: spot.width, height: spot.height }}>
             <span className="kt-ring" />
           </div>
-          <div className={`kt-hand${handOnLeft ? "" : " is-flip"}`} style={{ left: handLeft, top: handTop }}>
+          <div className={`kt-hand${handClass ? ` ${handClass}` : ""}`} style={{ left: handLeft, top: handTop }}>
             <span className="kt-hand-inner">👉</span>
           </div>
         </>
       ) : (
         <div className="kt-backdrop" />
       )}
-      <div className={`kt-anchor ${anchorClass}`}>
-        <div className="kt-card" key={step} role="dialog" aria-label={copy.name}>
+      <div
+        ref={cardRef}
+        className="kt-anchor"
+        style={{ left: layout?.left ?? 0, top: layout?.top ?? 0 }}
+      >
+        <div className="kt-card" data-side={side} key={step} role="dialog" aria-label={copy.name}>
           <div className="kt-name">{copy.name}</div>
           <p className="kt-text">{copy.texts[step]}</p>
           <div className="kt-footer">
