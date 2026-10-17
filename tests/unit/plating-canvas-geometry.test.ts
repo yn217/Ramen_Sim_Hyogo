@@ -54,7 +54,7 @@ it("projects BWL003 liquid and topping placement through its own draft geometry"
   const viewport = bowlOpeningViewport({ left: 15, top: 30, width: 900, height: 600 }, blackGlaze);
   const roundTrip = screenToVesselPoint({ x: screenX + 15, y: screenY + 30 }, viewport);
 
-  expect(opening.centerY).toBeGreaterThan(liquid.centerY);
+  expect(opening.centerY).toBeLessThan(liquid.centerY);
   expect(layout.foodCenterY).toBeCloseTo(liquid.centerY, 12);
   expect(opening.width).toBeCloseTo(900 * 0.70, 6);
   expect(liquid.width).toBeCloseTo(900 * 0.78, 6);
@@ -74,10 +74,10 @@ it("keeps the BWL004 shallow soup plate's liquid and placement planes distinct",
   const viewport = bowlOpeningViewport({ left: 12, top: 20, width: 1280, height: 720 }, shallowPlate);
   const roundTrip = screenToVesselPoint({ x: screenX + 12, y: screenY + 20 }, viewport);
 
-  expect(placement.centerY).toBeGreaterThan(liquid.centerY);
+  expect(placement.centerY).toBeCloseTo(liquid.centerY, 12);
   expect(liquid.centerY).toBeCloseTo(layout.foodCenterY, 12);
-  expect(broth.width).toBeCloseTo(liquid.width * 1.15, 6);
-  expect(placement.width).toBeGreaterThan(liquid.width);
+  expect(broth.width).toBeCloseTo(liquid.width, 6);
+  expect(placement.width).toBeLessThan(liquid.width);
   expect(placement.width).toBeLessThan(1280);
   expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
   expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
@@ -96,7 +96,7 @@ it("keeps the BWL005 French plate's liquid, topping, and pointer planes register
   const roundTrip = screenToVesselPoint({ x: screenX + 9, y: screenY + 14 }, viewport);
 
   expect(liquid.centerY).toBeCloseTo(layout.foodCenterY, 12);
-  expect(broth.width).toBeCloseTo(liquid.width * 1.15, 6);
+  expect(broth.width).toBeCloseTo(liquid.width, 6);
   expect(placement.width).toBeLessThan(liquid.width);
   expect(placement.width).toBeLessThan(1600);
   expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
@@ -116,8 +116,8 @@ it("keeps the BWL008 ceramic bowl's liquid and drag planes centered on its obliq
   const roundTrip = screenToVesselPoint({ x: screenX + 8, y: screenY + 12 }, viewport);
 
   expect(liquid.centerY).toBeCloseTo(layout.foodCenterY, 12);
-  expect(broth.width).toBeCloseTo(liquid.width * 1.15, 6);
-  expect(placement.centerY).toBeGreaterThan(liquid.centerY);
+  expect(broth.width).toBeCloseTo(liquid.width, 6);
+  expect(placement.centerY).toBeLessThan(liquid.centerY);
   expect(placement.width).toBeLessThan(1280);
   expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
   expect(roundTrip.y).toBeCloseTo(pointer.y, 12);

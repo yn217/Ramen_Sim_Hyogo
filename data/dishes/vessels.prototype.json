@@ -122,6 +122,7 @@
     },
     {
       "id": "vessel.black_glaze_bowl",
+      "brothSurfaceScale": 1,
       "nameJa": "黒釉ラーメン鉢",
       "visualAssetId": "BWL021",
       "cameraVersion": "oblique-3q-v1",
@@ -131,12 +132,13 @@
       "allowedStyles": ["ramen"],
       "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.4 }, "radii": { "x": 0.35, "y": 0.22 } },
       "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.4 }, "radii": { "x": 0.38, "y": 0.25 } },
-      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.39 }, "radii": { "x": 0.39, "y": 0.26 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.48 }, "radii": { "x": 0.39, "y": 0.29 } },
       "frontOcclusionMaskAssetId": "BWL022",
       "note": "Draft oblique camera derivative of BWL003. The geometry and near-wall mask are provisional estimates; verify Pixi broth, noodle, topping, and pointer alignment before exposing bowl selection. Original top-down BWL003 assets remain unchanged."
     },
     {
       "id": "vessel.french_soup_plate",
+      "brothSurfaceScale": 1,
       "nameJa": "フレンチ風浅皿",
       "visualAssetId": "BWL023",
       "cameraVersion": "oblique-3q-v2",
@@ -146,12 +148,13 @@
       "allowedStyles": ["ramen"],
       "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.54 }, "radii": { "x": 0.32, "y": 0.21 } },
       "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.54 }, "radii": { "x": 0.35, "y": 0.24 } },
-      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.53 }, "radii": { "x": 0.31, "y": 0.22 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.54 }, "radii": { "x": 0.33, "y": 0.25 } },
       "frontOcclusionMaskAssetId": "BWL024",
       "note": "Draft oblique camera derivative of BWL004. Vessel-specific geometry and shallow-plate occlusion are initial estimates requiring Pixi broth, noodle, topping and pointer review. Original top-down BWL004 art remains unchanged."
     },
     {
       "id": "vessel.french_flat_plate",
+      "brothSurfaceScale": 1,
       "nameJa": "フレンチ平皿",
       "visualAssetId": "BWL025",
       "cameraVersion": "oblique-3q-v1",
@@ -161,7 +164,7 @@
       "allowedStyles": ["ramen"],
       "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.52 }, "radii": { "x": 0.31, "y": 0.19 } },
       "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.52 }, "radii": { "x": 0.34, "y": 0.22 } },
-      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.51 }, "radii": { "x": 0.32, "y": 0.20 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.51 }, "radii": { "x": 0.32, "y": 0.24 } },
       "frontOcclusionMaskAssetId": "BWL026",
       "note": "Draft camera derivative of BWL005. Geometry and foreground mask are initial estimates; verify broth, noodle, topping and drag-pointer registration in Pixi before enabling vessel selection. Original overhead assets remain unchanged."
     },
@@ -242,6 +245,7 @@
     },
     {
       "id": "vessel.tamba_ware_bowl",
+      "brothSurfaceScale": 1,
       "nameJa": "丹波焼モチーフ器",
       "visualAssetId": "BWL027",
       "cameraVersion": "oblique-3q-v1",
@@ -251,7 +255,7 @@
       "allowedStyles": ["ramen"],
       "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.43 }, "radii": { "x": 0.34, "y": 0.22 } },
       "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.43 }, "radii": { "x": 0.37, "y": 0.25 } },
-      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.42 }, "radii": { "x": 0.36, "y": 0.24 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.44 }, "radii": { "x": 0.39, "y": 0.26 } },
       "frontOcclusionMaskAssetId": "BWL028",
       "note": "Draft oblique camera derivative of BWL008 preserving the brown/olive handmade glaze. Vessel geometry and foreground mask are initial estimates and require Pixi review before bowl selection. Original overhead art remains unchanged."
     }
