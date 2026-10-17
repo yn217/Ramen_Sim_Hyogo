@@ -34,6 +34,7 @@
       "shots": [
         {
           "id": "PRO002_anticipation",
+          "soundCueId": "sfx.pot_bubble",
           "phase": "anticipation",
           "durationMs": 450,
           "visual": "rough:PRO002_stir",
@@ -44,6 +45,7 @@
         },
         {
           "id": "PRO002_impact",
+          "soundCueId": "sfx.alert",
           "phase": "impact",
           "durationMs": 650,
           "visual": "rough:PRO002_fly",
@@ -56,6 +58,7 @@
         },
         {
           "id": "PRO002_hold",
+          "soundCueId": "sfx.recipe_complete",
           "phase": "hold",
           "durationMs": 900,
           "visual": "rough:PRO002_land",
@@ -72,6 +75,7 @@
       "shots": [
         {
           "id": "AW002_anticipation",
+          "soundCueId": "sfx.ingredient_pick",
           "phase": "anticipation",
           "durationMs": 450,
           "visual": "rough:AW002_table",
@@ -82,6 +86,7 @@
         },
         {
           "id": "AW002_impact",
+          "soundCueId": "sfx.alert",
           "phase": "impact",
           "durationMs": 650,
           "visual": "rough:AW002_grab",
@@ -94,6 +99,7 @@
         },
         {
           "id": "AW002_hold",
+          "soundCueId": "sfx.recipe_complete",
           "phase": "hold",
           "durationMs": 900,
           "visual": "rough:AW002_react",

@@ -1022,6 +1022,7 @@ export function CookingWorkbenchScreen() {
         setStoryProgress(progress);
         setStorySave({ exists: true, valid: true });
       }}
+      onSoundCue={(cueId) => { audioServiceRef.current?.play(cueId, { ownerScene: "story" }); }}
       onBack={() => { setStartNewStory(false); setScreen("title"); }}
     />;
   }
