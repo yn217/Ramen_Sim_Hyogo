@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { designWidth, rectStyle } from "../primitives.js";
 import type { Rect } from "../skin-data.js";
+import "./panels-fx.css";
 
 // UI012 / UI018 are single, non-9-sliceable illustrations: drawn as whole images (never stretched non-uniformly);
 // all text/content is React inside measured regions (source pixels of the original sheets).
@@ -36,14 +37,14 @@ export function RegionInfoPanel({ width, title, description, sceneSrc, cards, bu
   const size = UI012_SIZE;
   const fs = (n: number) => `calc(var(--u) * ${(width * n).toFixed(1)})`;
   return (
-    <div data-role="panel.regionInfo" style={{ position: "relative", width: designWidth(width), aspectRatio: `${size[0]} / ${size[1]}` }}>
+    <div data-role="panel.regionInfo" className="fx-panel-enter" style={{ position: "relative", width: designWidth(width), aspectRatio: `${size[0]} / ${size[1]}` }}>
       {src ? <img src={src} alt="" draggable={false} style={{ width: "100%", display: "block" }} /> : <Missing id="UI012" />}
       {sceneSrc ? <img src={sceneSrc} alt="" style={{ ...rectStyle(UI012_REGIONS.scene, size), objectFit: "cover" }} /> : null}
       <div style={text({ ...rectStyle(UI012_REGIONS.title, size), fontSize: fs(0.04) })}>{title}</div>
       {cards?.map((c, i) => <div key={i} style={text({ ...rectStyle(UI012_REGIONS.cards[i]!, size), fontSize: fs(0.022) })}>{c}</div>)}
       <div style={text({ ...rectStyle(UI012_REGIONS.description, size), fontSize: fs(0.026), fontWeight: 600 })}>{description}</div>
       {buttons?.map((b, i) => (
-        <button key={i} type="button" onClick={b.onPress} style={{ ...text({ ...rectStyle(UI012_REGIONS.buttons[i]!, size), fontSize: fs(0.028) }), background: "transparent", border: 0, cursor: "pointer", color: i === 0 ? "#4a2d17" : "#fff7e8", textShadow: i === 0 ? "none" : "0 1px 2px rgba(40,10,0,.7)" }}>{b.label}</button>
+        <button key={i} type="button" className="fx-press" onClick={b.onPress} style={{ ...text({ ...rectStyle(UI012_REGIONS.buttons[i]!, size), fontSize: fs(0.028) }), background: "transparent", border: 0, cursor: "pointer", color: i === 0 ? "#4a2d17" : "#fff7e8", textShadow: i === 0 ? "none" : "0 1px 2px rgba(40,10,0,.7)" }}>{b.label}</button>
       ))}
     </div>
   );
@@ -53,7 +54,7 @@ export function EventBanner({ width, title, body }: { width: number; title: stri
   const src = find("ui018-event-banner.png");
   const size = UI018_SIZE;
   return (
-    <div data-role="banner.event" role="status" style={{ position: "relative", width: designWidth(width), aspectRatio: `${size[0]} / ${size[1]}`, pointerEvents: "none" }}>
+    <div data-role="banner.event" role="status" className="fx-panel-enter" style={{ position: "relative", width: designWidth(width), aspectRatio: `${size[0]} / ${size[1]}`, pointerEvents: "none" }}>
       {src ? <img src={src} alt="" draggable={false} style={{ width: "100%", display: "block" }} /> : <Missing id="UI018" />}
       <div style={text({ ...rectStyle(UI018_TEXT, size), flexDirection: "column", gap: designWidth(width * 0.006) })}>
         <span style={{ fontSize: `calc(var(--u) * ${(width * 0.045).toFixed(1)})` }}>{title}</span>
