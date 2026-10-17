@@ -51,9 +51,20 @@ test("a later regional acquisition event grants its ingredient and technique onl
   await expect(scene.locator('[data-role="harvest.target"]')).toContainText("玉ねぎ");
   await expect(scene.locator('[data-role="harvest.acquisition-summary"]')).toContainText("玉ねぎ × 3");
   expect(await read()).toEqual(before);
+  await scene.getByRole("button", { name: "戻る", exact: true }).click();
+  await expect(page.locator('[data-role="story.acquisition-retry"]')).toBeVisible();
+  await page.locator('[data-role="story.acquisition-retry"]').getByRole("button", { name: "獲得イベントに再挑戦", exact: true }).click();
+  await expect(dialogue).toBeVisible();
+  for (let step = 0; step < 60 && !(await scene.count()); step++) {
+    const choice = dialogue.locator(".skin-dialogue-choice").first();
+    if (await choice.count()) await choice.click();
+    else await page.locator('[data-role="story.dialogue.next"]').click();
+  }
+  await expect(scene).toBeVisible();
+  expect(await read()).toEqual(before);
 
   await page.clock.install();
-  await page.clock.pauseAt(new Date());
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
   await scene.getByRole("button", { name: "開始", exact: true }).click();
   await scene.getByRole("button", { name: "収穫", exact: true }).click();
   await expect(scene.locator('[data-role="harvest.koharu-reaction"]')).toContainText("玉ねぎ畑の風に惑わされちゃった");

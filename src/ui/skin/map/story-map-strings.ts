@@ -14,6 +14,7 @@ export interface StoryMapNotices {
   close: string;
   prologueLater: string;
   resumePrologue: string;
+  retryAcquisition: string;
   acquisitionUnavailable: string;
   rewardTitle: string;
   rewardIngredients: string;
@@ -51,6 +52,7 @@ export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
     corruptBody: "データが壊れている可能性があります。そのままにすると、この画面では進行できません。「新しく始める」を選ぶと、壊れたデータは別の場所に控えを残してから、最初から始めます。",
     startFresh: "新しく始める", keepAsIs: "そのままにする", close: "閉じる", prologueLater: "あとで読む",
     resumePrologue: "プロローグを再開",
+    retryAcquisition: "獲得イベントに再挑戦",
     acquisitionUnavailable: "この食材の獲得ミニゲームは準備中です。進行や在庫は変更していません。",
     rewardTitle: "報酬を獲得しました", rewardIngredients: "食材", rewardTechniques: "技法", rewardMoney: "所持金",
     rewardKoharu: { ingredient: "新しい食材だ！ どんな一杯にしようかな？", technique: "新しい技、さっそく試してみたい！", money: "これで仕入れができるね！" },
@@ -68,6 +70,7 @@ export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
     corruptBody: "The data may be damaged. If you leave it, progress is disabled on this screen. Choosing Start fresh keeps a copy of the damaged data elsewhere, then begins from the start.",
     startFresh: "Start fresh", keepAsIs: "Leave it", close: "Close", prologueLater: "Read later",
     resumePrologue: "Resume prologue",
+    retryAcquisition: "Retry ingredient event",
     acquisitionUnavailable: "This ingredient's acquisition mini-game is not available yet. Progress and stock have not changed.",
     rewardTitle: "Rewards earned", rewardIngredients: "Ingredients", rewardTechniques: "Techniques", rewardMoney: "Money",
     rewardKoharu: { ingredient: "A new ingredient! What bowl should I make with it?", technique: "A new technique! I want to try it right away!", money: "Now I can stock up!" },

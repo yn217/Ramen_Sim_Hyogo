@@ -97,7 +97,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const [hint, setHint] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const [acquisition, setAcquisition] = useState<StoryAcquisitionSession<HarvestTimingState> | undefined>();
-  const [acquisitionInfo, setAcquisitionInfo] = useState<{ eventTitle: string; target: string; targetIngredientId: string; targetImage?: string; backgroundSrc?: string; rewards: { id: string; name: string; amount: number; image?: string }[] } | undefined>();
+  const [acquisitionInfo, setAcquisitionInfo] = useState<{ eventId: string; eventTitle: string; target: string; targetIngredientId: string; targetImage?: string; backgroundSrc?: string; rewards: { id: string; name: string; amount: number; image?: string }[] } | undefined>();
   const [acquisitionRevision, setAcquisitionRevision] = useState(0);
   const session = useMemo(
     () => new StoryMapSession(EVENTS, REGIONS, port, { gameDay, initialMoney: money, calendar: SEASONS.calendar, objectiveFacts: () => factsRef.current ?? NO_FACTS, ...(onChange ? { onChange } : {}), onSaveError: (reason) => { setSaveError(reason); onSaveError?.(reason); } }),
@@ -111,6 +111,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const [selected, setSelected] = useState<string | null>(initialRegionId);
   const [playing, setPlaying] = useState<string | null>(null);
   const [prologueDeclined, setPrologueDeclined] = useState(false);
+  const [retryAcquisitionEventId, setRetryAcquisitionEventId] = useState<string | undefined>();
   const startedNewStory = useRef(false);
 
   const ja = lang === "ja";
@@ -148,12 +149,17 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
           <button type="button" style={btn} onClick={() => { setHint(undefined); setPrologueDeclined(false); }}>{notices.resumePrologue}</button>
         </div>
       ) : null}
+      {retryAcquisitionEventId && retryAcquisitionEventId !== nextPrologue?.id && !playing && !acquisition ? (
+        <div role="status" data-role="story.acquisition-retry" style={toast}>
+          <button type="button" style={btn} onClick={() => { const eventId = retryAcquisitionEventId; setRetryAcquisitionEventId(undefined); setPlaying(eventId); }}>{notices.retryAcquisition}</button>
+        </div>
+      ) : null}
       {acquisition && acquisitionInfo ? (
         <StoryEventPresentation key={`acquisition:${acquisitionInfo.eventTitle}`} lang={lang} eventTitle={acquisitionInfo.eventTitle} preset="minigame" mode="portrait" reducedMotion={prefersReduced}>
           <HarvestTimingScene acquisition={acquisition} lang={lang} targetName={acquisitionInfo.target} targetIngredientId={acquisitionInfo.targetIngredientId} rewards={acquisitionInfo.rewards}
             {...(acquisitionInfo.backgroundSrc ? { backgroundSrc: acquisitionInfo.backgroundSrc } : {})}
             {...(acquisitionInfo.targetImage ? { targetImage: acquisitionInfo.targetImage } : {})}
-            onCancel={() => { setAcquisition(undefined); setAcquisitionInfo(undefined); setPlaying(null); setPrologueDeclined(true); }}
+            onCancel={() => { setRetryAcquisitionEventId(acquisitionInfo.eventId); setAcquisition(undefined); setAcquisitionInfo(undefined); setPlaying(null); if (acquisitionInfo.eventId === nextPrologue?.id) setPrologueDeclined(true); }}
             onCommitted={() => {
               const loaded = port.load();
               if (loaded.status !== "ok") { setSaveError("save_load_failed"); return; }
@@ -163,6 +169,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
               setAcquisitionRevision((value) => value + 1);
               setAcquisition(undefined);
               setAcquisitionInfo(undefined);
+              setRetryAcquisitionEventId(undefined);
               setPlaying(null);
               setReward(summary);
             }} />
@@ -192,6 +199,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
                 const targetImage = ingredientImage(VISUALS[config.contextIngredientId]);
                 const backgroundSrc = config.backgroundAssetId ? HARVEST_BACKGROUND_BY_ASSET_ID[config.backgroundAssetId] : undefined;
                 setAcquisitionInfo({
+                  eventId: activeEvent.id,
                   eventTitle: dict[activeEvent.titleKey] ?? activeEvent.id,
                   target: dict[`story.item.${config.contextIngredientId}`] ?? config.contextIngredientId,
                   targetIngredientId: config.contextIngredientId,
@@ -259,7 +267,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   return (
     <FiveRegionMapScreen reducedMotion={prefersReduced} vm={vm} selectedId={selected} onSelect={setSelected}
       onVisit={(id) => { session.visit(id); sync(); }}
-      onPlayEvent={(id) => { if (status === "ready") setPlaying(id); }}
+      onPlayEvent={(id) => { if (status === "ready") { setRetryAcquisitionEventId(undefined); setPlaying(id); } }}
       onRequestObjective={(event) => {
         // No display name exists for contests, so the event title stands in (an internal id is never shown).
         const what = event.techniqueId ? (dict[`story.technique.${event.techniqueId}`] ?? event.title) : event.title;
