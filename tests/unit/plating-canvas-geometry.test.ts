@@ -187,6 +187,18 @@ it("rejects invalid broth surface expansion factors", () => {
   expect(() => bowlBrothSurfaceInCanvas(1280, 720, MAX_BROTH_SURFACE_SCALE + 0.01)).toThrow("invalid_broth_surface_scale");
 });
 
+it("caps an expanded broth to wide vessel bounds without shrinking divided wells", () => {
+  const ivory = prototypeVesselForId("vessel.ivory_bowl")!;
+  const ivoryBroth = bowlBrothSurfaceInCanvas(600, 720, MAX_BROTH_SURFACE_SCALE, ivory);
+  const ivoryArtWidth = fitObliqueDish(600, 720, ivory).scale * obliqueBowlArtBounds(ivory).width;
+  expect(ivoryBroth.width).toBeLessThanOrEqual(ivoryArtWidth * 0.85 + 1e-8);
+
+  const divided = prototypeVesselForId("vessel.divided_platter")!;
+  const dividedBase = bowlSurfaceRegionInCanvas(600, 720, "broth", divided);
+  const dividedBroth = bowlBrothSurfaceInCanvas(600, 720, MAX_BROTH_SURFACE_SCALE, divided);
+  expect(dividedBroth.width / dividedBase.width).toBeCloseTo(MAX_BROTH_SURFACE_SCALE, 12);
+});
+
 it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
   "keeps the orderly noodle bundle's authored aspect at %i×%i",
   (width, height) => {
@@ -337,6 +349,18 @@ it("keeps divided-platter broth, noodles, and topping wells on independent vesse
   expect(Math.abs(toppingWell.centerY - brothWell.centerY)).toBeGreaterThan(70);
   expect(surfaceRegionRenderScaleForRole(platter?.surfaceRegions, "toppings")).toBe(0.3);
   expect(surfaceRegionRenderScaleForRole(prototypeVessel.surfaceRegions, "toppings")).toBe(1);
+});
+
+it("raises the tsukemen dipping liquid away from its near-rim occlusion plane", () => {
+  const tsukemen = prototypeVesselForId("vessel.tsukemen_set");
+  expect(tsukemen).toBeDefined();
+  const noodles = bowlSurfaceRegionInCanvas(500, 500, "noodles", tsukemen);
+  const broth = bowlBrothSurfaceInCanvas(500, 500, BROTH_SURFACE_SCALE, tsukemen);
+  const priorLowCenterY = fitObliqueDish(500, 500, tsukemen).bowlCenterY
+    + fitObliqueDish(500, 500, tsukemen).scale * obliqueBowlArtBounds(tsukemen).height * (0.565 - 0.5);
+  expect(broth.centerY).toBeLessThan(priorLowCenterY);
+  expect(broth.centerY).toBeGreaterThan(noodles.centerY);
+  expect(Math.abs(broth.centerX - noodles.centerX)).toBeGreaterThan(100);
 });
 
 it("does not apply vessel projection twice to an ingredient drop viewport", () => {

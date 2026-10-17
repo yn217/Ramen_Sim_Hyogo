@@ -197,7 +197,7 @@
       "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } },
       "surfaceRegions": [
         { "id": "tsukemen-noodle-bowl", "role": "noodles", "area": { "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } } },
-        { "id": "tsukemen-dipping-bowl", "role": "broth", "area": { "center": { "x": 0.81, "y": 0.565 }, "radii": { "x": 0.125, "y": 0.08 } } },
+        { "id": "tsukemen-dipping-bowl", "role": "broth", "area": { "center": { "x": 0.81, "y": 0.54 }, "radii": { "x": 0.125, "y": 0.08 } } },
         { "id": "tsukemen-toppings", "role": "toppings", "renderScale": 0.82, "area": { "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } } }
       ],
       "frontOcclusionMaskAssetId": "BWL030",
