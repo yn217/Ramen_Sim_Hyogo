@@ -16,6 +16,8 @@
 
 `*.prototype.json` はリリース用のバランス値ではない。仮IDは物語データの `ingredient.*` と `tech.*` をそのまま使う。画像IDのING/TOP/NDL/BRO/BWLは[既存素材台帳](../../data/assets/asset-manifest.json)へ参照し、素材は全てplannedのまま。
 
+> **画面操作との関係（2026-10-14）：** [新しい料理操作仕様](../game-design/cooking-mockup-2026-10-14.md)に従い、g/mlは内部評価・在庫・保存の単位として維持するが**プレイヤーには数値入力欄を出さない**。調味料はデータ定義の1回用量×使用回数で換算。旧セーブの非整数回の内部量は黙って丸めない。
+
 ## 量・原価の単位
 
 - 食材量は全て **g**、スープ液量は **ml**。具材の`portion = quantityGrams/referenceQuantityGrams`。
@@ -23,6 +25,10 @@
 - 通貨は`coin`（ゲーム内架空通貨）、**整数**。原価は食材行ごとに`ceil(costCoinsPerReference * q/referenceQuantityGrams)`して合計する。
 - 味ベクトルは`sweet/salty/sour/bitter/umami/aroma/fat`の7軸。単位はゲーム内規約のスコア係数。実物理の濃度ではない。
 - 鶏だしの入力は`broth.sourceItems`、塩は`seasonings`、麺は`noodles`、具材は固定長12の`slots`で**別々に保持**する。
+- `style: "ramen"`では従来どおり全てを一つの丼で提供する。`style: "tsukemen"`では既存の`broth`がつけ汁、`noodles`が麺鉢、`seasonings`がつけ汁側、12具材枠が麺鉢側を表す。具材座標は選択器の`placementArea`（麺鉢）に対する正規化座標で保存する。
+- BWL007の具材配置マスクと自動盛り付け候補は、麺鉢の表面領域を`placementArea`座標へ写像して共有する。候補配置は仮レイアウトで、アート整合・重なりの最終調整は未承認。
+- 試作段階のつけ麺も既存6軸評価・原価・消費計算をそのまま使い、スタイル固有の係数は追加しない。正式な別ルールは出典値とBAL01の決定が揃うまで導入しない。
+- `vessels.prototype.json`の`allowedStyles`を料理形式との互換契約とし、`PrototypeCookingSession`は不一致のレシピを拒否する。BWL007は`tsukemen`専用。旧セーブの`style: "ramen"`とschemaVersion 1〜3は変更・再解釈せず、現行schemaVersion 3でそのまま保存できる。
 - soup/麺/塩の材料原価と消費は1杯のレシピに含むが、具材カウントに含めない。
 
 ## 味計算の正確な手順（V1仮仕様）
@@ -51,7 +57,7 @@
 
 - 選択食材の技法ボタン（例：**ロースト**）の`click`/`tap`/`Enter`が、そのまま1回の`APPLY_TECHNIQUE`コマンドになる。ロースト開始・停止・温度設定・時間設定の二段階UIは存在しない。
 - 技法定義には`interactionMode: "single_press"`を設定。ユーザー指定`temperature`、`seconds`、`timingScore`、`manualMode`をAPIに追加しない。
-- 分量は別途レシピ編集で調整し、技法の効果は`flavorDeltaPerReference`から決定。結果が`CFX007`で表示されても、スキップで同じ味・完成画像。
+- 分量はレシピマスタの基準量または調味料の整数回数を内部質量に換算し、技法の効果は`flavorDeltaPerReference`から決定。結果が`CFX007`で表示されても、スキップで同じ味・完成画像。
 - ミニゲームは[別仕様](../game-design/minigames.md)に隔離し、料理試作・12スロット・大会への必須ステップにしない。
 
 ```ts
@@ -84,7 +90,7 @@ interface RecipeSlot {
   placement:{x:number;y:number;rotationDeg:number;scale:number;locked:boolean};
 }
 interface PrototypeRecipe {
-  id:string;rulesVersion?:string;seasoningDoseMasterVersion?:string;style:"ramen";
+  id:string;rulesVersion?:string;seasoningDoseMasterVersion?:string;style:"ramen"|"tsukemen";
   broth:{sourceItems:Array<{ingredientId:string;quantityGrams:number;techniqueId:string}>;volumeMl:number;visualAssetId:string};
   noodles:{ingredientId:string;quantityGrams:number;visualAssetId:string};
   seasonings:Array<{ingredientId:string;quantityGrams:number;techniqueId:string;doseMasterVersion?:string}>;
@@ -115,7 +121,7 @@ function evaluateRecipe(recipe:PrototypeRecipe, catalogue:unknown, rules:unknown
 ## 未決の項目
 
 - 正式な仕入れ商品/店の在庫と初期無料材料の量
-- 他の料理形式（つけ麺/まぜそば/フレンチ）のルール
+- 他の料理形式（まぜそば/フレンチ）のルール。つけ麺は既存要素を割り当てたブラウザ試作契約であり、正式バランスは未確定。
 - 完成画像や器の本物のマスク/遮蔽、食感や重なりのより細かな評価係数
 - スコアを実際のNPCコメントに割り当てる閾値
 

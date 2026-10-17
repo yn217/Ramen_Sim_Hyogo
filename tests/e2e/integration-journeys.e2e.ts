@@ -73,6 +73,8 @@ test("free cooking journey at 1920x1080, 1600x900 and 1280x720: drop lands under
 
     const taste = page.getByRole("button", { name: "試食する" });
     await taste.click();
+    await page.locator('[data-role="tasting.skip"]').click();
+    await page.locator('[data-role="tasting.back"]').click();
     await expect(page.getByRole("heading", { name: "試食履歴" })).toBeVisible();
     await expectNoPageScroll(page);
     await page.getByRole("button", { name: "保存", exact: true }).click();
@@ -94,6 +96,7 @@ test("story journey: prologue -> map -> event -> shared kitchen (no stock) -> sh
   // A free-cooking save exists first; the story must never change it.
   await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
   await expect(page.locator(".dish-canvas")).toHaveAttribute("data-dish-assets-loaded", "true");
+  await expect(page.locator('[data-role="kitchen.goal"]')).toHaveCount(0); // Free mode has no story goal
   await page.getByRole("button", { name: "保存", exact: true }).click();
   const freeKeys = () => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((key) => key.includes("browser-prototype")).map((key) => [key, localStorage.getItem(key)])));
   const freeBefore = await freeKeys();
@@ -114,6 +117,15 @@ test("story journey: prologue -> map -> event -> shared kitchen (no stock) -> sh
   await expect(page.locator(".dish-canvas")).toHaveAttribute("data-dish-assets-loaded", "true");
   await expect(page.locator('[data-role="kitchen.hud-title"]')).toContainText("1日目");
   await expect(page.locator('[data-role="kitchen.hud-subtitle"]')).toContainText(/\d/);
+  await expect(page.locator('[data-role="kitchen.goal"]')).toContainText("目標:"); // Story shows the current goal
+
+  // Choosing a seasoning only changes the selected ingredient. It must not write a Story draft or charge stock.
+  const storySaveKey = "ramen-sim-hyogo:game:story-slot-1";
+  const storySaveBeforeSeasoningSelect = await page.evaluate((key) => localStorage.getItem(key), storySaveKey);
+  await page.getByRole("tab", { name: "タレ・調味料" }).click();
+  await page.locator(".ingredient-panel").getByRole("button", { name: /白塩の海塩/ }).click();
+  await expect(page.locator('.ks-count-chip[data-count="0"]')).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate((key) => localStorage.getItem(key), storySaveKey)).toBe(storySaveBeforeSeasoningSelect);
 
   // No packs: tasting is refused, and the shop panel is the way to get stock.
   await page.locator(".kitchen-taste").click();
@@ -127,6 +139,8 @@ test("story journey: prologue -> map -> event -> shared kitchen (no stock) -> sh
 
   // Taste once: packs are consumed exactly once even on a double click.
   await page.locator(".kitchen-taste").dblclick();
+  await page.locator('[data-role="tasting.skip"]').click();
+  await page.locator('[data-role="tasting.back"]').click();
   await page.locator('.mock-nav-item[data-id="shop"]').click();
   expect(await noodles()).toBe(0);
   await expect(page.locator('[data-role="story.facts.techniques"]')).toContainText("tech.clear_stock");

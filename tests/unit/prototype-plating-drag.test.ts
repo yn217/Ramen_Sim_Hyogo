@@ -51,6 +51,9 @@ it("keeps cancellation and outside-mask release non-mutating", () => {
   drag.move({ x: start.x + 50, y: start.y }, mask);
   expect(drag.cancel()).toEqual(before.recipe.slots[0]?.placement);
   expect(session.snapshot).toEqual(before);
+  expect(drag.begin(0, start, viewport)).toEqual({ accepted: true, slotId: 0 });
+  expect(drag.cancel()).toEqual(before.recipe.slots[0]?.placement);
+  expect(session.snapshot).toEqual(before);
 
   drag.begin(0, start, viewport);
   drag.move({ x: viewport.left + 0.99 * viewport.width, y: start.y }, mask);

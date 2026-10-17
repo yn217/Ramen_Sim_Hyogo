@@ -2,6 +2,9 @@ import { expect, test } from "@playwright/test";
 
 for (const [w, h] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
   test(`bowl zoom ${w}x${h}: view-only modal, 100-150%, three ways to close, recipe untouched`, async ({ page }) => {
+    // Measured: every modal open builds a new Pixi application and reloads the dish textures (~3 s each on a software-GL runner).
+    // The test opens it three times (Esc, backdrop, close button), so the default 30 s budget is below the real cost of the flow.
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: w, height: h });
     await page.goto("/");
     await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();

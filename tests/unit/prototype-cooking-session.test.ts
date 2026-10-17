@@ -98,6 +98,13 @@ it("normalizes legacy duplicate seasoning lines in one undoable explicit edit", 
     { ingredientId: "ingredient.salt", quantityGrams: 0.4, techniqueId: "" },
     { ingredientId: "ingredient.salt", quantityGrams: 0.5, techniqueId: "" },
   ];
+  const removalSession = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, unlocked);
+  const removed = removalSession.removeSeasoning(0);
+  expect(removed.recipe.seasonings).toEqual([]);
+  expect(removed.undoRecipes).toHaveLength(1);
+  removalSession.undo();
+  expect(removalSession.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+
   const session = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, unlocked);
 
   const edited = session.setSeasoningQuantity(1, 2);
@@ -200,6 +207,18 @@ it("updates only the explicitly edited seasoning master version across undo, red
   const restored = PrototypeCookingSession.load(port, "mixed-seasoning-versions", extendedCatalogue, rules, unlocked);
   expect(restored.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
   expect(restored.preview().inventory.requirements).toMatchObject({ "ingredient.salt": 1, "ingredient.pepper": 0.7 });
+
+  restored.undo();
+  expect(restored.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+  restored.save(port, "mixed-seasoning-versions");
+  const undoRestored = PrototypeCookingSession.load(port, "mixed-seasoning-versions", extendedCatalogue, rules, unlocked);
+  expect(undoRestored.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+  undoRestored.redo();
+  expect(undoRestored.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
+  undoRestored.save(port, "mixed-seasoning-versions");
+  const redoRestored = PrototypeCookingSession.load(port, "mixed-seasoning-versions", extendedCatalogue, rules, unlocked);
+  expect(redoRestored.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
+  expect(redoRestored.preview().inventory.requirements).toMatchObject({ "ingredient.salt": 1, "ingredient.pepper": 0.7 });
 });
 
 it("keeps revision, tasting result, and edit history unchanged when replacing a recipe with itself", () => {

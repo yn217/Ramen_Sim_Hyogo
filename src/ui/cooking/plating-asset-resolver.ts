@@ -29,6 +29,14 @@ const vesselLayerAssets: Readonly<Record<string, string>> = {
   BWL028: new URL("../../../assets/food/bowls/bwl008/bwl008-foreground-mask-oblique-v1.svg", import.meta.url).href,
 };
 
+const effectAssets: Readonly<Record<string, string>> = {
+  FX001: new URL("../../../assets/effects/fx001/fx001-steam-strip.png", import.meta.url).href,
+};
+
+export function resolveEffectAsset(assetId: string): string | undefined {
+  return effectAssets[assetId];
+}
+
 export function resolveVesselLayerAsset(assetId: string): string | undefined {
   return vesselLayerAssets[assetId];
 }
@@ -75,7 +83,7 @@ const brothAssetAliases: Readonly<Record<string, ResolvedBrothAsset>> = {
 const noodleAssets: Readonly<Record<string, string>> = {
   // NDL001 remains on saved prototypes; resolve it to the orderly parallel-strand draft
   // without rewriting the player's saved recipe. Earlier oblique drafts remain addressable.
-  NDL001: new URL("../../../assets/food/noodles/ndl001-oblique-v7.png", import.meta.url).href,
+  NDL001: new URL("../../../assets/food/noodles/ndl001-oblique-v10.png", import.meta.url).href,
   NDL011: new URL("../../../assets/food/noodles/ndl001-oblique-v6.png", import.meta.url).href,
   NDL012: new URL("../../../assets/food/noodles/ndl001-oblique-v7.png", import.meta.url).href,
   NDL013: new URL("../../../assets/food/noodles/ndl001-oblique-v8.png", import.meta.url).href,

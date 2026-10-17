@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { FiveRegionMapScreen } from "./FiveRegionMapScreen.js";
+import { FiveRegionMapScreen, ingredientImage } from "./FiveRegionMapScreen.js";
 import { StoryDialogueOverlay } from "./StoryDialogueOverlay.js";
+import { StoryEventPresentation } from "./StoryEventPresentation.js";
+import { StoryRewardReveal } from "./StoryRewardReveal.js";
+import { effectiveMode, resolveStoryPresentation } from "./story-presentation.js";
 import { STORY_MAP_LABELS, STORY_MAP_NOTICES, type StoryMapLang } from "./story-map-strings.js";
 import { createHudTranslate } from "../hud/strings.js";
 import { buildFiveRegionMapViewModel, type MapEventLike, type RegionEventRow, type RegionLike } from "../../screens/five-region-map-view-model.js";
@@ -46,6 +49,8 @@ export interface StoryMapControllerProps {
   initialRegionId?: string | null;
   /** The player explicitly selected New Story after an existing valid save. */
   startNewStory?: boolean;
+  /** Skip the event-start transition (defaults to the OS "reduce motion" setting). */
+  reducedMotion?: boolean;
 }
 
 type EventRecord = MapEventLike & StoryMapSessionEvent & { chapter?: string };
@@ -76,7 +81,7 @@ const toast: CSSProperties = { position: "absolute", left: "50%", top: "calc(var
 const modal: CSSProperties = { position: "absolute", inset: 0, zIndex: 40, display: "grid", placeItems: "center", background: "rgba(20,10,4,.6)" };
 const btn: CSSProperties = { font: "inherit", fontWeight: 700, fontSize: "calc(var(--u) * 24)", padding: "calc(var(--u) * 8) calc(var(--u) * 22)", borderRadius: "calc(var(--u) * 10)", border: "calc(var(--u) * 2) solid #c8892a", background: "rgba(255,248,230,.95)", color: "#4a2d17", cursor: "pointer" };
 
-export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, portraitSrc, onChange, onSaveError, onTopMenu, objectiveFacts, onRequestObjective, onBack, initialRegionId = null, startNewStory = false }: StoryMapControllerProps) {
+export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, portraitSrc, onChange, onSaveError, onTopMenu, objectiveFacts, onRequestObjective, onBack, initialRegionId = null, startNewStory = false, reducedMotion }: StoryMapControllerProps) {
   const factsRef = useRef<StoryObjectiveFacts | undefined>(objectiveFacts);
   factsRef.current = objectiveFacts;
   const [reward, setReward] = useState<StoryRewardSummary | undefined>(undefined);
@@ -107,6 +112,11 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const nextPrologue = status === "ready" ? EVENTS.find((e) => e.chapter === "prologue" && !done.has(e.id) && e.requiresCompleted.every((id) => done.has(id))) : undefined;
   const activeId = playing ?? (!prologueDeclined && nextPrologue ? nextPrologue.id : null);
   const activeDialogue = activeId ? DIALOGUES.find((d) => d.eventId === activeId) : undefined;
+  const activeEvent = activeId ? EVENTS.find((e) => e.id === activeId) : undefined;
+  const presentation = activeEvent ? resolveStoryPresentation({ id: activeEvent.id, chapter: activeEvent.chapter, category: activeEvent.category, rewards: activeEvent.rewards }) : undefined;
+  // No event CG has been delivered yet, so a full-screen CG always falls back to the portrait conversation.
+  const presentationMode = presentation ? effectiveMode(presentation, () => false) : "portrait";
+  const prefersReduced = reducedMotion ?? (typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const isPrologueRun = activeId !== null && activeId === nextPrologue?.id && playing === null;
 
   const sync = (): void => { setProgress(session.state()); setStatus(session.status); };
@@ -121,7 +131,8 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
 
   const overlay = (
     <>
-      {activeId && activeDialogue ? (
+      {activeId && activeDialogue && presentation ? (
+        <StoryEventPresentation key={activeId} lang={lang} eventTitle={dict[activeEvent?.titleKey ?? ""] ?? ""} preset={presentation.preset} mode={presentationMode} reducedMotion={prefersReduced}>
         <StoryDialogueOverlay key={activeId} dialogue={activeDialogue} text={(k) => dict[k] ?? k} speakerName={(id) => names.get(id)} hudT={hudT} labels={{ close: isPrologueRun ? notices.prologueLater : notices.close }}
           onCancel={() => { if (isPrologueRun) setPrologueDeclined(true); setPlaying(null); }}
           onComplete={() => {
@@ -135,17 +146,13 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
             sync();
             setPlaying(null);
           }} />
+        </StoryEventPresentation>
       ) : null}
       {reward ? (
-        <div role="status" data-role="story.reward" style={{ ...toast, border: "calc(var(--u) * 3) solid #2f7a3a" }}>
-          <strong>{notices.rewardTitle}</strong>
-          <ul style={{ margin: "calc(var(--u) * 6) 0 calc(var(--u) * 10)", paddingLeft: "calc(var(--u) * 24)" }}>
-            {reward.ingredientIds.length ? <li>{notices.rewardIngredients}: {reward.ingredientIds.map((id) => dict[`story.item.${id}`] ?? id).join("、")}</li> : null}
-            {reward.techniqueIds.length ? <li>{notices.rewardTechniques}: {reward.techniqueIds.map((id) => dict[`story.technique.${id}`] ?? id).join("、")}</li> : null}
-            {reward.moneyDelta !== 0 ? <li>{notices.rewardMoney}: {reward.moneyDelta > 0 ? "+" : ""}{reward.moneyDelta}</li> : null}
-          </ul>
-          <button type="button" style={btn} data-role="story.reward-close" onClick={() => setReward(undefined)}>{notices.dismiss}</button>
-        </div>
+        <StoryRewardReveal key={`${reward.ingredientIds.join(",")}|${reward.techniqueIds.join(",")}|${reward.moneyDelta}`} summary={reward} reducedMotion={prefersReduced}
+          labels={{ title: notices.rewardTitle, ingredient: notices.rewardIngredients, technique: notices.rewardTechniques, money: notices.rewardMoney, dismiss: notices.dismiss }}
+          itemName={(id) => dict[`story.item.${id}`] ?? id} techniqueName={(id) => dict[`story.technique.${id}`] ?? id}
+          ingredientImage={(id) => ingredientImage(VISUALS[id])} onClose={() => setReward(undefined)} />
       ) : null}
       {hint ? (
         <div role="status" data-role="story.objective-hint" style={{ ...toast, border: "calc(var(--u) * 3) solid #c8892a" }}>

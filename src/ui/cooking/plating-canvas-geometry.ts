@@ -7,7 +7,7 @@ import { surfaceRegionForRole, type VesselSurfaceRole } from "./multi-surface-ve
 import { prototypeVessel, type PrototypeVessel } from "./prototype-data.js";
 
 const OBLIQUE_BOWL_ART_WIDTH = 1.1;
-export const BROTH_SURFACE_SCALE = 1.23;
+export const BROTH_SURFACE_SCALE = 1.26;
 const vesselViewportSpace: unique symbol = Symbol("vessel-viewport-space");
 interface VesselViewportRect extends ViewportRect {
   [vesselViewportSpace]: true;
@@ -147,6 +147,15 @@ export function bowlLiquidSurfaceInCanvas(width: number, height: number, vessel:
   return bowlSurfaceRegionInCanvas(width, height, "noodles", vessel);
 }
 
+/** Places tasting steam over the primary eating surface (the noodle plane), not a separate tsukemen dipping cup. */
+export function tastingSteamAnchorsInCanvas(width: number, height: number, vessel: PrototypeVessel = prototypeVessel): Point2[] {
+  const surface = bowlLiquidSurfaceInCanvas(width, height, vessel);
+  return [-0.28, 0, 0.28].map((offset) => ({
+    x: (surface.centerX + surface.width * offset) / width,
+    y: (surface.centerY - surface.height * 0.08) / height,
+  }));
+}
+
 /** Slightly fuller broth surface; independent from the smaller topping placement plane. */
 export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = BROTH_SURFACE_SCALE, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
   if (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > BROTH_SURFACE_SCALE) throw new Error("invalid_broth_surface_scale");
@@ -163,7 +172,7 @@ export function bowlBrothSurfaceInCanvas(width: number, height: number, requeste
 }
 
 /** Sizes a noodle sprite on the liquid plane without stretching its authored camera/art ratio. */
-export function noodleSpriteSize(liquidWidth: number, textureWidth: number, textureHeight: number, widthFraction = 0.85): AspectFitSize {
+export function noodleSpriteSize(liquidWidth: number, textureWidth: number, textureHeight: number, widthFraction = 0.9): AspectFitSize {
   if (![liquidWidth, textureWidth, textureHeight, widthFraction].every(Number.isFinite) ||
       liquidWidth <= 0 || textureWidth <= 0 || textureHeight <= 0 || widthFraction <= 0 || widthFraction > 1) {
     throw new Error("invalid_noodle_sprite_size");

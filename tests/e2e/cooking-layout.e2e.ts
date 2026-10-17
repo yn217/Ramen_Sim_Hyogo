@@ -36,6 +36,8 @@ test("played state: add toppings, roast, taste and save on the new layout (scree
   await page.locator(".slot-tile").nth(1).click();
   await page.getByRole("button", { name: "ロースト（1回押す）" }).click();
   await page.getByRole("button", { name: "試食する" }).click();
+  await page.locator('[data-role="tasting.skip"]').click();
+  await page.locator('[data-role="tasting.back"]').click();
   await expect(page.getByRole("heading", { name: "試食履歴" })).toBeVisible();
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await page.waitForTimeout(600);

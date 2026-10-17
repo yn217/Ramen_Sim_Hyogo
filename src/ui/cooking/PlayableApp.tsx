@@ -47,6 +47,15 @@ import { FlatGauge, MockActionButton } from "./MockControls.js";
 import { SeasoningPanel, ToolButton, type SeasoningChoice } from "./KitchenParts.js";
 import { planSeasoningCount, seasoningCountLimits, seasoningCountState } from "./seasoning-count.js";
 import "./kitchen-stage.css";
+import "./tasting-presentation.css";
+import { TastingPresentation, type TastingGauge } from "./TastingPresentation.js";
+import { createTasteFeedback } from "../../systems/cooking/tasting/taste-feedback.js";
+import { diffSlotFeedback, type SlotFeedback } from "./action-feedback.js";
+import { nextStoryGoal } from "../screens/story-goal.js";
+import storyEventData from "../../../data/events/story-events.json" with { type: "json" };
+import storyJaStrings from "../../../locales/ja/story.json" with { type: "json" };
+import storyEnStrings from "../../../locales/en/story.json" with { type: "json" };
+import { compareTastings, formatDelta, tastingHintKey, tastingTrendKey } from "./tasting-compare.js";
 import { FreeCookingModeCard, GameButton, ModeSelectionArea, SaveProgressBadge, StoryModeCard, TitleFooterMenu, TitleHeroCharacter, TitleLogoBlock, TitleScreenLayout } from "../title/TitleScreenComponents.js";
 import { IngredientCard as SkinIngredientCard } from "../skin/cooking/IngredientCard.js";
 import { ToppingSlotGrid12 } from "../skin/cooking/ToppingSlotGrid12.js";
@@ -83,6 +92,7 @@ const dictionaries = {
 };
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
+const TastingPixiStageBoundary = lazy(() => import("./TastingPixiStage.js").then((module) => ({ default: module.TastingPixiStage })));
 const bowlPreviewUrls = import.meta.glob("../../../assets/food/bowls/*/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const foodImageUrls = import.meta.glob("../../../assets/food/**/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyMapImages = import.meta.glob(["../../../assets/backgrounds/harbor-kitchen-20261012.png", "../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
@@ -129,6 +139,11 @@ export function CookingWorkbenchScreen() {
   const [selectedSeasoningId, setSelectedSeasoningId] = useState("ingredient.salt");
   const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
+  /** Display-only tasting reveal (Issue #50). Holds a read-only copy of a committed tasting; closing it never touches cooking state. */
+  // Brief per-slot reaction after an add / cook (Issue #81). View state only; cleared by a timer and ignored by the game rules.
+  const [slotPulses, setSlotPulses] = useState<ReadonlyMap<number, SlotFeedback>>(new Map());
+  const previousSlotsRef = useRef<PrototypeRecipe["slots"] | undefined>(undefined);
+  const [presentation, setPresentation] = useState<{ key: string; recipe: PrototypeRecipe; evaluation: EvaluationResult; previous: EvaluationResult | undefined } | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
   const sessionRef = useRef<PrototypeCookingSession | null>(null);
   /** "story" = the shared kitchen over the story GameSession (committed through the story port, never the free-cooking slot). */
@@ -542,6 +557,8 @@ export function CookingWorkbenchScreen() {
     const section = scroller?.querySelector<HTMLElement>(`#${sectionId}`);
     if (scroller && section) scroller.scrollTo({ top: section.offsetTop, behavior: settings.reducedMotion ? "auto" : "smooth" });
   }, [settings.reducedMotion]);
+  const jumpToRef = useRef(jumpTo);
+  jumpToRef.current = jumpTo;
 
   const stepLabels = {
     recipe: text("proto.play.recipe"),
@@ -686,6 +703,34 @@ export function CookingWorkbenchScreen() {
     setNotice("");
   }, [persistAndRefresh]);
 
+  /** Opens the reveal scene for the tasting of the CURRENT recipe (already committed; this never confirms anything). */
+  const openTastingPresentation = useCallback((snap: PrototypeCookingSnapshot) => {
+    const fingerprint = JSON.stringify(snap.recipe);
+    const entry = snap.tastingHistory.find((candidate) => candidate.recipeFingerprint === fingerprint);
+    if (!entry) return;
+    // Compare with the tasting that came right before THIS entry, so replaying an older one stays consistent.
+    const entryIndex = snap.tastingHistory.indexOf(entry);
+    const previous = entryIndex > 0 ? structuredClone(snap.tastingHistory[entryIndex - 1]!.evaluation) : undefined;
+    setPresentation({ key: `${entry.transactionId}:${Date.now()}`, recipe: structuredClone(entry.recipe), evaluation: structuredClone(entry.evaluation), previous });
+  }, []);
+  const closeTastingPresentation = useCallback(() => {
+    setPresentation(null);
+    audioServiceRef.current?.disposeScene("tasting");
+    audioServiceRef.current?.transitionBgm("bgm.cooking", 350, { ownerScene: "cooking" });
+    jumpToRef.current("tasting", KITCHEN_STEP_SECTION.tasting);
+  }, []);
+
+  const feedbackSlots = snapshot?.recipe.slots;
+  useEffect(() => {
+    if (!feedbackSlots) return undefined;
+    const pulses = diffSlotFeedback(previousSlotsRef.current, feedbackSlots);
+    previousSlotsRef.current = feedbackSlots;
+    if (pulses.size === 0) return undefined;
+    setSlotPulses(pulses);
+    const timer = setTimeout(() => setSlotPulses(new Map()), 800);
+    return () => clearTimeout(timer);
+  }, [feedbackSlots]);
+
   const tasteNow = useCallback(() => {
     const session = sessionRef.current;
     if (!session) return;
@@ -716,6 +761,7 @@ export function CookingWorkbenchScreen() {
         audioServiceRef.current?.transitionBgm("bgm.tasting", 450, { ownerScene: "tasting" });
         const storyKey = session.tastingFeedback().diagnosticTextKey;
         setNotice(`${text("proto.play.confirmed")}${storyKey ? ` ${text(storyKey)}` : ""}`);
+        openTastingPresentation(session.snapshot);
         return;
       }
       session.confirmTasting(requestId);
@@ -724,11 +770,12 @@ export function CookingWorkbenchScreen() {
       const persisted = persistAndRefresh(session);
       if (persisted) audioServiceRef.current?.transitionBgm("bgm.tasting", 450, { ownerScene: "tasting" });
       setNotice(persisted ? `${text("proto.play.confirmed")}${diagnosticKey ? ` ${text(diagnosticKey)}` : ""}` : text("proto.play.save_failed"));
+      if (persisted) openTastingPresentation(session.snapshot); // a failed save never shows the success scene
     } catch (error) {
       const code = error instanceof Error ? error.message : "tasting_failed";
       setNotice(code.startsWith("insufficient_inventory") ? text("proto.play.error.insufficient") : text("proto.play.error.generic"));
     }
-  }, [persistAndRefresh, reloadStorySession, storyPort, text]);
+  }, [openTastingPresentation, persistAndRefresh, reloadStorySession, storyPort, text]);
 
   const handleDragStart = useCallback((slotId: number, point: Point2, viewport: ViewportRect) => {
     const result = dragBridgeRef.current?.begin(slotId, point, viewport);
@@ -801,8 +848,11 @@ export function CookingWorkbenchScreen() {
   }
 
   // The cooking screen is entered from free cooking today; the story branch reads the real story GameSession values.
+  // Current story goal (Issue #82): read-only view of the save; shown only in Story mode.
+  const storyGoal = kitchenMode === "story" ? nextStoryGoal((storyEventData as { events: { id: string; category: string; titleKey: string; requiresCompleted: string[] }[] }).events, storyProgress?.completedEventIds ?? []) : null;
+  const storyGoalTitle = storyGoal ? ((locale === "ja" ? storyJaStrings : { ...storyJaStrings, ...storyEnStrings }) as Record<string, string>)[storyGoal.titleKey] : undefined;
   const hudSource: KitchenHudSource = kitchenMode === "story"
-    ? { kind: "story", gameDay: storyPort.gameDay, money: storyPort.money, calendar: (storySeasonData as unknown as RegionalSeasonData).calendar }
+    ? { kind: "story", gameDay: storyPort.gameDay, money: storyPort.money, calendar: (storySeasonData as unknown as RegionalSeasonData).calendar, goalTitle: storyGoalTitle }
     : { kind: "free" };
   const hud = describeKitchenHud(hudSource, text);
 
@@ -987,7 +1037,7 @@ export function CookingWorkbenchScreen() {
 
   return (
     <main className="kitchen-screen ks-root" data-reduced-motion={settings.reducedMotion}>
-      <div className="ks-stage">
+      <div className="ks-stage" data-tasting={presentation ? "true" : undefined}>
         <div className="ks-utility">
           <button className="text-button back-button" onClick={() => { if (kitchenMode === "story") { leaveStoryKitchen(); return; } audioServiceRef.current?.disposeScene("tasting"); audioServiceRef.current?.disposeScene("cooking"); returnToTitle(); }}>← {text(kitchenMode === "story" ? "proto.play.story_back_to_map" : "proto.play.back_title")}</button>
           <div className="header-actions">
@@ -1004,6 +1054,7 @@ export function CookingWorkbenchScreen() {
         <header className="ks-sign" data-role="kitchen.sign">
           <MockFrame kind="plate"><div className="ks-sign-text"><strong data-role="kitchen.hud-title">{hud.title}</strong>{hud.subtitle ? <small data-role="kitchen.hud-subtitle">{hud.subtitle}</small> : <small>{text("proto.ui.sign_subtitle")}</small>}</div></MockFrame>
         </header>
+        {hud.goal ? <p className="ks-goal" data-role="kitchen.goal">{hud.goal}</p> : null}
         <div className="ks-nav" data-role="kitchen.topnav">
           <GameTopNav label={text("proto.ui.game_navigation")} cooking={text("proto.ui.nav.cooking")} map={text("proto.ui.nav.map")} shop={text("proto.ui.nav.shop")} events={text("proto.ui.nav.events")} currency={hud.right} showCoin={hud.showCoin}{...(kitchenMode === "story" ? { onMap: leaveStoryKitchen, onShop: () => setStoryShopOpen(true) } : {})} />
         </div>
@@ -1011,7 +1062,7 @@ export function CookingWorkbenchScreen() {
           <StepTabs selected={kitchenStep} onSelect={(id) => jumpTo(id, KITCHEN_STEP_SECTION[id])} label={text("proto.play.kitchen")} labels={stepLabels} />
         </div>
 
-        <CharacterSidebar label={text("proto.ui.koharu_panel")} name={text("proto.ui.koharu_name")} portrait="/assets/characters/portraits/ch001/CH001_base_standing.png">{text(bubbleKey)}</CharacterSidebar>
+        <CharacterSidebar label={text("proto.ui.koharu_panel")} name={text("proto.ui.koharu_name")} portrait={storyMapPortrait ?? ""}>{text(bubbleKey)}</CharacterSidebar>
 
         <GamePanelFrame className="ingredient-panel ks-palette" id="toppings-panel">
           <div className="panel-title-row"><h2><span aria-hidden="true" className="ks-title-icon">🧺</span>{text("proto.ui.palette_title")}</h2></div>
@@ -1100,6 +1151,7 @@ export function CookingWorkbenchScreen() {
                 <div className="ks-gauges" role="group" aria-label={text("proto.play.score")}>
                   {scoreAxes.map((axis, index) => <FlatGauge key={axis} tone={(["red", "amber", "blue", "purple", "green", "amber"] as const)[index]!} value={(previewEvaluation?.scores[axis] ?? 0) / 100} label={text(`proto.play.axes.${axis}`)} valueText={String(previewEvaluation?.scores[axis] ?? "—")} />)}
                 </div>
+                {currentRecipeAlreadyTasted ? <button type="button" className="secondary-button ks-replay" data-role="tasting.open-replay" onClick={() => snapshot && openTastingPresentation(snapshot)}>{text("proto.tasting.replay_from_panel")}</button> : null}
                 <div className="cost-row"><span>{text("proto.play.total_cost")}</span><strong>{previewEvaluation?.totalIngredientCostCoins ?? "—"} coin</strong></div>
               </section>
               <section className="ks-section" id="ks-sec-plating">
@@ -1115,7 +1167,7 @@ export function CookingWorkbenchScreen() {
                   }}>
                     {activeRecipe.slots.map((slot, index) => {
                       const art = slot ? visualAssetUrl(prototypeCatalog.ingredients.find((item) => item.id === slot.ingredientId)?.visualAssetId) : undefined;
-                      return <button key={index} className={`slot-tile ${slot ? "occupied" : "empty"} ${selectedSlotId === index ? "selected" : ""}`} onClick={() => setSelectedSlotId(index)} aria-pressed={selectedSlotId === index} aria-label={`${String(index + 1).padStart(2, "0")} ${slot ? ingredientName(slot.ingredientId, text) : "+"}`}>
+                      return <button key={index} className={`slot-tile ${slot ? "occupied" : "empty"} ${selectedSlotId === index ? "selected" : ""}`} data-pulse={slotPulses.get(index)} onClick={() => setSelectedSlotId(index)} aria-pressed={selectedSlotId === index} aria-label={`${String(index + 1).padStart(2, "0")} ${slot ? ingredientName(slot.ingredientId, text) : "+"}`}>
                         <span className="slot-number">{String(index + 1).padStart(2, "0")}</span>
                         {art ? <img className="slot-food-art" src={art} alt="" /> : null}
                         <span className="slot-name">{slot ? ingredientName(slot.ingredientId, text) : "+"}</span>
@@ -1181,10 +1233,24 @@ export function CookingWorkbenchScreen() {
           </GamePanelFrame>
         </aside>
         <div className="ks-actions" data-role="kitchen.actions">
-          <MockActionButton tone="taste" label={text("proto.play.taste")} disabled={!previewEvaluation || currentRecipeAlreadyTasted} onPress={() => { tasteNow(); jumpTo("tasting", KITCHEN_STEP_SECTION.tasting); }} className="kitchen-taste" />
+          <MockActionButton tone="taste" label={text("proto.play.taste")} disabled={!previewEvaluation || currentRecipeAlreadyTasted} disabledReason={currentRecipeAlreadyTasted ? text("proto.play.taste_disabled.already") : text("proto.play.taste_disabled.empty")} onPress={tasteNow} className="kitchen-taste" />
           <MockActionButton tone="save" label={text("proto.play.save")} onPress={saveNow} className="kitchen-save" />
-          <MockActionButton tone="sale" label={text("proto.ui.sale_short")} ariaLabel={text("proto.ui.sale_unavailable")} disabled />
+          <MockActionButton tone="sale" label={text("proto.ui.sale_short")} ariaLabel={text("proto.ui.sale_unavailable")} disabledReason={text("proto.ui.sale_unavailable")} disabled />
         </div>
+        {presentation ? <TastingPresentation key={presentation.key} recipe={presentation.recipe} reducedMotion={settings.reducedMotion}
+          gauges={scoreAxes.map((axis, index): TastingGauge => {
+            const delta = compareTastings(presentation.evaluation.scores, presentation.previous?.scores).deltas?.[axis];
+            return { axis, label: text(`proto.play.axes.${axis}`), value: presentation.evaluation.scores[axis], tone: (["red", "amber", "blue", "purple", "green", "amber"] as const)[index]!, ...(delta === undefined ? {} : { delta: { text: formatDelta(delta), direction: delta > 0 ? "up" as const : delta < 0 ? "down" as const : "same" as const } }) };
+          })}
+          portraitSrc={storyMapPortrait ?? ""} speakerName={text("proto.ui.koharu_name")}
+          lines={{ intro: text("proto.tasting.line.intro"), reveal: text("proto.tasting.line.reveal"), result: text("proto.tasting.line.result"), comment: (() => { const key = createTasteFeedback(presentation.evaluation).diagnosticTextKey; return text(key ?? "proto.tasting.comment_default"); })(), trend: text(tastingTrendKey(compareTastings(presentation.evaluation.scores, presentation.previous?.scores).trend)), hint: text(tastingHintKey(compareTastings(presentation.evaluation.scores, presentation.previous?.scores).weakestAxis)) }}
+          labels={{ dialog: text("proto.tasting.title"), stage: text("proto.tasting.stage"), skip: text("proto.tasting.skip"), replay: text("proto.tasting.replay"), back: text("proto.tasting.back"), commentTitle: text("proto.tasting.comment_title"), deltaLabel: text("proto.tasting.delta_label") }}
+          renderStage={(stageProps) => (
+            <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
+              <TastingPixiStageBoundary {...stageProps} vesselLabel={text("proto.tasting.stage")} />
+            </Suspense>
+          )}
+          onBackToEdit={closeTastingPresentation} /> : null}
       </div>
       {showLeaveDialog && <div className="save-confirm-backdrop">
         <section className="save-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="leave-unsaved-title" onKeyDown={(event) => { if (event.key === "Escape") setShowLeaveDialog(false); }}>

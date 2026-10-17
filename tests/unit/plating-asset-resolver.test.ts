@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
 import type { RecipeSlot } from "../../src/systems/cooking/prototype/index.js";
-import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
+import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
 
 it("selects broth artwork and matching alpha bounds from the recipe visual asset ID", () => {
   expect(resolveBrothAsset("BRO001").url).toContain("bro001-oblique-v5.png");
@@ -48,7 +48,7 @@ it.each(["BRO001", "BRO002", "BRO003", "BRO004", "BRO005", "BRO006", "BRO007", "
 );
 
 it("selects oblique noodle artwork from the recipe visual asset ID", () => {
-  expect(resolveNoodleAsset("NDL001")).toContain("ndl001-oblique-v7.png");
+  expect(resolveNoodleAsset("NDL001")).toContain("ndl001-oblique-v10.png");
   for (const id of ["NDL002", "NDL003", "NDL004", "NDL005"]) {
     expect(resolveNoodleAsset(id)).toContain(`${id.toLowerCase()}-oblique-v5.png`);
   }
@@ -57,6 +57,17 @@ it("selects oblique noodle artwork from the recipe visual asset ID", () => {
 it("resolves the divided platter base and registered foreground-rim layer", () => {
   expect(resolveVesselLayerAsset("BWL006")).toContain("bwl006-base.png");
   expect(resolveVesselLayerAsset("BWL029")).toContain("bwl006-foreground-rim.png");
+});
+
+it("resolves FX001 steam by manifest asset ID without changing its draft status", () => {
+  const url = resolveEffectAsset("FX001");
+  expect(url).toContain("fx001-steam-strip.png");
+  expect(readFileSync(fileURLToPath(url!)).byteLength).toBeGreaterThan(0);
+  const manifest = JSON.parse(readFileSync("data/assets/asset-manifest.json", "utf8")) as {
+    assets: { id: string; status: string }[];
+  };
+  expect(manifest.assets.find((asset) => asset.id === "FX001")?.status).toBe("draft");
+  expect(resolveEffectAsset("FX999")).toBeUndefined();
 });
 
 it("resolves the tsukemen set base and its separately registered front-rim layer", () => {

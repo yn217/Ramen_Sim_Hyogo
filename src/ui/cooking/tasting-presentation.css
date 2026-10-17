@@ -1,0 +1,49 @@
+/*
+ * Tasting reveal scene (Issue #50). Lives inside .ks-stage so it shares the 1920x1080 design canvas (--u).
+ * Claude owns this file: dim, scene layout, result window, gauge reveal, controls. The stage content (.tasting-stage children:
+ * Pixi camera, zoom/pan, steam) is Codex's; the shell only gives it a fixed box and never transforms its contents.
+ */
+.tasting-scene { position: absolute; inset: 0; z-index: 60; overflow: hidden; }
+.tasting-scene > * { position: absolute; min-width: 0; min-height: 0; margin: 0; }
+.tasting-dim { inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(30, 14, 4, .55), rgba(14, 6, 2, .92)); animation: tasting-dim-in .35s ease-out both; }
+.tasting-stage { left: calc(var(--u) * 400); top: 0; width: calc(var(--u) * 1080); height: calc(var(--u) * 1080); pointer-events: none; display: grid; place-items: center; animation: tasting-rise .5s ease-out both; }
+.tasting-stage .dish-canvas { width: calc(var(--u) * 960); max-width: none; pointer-events: none; }
+.tasting-koharu { left: 0; top: calc(var(--u) * 150); width: calc(var(--u) * 440); height: calc(var(--u) * 806); overflow: hidden; pointer-events: none; animation: tasting-fade .5s .1s ease-out both; }
+.tasting-koharu img { position: absolute; left: calc(var(--u) * -260); top: calc(var(--u) * -30); height: calc(var(--u) * 1380); width: auto; max-width: none; filter: drop-shadow(0 calc(var(--u) * 8) calc(var(--u) * 14) rgba(0, 0, 0, .5)); }
+.tasting-scene[data-phase="reveal"] .tasting-koharu img { animation: tasting-bob 1.2s ease-in-out infinite; }
+.tasting-bubble { left: calc(var(--u) * 34); top: calc(var(--u) * 880); width: calc(var(--u) * 540); box-sizing: border-box; display: grid; gap: calc(var(--u) * 4); padding: calc(var(--u) * 20) calc(var(--u) * 26); border: calc(var(--u) * 4) solid #8a5a2d; border-radius: calc(var(--u) * 18); background: #fbf1d9; color: #3a2410; font-size: calc(var(--u) * 24); line-height: 1.45; box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 12) rgba(0, 0, 0, .5); }
+.tasting-bubble strong { font-size: calc(var(--u) * 20); color: #8a5a2d; }
+.tasting-result { left: calc(var(--u) * 1390); top: calc(var(--u) * 150); width: calc(var(--u) * 500); box-sizing: border-box; padding: calc(var(--u) * 26); border: calc(var(--u) * 4) solid #8a5a2d; border-radius: calc(var(--u) * 20); background: #fbf1d9; color: #3a2410; box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 12) rgba(0, 0, 0, .5); opacity: 0; transform: translateX(calc(var(--u) * 40)); pointer-events: none; transition: opacity .4s ease, transform .4s ease; }
+.tasting-result[data-visible="true"] { opacity: 1; transform: none; pointer-events: auto; }
+.tasting-gauges { display: grid; gap: calc(var(--u) * 14); }
+.tasting-gauge { opacity: .35; transition: opacity .3s ease; }
+.tasting-gauge[data-shown="true"] { opacity: 1; }
+.tasting-gauge .flat-gauge-fill { transition: width .45s ease-out; }
+.tasting-comment { margin-top: calc(var(--u) * 22); padding-top: calc(var(--u) * 16); border-top: calc(var(--u) * 2) solid rgba(138, 90, 45, .45); opacity: 0; transition: opacity .35s ease; }
+.tasting-comment[data-visible="true"] { opacity: 1; }
+.tasting-comment h3 { margin: 0 0 calc(var(--u) * 6); font-size: calc(var(--u) * 20); color: #8a5a2d; }
+.tasting-comment p { margin: 0; font-size: calc(var(--u) * 22); line-height: 1.5; }
+.tasting-controls { right: calc(var(--u) * 30); bottom: calc(var(--u) * 28); display: flex; gap: calc(var(--u) * 14); z-index: 2; }
+.tasting-controls button { font-size: calc(var(--u) * 22); padding: calc(var(--u) * 12) calc(var(--u) * 28); min-height: calc(var(--u) * 54); }
+.tasting-scene[data-reduced-motion="true"] *, .tasting-scene[data-reduced-motion="true"] { animation: none !important; transition: none !important; }
+@keyframes tasting-dim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tasting-rise { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tasting-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tasting-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--u) * -6)); } }
+/* While the scene is up the editor stays mounted (state intact) but is neither visible, focusable nor clickable. */
+.ks-stage[data-tasting="true"] > :not(.tasting-scene) { visibility: hidden; }
+.ks-replay { margin-top: calc(var(--u) * 8); }
+.tasting-result .flat-gauge { grid-template-columns: calc(var(--u) * 150) 1fr calc(var(--u) * 44); }
+/* Change from the previous tasting (Issue #82). The sign is part of the text, so the colour is never the only cue. */
+.tasting-gauge { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: calc(var(--u) * 8); }
+.tasting-delta { min-width: calc(var(--u) * 56); text-align: right; font-size: calc(var(--u) * 20); font-weight: 700; color: #6b5a40; }
+.tasting-delta[data-direction="up"] { color: #1f6b2c; }
+.tasting-delta[data-direction="down"] { color: #a8321f; }
+.tasting-comment .tasting-trend { margin-top: calc(var(--u) * 10); font-weight: 700; color: #8a4a14; }
+.tasting-comment .tasting-hint { margin-top: calc(var(--u) * 6); font-size: calc(var(--u) * 20); color: #5a3a1a; }
+/* Same pill buttons as the kitchen's action row (Issue #84). */
+.tasting-controls button { border-radius: calc(var(--u) * 999); border: calc(var(--u) * 3) solid #c9993f; font: inherit; font-weight: 800; font-size: calc(var(--u) * 23); cursor: pointer; }
+.tasting-controls .primary-button { background: #8a4a14; color: #fff7e8; }
+.tasting-controls .secondary-button { background: #fbf1d9; color: #3a2410; }
+.tasting-controls button:hover { filter: brightness(1.08); }
+.tasting-controls button:focus-visible { outline: calc(var(--u) * 3) solid #fff; outline-offset: calc(var(--u) * 2); }

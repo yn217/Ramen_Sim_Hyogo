@@ -1,3 +1,5 @@
+> **2026-10-14更新：** このページはPR #31時点の**実装経緯**を記録した履歴資料であり、現在の仕様の正本ではありません。[最新料理モックアップ仕様](../game-design/cooking-mockup-2026-10-14.md) を参照。特に立ち絵の棒立ち→調理案内ポーズ、g/mlの入力→調味料回数、位置調整UI撤去、真上視点→共通斜め視点を優先します。
+
 # Cooking screen: mockup layout in the real game
 
 Reference (design master): the mockup supplied with the task (1672x941). Implementation: `src/ui/cooking/PlayableApp.tsx`,

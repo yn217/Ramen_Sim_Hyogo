@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, bowlSurfaceRegionInCanvas, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, placementMaskForVessel, pointerToVesselPlacement, projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, bowlSurfaceRegionInCanvas, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, placementMaskForVessel, pointerToVesselPlacement, projectBowlPoint, tastingSteamAnchorsInCanvas } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVessel, prototypeVesselForId, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
 import { surfaceRegionRenderScaleForRole } from "../../src/ui/cooking/multi-surface-vessel.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
@@ -155,6 +155,29 @@ it("renders the broth a little fuller while preserving the authored noodle size"
   expect(fullerBroth.height / previousVolume.height).toBeCloseTo(BROTH_SURFACE_SCALE / 1.1, 12);
 });
 
+it.each(["vessel.indigo_bowl", "vessel.divided_platter", "vessel.tsukemen_set"])("anchors tasting steam on the primary noodle surface for %s", (vesselId) => {
+  const vessel = prototypeVesselForId(vesselId);
+  expect(vessel).toBeDefined();
+  if (!vessel) throw new Error(`missing_vessel:${vesselId}`);
+  const width = 960;
+  const height = 540;
+  const surface = bowlLiquidSurfaceInCanvas(width, height, vessel);
+  const anchors = tastingSteamAnchorsInCanvas(width, height, vessel);
+
+  expect(anchors).toHaveLength(3);
+  expect(anchors[1]!.x).toBeCloseTo(surface.centerX / width, 12);
+  expect(anchors[1]!.y).toBeCloseTo((surface.centerY - surface.height * 0.08) / height, 12);
+  expect(anchors[0]!.x).toBeLessThan(anchors[1]!.x);
+  expect(anchors[2]!.x).toBeGreaterThan(anchors[1]!.x);
+  for (const anchor of anchors) {
+    expect(Math.abs(anchor.x * width - surface.centerX)).toBeLessThan(surface.width / 2);
+  }
+  if (vessel.surfaceRegions) {
+    const dippingSurface = bowlBrothSurfaceInCanvas(width, height, BROTH_SURFACE_SCALE, vessel);
+    expect(Math.abs(anchors[1]!.x * width - dippingSurface.centerX)).toBeGreaterThan(surface.width * 0.2);
+  }
+});
+
 it("rejects invalid broth surface expansion factors", () => {
   expect(() => bowlBrothSurfaceInCanvas(1280, 720, 0.99)).toThrow("invalid_broth_surface_scale");
   expect(() => bowlBrothSurfaceInCanvas(1280, 720, Number.NaN)).toThrow("invalid_broth_surface_scale");
@@ -167,7 +190,7 @@ it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(
     const surface = bowlLiquidSurfaceInCanvas(width, height);
     const fitted = noodleSpriteSize(surface.width, 1619, 971);
     expect(fitted.width / fitted.height).toBeCloseTo(1619 / 971, 12);
-    expect(fitted.width).toBeCloseTo(surface.width * 0.85, 12);
+    expect(fitted.width).toBeCloseTo(surface.width * 0.9, 12);
     // The v8 sprite has transparent vertical margins; assert its authored alpha content stays
     // inside the liquid ellipse rather than incorrectly constraining the transparent canvas.
     expect(fitted.height * ((850 - 218) / 971)).toBeLessThan(surface.height);

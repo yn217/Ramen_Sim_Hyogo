@@ -1,6 +1,6 @@
 # 器・盛り付けジオメトリ — 生成・制作プロンプト
 
-すべて制作待ち。各プロンプトは独立して使う。共通仕様は [制作仕様](../production-spec.md) を参照。
+旧プロンプトには上面視点の語が残っていたが、**2026-10-14以降に料理画面へ新規制作する器はすべて最新モックアップ準拠の共通3/4斜め俯瞰視点**。参照：[新仕様](../../game-design/cooking-mockup-2026-10-14.md)、[制作仕様](../production-spec.md)。元の上視点画像は削除しない。必ず「器＋スープ＋麺」の完成見本を先に整合させ、その後器内側／前縁／液面／配置マスクを同一キャンバス・同一透視で作成する。各プロンプトの個別器形状は保つが、視点はここに統一する。
 
 合計 **12 件**。
 
@@ -15,9 +15,9 @@
 - **形式:** PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered
 
 ```text
-Asset BWL001 — 藍色の伝統ラーメン鉢. Specific creative direction: Round deep ceramic ramen bowl with cobalt blue wave pattern, orthographic top-down, base interior and separately compositable front rim / mask pack.
+Asset BWL001 — 藍色の伝統ラーメン鉢. Specific creative direction: Round deep ceramic ramen bowl with cobalt blue wave pattern, matching the shared 3/4 oblique camera, base interior and separately compositable front rim / mask pack.
 
-Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and consistent overhead camera; preview composite separately.
+Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and the single registered 3/4 oblique camera with identical anchors and front-edge occlusion; preview composite separately.
 
 Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
 
@@ -78,9 +78,9 @@ BWL017と同一のキャンバス・カメラに正規化登録した近縁マ�
 - **形式:** PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered
 
 ```text
-Asset BWL002 — 白磁ラーメン鉢. Specific creative direction: Simple glossy ivory porcelain ramen bowl, clean neutral rim, top-down, base/interior plus occluding front rim and mask pack.
+Asset BWL002 — 白磁ラーメン鉢. Specific creative direction: Simple glossy ivory porcelain ramen bowl, clean neutral rim, shared 3/4 oblique camera view, base/interior plus occluding front rim and mask pack.
 
-Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and consistent overhead camera; preview composite separately.
+Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and the single registered 3/4 oblique camera with identical anchors and front-edge occlusion; preview composite separately.
 
 Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
 
@@ -98,9 +98,9 @@ Quality constraints / negative prompt: No noodles, soup, garnish, hands, letteri
 - **形式:** PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered
 
 ```text
-Asset BWL003 — 黒釉ラーメン鉢. Specific creative direction: Deep charcoal ceramic ramen bowl with subdued handmade glaze, top-down, interior and front lip / mask pack.
+Asset BWL003 — 黒釉ラーメン鉢. Specific creative direction: Deep charcoal ceramic ramen bowl with subdued handmade glaze, shared 3/4 oblique camera view, interior and front lip / mask pack.
 
-Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and consistent overhead camera; preview composite separately.
+Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and the single registered 3/4 oblique camera with identical anchors and front-edge occlusion; preview composite separately.
 
 Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
 
@@ -118,9 +118,9 @@ Quality constraints / negative prompt: No noodles, soup, garnish, hands, letteri
 - **形式:** PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered
 
 ```text
-Asset BWL004 — フレンチ風浅皿. Specific creative direction: Large elegant ivory shallow wide rim plate for noodle soup with generous negative space, top-down, rim and editable placement mask pack.
+Asset BWL004 — フレンチ風浅皿. Specific creative direction: Large elegant ivory shallow wide rim plate for noodle soup with generous negative space, shared 3/4 oblique camera view, rim and editable placement mask pack.
 
-Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and consistent overhead camera; preview composite separately.
+Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and the single registered 3/4 oblique camera with identical anchors and front-edge occlusion; preview composite separately.
 
 Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
 
@@ -138,9 +138,9 @@ Quality constraints / negative prompt: No noodles, soup, garnish, hands, letteri
 - **形式:** PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered
 
 ```text
-Asset BWL005 — フレンチ平皿. Specific creative direction: Broad near-flat white gourmet plating plate with empty center, no broth built in, top-down, accurate plate mask and subtle shadow pack.
+Asset BWL005 — フレンチ平皿. Specific creative direction: Broad near-flat white gourmet plating plate with empty center, no broth built in, shared 3/4 oblique camera view, accurate plate mask and subtle shadow pack.
 
-Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and consistent overhead camera; preview composite separately.
+Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and the single registered 3/4 oblique camera with identical anchors and front-edge occlusion; preview composite separately.
 
 Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
 
@@ -168,9 +168,9 @@ Quality constraints / negative prompt: No noodles, soup, garnish, hands, letteri
 - **形式:** PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered
 
 ```text
-Asset BWL006 — ワンプレート皿. Specific creative direction: Large oval ceramic platter segmented in three practical areas for noodles, dipping broth cup and toppings, top-down base/mask pack.
+Asset BWL006 — ワンプレート皿. Specific creative direction: Large oval ceramic platter segmented in three practical areas for noodles, dipping broth cup and toppings, shared 3/4 oblique camera view base/mask pack.
 
-Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and consistent overhead camera; preview composite separately.
+Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and the single registered 3/4 oblique camera with identical anchors and front-edge occlusion; preview composite separately.
 
 Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
 
@@ -190,7 +190,7 @@ Quality constraints / negative prompt: No noodles, soup, garnish, hands, letteri
 ```text
 Asset BWL007 — つけ麺セット. Specific creative direction: Two separate matching ceramic bowls for noodles and dipping soup, correctly aligned pack with independent masks and front rims.
 
-Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and consistent overhead camera; preview composite separately.
+Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and the single registered 3/4 oblique camera with identical anchors and front-edge occlusion; preview composite separately.
 
 Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
 
@@ -218,9 +218,9 @@ Quality constraints / negative prompt: No noodles, soup, garnish, hands, letteri
 - **形式:** PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered
 
 ```text
-Asset BWL008 — 丹波焼モチーフ器. Specific creative direction: Original handmade brown/olive ceramic bowl inspired by traditional regional pottery textures; unique nontrademark pattern, top-down pack.
+Asset BWL008 — 丹波焼モチーフ器. Specific creative direction: Original handmade brown/olive ceramic bowl inspired by traditional regional pottery textures; unique nontrademark pattern, shared 3/4 oblique camera view pack.
 
-Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and consistent overhead camera; preview composite separately.
+Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and the single registered 3/4 oblique camera with identical anchors and front-edge occlusion; preview composite separately.
 
 Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
 
@@ -248,9 +248,9 @@ Quality constraints / negative prompt: No noodles, soup, garnish, hands, letteri
 - **形式:** PNG RGBA 1536x1536; pack interior+front rim+alpha mask all registered
 
 ```text
-Asset BWL009 — 彩色木製トレイ. Specific creative direction: Empty light wood serving tray that can accommodate bowls and side dishes, orthographic top-down asset with accurate mask.
+Asset BWL009 — 彩色木製トレイ. Specific creative direction: Empty light wood serving tray that can accommodate bowls and side dishes, matching the shared 3/4 oblique camera asset with accurate mask.
 
-Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and consistent overhead camera; preview composite separately.
+Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and the single registered 3/4 oblique camera with identical anchors and front-edge occlusion; preview composite separately.
 
 Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
 
@@ -268,9 +268,9 @@ Quality constraints / negative prompt: No noodles, soup, garnish, hands, letteri
 - **形式:** PNG RGBA; BWL031 は斜め視点の単独小皿候補。器前縁/配置マスクは未整備
 
 ```text
-Asset BWL010 — 小皿・薬味. Specific creative direction: Small plain neutral ceramic garnish saucer for side toppings, top-down, mask and rim pack.
+Asset BWL010 — 小皿・薬味. Specific creative direction: Small plain neutral ceramic garnish saucer for side toppings, shared 3/4 oblique camera view, mask and rim pack.
 
-Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and consistent overhead camera; preview composite separately.
+Create production-ready matching pack: vessel interior/base texture, separately compositable foreground rim/occlusion layer and valid placement mask, aligned pixels and the single registered 3/4 oblique camera with identical anchors and front-edge occlusion; preview composite separately.
 
 Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate semi-painterly anime rendering, thin controlled linework, layered translucent lilac-pink iris gradients where people are present, softly diffused highlights, gentle color gradients and realistic soft contact shadows; warm parchment, carved wood and brass for UI. Keep cohesive with the established Ramen Sim Hyogo concept; use original artwork, not direct copies of existing games.
 

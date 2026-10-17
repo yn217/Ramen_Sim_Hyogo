@@ -1,8 +1,7 @@
 /**
  * Registered tableware (asset manifest BWL001-BWL010) and which of them the dish renderer can actually draw.
- * A bowl is selectable only when it maps to a vessel in `vessels.prototype.json`; the others are listed as "artwork in progress"
- * and can never change the recipe. Codex stage 2 (Pixi layers / opening / mask per bowl) turns a bowl on by adding its
- * `vesselId` mapping here together with a vessel entry; no UI change is needed.
+ * A bowl is selectable only when it maps to a vessel in `vessels.prototype.json` and its allowed styles match the current vessel.
+ * Unmapped artwork remains visible but cannot change the recipe. Renderer support and style compatibility are separate checks.
  */
 export interface BowlEntry {
   assetId: string;
@@ -33,9 +32,14 @@ export interface BowlOption {
   current: boolean;
 }
 
-export function bowlOptions(vessels: readonly { id: string }[], currentVesselId: string, registry: readonly BowlEntry[] = BOWL_REGISTRY): BowlOption[] {
+export function bowlOptions(vessels: readonly { id: string; allowedStyles?: readonly string[] }[], currentVesselId: string, registry: readonly BowlEntry[] = BOWL_REGISTRY, recipeStyle?: string): BowlOption[] {
+  const currentStyles = vessels.find((vessel) => vessel.id === currentVesselId)?.allowedStyles;
+  const activeStyle = recipeStyle ?? (currentStyles?.length === 1 ? currentStyles[0] : undefined);
   return registry.map((entry) => {
-    const supported = entry.vesselId !== null && vessels.some((vessel) => vessel.id === entry.vesselId);
+    const target = entry.vesselId === null ? undefined : vessels.find((vessel) => vessel.id === entry.vesselId);
+    const registered = target !== undefined;
+    const styleCompatible = !activeStyle || !target?.allowedStyles || target.allowedStyles.includes(activeStyle);
+    const supported = entry.vesselId !== null && registered && styleCompatible;
     return { entry, supported, current: supported && entry.vesselId === currentVesselId };
   });
 }
