@@ -172,6 +172,30 @@ function validatePlanInput(input: { gameDay: number; menuRevision: number; seed:
   if (typeof input.seed !== "string" || input.seed.length === 0) throw new Error("invalid_service_seed");
 }
 
+function validateCommitInput(plan: ServiceDayPlan, state: ShopState): void {
+  validatePlanInput(plan);
+  if (!Array.isArray(plan.orders)) throw new Error("invalid_service_orders");
+  const orderIds = new Set<string>();
+  for (const order of plan.orders) {
+    if (!order || typeof order.orderId !== "string" || !order.orderId.trim()
+      || typeof order.customerTypeId !== "string" || !order.customerTypeId.trim()
+      || typeof order.recipeId !== "string" || !order.recipeId.trim()
+      || !Number.isSafeInteger(order.quantity) || order.quantity <= 0) {
+      throw new Error("invalid_service_order");
+    }
+    if (orderIds.has(order.orderId)) throw new Error("duplicate_service_order_id");
+    orderIds.add(order.orderId);
+  }
+  if (!Number.isSafeInteger(state.money) || state.money < 0) throw new Error("invalid_shop_money");
+  if (!Number.isSafeInteger(state.fame) || state.fame < 0) throw new Error("invalid_shop_fame");
+  if (!Number.isSafeInteger(state.reputation) || state.reputation < 0) throw new Error("invalid_shop_reputation");
+  if (!state.quantities || typeof state.quantities !== "object" || Array.isArray(state.quantities)) throw new Error("invalid_shop_stock");
+  for (const quantity of Object.values(state.quantities)) {
+    if (!Number.isSafeInteger(quantity) || quantity < 0) throw new Error("invalid_stock_quantity");
+  }
+  if (!state.serviceDays || typeof state.serviceDays !== "object" || Array.isArray(state.serviceDays)) throw new Error("invalid_service_ledger");
+}
+
 function contextualPreference(archetype: CustomerArchetype, item: MenuItem, context: ServiceContext, rules: CustomerRules): number {
   const regionMatch = context.regionId !== undefined
     && item.regionId === context.regionId
@@ -232,6 +256,7 @@ export class CustomerService {
   }
 
   commitDay(plan: ServiceDayPlan, state: ShopState): { state: ShopState; result: ServiceDayResult; code: "applied" | "already_applied" } {
+    validateCommitInput(plan, state);
     const transactionId = `service:${plan.gameDay}:${plan.menuRevision}:${plan.seed}`;
     const existing = state.serviceDays[plan.gameDay];
     if (existing) {
@@ -253,16 +278,16 @@ export class CustomerService {
     for (const order of plan.orders) {
       const item = menuById.get(order.recipeId);
       const archetype = archetypeById.get(order.customerTypeId);
-      const requested = Math.max(0, Math.floor(order.quantity));
-      if (!item || !archetype || requested === 0) {
-        if (requested > 0) unserved.push({ ...order, quantity: requested });
+      const requested = order.quantity;
+      if (!item || !archetype) {
+        unserved.push({ ...order, quantity: requested });
         continue;
       }
 
       let servable = requested;
       for (const [ingredientId, amount] of Object.entries(item.requirements)) {
         if (amount === 0) continue;
-        const stock = Math.max(0, Math.floor(remaining[ingredientId] ?? 0));
+        const stock = remaining[ingredientId] ?? 0;
         servable = Math.min(servable, Math.floor(stock / amount));
       }
       if (servable < requested) unserved.push({ ...order, quantity: requested - servable });
@@ -270,7 +295,7 @@ export class CustomerService {
 
       for (const [ingredientId, amount] of Object.entries(item.requirements)) {
         const used = amount * servable;
-        remaining[ingredientId] = Math.max(0, Math.floor(remaining[ingredientId] ?? 0)) - used;
+        remaining[ingredientId] = (remaining[ingredientId] ?? 0) - used;
         ingredientConsumed[ingredientId] = (ingredientConsumed[ingredientId] ?? 0) + used;
       }
       served.push({ ...order, quantity: servable });
@@ -281,6 +306,13 @@ export class CustomerService {
       const orderReputation = delta * servable;
       reputationDelta += orderReputation;
       feedback.push({ orderId: order.orderId, textKey: `customer.feedback.${archetype.id}.${band}`, reputationDelta: orderReputation });
+    }
+
+    if (![revenue, fameDelta, reputationDelta, state.money + revenue, state.fame + fameDelta, Math.max(0, state.reputation + reputationDelta)].every(Number.isSafeInteger)) {
+      throw new Error("service_result_overflow");
+    }
+    for (const amount of Object.values(ingredientConsumed)) {
+      if (!Number.isSafeInteger(amount)) throw new Error("service_result_overflow");
     }
 
     const result: ServiceDayResult = { transactionId, served, unserved, revenue, ingredientConsumed, feedback, fameDelta, reputationDelta };

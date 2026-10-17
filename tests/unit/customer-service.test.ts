@@ -135,6 +135,29 @@ it("returns the existing result for the same transaction and rejects a different
   expect(() => service.commitDay(other, first.state)).toThrow("day_already_committed");
 });
 
+it("rejects malformed plans instead of silently rounding or applying duplicate order IDs", () => {
+  const service = new CustomerService(archetypes, menu);
+  const state = stocked(10, 10);
+  const fractional = { gameDay: 1, menuRevision: 1, seed: "fractional", orders: [{ orderId: "o1", customerTypeId: "local", recipeId: "shoyu", quantity: 1.5 }] };
+  expect(() => service.commitDay(fractional, state)).toThrow("invalid_service_order");
+  const duplicate = { gameDay: 1, menuRevision: 1, seed: "duplicate", orders: [
+    { orderId: "o1", customerTypeId: "local", recipeId: "shoyu", quantity: 1 },
+    { orderId: "o1", customerTypeId: "tourist", recipeId: "miso", quantity: 1 },
+  ] };
+  expect(() => service.commitDay(duplicate, state)).toThrow("duplicate_service_order_id");
+  expect(state).toEqual(stocked(10, 10));
+});
+
+it("rejects invalid saved inventory and currency overflow atomically", () => {
+  const service = new CustomerService(archetypes, menu);
+  const plan = { gameDay: 5, menuRevision: 1, seed: "overflow", orders: [{ orderId: "5-0", customerTypeId: "local", recipeId: "shoyu", quantity: 1 }] };
+  expect(() => service.commitDay(plan, stocked(-1, 10))).toThrow("invalid_stock_quantity");
+  const state = { ...stocked(10, 10), money: Number.MAX_SAFE_INTEGER };
+  expect(() => service.commitDay(plan, state)).toThrow("service_result_overflow");
+  expect(state.money).toBe(Number.MAX_SAFE_INTEGER);
+  expect(state.quantities).toEqual({ noodle: 10, broth: 10 });
+});
+
 it("commits a zero-customer day with no sales and no stock change", () => {
   const service = new CustomerService(archetypes, menu, {
     version: "zero",
