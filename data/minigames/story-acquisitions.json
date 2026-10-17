@@ -11,7 +11,7 @@
       }
     },
     { "eventId": "PRO002", "gameId": "minigame.harvest_timing", "contextIngredientId": "ingredient.egg", "initialStock": { "ingredient.egg": 3, "ingredient.scallion": 3 } },
-    { "eventId": "AW001", "gameId": "minigame.harvest_timing", "contextIngredientId": "ingredient.onion", "initialStock": { "ingredient.onion": 3 } },
+    { "eventId": "AW001", "gameId": "minigame.harvest_timing", "contextIngredientId": "ingredient.onion", "initialStock": { "ingredient.onion": 3 }, "backgroundAssetId": "BG017" },
     { "eventId": "AW002", "gameId": "minigame.harvest_timing", "contextIngredientId": "ingredient.octopus", "initialStock": { "ingredient.octopus": 3 } },
     { "eventId": "HA001", "gameId": "minigame.harvest_timing", "contextIngredientId": "ingredient.salt", "initialStock": { "ingredient.salt": 3 } },
     { "eventId": "HA002", "gameId": "minigame.harvest_timing", "contextIngredientId": "ingredient.soy", "initialStock": { "ingredient.soy": 3 } },

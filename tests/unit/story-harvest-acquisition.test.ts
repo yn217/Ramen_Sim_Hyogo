@@ -22,6 +22,7 @@ it("maps every current ingredient unlock event to the approved three-pack harves
     expect(Object.values(mapping.initialStock)).toEqual(ids.map(() => 3));
     expect(mapping.gameId).toBe(config.gameId);
   }
+  expect(acquisitionData.events.filter((entry) => entry.backgroundAssetId).map((entry) => entry.eventId)).toEqual(["AW001"]);
 });
 
 it.each(acquisitionData.events)("commits the configured acquisition and every bundled reward for $eventId", (mapping) => {

@@ -63,9 +63,8 @@ export interface StoryMapControllerProps {
 type EventRecord = MapEventLike & StoryMapSessionEvent & { chapter?: string };
 const REGIONS = (storyRegions as { regions: RegionLike[] }).regions;
 const EVENTS = (storyEvents as { events: EventRecord[] }).events;
-const ACQUISITIONS = (acquisitionData as { events: { eventId: string; contextIngredientId: string; initialStock: Record<string, number> }[] }).events;
+const ACQUISITIONS = (acquisitionData as { events: { eventId: string; contextIngredientId: string; initialStock: Record<string, number>; backgroundAssetId?: string }[] }).events;
 const HARVEST_BACKGROUND_BY_ASSET_ID: Readonly<Record<string, string>> = { BG017: bg017Url };
-const HARVEST_BACKGROUND_ASSET_ID_BY_INGREDIENT: Readonly<Record<string, string>> = { "ingredient.onion": "BG017" };
 const DIALOGUES = (dialogueData as unknown as { dialogues: DialogueDefinition[] }).dialogues;
 const CHARACTERS = (characterData as { characters: { id: string; nameJa: string; nameEn: string }[] }).characters;
 const SEASONS = validateRegionalSeasons(seasonData as unknown as RegionalSeasonData, REGIONS.map((r) => r.id), (unlockIngredients as { items: { id: string }[] }).items.map((i) => i.id));
@@ -191,15 +190,13 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
                   return;
                 }
                 const targetImage = ingredientImage(VISUALS[config.contextIngredientId]);
-                const backgroundAssetId = HARVEST_BACKGROUND_ASSET_ID_BY_INGREDIENT[config.contextIngredientId];
+                const backgroundSrc = config.backgroundAssetId ? HARVEST_BACKGROUND_BY_ASSET_ID[config.backgroundAssetId] : undefined;
                 setAcquisitionInfo({
                   eventTitle: dict[activeEvent.titleKey] ?? activeEvent.id,
                   target: dict[`story.item.${config.contextIngredientId}`] ?? config.contextIngredientId,
                   targetIngredientId: config.contextIngredientId,
                   ...(targetImage ? { targetImage } : {}),
-                  ...(backgroundAssetId && HARVEST_BACKGROUND_BY_ASSET_ID[backgroundAssetId]
-                    ? { backgroundSrc: HARVEST_BACKGROUND_BY_ASSET_ID[backgroundAssetId] }
-                    : {}),
+                  ...(backgroundSrc ? { backgroundSrc } : {}),
                   rewards: Object.entries(config.initialStock).map(([id, amount]) => {
                     const image = ingredientImage(VISUALS[id]);
                     return { id, amount, name: dict[`story.item.${id}`] ?? id, ...(image ? { image } : {}) };
