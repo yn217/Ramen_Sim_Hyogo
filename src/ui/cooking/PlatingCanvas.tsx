@@ -866,6 +866,9 @@ function drawDish(
   const sceneRoot = app.stage;
   sceneRoot.pivot.set(width / 2, height / 2);
   sceneRoot.position.set(width / 2, height / 2);
+  // The vessel art is fit to the canvas width. Reserve a safe inset in the
+  // presentation-only tasting scene so the reveal zoom cannot crop either rim.
+  if (props.presentationMode === "tasting") sceneRoot.scale.set(0.82);
   host.dataset.presentationMode = props.presentationMode ?? "editing";
   host.dataset.tastingRevealActive = String(props.presentationMode === "tasting");
   if (props.presentationMode === "tasting" && !tastingStaticFallback) {
