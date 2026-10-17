@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PrototypeRecipe } from "../../systems/cooking/prototype/index.js";
 import { FlatGauge } from "./MockControls.js";
 import { initialTastingState, timingFor, tastingReducer, type TastingStageProps } from "./tasting-presentation.js";
@@ -19,6 +19,41 @@ export interface TastingPresentationProps {
   /** Renders the Pixi stage (camera, steam). Receives the contract props; Codex owns what is drawn. */
   renderStage: (props: TastingStageProps) => ReactNode;
   onBackToEdit: () => void;
+}
+
+/** Deterministic sparkle/steam particles for the result burst (no randomness, so every run looks the same). */
+const FX_PARTICLES = Array.from({ length: 16 }, (_, index) => {
+  const angle = (index / 16) * Math.PI * 2 + (index % 3) * 0.18;
+  const radius = 230 + ((index * 37) % 5) * 22;
+  return {
+    key: index,
+    kind: index % 3 === 0 ? "puff" : "spark",
+    x: Math.round(Math.cos(angle) * radius * 1.2),
+    y: Math.round(Math.sin(angle) * radius * 0.8) - (index % 2 ? 40 : 0),
+    delay: `${((index * 53) % 7) * 0.015}s`,
+    size: 26 + ((index * 29) % 4) * 10,
+  };
+});
+
+/** One-shot decorative burst shown when the scene reaches the result phase. Pointer-events none; auto-hides after ~1.5s. */
+function TastingFxBurst() {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setDone(true), 1500);
+    return () => window.clearTimeout(id);
+  }, []);
+  if (done) return null;
+  return (
+    <div className="tasting-fx-burst" aria-hidden="true">
+      {FX_PARTICLES.map((particle) => (
+        <span
+          key={particle.key}
+          className={`tasting-fx-particle tasting-fx-${particle.kind}`}
+          style={{ "--x": particle.x, "--y": particle.y, "--s": particle.size, "--d": particle.delay } as CSSProperties}
+        />
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -77,8 +112,9 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
       <div className="tasting-stage" data-role="tasting.stage" aria-label={labels.stage}>
         {renderStage({ recipe, phase: state.phase, reducedMotion, runId: state.runId, onRevealComplete, onStageFailed })}
       </div>
+      {state.phase === "result" && !reducedMotion ? <TastingFxBurst key={state.runId} /> : null}
       <div className="tasting-koharu" aria-hidden="true"><img src={portraitSrc} alt="" draggable={false} /></div>
-      <p className="tasting-bubble" role="status" aria-live="polite" data-role="tasting.bubble"><strong>{speakerName}</strong><span>{line}</span></p>
+      <p className="tasting-bubble" role="status" aria-live="polite" data-role="tasting.bubble"><strong>{speakerName}</strong><span key={line} className="tasting-bubble-line">{line}</span></p>
       <section className="tasting-result" data-role="tasting.result" data-visible={state.phase === "result"} aria-hidden={state.phase !== "result"}>
         {rank ? <div className="tasting-rank" data-role="tasting.rank" data-rank={rank.label} data-rank-index={rank.index} data-visible={resultReady}><strong aria-label={rank.label}>{rank.label}</strong><span>{rank.line}</span></div> : null}
         <div className="tasting-gauges" role="group" aria-label={labels.dialog}>
