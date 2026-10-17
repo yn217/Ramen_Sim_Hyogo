@@ -158,3 +158,19 @@
   from { transform: translateX(-130%); }
   to { transform: translateX(330%); }
 }
+
+/* ---- Petal drift (FX007 strips, TitleBackground > .title-fx-layer): slow translate across the upper scene.
+   Inside the ambient layer, so it is hidden with it (OS reduced motion and the in-app setting). */
+@media (prefers-reduced-motion: no-preference) {
+  .title-fx-layer .fx-petal { will-change: translate; }
+  .title-fx-layer .fx-petal-a { animation: fx-petal-drift 24s ease-in-out infinite alternate; }
+  .title-fx-layer .fx-petal-b { animation: fx-petal-drift 31s ease-in-out infinite alternate; animation-delay: -10s; }
+  .title-fx-layer .fx-petal-c { animation: fx-petal-drift 38s ease-in-out infinite alternate; animation-delay: -21s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-fx-layer .fx-petal { display: none; }
+}
+@keyframes fx-petal-drift {
+  from { translate: -5vw 0; }
+  to { translate: 9vw 4vh; }
+}

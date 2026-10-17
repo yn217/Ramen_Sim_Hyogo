@@ -120,3 +120,14 @@
     filter: drop-shadow(0 0 calc(var(--u) * 6) rgba(243, 207, 106, 0.8));
   }
 }
+
+/* ---- map bursts: click selection ring (FX008) and region-unlock sheet (FX006), placed by FiveRegionMap.
+   Pointer-events none comes from SpriteStrip. The sprites are frame-based, so reduced motion hides them explicitly. */
+.five-map-screen .fx-map-burst {
+  z-index: 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .five-map-screen .fx-map-burst {
+    display: none;
+  }
+}

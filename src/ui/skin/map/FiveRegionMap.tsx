@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
-import { useMemo, useState } from "react";
+import type { CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { SpriteStrip } from "../../fx/SpriteStrip.js";
 import map002 from "../../../../assets/maps/map002.svg?raw";
 import markers from "../../../../data/ui-skin/markers.json" with { type: "json" };
 import type { FiveRegionMapViewModel } from "../../screens/five-region-map-view-model.js";
@@ -51,6 +53,10 @@ const TINT: Record<string, { base: string; visited: string }> = {
 };
 const SELECTED_FILL = "#f3cf6a";
 
+/** OS-level reduced motion, read once at mount; the FX sprites then render nothing. */
+const prefersReducedMotion = (): boolean =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /**
  * Clickable five-province map. Polygons are real <button>-like SVG groups (keyboard + pointer); the sea around them is not
  * clickable. UI013 markers sit on top with `pointer-events: none` so they never steal clicks from the polygon below.
@@ -61,6 +67,43 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
   const px = (n: number): string => `calc(var(--u) * ${n})`;
   /** Area under the pointer (drives the hover scale of its marker; purely visual). */
   const [hoverArea, setHoverArea] = useState<string | null>(null);
+
+  /* Decorative FX: a click ring (FX008) on every pick and a region-unlock burst (FX006) when a visited flag turns true.
+     Each play is keyed by a sequence number so it restarts, and it removes itself when done. */
+  const [reducedMotion] = useState(prefersReducedMotion);
+  const [clickFx, setClickFx] = useState<{ n: number; regionId: string } | null>(null);
+  const [unlockFx, setUnlockFx] = useState<{ n: number; regionId: string }[]>([]);
+  const seq = useRef(0);
+  const visitedPrev = useRef<Map<string, boolean> | null>(null);
+  const pick = (regionId: string): void => {
+    onSelect(regionId);
+    seq.current += 1;
+    setClickFx({ n: seq.current, regionId });
+  };
+  useEffect(() => {
+    const now = new Map<string, boolean>(vm.nodes.map((node) => [node.id, node.visited === true]));
+    const prev = visitedPrev.current;
+    visitedPrev.current = now;
+    if (!prev) return; // first render: already-visited regions do not replay their unlock
+    const fresh: { n: number; regionId: string }[] = [];
+    now.forEach((visited, id) => {
+      if (visited && prev.get(id) === false) {
+        seq.current += 1;
+        fresh.push({ n: seq.current, regionId: id });
+      }
+    });
+    if (fresh.length > 0) setUnlockFx((list) => [...list, ...fresh]);
+  }, [vm]);
+  /** Centre of a region's marker (the marker box is translated -88% of its own height), as an absolute style for an FX sprite. */
+  const burstStyle = (regionId: string): CSSProperties | undefined => {
+    const shape = shapes.find((s) => nodeByArea.get(s.area)?.id === regionId);
+    const index = shape ? MARKER_BY_AREA[shape.area] : undefined;
+    if (!shape || index === undefined) return undefined;
+    const [mw, mh] = markerSize(index);
+    const markerH = size * 0.115 * (mh / mw);
+    return { left: `${(shape.cx / 2048) * 100}%`, top: `calc(${(shape.cy / 2048) * 100}% - ${px(markerH * 0.38)})`, transform: "translate(-50%, -50%)" };
+  };
+  const clickStyle = clickFx ? burstStyle(clickFx.regionId) : undefined;
   return (
     <div data-role="map.five" style={{ position: "relative", width: px(size), height: px(size) }}>
       <svg viewBox="0 0 2048 2048" role="group" aria-label={labels.mapAria} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", filter: "drop-shadow(0 12px 18px rgba(30,16,8,.45))" }}>
@@ -71,7 +114,7 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
           return (
             <path key={shape.area} className="skin-region" d={shape.d} role="button" tabIndex={0} aria-label={node.name} aria-pressed={selected}
               data-region-id={node.id} data-visited={node.visited} data-selected={selected}
-              onClick={() => onSelect(node.id)}
+              onClick={() => pick(node.id)}
               onPointerEnter={() => setHoverArea(shape.area)} onPointerLeave={() => setHoverArea((a) => (a === shape.area ? null : a))}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(node.id); } }}
               fill={selected ? SELECTED_FILL : (TINT[shape.area] ?? TINT["tamba"]!)[node.visited ? "visited" : "base"]} fillOpacity={selected ? 0.95 : 0.82}
@@ -95,6 +138,17 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
             {node.visited ? <span aria-hidden="true" className="fx-pop" style={{ position: "absolute", left: "-2%", top: "4%", fontSize: px(width * 0.2), filter: "drop-shadow(0 1px 2px rgba(0,0,0,.5))" }}>✔</span> : null}
           </div>
         );
+      })}
+      {clickFx && clickStyle ? (
+        <SpriteStrip key={`click-${clickFx.n}`} id="FX008" size={px(size * 0.26)} className="fx-map-burst" style={clickStyle} reducedMotion={reducedMotion}
+          onDone={() => setClickFx((cur) => (cur?.n === clickFx.n ? null : cur))} />
+      ) : null}
+      {unlockFx.map((fx) => {
+        const style = burstStyle(fx.regionId);
+        return style ? (
+          <SpriteStrip key={`unlock-${fx.n}`} id="FX006" size={px(size * 0.3)} className="fx-map-burst" style={style} reducedMotion={reducedMotion}
+            onDone={() => setUnlockFx((list) => list.filter((item) => item.n !== fx.n))} />
+        ) : null;
       })}
     </div>
   );

@@ -279,5 +279,7 @@
   "proto.tasting.rank.S": "すごい！ 大成功だよ！",
   "proto.tasting.rank.A": "いい出来！ もうひと工夫でもっと上を目指せるよ。",
   "proto.tasting.rank.B": "おいしくできたよ。ここからもっと良くなるね。",
-  "proto.tasting.rank.C": "うーん、今回は惜しかった…。でも大丈夫、次に活かそう！"
+  "proto.tasting.rank.C": "うーん、今回は惜しかった…。でも大丈夫、次に活かそう！",
+  "proto.play.settings_large_text": "文字を大きくする",
+  "proto.play.settings_large_text_help": "会話・吹き出し・試食コメントの文字を大きく表示します。"
 }

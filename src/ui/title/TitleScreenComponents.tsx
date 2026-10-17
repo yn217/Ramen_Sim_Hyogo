@@ -1,13 +1,32 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { SpriteStrip } from "../fx/SpriteStrip.js";
 
 // Bundled (hashed) URL: a raw absolute asset path only exists on the dev server and 404s in a production build.
 const koharuPortraitUrl = new URL("../../../assets/characters/portraits/ch001/CH001_base_standing.png", import.meta.url).href;
 
 type TitleAction = { label: string; onClick?: () => void; disabled?: boolean | undefined; tone?: "primary" | "secondary" | undefined };
 
+/** Ambient petal drifts (FX007) in the upper scene; sizes/opacity vary per instance, drift timing lives in title-fx.css. */
+const PETALS = [
+  { cls: "fx-petal-a", left: "6%", top: "10%", size: 190, opacity: 0.5 },
+  { cls: "fx-petal-b", left: "56%", top: "20%", size: 130, opacity: 0.45 },
+  { cls: "fx-petal-c", left: "76%", top: "4%", size: 230, opacity: 0.4 },
+] as const;
+
+/** OS-level reduced motion, read once at mount; the petal strips then render nothing. */
+const prefersReducedMotion = (): boolean =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export function TitleBackground({ children }: { children: ReactNode }) {
+  const [reducedMotion] = useState(prefersReducedMotion);
   return <div className="title-background">
-    <div className="title-fx-layer" aria-hidden="true">{Array.from({ length: 12 }, (_, index) => <span key={index} className="fx-mote" />)}</div>
+    <div className="title-fx-layer" aria-hidden="true">
+      {Array.from({ length: 12 }, (_, index) => <span key={index} className="fx-mote" />)}
+      {PETALS.map((petal) => (
+        <SpriteStrip key={petal.cls} id="FX007" fps={10} loop size={`calc(var(--u) * ${petal.size})`} className={`fx-petal ${petal.cls}`}
+          reducedMotion={reducedMotion} style={{ left: `${petal.left}`, top: `${petal.top}`, opacity: petal.opacity }} />
+      ))}
+    </div>
     {children}
   </div>;
 }

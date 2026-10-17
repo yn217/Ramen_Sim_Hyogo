@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useReducer, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PrototypeRecipe } from "../../systems/cooking/prototype/index.js";
 import { FlatGauge } from "./MockControls.js";
 import { initialTastingState, timingFor, tastingReducer, type TastingStageProps } from "./tasting-presentation.js";
+import { SpriteStrip } from "../fx/SpriteStrip.js";
+import { efxUrl } from "../fx/fx-assets.js";
 
 export interface TastingGauge { axis: string; label: string; value: number; tone: "red" | "amber" | "blue" | "purple" | "green"; /** Change from the previous tasting (display only); absent on the first tasting. */ delta?: { text: string; direction: "up" | "down" | "same" } }
 
@@ -19,6 +21,91 @@ export interface TastingPresentationProps {
   /** Renders the Pixi stage (camera, steam). Receives the contract props; Codex owns what is drawn. */
   renderStage: (props: TastingStageProps) => ReactNode;
   onBackToEdit: () => void;
+}
+
+/** Deterministic sparkle/steam particles for the result burst (no randomness, so every run looks the same). */
+const FX_PARTICLES = Array.from({ length: 16 }, (_, index) => {
+  const angle = (index / 16) * Math.PI * 2 + (index % 3) * 0.18;
+  const radius = 230 + ((index * 37) % 5) * 22;
+  return {
+    key: index,
+    kind: index % 3 === 0 ? "puff" : "spark",
+    x: Math.round(Math.cos(angle) * radius * 1.2),
+    y: Math.round(Math.sin(angle) * radius * 0.8) - (index % 2 ? 40 : 0),
+    delay: `${((index * 53) % 7) * 0.015}s`,
+    size: 26 + ((index * 29) % 4) * 10,
+  };
+});
+
+/** One-shot decorative burst shown when the scene reaches the result phase. Pointer-events none; auto-hides after ~1.5s. */
+function TastingFxBurst() {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setDone(true), 1500);
+    return () => window.clearTimeout(id);
+  }, []);
+  if (done) return null;
+  return (
+    <div className="tasting-fx-burst" aria-hidden="true">
+      {FX_PARTICLES.map((particle) => (
+        <span
+          key={particle.key}
+          className={`tasting-fx-particle tasting-fx-${particle.kind}`}
+          style={{ "--x": particle.x, "--y": particle.y, "--s": particle.size, "--d": particle.delay } as CSSProperties}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Mean of the gauge values (0 when there are no gauges). */
+function averageOf(gauges: readonly TastingGauge[]): number {
+  if (gauges.length === 0) return 0;
+  return gauges.reduce((sum, gauge) => sum + gauge.value, 0) / gauges.length;
+}
+
+/** Koharu reaction mark (EFX id) for the average score. */
+function reactionMarkId(average: number): string {
+  if (average >= 80) return "EFX019";
+  if (average >= 65) return "EFX010";
+  if (average >= 50) return "EFX009";
+  return "EFX006";
+}
+
+/**
+ * Sprite-art effects for the tasting scene (display only, aria-hidden, pointer-events none):
+ * a looping broth ripple while revealing; on the result phase a sparkle or disappointed puff over the bowl and Koharu's reaction mark.
+ * Mounted per run (keyed by runId); renders nothing under reduced motion.
+ */
+function TastingSpriteFx({ phase, average, reducedMotion }: { phase: string; average: number; reducedMotion: boolean }) {
+  // Step 1 turns on the second, slightly offset sparkle a moment after the first one starts (result phase only).
+  const [sparkleStep, setSparkleStep] = useState(0);
+  useEffect(() => {
+    if (phase !== "result") { setSparkleStep(0); return undefined; }
+    const id = window.setTimeout(() => setSparkleStep(1), 260);
+    return () => window.clearTimeout(id);
+  }, [phase]);
+  if (reducedMotion) return null;
+  if (phase === "reveal") {
+    return <SpriteStrip id="FX002" loop fps={8} size="calc(var(--u) * 320)" style={{ left: "calc(var(--u) * 750)", top: "calc(var(--u) * 360)" }} className="tasting-fx-ripple" reducedMotion={false} />;
+  }
+  if (phase !== "result") return null;
+  const markUrl = efxUrl(reactionMarkId(average));
+  return (
+    <>
+      {average >= 65 ? (
+        <>
+          <SpriteStrip id="FX004" fps={12} size="calc(var(--u) * 280)" style={{ left: "calc(var(--u) * 770)", top: "calc(var(--u) * 400)" }} className="tasting-fx-sparkle" reducedMotion={false} />
+          {sparkleStep >= 1 ? <SpriteStrip id="FX004" fps={12} size="calc(var(--u) * 220)" style={{ left: "calc(var(--u) * 880)", top: "calc(var(--u) * 340)" }} className="tasting-fx-sparkle tasting-fx-sparkle-late" reducedMotion={false} /> : null}
+        </>
+      ) : average < 50 ? (
+        <SpriteStrip id="FX005" fps={12} size="calc(var(--u) * 360)" style={{ left: "calc(var(--u) * 730)", top: "calc(var(--u) * 360)" }} className="tasting-fx-puff-sprite" reducedMotion={false} />
+      ) : (
+        <SpriteStrip id="FX004" fps={12} size="calc(var(--u) * 200)" style={{ left: "calc(var(--u) * 810)", top: "calc(var(--u) * 440)" }} className="tasting-fx-sparkle" reducedMotion={false} />
+      )}
+      {markUrl ? <div className="tasting-fx-reaction" aria-hidden="true"><img src={markUrl} alt="" draggable={false} /></div> : null}
+    </>
+  );
 }
 
 /**
@@ -77,8 +164,10 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
       <div className="tasting-stage" data-role="tasting.stage" aria-label={labels.stage}>
         {renderStage({ recipe, phase: state.phase, reducedMotion, runId: state.runId, onRevealComplete, onStageFailed })}
       </div>
+      {state.phase === "result" && !reducedMotion ? <TastingFxBurst key={state.runId} /> : null}
+      {!reducedMotion ? <TastingSpriteFx key={state.runId} phase={state.phase} average={averageOf(gauges)} reducedMotion={reducedMotion} /> : null}
       <div className="tasting-koharu" aria-hidden="true"><img src={portraitSrc} alt="" draggable={false} /></div>
-      <p className="tasting-bubble" role="status" aria-live="polite" data-role="tasting.bubble"><strong>{speakerName}</strong><span>{line}</span></p>
+      <p className="tasting-bubble" role="status" aria-live="polite" data-role="tasting.bubble"><strong>{speakerName}</strong><span key={line} className="tasting-bubble-line">{line}</span></p>
       <section className="tasting-result" data-role="tasting.result" data-visible={state.phase === "result"} aria-hidden={state.phase !== "result"}>
         {rank ? <div className="tasting-rank" data-role="tasting.rank" data-rank={rank.label} data-rank-index={rank.index} data-visible={resultReady}><strong aria-label={rank.label}>{rank.label}</strong><span>{rank.line}</span></div> : null}
         <div className="tasting-gauges" role="group" aria-label={labels.dialog}>
