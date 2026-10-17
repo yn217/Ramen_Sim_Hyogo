@@ -10,7 +10,12 @@ export type FxEvent =
   | { type: "drop_valid" }
   | { type: "drop_invalid" }
   | { type: "auto_arranged" }
-  | { type: "taste_confirmed"; scores: Readonly<Record<string, number>> };
+  | { type: "taste_confirmed"; scores: Readonly<Record<string, number>> }
+  | { type: "vessel_changed"; vesselId: string }
+  | { type: "history_navigated"; direction: "undo" | "redo" }
+  | { type: "portion_changed" }
+  /** A top-level screen switched (title, kitchen, settings, story-entry, story-map, story-kitchen). */
+  | { type: "screen_changed"; screen: string; from: string };
 
 type Listener = (event: FxEvent) => void;
 const listeners = new Set<Listener>();
