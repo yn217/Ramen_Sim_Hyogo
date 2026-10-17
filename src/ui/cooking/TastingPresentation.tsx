@@ -165,7 +165,8 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
     return () => opener?.focus?.();
   }, []);
   const resultReady = state.phase === "result" && state.gaugesShown >= count;
-  useEffect(() => { if (resultReady) primaryRef.current?.focus(); }, [resultReady]);
+  // Replay swaps Back for Skip: keep focus inside the dialog in both directions.
+  useEffect(() => { primaryRef.current?.focus(); }, [resultReady]);
   // Exit: back (button or Esc) plays a short scene-out, then calls onBackToEdit once. leavingRef blocks repeat presses.
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useRef(false);

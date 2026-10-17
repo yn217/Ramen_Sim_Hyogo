@@ -186,7 +186,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   );
 
   return (
-    <FiveRegionMapScreen vm={vm} selectedId={selected} onSelect={setSelected}
+    <FiveRegionMapScreen reducedMotion={prefersReduced} vm={vm} selectedId={selected} onSelect={setSelected}
       onVisit={(id) => { session.visit(id); sync(); }}
       onPlayEvent={(id) => { if (status === "ready") setPlaying(id); }}
       onRequestObjective={(event) => {
