@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { ShotSpec } from "./story-presentation.js";
 import "./story-shots.css";
 
@@ -20,10 +20,12 @@ const cgUrl = (assetId: string): string | undefined => {
 export function StoryShotPlayer({ shots, text, onCue }: { shots: readonly ShotSpec[]; text: (key: string) => string; onCue?: (cueId: string) => void }) {
   const [index, setIndex] = useState(0);
   const shot = shots[index];
+  /** Last shot index whose cue was fired, so a re-run effect (StrictMode remount) never plays it twice. */
+  const cuedRef = useRef(-1);
 
   useEffect(() => {
     if (!shot) return undefined;
-    if (shot.soundCueId) onCue?.(shot.soundCueId);
+    if (shot.soundCueId && cuedRef.current !== index) { cuedRef.current = index; onCue?.(shot.soundCueId); }
     if (index >= shots.length - 1) return undefined;
     const timer = window.setTimeout(() => setIndex((value) => value + 1), shot.durationMs);
     return () => window.clearTimeout(timer);
