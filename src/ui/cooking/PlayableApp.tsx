@@ -240,7 +240,9 @@ export function CookingWorkbenchScreen() {
     } catch {
       setNotice(text("proto.play.settings_storage_failed"));
     }
-  }, [text]);
+    // Load once: re-running on a language change would overwrite unsaved in-memory settings with the stored ones.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const availableById = new Map(manifestAudioAssets.map((asset) => [asset.id, asset] as const));
@@ -282,13 +284,17 @@ export function CookingWorkbenchScreen() {
     }
   }, [screen]);
 
+  /** Latest settings, so two patches in one batch both apply (the callback never reads a stale closure). */
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   const updateSettings = useCallback((patch: Partial<Omit<UserSettings, "schemaVersion">>) => {
-    const next = { ...settings, ...patch };
+    const next = { ...settingsRef.current, ...patch };
+    settingsRef.current = next;
     setSettings(next);
     const result = settingsServiceRef.current?.save(next);
     if (result && !result.ok) setNotice(text("proto.play.settings_save_failed"));
     else setNotice("");
-  }, [settings, text]);
+  }, [text]);
 
   const openSettings = useCallback((from: Screen) => {
     settingsReturnScreenRef.current = from;
@@ -427,6 +433,8 @@ export function CookingWorkbenchScreen() {
 
   /** Opens the shared cooking screen over the committed story kitchen. The locked kitchen keeps its short notice screen. */
   const openStoryKitchen = useCallback(() => {
+    // The new-story reset already ran on the map; leaving the map must not let a remount run it again.
+    setStartNewStory(false);
     const opened = openLiveStorySession(storyDeps());
     if (!opened.ok) { setScreen("story-kitchen"); return; }
     kitchenModeRef.current = "story";
@@ -460,27 +468,40 @@ export function CookingWorkbenchScreen() {
   /** The shop panel changes the committed story kitchen (packs, tastings, contest, day); reload the live session from it. */
   const reloadStorySession = useCallback(() => {
     const opened = openLiveStorySession(storyDeps());
-    if (!opened.ok) return;
+    // A live session that could not be re-read from the save may hold unsaved changes (e.g. a tasting whose commit failed):
+    // drop it and show the story-kitchen fallback instead of keeping unpaid state.
+    if (!opened.ok) { sessionRef.current = null; dragBridgeRef.current = null; setSnapshot(null); setScreen("story-kitchen"); return; }
     sessionRef.current = opened.value;
     dragBridgeRef.current = new PrototypePlatingDrag(opened.value);
     setSnapshot(opened.value.snapshot);
     setStoryTick((value) => value + 1);
   }, [storyDeps]);
 
+  /** Kitchen audio is released only when the kitchen is actually left (not when the leave dialog merely opens). */
+  const disposeKitchenAudio = (): void => {
+    audioServiceRef.current?.disposeScene("tasting");
+    audioServiceRef.current?.disposeScene("cooking");
+  };
   const returnToTitle = useCallback(() => {
     if (saveState === "failed" && sessionRef.current) setShowLeaveDialog(true);
-    else setScreen("title");
+    else { disposeKitchenAudio(); setScreen("title"); }
   }, [saveState]);
 
   const saveAndReturnToTitle = useCallback(() => {
     if (!persistAndRefresh()) return;
     setShowLeaveDialog(false);
+    disposeKitchenAudio();
     setScreen("title");
   }, [persistAndRefresh]);
 
   const discardAndReturnToTitle = useCallback(() => {
     try { recoveryPort?.remove(SAVE_SLOT); }
     catch { setNotice(text("proto.play.save_failed")); return; }
+    // The discarded recovery draft no longer backs "Continue"; fall back to whatever the persistent slot holds.
+    let persisted = false;
+    try { persisted = Boolean(savePort?.read(SAVE_SLOT)); } catch { persisted = false; }
+    setSaveAvailability(persisted ? { exists: true, valid: true } : { exists: false, valid: false });
+    disposeKitchenAudio();
     sessionRef.current = null;
     dragBridgeRef.current = null;
     setSnapshot(null);
@@ -488,13 +509,14 @@ export function CookingWorkbenchScreen() {
     setShowLeaveDialog(false);
     setSaveState("idle");
     setScreen("title");
-  }, [recoveryPort, text]);
+  }, [recoveryPort, savePort, text]);
 
   const installSession = useCallback((session: PrototypeCookingSession) => {
     kitchenModeRef.current = "free";
     setKitchenMode("free");
     sessionRef.current = session;
     dragBridgeRef.current = new PrototypePlatingDrag(session);
+    previousSlotsRef.current = undefined;
     setSnapshot(session.snapshot);
     setSelectedSlotId(null);
     setScreen("kitchen");
@@ -665,10 +687,12 @@ export function CookingWorkbenchScreen() {
       return;
     }
     try {
-      const slotId = session.snapshot.recipe.slots.findIndex((slot) => slot === null);
-      session.addTopping(ingredientId, Number(addQuantity), placement);
+      const next = session.addTopping(ingredientId, Number(addQuantity), placement);
+      audioServiceRef.current?.play("sfx.slot_drop", { ownerScene: "cooking" });
+      emitFx({ type: "topping_added", ingredientId });
+      const addedSlot = next.recipe.slots.find((slot) => slot?.ingredientId === ingredientId && slot.placement.x === placement.x && slot.placement.y === placement.y);
       setSelectedIngredientId(ingredientId);
-      setSelectedSlotId(slotId);
+      setSelectedSlotId(addedSlot?.slotId ?? null);
       persistAndRefresh(session);
       setNotice("");
     } catch (error) {
@@ -1017,7 +1041,7 @@ export function CookingWorkbenchScreen() {
       gameDay={storyPort.gameDay}
       objectiveFacts={readStoryObjectiveFacts(storyPort)}
       onRequestObjective={openStoryKitchen}
-      money={startNewStory ? STORY_INITIAL_MONEY : storyProgress?.money ?? storyPort.money}
+      money={startNewStory ? STORY_INITIAL_MONEY : storyPort.money}
       startNewStory={startNewStory}
       {...(storyMapBackground ? { backgroundSrc: storyMapBackground } : {})}
       {...(storyMapPortrait ? { portraitSrc: storyMapPortrait } : {})}
@@ -1107,12 +1131,12 @@ export function CookingWorkbenchScreen() {
 
   return (
     <main className="kitchen-screen ks-root" data-reduced-motion={settings.reducedMotion}>
-      <div className="ks-stage" data-tasting={presentation ? "true" : undefined}>
+      <div className="ks-stage" data-tasting={presentation ? "true" : undefined} inert={showLeaveDialog}>
         <CookingFxOverlay reducedMotion={settings.reducedMotion} />
         <KoharuReactions reducedMotion={settings.reducedMotion} />
         <IdleNudge hintKey={tutorialHintKey} targetSelector={occupiedSlots > 0 && !snapshot.lastEvaluation ? ".kitchen-taste" : snapshot.lastEvaluation ? undefined : ".ingredient-panel"} text={text} reducedMotion={settings.reducedMotion} disabled={Boolean(presentation)} />
         <div className="ks-utility">
-          <button className="text-button back-button" onClick={() => { if (kitchenMode === "story") { leaveStoryKitchen(); return; } audioServiceRef.current?.disposeScene("tasting"); audioServiceRef.current?.disposeScene("cooking"); returnToTitle(); }}>← {text(kitchenMode === "story" ? "proto.play.story_back_to_map" : "proto.play.back_title")}</button>
+          <button className="text-button back-button" onClick={() => { if (kitchenMode === "story") { leaveStoryKitchen(); return; } returnToTitle(); }}>← {text(kitchenMode === "story" ? "proto.play.story_back_to_map" : "proto.play.back_title")}</button>
           <div className="header-actions">
             <button className="text-button" onClick={() => openSettings("kitchen")}>{text("proto.play.settings_open")}</button>
             <select aria-label={text("proto.play.settings_language")} value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}>

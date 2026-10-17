@@ -127,7 +127,7 @@ export function StoryKitchenPanel({ port, catalogue, rules, startingRecipe, cont
           <li key={id} data-ingredient={id} data-owned={stock[id] ?? 0} data-required={required[id] ?? 0} data-missing={missing[id] ?? 0}>
             {nameOf(id)}: {stock[id] ?? 0} {lang === "ja" ? "パック" : "packs"}{required[id] ? ` / ${lang === "ja" ? "必要" : "need"} ${required[id]}` : ""}
             {catalogue.ingredients.some((item) => item.id === id) ? <button type="button" data-role={`story.buy.${id}`} style={{ marginLeft: "0.5rem" }}
-              onClick={() => { const r = port.buyPacks(catalogue, { ingredientId: id, quantity: 1, transactionId: `buy:${port.gameDay}:${id}:${Object.values(stock).reduce((a, b) => a + b, 0)}:${port.money}` }); if (r.ok) ok(); else fail(r.reason); }}>
+              onClick={() => { const r = port.buyPacks(catalogue, { ingredientId: id, quantity: 1, transactionId: `buy:${port.gameDay}:${id}:${crypto.randomUUID()}` }); if (r.ok) ok(); else fail(r.reason); }}>
               {lang === "ja" ? "1パック買う" : "Buy 1 pack"}</button> : null}
           </li>
         ))}
@@ -135,7 +135,7 @@ export function StoryKitchenPanel({ port, catalogue, rules, startingRecipe, cont
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
         <button type="button" data-role="story.rescue" onClick={() => { const r = port.rescuePacks(catalogue, starter); if (r.ok) ok(); else fail(r.reason); }}>{lang === "ja" ? "救済パックをもらう(1日1回)" : "Rescue packs (once a day)"}</button>
         <button type="button" data-role="story.taste" disabled={Object.keys(missing).length > 0}
-          onClick={() => { const r = kitchen.confirmTasting(`story-taste-${tasteCount + 1}`); if (r.ok) { setTasteCount(tasteCount + 1); ok(); } else fail(r.reason); }}>{lang === "ja" ? "試食する" : "Taste"}</button>
+          onClick={() => { const r = kitchen.confirmTasting(`story-taste-${crypto.randomUUID()}`); if (r.ok) { setTasteCount(tasteCount + 1); ok(); } else fail(r.reason); }}>{lang === "ja" ? "試食する" : "Taste"}</button>
         <button type="button" data-role="story.contest-entry" disabled={Object.keys(missing).length > 0}
           onClick={() => { const r = kitchen.submitContestEntry(CONTEST_ID, "entry-1"); if (r.ok) { setEntryCount(entryCount + 1); ok(); } else fail(r.reason); }}>{lang === "ja" ? "大会に出品する" : "Enter contest"}</button>
       </div>
