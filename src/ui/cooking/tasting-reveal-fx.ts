@@ -24,7 +24,7 @@ export interface TastingSteamPose {
 export type TastingRevealPhase = "intro" | "reveal" | "result";
 
 const CAMERA_DURATION_MS = 1_350;
-const CAMERA_ZOOM = 1.06;
+const CAMERA_ZOOM = 1.1;
 const CAMERA_PAN_Y_RATIO = 0.028;
 const STEAM_CYCLE_MS = 1_900;
 const STEAM_RISE_PX = 42;
@@ -149,6 +149,9 @@ export function startTastingReveal(
   };
 
   if (reducedMotion) {
+    const camera = tastingCameraPoseAt(CAMERA_DURATION_MS, CAMERA_DURATION_MS, base, focus, CAMERA_ZOOM, tastingCameraPanForViewport(viewport.height));
+    sceneRoot.position.set(camera.x, camera.y);
+    sceneRoot.scale.set(camera.scaleX, camera.scaleY);
     for (const particle of particles) {
       particle.node.position.set(particle.anchor.x, particle.anchor.y - 20);
       particle.node.alpha = steamFrames.length ? 0.9 : 0.11;

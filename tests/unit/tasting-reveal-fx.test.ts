@@ -97,7 +97,7 @@ describe("tasting reveal Pixi effects", () => {
 
     for (let frame = 0; frame < 27; frame += 1) tick({ deltaMS: 50 } as Ticker);
     expect(onRevealComplete).toHaveBeenCalledTimes(1);
-    expect(scene.scale.x).toBeCloseTo(1.06);
+    expect(scene.scale.x).toBeCloseTo(1.1);
     tick({ deltaMS: 50 } as Ticker);
     expect(onRevealComplete).toHaveBeenCalledTimes(1);
 
@@ -136,14 +136,14 @@ describe("tasting reveal Pixi effects", () => {
     const reveal = startTastingReveal(app, scene, [{ x: 0.5, y: 0.55 }], false, 0, { phase: "result" });
 
     expect(add).not.toHaveBeenCalled();
-    expect(scene.scale.x).toBeCloseTo(1.06);
+    expect(scene.scale.x).toBeCloseTo(1.1);
     expect(scene.position.y).toBeLessThan(20);
     reveal.dispose();
     expect(remove).not.toHaveBeenCalled();
     expect(scene.position).toMatchObject({ x: 10, y: 20 });
   });
 
-  it("keeps the scene and steam static when reduced motion is enabled", () => {
+  it("settles the camera without animation and keeps steam static when reduced motion is enabled", () => {
     const add = vi.fn();
     const remove = vi.fn();
     const app = { screen: { width: 400, height: 300 }, ticker: { add, remove } } as unknown as Application;
@@ -152,8 +152,9 @@ describe("tasting reveal Pixi effects", () => {
     scene.scale.set(2, 2);
     const reveal = startTastingReveal(app, scene, [{ x: 0.5, y: 0.5 }], true);
     expect(add).not.toHaveBeenCalled();
-    expect(scene.position).toMatchObject({ x: 12, y: 24 });
-    expect(scene.scale).toMatchObject({ x: 2, y: 2 });
+    expect(scene.position.x).toBeCloseTo(-28);
+    expect(scene.position.y).toBeCloseTo(-14.4);
+    expect(scene.scale).toMatchObject({ x: 2.2, y: 2.2 });
     const steamLayer = scene.children[0] as Container;
     const particle = steamLayer.children[0] as Container;
     expect(particle).toMatchObject({ position: { x: 200, y: 130 }, alpha: 0.11 });
