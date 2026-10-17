@@ -3,6 +3,13 @@ import { REWARD_STEP_MS, revealedCount, rewardEntries } from "./story-reward-rev
 import type { StoryRewardSummary } from "../../screens/story-map-session.js";
 import "./story-reward.css";
 
+/** Flat inline icons for reward kinds that have no photo (techniques, money, ingredients without art). Provisional, not approved art. */
+function RewardGlyph({ kind }: { kind: "ingredient" | "technique" | "money" }) {
+  if (kind === "technique") return <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><path d="M32 6l6 17 18 1-14 11 5 18-15-10-15 10 5-18L8 24l18-1z" fill="#e8a02a" stroke="#a8321f" strokeWidth="3" strokeLinejoin="round" /></svg>;
+  if (kind === "money") return <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="#f2c466" stroke="#8a5a2d" strokeWidth="4" /><text x="32" y="42" textAnchor="middle" fontSize="28" fontWeight="700" fill="#8a5a2d">¥</text></svg>;
+  return <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><path d="M32 8c14 8 20 22 12 36-4 7-14 12-24 6C8 42 12 18 32 8z" fill="#9bc36a" stroke="#2f7a3a" strokeWidth="3" strokeLinejoin="round" /></svg>;
+}
+
 export interface StoryRewardRevealProps {
   summary: StoryRewardSummary;
   reducedMotion: boolean;
@@ -38,7 +45,7 @@ export function StoryRewardReveal({ summary, reducedMotion, labels, itemName, te
           const image = entry.kind === "ingredient" ? ingredientImage(entry.id) : undefined;
           return (
             <li key={key} className="story-reward__entry" data-kind={entry.kind} data-shown={index < shown} data-role="story.reward.entry">
-              <span className="story-reward__icon" aria-hidden="true">{image ? <img src={image} alt="" draggable={false} /> : entry.kind === "technique" ? "✦" : entry.kind === "money" ? "¥" : "◆"}</span>
+              <span className="story-reward__icon" aria-hidden="true">{image ? <img src={image} alt="" draggable={false} /> : <RewardGlyph kind={entry.kind} />}</span>
               <span className="story-reward__kind">{entry.kind === "ingredient" ? labels.ingredient : entry.kind === "technique" ? labels.technique : labels.money}</span>
               <span className="story-reward__name">{entry.kind === "ingredient" ? itemName(entry.id) : entry.kind === "technique" ? techniqueName(entry.id) : `${entry.amount > 0 ? "+" : ""}${entry.amount}`}</span>
             </li>

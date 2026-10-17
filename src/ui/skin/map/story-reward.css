@@ -4,7 +4,8 @@
 .story-reward__list { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 16); list-style: none; margin: 0 0 calc(var(--u) * 16); padding: 0; min-height: calc(var(--u) * 150); }
 .story-reward__entry { width: calc(var(--u) * 170); box-sizing: border-box; padding: calc(var(--u) * 10); text-align: center; border: calc(var(--u) * 3) solid #c8892a; border-radius: calc(var(--u) * 12); background: #fff8e6; opacity: 0; transform: translateY(calc(var(--u) * 12)) scale(.92); }
 .story-reward__entry[data-shown="true"] { opacity: 1; transform: none; animation: story-reward-pop .38s ease-out; }
-.story-reward__icon { display: grid; place-items: center; height: calc(var(--u) * 84); font-size: calc(var(--u) * 52); color: #a8321f; }
+.story-reward__icon { display: grid; place-items: center; height: calc(var(--u) * 84); }
+.story-reward__icon svg { height: calc(var(--u) * 70); width: calc(var(--u) * 70); }
 .story-reward__icon { overflow: hidden; }
 .story-reward__icon img { height: calc(var(--u) * 84); width: auto; max-width: 100%; object-fit: contain; }
 .story-reward__close { font: inherit; font-weight: 700; font-size: calc(var(--u) * 24); padding: calc(var(--u) * 8) calc(var(--u) * 26); border-radius: calc(var(--u) * 10); border: calc(var(--u) * 2) solid #c8892a; background: rgba(255, 248, 230, .95); color: #4a2d17; cursor: pointer; }
