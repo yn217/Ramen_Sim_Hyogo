@@ -31,6 +31,11 @@ export class GameSession {
   completeEvent(event: GameEvent, occurrenceId: string, context: EventContext = {}): EventResult {
     const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
     const engine = new EventEngine({ ...structuredClone(progress), money: this.state.inventory.money });
+    // Enforce acquisition at the application boundary too; callers other than the map UI must not bypass the minigame.
+    // Ingredients already unlocked by a legacy save remain compatible and can complete their original events.
+    if ((event.rewards ?? []).some((reward) => reward.kind === "unlockIngredient" && !progress.unlockedIngredientIds.includes(reward.id))) {
+      return { applied: false, reason: "acquisition_required", state: engine.getState() };
+    }
     const result = engine.complete(event, occurrenceId, { ...context, gameDay: this.state.gameDay });
     if (result.applied) {
       const { money, ...storyProgress } = result.state;
