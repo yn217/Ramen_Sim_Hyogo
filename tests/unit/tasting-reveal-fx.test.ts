@@ -97,7 +97,7 @@ describe("tasting reveal Pixi effects", () => {
 
     for (let frame = 0; frame < 27; frame += 1) tick({ deltaMS: 50 } as Ticker);
     expect(onRevealComplete).toHaveBeenCalledTimes(1);
-    expect(scene.scale.x).toBeCloseTo(1.13);
+    expect(scene.scale.x).toBeCloseTo(1.06);
     tick({ deltaMS: 50 } as Ticker);
     expect(onRevealComplete).toHaveBeenCalledTimes(1);
 
@@ -136,7 +136,7 @@ describe("tasting reveal Pixi effects", () => {
     const reveal = startTastingReveal(app, scene, [{ x: 0.5, y: 0.55 }], false, 0, { phase: "result" });
 
     expect(add).not.toHaveBeenCalled();
-    expect(scene.scale.x).toBeCloseTo(1.13);
+    expect(scene.scale.x).toBeCloseTo(1.06);
     expect(scene.position.y).toBeLessThan(20);
     reveal.dispose();
     expect(remove).not.toHaveBeenCalled();

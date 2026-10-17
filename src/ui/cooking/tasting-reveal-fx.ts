@@ -24,7 +24,7 @@ export interface TastingSteamPose {
 export type TastingRevealPhase = "intro" | "reveal" | "result";
 
 const CAMERA_DURATION_MS = 1_350;
-const CAMERA_ZOOM = 1.13;
+const CAMERA_ZOOM = 1.06;
 const CAMERA_PAN_Y_RATIO = 0.028;
 const STEAM_CYCLE_MS = 1_900;
 const STEAM_RISE_PX = 42;
