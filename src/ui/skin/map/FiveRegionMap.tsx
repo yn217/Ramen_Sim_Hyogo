@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import "./region-arrival.css";
 import type { CSSProperties } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SpriteStrip } from "../../fx/SpriteStrip.js";
@@ -52,6 +53,8 @@ const TINT: Record<string, { base: string; visited: string }> = {
   settsu: { base: "#8ab2c0", visited: "#b4dbe3" }, awaji: { base: "#7fc0b0", visited: "#a9e3cf" },
 };
 const SELECTED_FILL = "#f3cf6a";
+/** Total on-screen time of the first-arrival banner (matches the fade keyframe in region-arrival.css). */
+const ARRIVAL_MS = 2200;
 
 /** OS-level reduced motion, read once at mount; the FX sprites then render nothing. */
 const prefersReducedMotion = (): boolean =>
@@ -73,6 +76,8 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
   const [reducedMotion] = useState(prefersReducedMotion);
   const [clickFx, setClickFx] = useState<{ n: number; regionId: string } | null>(null);
   const [unlockFx, setUnlockFx] = useState<{ n: number; regionId: string }[]>([]);
+  /** First-arrival name banner: shown for ARRIVAL_MS after a region's visited flag turns true (display only). */
+  const [arrival, setArrival] = useState<{ n: number; name: string } | null>(null);
   const seq = useRef(0);
   const visitedPrev = useRef<Map<string, boolean> | null>(null);
   const pick = (regionId: string): void => {
@@ -92,8 +97,18 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
         fresh.push({ n: seq.current, regionId: id });
       }
     });
-    if (fresh.length > 0) setUnlockFx((list) => [...list, ...fresh]);
+    if (fresh.length > 0) {
+      setUnlockFx((list) => [...list, ...fresh]);
+      const last = fresh[fresh.length - 1]!;
+      const name = vm.nodes.find((node) => node.id === last.regionId)?.name;
+      if (name) setArrival({ n: last.n, name });
+    }
   }, [vm]);
+  useEffect(() => {
+    if (!arrival) return;
+    const timer = window.setTimeout(() => setArrival((cur) => (cur?.n === arrival.n ? null : cur)), ARRIVAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [arrival]);
   /** Centre of a region's marker (the marker box is translated -88% of its own height), as an absolute style for an FX sprite. */
   const burstStyle = (regionId: string): CSSProperties | undefined => {
     const shape = shapes.find((s) => nodeByArea.get(s.area)?.id === regionId);
@@ -150,6 +165,13 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
             onDone={() => setUnlockFx((list) => list.filter((item) => item.n !== fx.n))} />
         ) : null;
       })}
+      {arrival ? (
+        <div key={`arrival-${arrival.n}`} className="region-arrival" aria-hidden="true" data-reduced-motion={reducedMotion ? "true" : undefined}>
+          <div className="region-arrival__ribbon">
+            <span className="region-arrival__name">{arrival.name}</span>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
