@@ -38,6 +38,9 @@ describe("mask-derived vessel auto-layouts", () => {
       for (const placement of Object.values(template.placements)) {
         expect(containsNormalizedMaskPoint(mask, placement)).toBe(true);
       }
+      expect(template.placements[0]).toMatchObject({ x: mask.center.x, y: mask.center.y });
+      const firstFour = [0, 1, 2, 3].map((slotId) => template.placements[slotId]!);
+      expect(new Set(firstFour.map((placement) => `${placement.x.toFixed(4)},${placement.y.toFixed(4)}`)).size).toBe(4);
     }
     expect(generated.vessels["vessel.tsukemen"]).toBeUndefined();
     expect(generated.vessels["vessel.platter"]).toBeUndefined();

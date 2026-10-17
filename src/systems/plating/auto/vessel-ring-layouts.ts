@@ -46,10 +46,15 @@ function makeRingTemplates(vesselId: string, mask: NormalizedPlatingMask): Arran
     const scale = Math.max(0.45, safeScale * 0.9);
     const placements: Record<number, { x: number; y: number; rotationDeg: number; scale: number }> = {};
     for (let slotId = 0; slotId < 12; slotId += 1) {
-      const angle = phase + slotId * Math.PI / 6;
+      // Slot 1 is the natural center garnish position. The next six make an even
+      // outer ring, then the remaining five fill a smaller inner ring. This keeps
+      // one-to-four ingredient recipes from clustering in the ring's first quadrant.
+      const ringIndex = slotId - 1;
+      const ringRadius = slotId === 0 ? 0 : ringIndex < 6 ? radius : radius * 0.5;
+      const angle = phase + (ringIndex < 6 ? ringIndex : ringIndex - 6) * (ringIndex < 6 ? Math.PI / 3 : (Math.PI * 2) / 5);
       const candidate = {
-        x: mask.center.x + Math.cos(angle) * mask.radii.x * radius,
-        y: mask.center.y + Math.sin(angle) * mask.radii.y * radius,
+        x: mask.center.x + Math.cos(angle) * mask.radii.x * ringRadius,
+        y: mask.center.y + Math.sin(angle) * mask.radii.y * ringRadius,
         rotationDeg: slotId * 30 + variant * 15,
         scale,
       };

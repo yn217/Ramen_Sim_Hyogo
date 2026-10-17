@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "status": "prototype_layout_draft",
-  "layoutVersion": "prototype-layout-0.2.0",
+  "layoutVersion": "prototype-layout-0.3.0",
   "note": "Draft normalized-coordinate candidates for placeholder ellipse geometry only; single-surface ramen vessels without authored layouts receive mask-derived ring candidates at runtime. Multi-surface ramen vessels receive candidates only from an explicitly authored toppings region; tsukemen keeps its authored noodle-surface layouts. Not final art placement or collision tuning.",
   "vessels": [
     {

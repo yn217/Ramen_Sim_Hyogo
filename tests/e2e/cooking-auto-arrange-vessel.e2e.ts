@@ -14,7 +14,7 @@ test("divided platter auto-arranges a topping only within its authored garnish w
   recipe.vesselId = "vessel.divided_platter";
   recipe.slots = Array.from({ length: 12 }, () => null);
   const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
-  session.addTopping("ingredient.scallion", 8, { x: 0.8, y: 0.57 });
+  session.addTopping("ingredient.scallion", 8, { x: 0.83, y: 0.57 });
   const saved = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
 
   await page.setViewportSize({ width: 1280, height: 720 });
