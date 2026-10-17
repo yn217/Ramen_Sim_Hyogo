@@ -1,15 +1,24 @@
 /* Reward reveal card (Issue #83). */
-.story-reward { position: absolute; left: 50%; top: calc(var(--u) * 150); transform: translateX(-50%); z-index: 30; width: calc(var(--u) * 820); box-sizing: border-box; padding: calc(var(--u) * 22) calc(var(--u) * 28); border: calc(var(--u) * 4) solid #2f7a3a; border-radius: calc(var(--u) * 16); background: rgba(255, 244, 228, .98); color: #4a2d17; box-shadow: 0 calc(var(--u) * 10) calc(var(--u) * 28) rgba(0, 0, 0, .45); font-size: calc(var(--u) * 24); }
-.story-reward__title { display: block; font-size: calc(var(--u) * 30); margin-bottom: calc(var(--u) * 14); }
+.story-reward { position: absolute; left: 50%; top: calc(var(--u) * 150); transform: translateX(-50%); z-index: 30; width: calc(var(--u) * 820); box-sizing: border-box; padding: calc(var(--u) * 22) calc(var(--u) * 28); border: calc(var(--u) * 4) solid #2f7a3a; border-radius: calc(var(--u) * 16); background: rgba(255, 244, 228, .98); color: #4a2d17; box-shadow: 0 calc(var(--u) * 10) calc(var(--u) * 28) rgba(0, 0, 0, .45); font-size: calc(var(--u) * 24); animation: story-reward-card-in .5s cubic-bezier(.2, .8, .3, 1.25) both; }
+.story-reward__title { display: block; font-size: calc(var(--u) * 30); margin-bottom: calc(var(--u) * 14); color: #4a2d17; background: linear-gradient(100deg, #4a2d17 0%, #4a2d17 42%, #d9a23a 50%, #4a2d17 58%, #4a2d17 100%) no-repeat; background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: story-reward-shimmer 3.2s linear .6s infinite; }
 .story-reward__list { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 16); list-style: none; margin: 0 0 calc(var(--u) * 16); padding: 0; min-height: calc(var(--u) * 150); }
 .story-reward__entry { width: calc(var(--u) * 170); box-sizing: border-box; padding: calc(var(--u) * 10); text-align: center; border: calc(var(--u) * 3) solid #c8892a; border-radius: calc(var(--u) * 12); background: #fff8e6; opacity: 0; transform: translateY(calc(var(--u) * 12)) scale(.92); }
 .story-reward__entry[data-shown="true"] { opacity: 1; transform: none; animation: story-reward-pop .38s ease-out; }
-.story-reward__icon { display: grid; place-items: center; height: calc(var(--u) * 84); }
+.story-reward__icon { position: relative; display: grid; place-items: center; height: calc(var(--u) * 84); border-radius: calc(var(--u) * 12); overflow: hidden; }
 .story-reward__icon svg { height: calc(var(--u) * 70); width: calc(var(--u) * 70); }
-.story-reward__icon { overflow: hidden; }
 .story-reward__icon img { height: calc(var(--u) * 84); width: auto; max-width: 100%; object-fit: contain; }
-.story-reward__close { font: inherit; font-weight: 700; font-size: calc(var(--u) * 24); padding: calc(var(--u) * 8) calc(var(--u) * 26); border-radius: calc(var(--u) * 10); border: calc(var(--u) * 2) solid #c8892a; background: rgba(255, 248, 230, .95); color: #4a2d17; cursor: pointer; }
+/* Glow halo (box-shadow sits outside the clipped icon box) and one shine sweep, both once per reveal. */
+.story-reward__entry[data-shown="true"] .story-reward__icon { animation: story-reward-halo 1s ease-out .15s both; }
+.story-reward__icon::after { content: ""; position: absolute; top: -10%; bottom: -10%; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .9), transparent); transform: skewX(-20deg); pointer-events: none; }
+.story-reward__entry[data-shown="true"] .story-reward__icon::after { animation: story-reward-shine .8s ease-out .25s both; }
+.story-reward__close { position: relative; z-index: 3; font: inherit; font-weight: 700; font-size: calc(var(--u) * 24); padding: calc(var(--u) * 8) calc(var(--u) * 26); border-radius: calc(var(--u) * 10); border: calc(var(--u) * 2) solid #c8892a; background: rgba(255, 248, 230, .95); color: #4a2d17; cursor: pointer; }
 .story-reward__kind { display: block; font-size: calc(var(--u) * 16); color: #8a5a2d; }
-.story-reward__name { display: block; font-weight: 700; }
+.story-reward__name { display: block; font-weight: 700; font-variant-numeric: tabular-nums; }
 @keyframes story-reward-pop { 0% { opacity: 0; transform: translateY(calc(var(--u) * 12)) scale(.8); } 70% { transform: scale(1.06); } 100% { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .story-reward__entry { animation: none !important; transition: none !important; } }
+@keyframes story-reward-card-in { 0% { opacity: 0; transform: translateX(-50%) translateY(calc(var(--u) * -18)) scale(.86); } 60% { opacity: 1; transform: translateX(-50%) scale(1.03); } 100% { opacity: 1; transform: translateX(-50%) scale(1); } }
+@keyframes story-reward-halo { 0% { box-shadow: 0 0 0 0 rgba(255, 210, 90, 0); } 40% { box-shadow: 0 0 calc(var(--u) * 26) calc(var(--u) * 8) rgba(255, 210, 90, .85); } 100% { box-shadow: 0 0 0 0 rgba(255, 210, 90, 0); } }
+@keyframes story-reward-shine { from { left: -60%; } to { left: 120%; } }
+@keyframes story-reward-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .story-reward, .story-reward__title, .story-reward__entry, .story-reward__icon, .story-reward__icon::after { animation: none !important; transition: none !important; }
+}
