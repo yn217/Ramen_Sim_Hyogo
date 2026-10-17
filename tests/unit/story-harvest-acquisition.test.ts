@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import events from "../../data/events/story-events.json" with { type: "json" };
 import { GameSession } from "../../src/core/application/game-session.js";
 import { createStoryHarvestAcquisition } from "../../src/core/application/story-harvest-acquisition.js";
+import { findStoryAcquisition, STORY_ACQUISITIONS } from "../../src/core/application/story-acquisition-catalog.js";
 import { createNewGame } from "../../src/systems/shell/title-menu.js";
 import { MemorySavePort } from "../../src/systems/save/save.js";
 import type { GameEvent } from "../../src/systems/events/event-engine.js";
@@ -12,6 +13,8 @@ import { createHarvestTimingDefinition, loadHarvestTimingConfig } from "../../sr
 const event = events.events.find((entry) => entry.id === "PRO001") as GameEvent;
 
 it("maps every current ingredient unlock event to the approved three-pack harvest rules", () => {
+  expect(STORY_ACQUISITIONS).toHaveLength(acquisitionData.events.length);
+  expect(findStoryAcquisition("UNKNOWN_EVENT")).toBeUndefined();
   const unlockEvents = events.events.filter((entry) => entry.rewards.some((reward) => reward.kind === "unlockIngredient"));
   expect(acquisitionData.events.map((entry) => entry.eventId).sort()).toEqual(unlockEvents.map((entry) => entry.id).sort());
   for (const entry of unlockEvents) {

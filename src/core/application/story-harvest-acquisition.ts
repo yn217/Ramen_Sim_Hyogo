@@ -1,14 +1,14 @@
 import harvestConfig from "../../../data/minigames/harvest-timing.json" with { type: "json" };
-import acquisitionData from "../../../data/minigames/story-acquisitions.json" with { type: "json" };
 import { createHarvestTimingDefinition, loadHarvestTimingConfig } from "../../systems/minigames/harvest-timing.js";
 import type { GameEvent, EventContext } from "../../systems/events/event-engine.js";
 import type { GameSession } from "./game-session.js";
 import { StoryAcquisitionSession } from "./story-acquisition-session.js";
+import { findStoryAcquisition } from "./story-acquisition-catalog.js";
 
 /** Only user-approved event mappings are available. No invented stock for other events. */
 export function createStoryHarvestAcquisition(game: Pick<GameSession, "commitStoryAcquisition" | "snapshot">,
   event: GameEvent, slotId: string, eventContext: EventContext = {}) {
-  const mapping = acquisitionData.events.find((entry) => entry.eventId === event.id);
+  const mapping = findStoryAcquisition(event.id);
   if (!mapping) return undefined;
   const definition = createHarvestTimingDefinition(loadHarvestTimingConfig(harvestConfig));
   if (mapping.gameId !== definition.gameId) throw new Error("acquisition_game_mismatch");

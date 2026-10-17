@@ -18,7 +18,7 @@ import storyRegions from "../../../../data/regions/story-regions.json" with { ty
 import dialogueData from "../../../../data/dialogues/story-dialogues.json" with { type: "json" };
 import characterData from "../../../../data/dialogues/story-characters.json" with { type: "json" };
 import seasonData from "../../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
-import acquisitionData from "../../../../data/minigames/story-acquisitions.json" with { type: "json" };
+import { findStoryAcquisition, STORY_ACQUISITIONS } from "../../../core/application/story-acquisition-catalog.js";
 import unlockIngredients from "../../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
 import cookableCatalog from "../../../../data/ingredients/catalog.prototype.json" with { type: "json" };
 import markerLabelData from "../../../../data/map/region-marker-labels.json" with { type: "json" };
@@ -63,7 +63,6 @@ export interface StoryMapControllerProps {
 type EventRecord = MapEventLike & StoryMapSessionEvent & { chapter?: string };
 const REGIONS = (storyRegions as { regions: RegionLike[] }).regions;
 const EVENTS = (storyEvents as { events: EventRecord[] }).events;
-const ACQUISITIONS = (acquisitionData as { events: { eventId: string; contextIngredientId: string; initialStock: Record<string, number>; backgroundAssetId?: string }[] }).events;
 const HARVEST_BACKGROUND_BY_ASSET_ID: Readonly<Record<string, string>> = { BG017: bg017Url };
 const DIALOGUES = (dialogueData as unknown as { dialogues: DialogueDefinition[] }).dialogues;
 const CHARACTERS = (characterData as { characters: { id: string; nameJa: string; nameEn: string }[] }).characters;
@@ -191,7 +190,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
                 ...(factsRef.current ?? NO_FACTS),
               });
               if (pending) {
-                const config = ACQUISITIONS.find((item) => item.eventId === activeEvent.id);
+                const config = findStoryAcquisition(activeEvent.id);
                 if (!config) {
                   setHint(notices.acquisitionUnavailable);
                   setPlaying(null);
