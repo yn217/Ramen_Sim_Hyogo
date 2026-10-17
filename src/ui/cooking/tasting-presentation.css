@@ -48,3 +48,10 @@
 .tasting-controls .secondary-button { background: #fbf1d9; color: #3a2410; }
 .tasting-controls button:hover { filter: brightness(1.08); }
 .tasting-controls button:focus-visible { outline: calc(var(--u) * 3) solid #fff; outline-offset: calc(var(--u) * 2); }
+/* Rank badge (Issue #76): large letter plus Koharu's short reaction; only rendered when a rank exists. */
+.tasting-rank { display: flex; align-items: center; gap: calc(var(--u) * 18); margin-bottom: calc(var(--u) * 16); padding-bottom: calc(var(--u) * 14); border-bottom: calc(var(--u) * 2) solid rgba(138, 90, 45, .45); opacity: 0; transform: scale(.9); transition: opacity .35s ease, transform .35s ease; }
+.tasting-rank[data-visible="true"] { opacity: 1; transform: none; }
+.tasting-rank strong { font-size: calc(var(--u) * 88); line-height: 1; letter-spacing: .02em; color: #a8321f; text-shadow: 0 calc(var(--u) * 3) 0 rgba(138, 90, 45, .35); }
+.tasting-rank[data-rank-index="0"] strong { color: #c8892a; text-shadow: 0 0 calc(var(--u) * 14) rgba(242, 196, 102, .9), 0 calc(var(--u) * 3) 0 rgba(138, 90, 45, .45); }
+.tasting-rank span { font-size: calc(var(--u) * 22); font-weight: 700; line-height: 1.35; color: #5a3a1a; }
+.tasting-scene[data-reduced-motion="true"] .tasting-rank { transition: none; }

@@ -1,0 +1,8 @@
+{
+  "version": "0.1.0",
+  "status": "pending_bal01",
+  "note": "Rank display for Issue #76. The rank labels and the mechanism are implemented; the numeric thresholds and the per-axis weights are BAL01 balance decisions and are deliberately NOT set here. While thresholds or weights are null the game shows no rank (the numeric result screen is unchanged). To activate: set thresholds (minimum weighted score for each rank except the last, strictly descending) and axisWeights (all six axes, greater than 0), then set status to active.",
+  "ranks": ["SSS", "S", "A", "B", "C"],
+  "axisWeights": null,
+  "thresholds": null
+}

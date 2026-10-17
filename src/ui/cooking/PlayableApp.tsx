@@ -51,6 +51,8 @@ import "./tasting-presentation.css";
 import { TastingPresentation, type TastingGauge } from "./TastingPresentation.js";
 import { createTasteFeedback } from "../../systems/cooking/tasting/taste-feedback.js";
 import { diffSlotFeedback, type SlotFeedback } from "./action-feedback.js";
+import tastingRankData from "../../../data/balance/tasting-rank.json" with { type: "json" };
+import { loadTastingRankConfig, rankTasting } from "../../systems/cooking/tasting/tasting-rank.js";
 import { nextStoryGoal } from "../screens/story-goal.js";
 import storyEventData from "../../../data/events/story-events.json" with { type: "json" };
 import storyJaStrings from "../../../locales/ja/story.json" with { type: "json" };
@@ -90,6 +92,8 @@ const dictionaries = {
   ja: { ...uiJa, ...storyJa, ...cookingJa, ...titleJa },
   en: { ...uiEn, ...storyEn, ...cookingEn, ...titleEn },
 };
+// Rank thresholds and weights are BAL01 decisions; while they are unset this is null and no rank is shown (Issue #76).
+const tastingRankConfig = loadTastingRankConfig(tastingRankData);
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
 const TastingPixiStageBoundary = lazy(() => import("./TastingPixiStage.js").then((module) => ({ default: module.TastingPixiStage })));
@@ -1238,6 +1242,7 @@ export function CookingWorkbenchScreen() {
           <MockActionButton tone="sale" label={text("proto.ui.sale_short")} ariaLabel={text("proto.ui.sale_unavailable")} disabledReason={text("proto.ui.sale_unavailable")} disabled />
         </div>
         {presentation ? <TastingPresentation key={presentation.key} recipe={presentation.recipe} reducedMotion={settings.reducedMotion}
+          {...(tastingRankConfig ? (() => { const result = rankTasting(presentation.evaluation.scores, tastingRankConfig); return { rank: { label: result.rank, index: result.rankIndex, line: text(`proto.tasting.rank.${result.rank}`) } }; })() : {})}
           gauges={scoreAxes.map((axis, index): TastingGauge => {
             const delta = compareTastings(presentation.evaluation.scores, presentation.previous?.scores).deltas?.[axis];
             return { axis, label: text(`proto.play.axes.${axis}`), value: presentation.evaluation.scores[axis], tone: (["red", "amber", "blue", "purple", "green", "amber"] as const)[index]!, ...(delta === undefined ? {} : { delta: { text: formatDelta(delta), direction: delta > 0 ? "up" as const : delta < 0 ? "down" as const : "same" as const } }) };
