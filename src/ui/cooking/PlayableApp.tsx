@@ -49,6 +49,7 @@ import { planSeasoningCount, seasoningCountLimits, seasoningCountState } from ".
 import "./kitchen-stage.css";
 import "./tasting-presentation.css";
 import "../fx/fx.css";
+import "../fx/palette-fx.css";
 import { emitFx } from "../fx/fx-bus.js";
 import { CookingFxOverlay } from "../fx/CookingFxOverlay.js";
 import { KoharuReactions } from "../fx/KoharuReactions.js";
@@ -152,6 +153,18 @@ export function CookingWorkbenchScreen() {
   const [selectedIngredientId, setSelectedIngredientId] = useState("ingredient.scallion");
   const [paletteCategory, setPaletteCategory] = useState<PaletteCategoryId>("all");
   const [palettePage, setPalettePage] = useState(1);
+  // Palette transition hooks: set the grid direction before commit (new cards animate from the right side), and restart the page-indicator flip after commit.
+  const setPaletteGridDir = (dir: "next" | "prev" | "cat") => {
+    const grid = document.querySelector<HTMLElement>("#toppings-panel .ingredient-card-grid");
+    if (grid) grid.dataset.dir = dir;
+  };
+  useEffect(() => {
+    const indicator = document.querySelector<HTMLElement>("#toppings-panel .palette-page-indicator");
+    if (!indicator) return;
+    indicator.classList.remove("is-flipping");
+    void indicator.offsetWidth;
+    indicator.classList.add("is-flipping");
+  }, [palettePage]);
   const addQuantity = DEFAULT_TOPPING_GRAMS;
   const [selectedSeasoningId, setSelectedSeasoningId] = useState("ingredient.salt");
   const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
@@ -1102,9 +1115,9 @@ export function CookingWorkbenchScreen() {
           <div className="panel-title-row"><h2><span aria-hidden="true" className="ks-title-icon">🧺</span>{text("proto.ui.palette_title")}</h2></div>
           <IngredientPalette
             category={paletteCategory}
-            onCategory={(id) => { setPaletteCategory(id); setPalettePage(1); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}
+            onCategory={(id) => { setPaletteGridDir("cat"); setPaletteCategory(id); setPalettePage(1); audioServiceRef.current?.play("sfx.tab_switch", { ownerScene: "cooking" }); }}
             page={palettePage}
-            onPage={setPalettePage}
+            onPage={(next) => { setPaletteGridDir(next > palettePage ? "next" : "prev"); setPalettePage(next); }}
             cards={paletteCards}
             skinText={skinText}
             labels={{ categories: { all: text("proto.palette.all"), soup: text("proto.palette.soup"), noodle: text("proto.palette.noodle"), seasoning: text("proto.palette.seasoning"), topping: text("proto.palette.topping"), aroma: text("proto.palette.aroma") }, notReady: text("proto.palette.not_ready"), ariaLabel: text("proto.play.select_ingredient"), prev: text("proto.palette.prev"), next: text("proto.palette.next"), selectIngredient: text("proto.play.select_ingredient") }}
