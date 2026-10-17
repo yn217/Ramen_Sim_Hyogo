@@ -53,6 +53,7 @@ import "../fx/palette-fx.css";
 import { emitFx, useFxEvents } from "../fx/fx-bus.js";
 import { CookingFxOverlay } from "../fx/CookingFxOverlay.js";
 import { KoharuReactions } from "../fx/KoharuReactions.js";
+import { IdleNudge } from "../fx/IdleNudge.js";
 import { TastingPresentation, type TastingGauge } from "./TastingPresentation.js";
 import { createTasteFeedback } from "../../systems/cooking/tasting/taste-feedback.js";
 import { diffSlotFeedback, type SlotFeedback } from "./action-feedback.js";
@@ -1022,6 +1023,7 @@ export function CookingWorkbenchScreen() {
         setStoryProgress(progress);
         setStorySave({ exists: true, valid: true });
       }}
+      onSoundCue={(cueId) => { audioServiceRef.current?.play(cueId, { ownerScene: "story" }); }}
       onBack={() => { setStartNewStory(false); setScreen("title"); }}
     />;
   }
@@ -1106,6 +1108,7 @@ export function CookingWorkbenchScreen() {
       <div className="ks-stage" data-tasting={presentation ? "true" : undefined}>
         <CookingFxOverlay reducedMotion={settings.reducedMotion} />
         <KoharuReactions reducedMotion={settings.reducedMotion} />
+        <IdleNudge hintKey={tutorialHintKey} targetSelector={occupiedSlots > 0 && !snapshot.lastEvaluation ? ".kitchen-taste" : snapshot.lastEvaluation ? undefined : ".ingredient-panel"} text={text} reducedMotion={settings.reducedMotion} disabled={Boolean(presentation)} />
         <div className="ks-utility">
           <button className="text-button back-button" onClick={() => { if (kitchenMode === "story") { leaveStoryKitchen(); return; } audioServiceRef.current?.disposeScene("tasting"); audioServiceRef.current?.disposeScene("cooking"); returnToTitle(); }}>← {text(kitchenMode === "story" ? "proto.play.story_back_to_map" : "proto.play.back_title")}</button>
           <div className="header-actions">
@@ -1312,8 +1315,9 @@ export function CookingWorkbenchScreen() {
             return { axis, label: text(`proto.play.axes.${axis}`), value: presentation.evaluation.scores[axis], tone: (["red", "amber", "blue", "purple", "green", "amber"] as const)[index]!, ...(delta === undefined ? {} : { delta: { text: formatDelta(delta), direction: delta > 0 ? "up" as const : delta < 0 ? "down" as const : "same" as const } }) };
           })}
           portraitSrc={storyMapPortrait ?? ""} speakerName={text("proto.ui.koharu_name")}
+          trendKind={compareTastings(presentation.evaluation.scores, presentation.previous?.scores).trend}
           lines={{ intro: text("proto.tasting.line.intro"), reveal: text("proto.tasting.line.reveal"), result: text("proto.tasting.line.result"), comment: (() => { const key = createTasteFeedback(presentation.evaluation).diagnosticTextKey; return text(key ?? "proto.tasting.comment_default"); })(), trend: text(tastingTrendKey(compareTastings(presentation.evaluation.scores, presentation.previous?.scores).trend)), hint: text(tastingHintKey(compareTastings(presentation.evaluation.scores, presentation.previous?.scores).weakestAxis)) }}
-          labels={{ dialog: text("proto.tasting.title"), stage: text("proto.tasting.stage"), skip: text("proto.tasting.skip"), replay: text("proto.tasting.replay"), back: text("proto.tasting.back"), commentTitle: text("proto.tasting.comment_title"), deltaLabel: text("proto.tasting.delta_label") }}
+          labels={{ dialog: text("proto.tasting.title"), stage: text("proto.tasting.stage"), skip: text("proto.tasting.skip"), replay: text("proto.tasting.replay"), back: text("proto.tasting.back"), commentTitle: text("proto.tasting.comment_title"), deltaLabel: text("proto.tasting.delta_label"), stampImproved: text("proto.tasting.stamp.improved") }}
           renderStage={(stageProps) => (
             <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
               <TastingPixiStageBoundary {...stageProps} vesselLabel={text("proto.tasting.stage")} />

@@ -10,7 +10,7 @@
   }
   /* Staggered entry reveal driven by the --i index set on each row. */
   .fx-journal-entry {
-    animation: fx-rise 380ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation: fx-panel-rise 380ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
     animation-delay: calc(var(--i, 0) * 45ms);
     transition: transform 180ms ease, box-shadow 180ms ease;
   }
@@ -30,7 +30,7 @@
 
   /* ---- Quest log ---- */
   .fx-quest-item {
-    animation: fx-rise 360ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation: fx-panel-rise 360ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
     animation-delay: calc(var(--i, 0) * 50ms);
   }
   .fx-quest-row {
@@ -65,7 +65,7 @@
 
   /* ---- Fixed side panels ---- */
   .fx-panel-enter {
-    animation: fx-slide-in 520ms cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
+    animation: fx-panel-slide-in 520ms cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
   }
   .fx-press {
     transition: transform 120ms ease, filter 120ms ease;
@@ -83,7 +83,7 @@
   to { opacity: 1; transform: none; }
 }
 
-@keyframes fx-rise {
+@keyframes fx-panel-rise {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
@@ -104,7 +104,7 @@
   100% { opacity: 1; transform: scale(1) rotate(0deg); }
 }
 
-@keyframes fx-slide-in {
+@keyframes fx-panel-slide-in {
   from { opacity: 0; transform: translateX(-16px); }
   to { opacity: 1; transform: none; }
 }

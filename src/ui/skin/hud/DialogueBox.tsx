@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { getRole } from "../skin-data.js";
 import { NineSliceFrame, SpriteButton } from "../primitives.js";
 import type { HudTranslate } from "./strings.js";
+import "./dialogue-plate.css";
 
 export interface DialogueChoice { id: string; label: string }
 
@@ -141,7 +142,7 @@ export function DialogueBox({ speaker, text, choices, t, width = 1500, height, a
   return (
     <div ref={rootRef} className={`skin-dialogue skin-fx-pop ${className ?? ""}`} data-role="window.dialogue" data-typing={typing ? "true" : "false"} tabIndex={0} role="group" aria-label={speaker ?? t("dialogue.next")} style={{ position: "relative", width: u(width), outline: "none" }}>
       <NineSliceFrame role="window.dialogue" scale={scale} width="100%" height={height ?? dialogue.size[1] * scale}>
-        <div className="skin-dialogue-body" style={{ fontSize: u(fontPx), lineHeight: 1.6 }} onClick={() => { if (typingRef.current) completeRef.current(); }}>
+        <div className="skin-dialogue-body" style={{ position: "relative", fontSize: u(fontPx), lineHeight: 1.6 }} onClick={() => { if (typingRef.current) completeRef.current(); }}>
           {/* Visible, animated copy: hidden from AT; the sr-only span below carries the full line for screen readers. */}
           <p className="skin-dialogue-text" aria-hidden="true" style={{ margin: 0 }}>{count >= total ? text : chars.slice(0, count).join("")}</p>
           <span className="skin-dialogue-sr" aria-live="polite" style={SR_ONLY}>{text}</span>
@@ -157,10 +158,13 @@ export function DialogueBox({ speaker, text, choices, t, width = 1500, height, a
               ))}
             </div>
           ) : null}
+          {finished && !hasChoices ? (
+            <span className="dlg-next-cue" aria-hidden="true" style={{ position: "absolute", right: u(width * 0.02), bottom: u(width * 0.01), fontSize: u(fontPx * 0.9), lineHeight: 1, pointerEvents: "none" }}>▼</span>
+          ) : null}
         </div>
       </NineSliceFrame>
       {speaker ? (
-        <div key={speaker} className="skin-dialogue-name skin-fx-plate" data-role="window.namePlate" style={{ position: "absolute", left: u(width * 0.02), top: u(-width * 0.055) }}>
+        <div key={speaker} className="skin-dialogue-name skin-fx-plate dlg-plate" data-role="window.namePlate" style={{ position: "absolute", left: u(width * 0.02), top: u(-width * 0.055) }}>
           <NineSliceFrame role="window.namePlate" scale={plateScale} width={plateWidth} height={plate.size[1] * plateScale}>
             <span className="skin-dialogue-speaker" style={{ fontWeight: 700, fontSize: u(fontPx) }}>{speaker}</span>
           </NineSliceFrame>

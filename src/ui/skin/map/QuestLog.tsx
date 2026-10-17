@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { NineSliceFrame } from "../primitives.js";
 import type { QuestLogViewModel, QuestRowViewModel } from "../../screens/quest-log-view-model.js";
 import "./panels-fx.css";
+import "./quest-log-fx.css";
 
 export interface QuestLogProps {
   vm: QuestLogViewModel;
@@ -17,7 +18,7 @@ const BADGE: Record<QuestRowViewModel["status"], string> = { complete: "✓", ac
 export function QuestLog({ vm, width, labels, onTrack }: QuestLogProps) {
   const u = (n: number): string => `calc(var(--u) * ${(width * n).toFixed(1)})`;
   return (
-    <section aria-label={labels.title} data-role="quest.log" style={{ width: `calc(var(--u) * ${width})` }}>
+    <section aria-label={labels.title} data-role="quest.log" className="fx-quest-log" style={{ width: `calc(var(--u) * ${width})` }}>
       <NineSliceFrame role="window.dialogue" scale={width / 3400} width={width} height={width * 1.05}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: u(0.015) }}>
           <h2 style={{ margin: 0, fontSize: u(0.045) }}>{labels.title}</h2>

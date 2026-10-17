@@ -8,6 +8,8 @@ import { FiveRegionMap } from "./FiveRegionMap.js";
 import { RegionInfoPanel } from "./FixedPanels.js";
 
 export interface FiveRegionMapScreenProps {
+  /** In-app reduced-motion setting; the OS preference is handled by CSS. */
+  reducedMotion?: boolean;
   vm: FiveRegionMapViewModel;
   selectedId: string | null;
   onSelect: (regionId: string) => void;
@@ -217,7 +219,7 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
     );
   }) as [ReactNode, ReactNode, ReactNode];
   return (
-    <div className={`five-map-screen ${p.className ?? ""}`} style={{ position: "relative", width: px(1920), height: px(1080), overflow: "hidden", background: "#2a1c12" }}>
+    <div className={`five-map-screen ${p.className ?? ""}`} data-reduced-motion={p.reducedMotion ? "true" : undefined} style={{ position: "relative", width: px(1920), height: px(1080), overflow: "hidden", background: "#2a1c12" }}>
       {p.backgroundSrc ? <img src={p.backgroundSrc} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(40,24,12,.18), rgba(40,24,12,.42))" }} />
       {/* decorative: sea glint, drifting clouds, seasonal tint and particles (fx-ambient); pointer-events none, behind the map */}

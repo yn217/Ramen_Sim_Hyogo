@@ -55,6 +55,8 @@ export interface StoryMapControllerProps {
   startNewStory?: boolean;
   /** Skip the event-start transition (defaults to the OS "reduce motion" setting). */
   reducedMotion?: boolean;
+  /** Display-only sound hook for event shots (#94); the host maps the cue id to its audio service. */
+  onSoundCue?: (cueId: string) => void;
 }
 
 type EventRecord = MapEventLike & StoryMapSessionEvent & { chapter?: string };
@@ -86,7 +88,7 @@ const toast: CSSProperties = { position: "absolute", left: "50%", top: "calc(var
 const modal: CSSProperties = { position: "absolute", inset: 0, zIndex: 40, display: "grid", placeItems: "center", background: "rgba(20,10,4,.6)" };
 const btn: CSSProperties = { font: "inherit", fontWeight: 700, fontSize: "calc(var(--u) * 24)", padding: "calc(var(--u) * 8) calc(var(--u) * 22)", borderRadius: "calc(var(--u) * 10)", border: "calc(var(--u) * 2) solid #c8892a", background: "rgba(255,248,230,.95)", color: "#4a2d17", cursor: "pointer" };
 
-export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, portraitSrc, onChange, onSaveError, onTopMenu, objectiveFacts, onRequestObjective, onBack, initialRegionId = null, startNewStory = false, reducedMotion }: StoryMapControllerProps) {
+export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, portraitSrc, onChange, onSaveError, onTopMenu, objectiveFacts, onRequestObjective, onBack, initialRegionId = null, startNewStory = false, reducedMotion, onSoundCue }: StoryMapControllerProps) {
   const factsRef = useRef<StoryObjectiveFacts | undefined>(objectiveFacts);
   factsRef.current = objectiveFacts;
   const [reward, setReward] = useState<StoryRewardSummary | undefined>(undefined);
@@ -165,7 +167,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
       ) : null}
       {!acquisition && activeId && activeDialogue && presentation ? (
         <StoryEventPresentation key={activeId} lang={lang} eventTitle={dict[activeEvent?.titleKey ?? ""] ?? ""} preset={presentation.preset} mode={presentationMode} reducedMotion={prefersReduced}
-          {...(presentation.shots ? { shots: presentation.shots } : {})} shotText={(key) => dict[key] ?? ""}>
+          {...(presentation.shots ? { shots: presentation.shots } : {})} shotText={(key) => dict[key] ?? ""} {...(onSoundCue ? { onSoundCue } : {})}>
         <StoryDialogueOverlay key={activeId} dialogue={activeDialogue} text={(k) => dict[k] ?? k} speakerName={(id) => names.get(id)} hudT={hudT} labels={{ close: isPrologueRun ? notices.prologueLater : notices.close }}
           onCancel={() => { if (isPrologueRun) setPrologueDeclined(true); setPlaying(null); }}
           onComplete={() => {
@@ -249,7 +251,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   );
 
   return (
-    <FiveRegionMapScreen vm={vm} selectedId={selected} onSelect={setSelected}
+    <FiveRegionMapScreen reducedMotion={prefersReduced} vm={vm} selectedId={selected} onSelect={setSelected}
       onVisit={(id) => { session.visit(id); sync(); }}
       onPlayEvent={(id) => { if (status === "ready") setPlaying(id); }}
       onRequestObjective={(event) => {
