@@ -198,6 +198,9 @@ export class GameSession {
       return { ok: false, reason: error instanceof Error ? error.message : "save_write_failed" };
     }
     this.state = next;
+    this.tutorial?.onEventCompleted(event.id);
+    this.persistTutorialProgress();
+    // Tutorial completion is mirrored after the atomic acquisition write, so keep it dirty for the next save.
     this.persistedFingerprint = JSON.stringify(next);
     return { ok: true, code: "applied" };
   }

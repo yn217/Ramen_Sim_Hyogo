@@ -9,6 +9,7 @@ import type { GameEvent } from "../../src/systems/events/event-engine.js";
 import config from "../../data/minigames/harvest-timing.json" with { type: "json" };
 import acquisitionData from "../../data/minigames/story-acquisitions.json" with { type: "json" };
 import { createHarvestTimingDefinition, loadHarvestTimingConfig } from "../../src/systems/minigames/harvest-timing.js";
+import { TutorialService } from "../../src/systems/tutorial/tutorial-service.js";
 
 const event = events.events.find((entry) => entry.id === "PRO001") as GameEvent;
 
@@ -130,4 +131,24 @@ it("preserves a legacy partial unlock and grants only the newly unlocked ingredi
   expect(game.snapshot.inventory.quantities["ingredient.noodles"]).toBe(3);
   expect(game.snapshot.storyProgress?.unlockedIngredientIds).toContain("ingredient.chicken_bones");
   expect(game.snapshot.storyProgress?.unlockedIngredientIds).toContain("ingredient.noodles");
+});
+
+it("records the event-completed tutorial fact after an acquisition is committed", () => {
+  const port = new MemorySavePort();
+  const step = {
+    id: "tutorial.after-acquisition", version: 1, contextScene: "story-map", promptTextKey: "tutorial.test",
+    completion: { type: "event_completed" as const, key: "PRO001" }, skippable: true, prerequisites: [],
+  };
+  const tutorial = new TutorialService([step]);
+  const game = new GameSession(createNewGame({ offers: {}, ingredients: {}, techniques: {} }, 100), port, undefined, undefined, tutorial);
+  const acquisition = createStoryHarvestAcquisition(game, event, "story", { completedDialogues: ["dialogue.PRO001"] })!;
+  acquisition.start("tutorial-event");
+  for (let seq = 1; seq <= 3; seq++) acquisition.submit({ seq, kind: "harvest", value: seq * 625 });
+  acquisition.finish();
+
+  expect(acquisition.commit("tutorial-grant")).toEqual({ ok: true, code: "applied" });
+  expect(game.snapshot.tutorialProgress?.observedFacts).toContain("event_completed\0PRO001");
+  expect(game.hasUnsavedChanges).toBe(true);
+  game.save("story");
+  expect(GameSession.load(port, "story").snapshot.tutorialProgress?.observedFacts).toContain("event_completed\0PRO001");
 });
