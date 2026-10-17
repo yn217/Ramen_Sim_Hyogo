@@ -26,6 +26,7 @@ import {
   type CustomerArchetype,
   type CustomerRules,
   type MenuItem,
+  type ServiceContext,
   type ServiceDayPlan,
   type ServiceDayResult,
   type ShopState,
@@ -147,13 +148,14 @@ export class ShopSimulation {
   }
 
   /** Customer forecast for a day. Does not touch state. */
-  planDay(input: { gameDay: number; menuRevision: number; seed: string; state: ShopState }): ServiceDayPlan {
+  planDay(input: { gameDay: number; menuRevision: number; seed: string; state: ShopState; context?: ServiceContext }): ServiceDayPlan {
     validateShopState(input.state);
     return this.customers.planDay({
       gameDay: input.gameDay,
       menuRevision: input.menuRevision,
       seed: input.seed,
       reputation: input.state.reputation,
+      ...(input.context ? { context: input.context } : {}),
     });
   }
 

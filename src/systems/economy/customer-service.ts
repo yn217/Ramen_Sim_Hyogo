@@ -17,6 +17,10 @@ export interface MenuItem {
   score: TasteScore;
   /** ingredientId -> amount consumed per served dish. */
   requirements: Record<string, number>;
+  /** Optional region tag used only when the active shop location is known. */
+  regionId?: string;
+  /** Optional seasonal tags; no match bonus is applied unless a rule supplies one. */
+  seasons?: readonly string[];
 }
 
 export interface Order {
@@ -58,6 +62,14 @@ export interface CustomerRules {
   maxCustomers: number;
   reputationPerExtraCustomer: number;
   fairPricePerScorePoint: number;
+  /** Explicit, versioned preference bonuses. Omitted values mean no contextual bonus. */
+  regionPreferenceBonus?: number;
+  seasonalPreferenceBonus?: number;
+}
+
+export interface ServiceContext {
+  regionId?: string;
+  seasonId?: string;
 }
 
 export const DEFAULT_CUSTOMER_RULES: CustomerRules = {
@@ -66,6 +78,7 @@ export const DEFAULT_CUSTOMER_RULES: CustomerRules = {
   maxCustomers: 12,
   reputationPerExtraCustomer: 10,
   fairPricePerScorePoint: 1,
+  // Context bonuses remain unset until gameplay balance is approved.
 };
 
 export function createShopState(money: number): ShopState {
@@ -148,6 +161,48 @@ function validateRules(rules: CustomerRules): void {
   if (!Number.isSafeInteger(rules.maxCustomers) || rules.maxCustomers < 0) throw new Error("invalid_customer_rules");
   if (!Number.isSafeInteger(rules.reputationPerExtraCustomer) || rules.reputationPerExtraCustomer < 1) throw new Error("invalid_customer_rules");
   if (!Number.isFinite(rules.fairPricePerScorePoint) || rules.fairPricePerScorePoint <= 0) throw new Error("invalid_customer_rules");
+  for (const bonus of [rules.regionPreferenceBonus, rules.seasonalPreferenceBonus]) {
+    if (bonus !== undefined && !isNonNegativeFinite(bonus)) throw new Error("invalid_customer_rules");
+  }
+}
+
+function validatePlanInput(input: { gameDay: number; menuRevision: number; seed: string }): void {
+  if (!Number.isSafeInteger(input.gameDay) || input.gameDay < 0) throw new Error("invalid_game_day");
+  if (!Number.isSafeInteger(input.menuRevision) || input.menuRevision < 0) throw new Error("invalid_menu_revision");
+  if (typeof input.seed !== "string" || input.seed.length === 0) throw new Error("invalid_service_seed");
+}
+
+function validateCommitInput(plan: ServiceDayPlan, state: ShopState): void {
+  validatePlanInput(plan);
+  if (!Array.isArray(plan.orders)) throw new Error("invalid_service_orders");
+  const orderIds = new Set<string>();
+  for (const order of plan.orders) {
+    if (!order || typeof order.orderId !== "string" || !order.orderId.trim()
+      || typeof order.customerTypeId !== "string" || !order.customerTypeId.trim()
+      || typeof order.recipeId !== "string" || !order.recipeId.trim()
+      || !Number.isSafeInteger(order.quantity) || order.quantity <= 0) {
+      throw new Error("invalid_service_order");
+    }
+    if (orderIds.has(order.orderId)) throw new Error("duplicate_service_order_id");
+    orderIds.add(order.orderId);
+  }
+  if (!Number.isSafeInteger(state.money) || state.money < 0) throw new Error("invalid_shop_money");
+  if (!Number.isSafeInteger(state.fame) || state.fame < 0) throw new Error("invalid_shop_fame");
+  if (!Number.isSafeInteger(state.reputation) || state.reputation < 0) throw new Error("invalid_shop_reputation");
+  if (!state.quantities || typeof state.quantities !== "object" || Array.isArray(state.quantities)) throw new Error("invalid_shop_stock");
+  for (const quantity of Object.values(state.quantities)) {
+    if (!Number.isSafeInteger(quantity) || quantity < 0) throw new Error("invalid_stock_quantity");
+  }
+  if (!state.serviceDays || typeof state.serviceDays !== "object" || Array.isArray(state.serviceDays)) throw new Error("invalid_service_ledger");
+}
+
+function contextualPreference(archetype: CustomerArchetype, item: MenuItem, context: ServiceContext, rules: CustomerRules): number {
+  const regionMatch = context.regionId !== undefined
+    && item.regionId === context.regionId
+    && archetype.regionPreferences.includes(context.regionId);
+  const seasonMatch = context.seasonId !== undefined && item.seasons?.includes(context.seasonId);
+  return (regionMatch ? rules.regionPreferenceBonus ?? 0 : 0)
+    + (seasonMatch ? rules.seasonalPreferenceBonus ?? 0 : 0);
 }
 
 export class CustomerService {
@@ -165,9 +220,12 @@ export class CustomerService {
     menu.forEach(validateMenuItem);
   }
 
-  planDay(input: { gameDay: number; menuRevision: number; seed: string; reputation?: number }): ServiceDayPlan {
+  planDay(input: { gameDay: number; menuRevision: number; seed: string; reputation?: number; context?: ServiceContext }): ServiceDayPlan {
+    validatePlanInput(input);
     const { gameDay, menuRevision, seed } = input;
     const reputation = input.reputation ?? 0;
+    if (!Number.isFinite(reputation)) throw new Error("invalid_reputation");
+    const context = input.context ?? {};
     const rng = mulberry32(fnv1a(`${this.rules.version}|${gameDay}|${menuRevision}|${seed}`));
     if (this.menu.length === 0 || this.archetypes.length === 0) {
       return { gameDay, menuRevision, seed, orders: [] };
@@ -182,8 +240,12 @@ export class CustomerService {
       let best: MenuItem | undefined;
       let bestScore = -Infinity;
       for (const item of this.menu) {
-        const choice = satisfaction(archetype, item, this.rules) + rng() * 10;
-        if (choice > bestScore) {
+        // Derive per-customer/item noise independently of menu iteration order.
+        const choiceNoise = mulberry32(fnv1a(`${this.rules.version}|${gameDay}|${menuRevision}|${seed}|${i}|${item.recipeId}`))() * 10;
+        const choice = satisfaction(archetype, item, this.rules)
+          + contextualPreference(archetype, item, context, this.rules)
+          + choiceNoise;
+        if (choice > bestScore || (choice === bestScore && best !== undefined && item.recipeId < best.recipeId)) {
           bestScore = choice;
           best = item;
         }
@@ -194,6 +256,7 @@ export class CustomerService {
   }
 
   commitDay(plan: ServiceDayPlan, state: ShopState): { state: ShopState; result: ServiceDayResult; code: "applied" | "already_applied" } {
+    validateCommitInput(plan, state);
     const transactionId = `service:${plan.gameDay}:${plan.menuRevision}:${plan.seed}`;
     const existing = state.serviceDays[plan.gameDay];
     if (existing) {
@@ -215,16 +278,16 @@ export class CustomerService {
     for (const order of plan.orders) {
       const item = menuById.get(order.recipeId);
       const archetype = archetypeById.get(order.customerTypeId);
-      const requested = Math.max(0, Math.floor(order.quantity));
-      if (!item || !archetype || requested === 0) {
-        if (requested > 0) unserved.push({ ...order, quantity: requested });
+      const requested = order.quantity;
+      if (!item || !archetype) {
+        unserved.push({ ...order, quantity: requested });
         continue;
       }
 
       let servable = requested;
       for (const [ingredientId, amount] of Object.entries(item.requirements)) {
         if (amount === 0) continue;
-        const stock = Math.max(0, Math.floor(remaining[ingredientId] ?? 0));
+        const stock = remaining[ingredientId] ?? 0;
         servable = Math.min(servable, Math.floor(stock / amount));
       }
       if (servable < requested) unserved.push({ ...order, quantity: requested - servable });
@@ -232,7 +295,7 @@ export class CustomerService {
 
       for (const [ingredientId, amount] of Object.entries(item.requirements)) {
         const used = amount * servable;
-        remaining[ingredientId] = Math.max(0, Math.floor(remaining[ingredientId] ?? 0)) - used;
+        remaining[ingredientId] = (remaining[ingredientId] ?? 0) - used;
         ingredientConsumed[ingredientId] = (ingredientConsumed[ingredientId] ?? 0) + used;
       }
       served.push({ ...order, quantity: servable });
@@ -243,6 +306,13 @@ export class CustomerService {
       const orderReputation = delta * servable;
       reputationDelta += orderReputation;
       feedback.push({ orderId: order.orderId, textKey: `customer.feedback.${archetype.id}.${band}`, reputationDelta: orderReputation });
+    }
+
+    if (![revenue, fameDelta, reputationDelta, state.money + revenue, state.fame + fameDelta, Math.max(0, state.reputation + reputationDelta)].every(Number.isSafeInteger)) {
+      throw new Error("service_result_overflow");
+    }
+    for (const amount of Object.values(ingredientConsumed)) {
+      if (!Number.isSafeInteger(amount)) throw new Error("service_result_overflow");
     }
 
     const result: ServiceDayResult = { transactionId, served, unserved, revenue, ingredientConsumed, feedback, fameDelta, reputationDelta };
