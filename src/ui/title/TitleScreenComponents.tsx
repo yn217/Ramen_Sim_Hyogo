@@ -103,13 +103,13 @@ export function WoodSignPanel({ children, className = "" }: { children: ReactNod
 
 export function TitleLogoBlock({ text }: { text: (key: string) => string }) {
   return <div className="title-logo-block">
-    <p className="title-logo-kicker">港町の屋台から、五国の旅へ</p>
+    <p className="title-logo-kicker">{text("title.logo.kicker")}</p>
     <h1><span>Ramen Sim</span><strong>Hyogo</strong></h1>
     <PaperLabel>{text("proto.play.subtitle")}</PaperLabel>
   </div>;
 }
 
-export function TitleHeroCharacter() {
+export function TitleHeroCharacter({ text }: { text: (key: string) => string }) {
   const imgRef = useRef<HTMLImageElement>(null);
   // heartTick > 0 only after a tap, so the heart's entrance animation never plays on page load.
   const [heartTick, setHeartTick] = useState(0);
@@ -130,13 +130,13 @@ export function TitleHeroCharacter() {
     setHeartTick((tick) => tick + 1);
   };
 
-  return <div className="title-hero-character" aria-label="小春">
+  return <div className="title-hero-character">
     <div className="hero-glow" />
-    <img ref={imgRef} src={koharuPortraitUrl} alt="" onClick={onKoharuTap} />
+    <img ref={imgRef} src={koharuPortraitUrl} alt={text("title.hero.name")} onClick={onKoharuTap} />
     {heartTick > 0 && <span key={heartTick} className="title-hero-heart" aria-hidden="true">
       {heartUrl ? <img src={heartUrl} alt="" /> : "♥"}
     </span>}
-    <span className="hero-caption">小春といっしょに、いただきます！</span>
+    <span className="hero-caption">{text("title.hero.caption")}</span>
   </div>;
 }
 
@@ -148,17 +148,17 @@ export function ModeCardButton({ action }: { action: TitleAction }) {
   return <button className={`mode-card-button ${action.tone ?? "secondary"}`} onClick={action.onClick} disabled={action.disabled}>{action.label}<span aria-hidden="true">›</span></button>;
 }
 
-export function StoryModeCard({ action, progress }: { action: TitleAction; progress: ReactNode }) {
+export function StoryModeCard({ action, progress, text }: { action: TitleAction; progress: ReactNode; text: (key: string) => string }) {
   return <WoodSignPanel className="mode-card story-mode-card">
     <div className="mode-card-art story-art" aria-hidden="true">📖</div>
-    <div className="mode-card-content"><p className="mode-card-eyebrow">物語をめぐる</p><h2>ストーリーモード</h2><p>小春と五国を巡り、食材や技法を集める</p>{progress}<ModeCardButton action={action} /></div>
+    <div className="mode-card-content"><p className="mode-card-eyebrow">{text("title.mode.story.eyebrow")}</p><h2>{text("title.mode.story.name")}</h2><p>{text("title.mode.story.card")}</p>{progress}<ModeCardButton action={action} /></div>
   </WoodSignPanel>;
 }
 
-export function FreeCookingModeCard({ action }: { action: TitleAction }) {
+export function FreeCookingModeCard({ action, text }: { action: TitleAction; text: (key: string) => string }) {
   return <WoodSignPanel className="mode-card free-mode-card">
     <div className="mode-card-art free-art" aria-hidden="true">🍜</div>
-    <div className="mode-card-content"><p className="mode-card-eyebrow">自由に腕をふるう</p><h2>ラーメン制作モード</h2><p>自由に食材を選んで、自分だけの一杯を作る</p><ModeCardButton action={action} /></div>
+    <div className="mode-card-content"><p className="mode-card-eyebrow">{text("title.mode.free.eyebrow")}</p><h2>{text("title.mode.free.name")}</h2><p>{text("title.mode.free.card")}</p><ModeCardButton action={action} /></div>
   </WoodSignPanel>;
 }
 

@@ -31,7 +31,7 @@ it("registers one alpha footprint for every oblique topping asset TOP025–TOP03
 });
 
 it("uses the same divided-platter topping scale for arrangement scoring as Pixi rendering", () => {
-  const scale = 0.3;
+  const scale = 0.42;
   const base = prototypeArrangementFootprints["ingredient.scallion"]!;
   const platter = prototypeArrangementFootprintsFor("vessel.divided_platter")["ingredient.scallion"]!;
   expect(platter.width).toBeCloseTo(base.width * scale, 12);

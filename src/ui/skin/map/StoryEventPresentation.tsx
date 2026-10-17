@@ -1,4 +1,4 @@
-import { useEffect, useReducer, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useReducer, useRef, type CSSProperties, type ReactNode } from "react";
 import { transitionReducer, type TransitionState } from "./story-transition.js";
 import { shotListDuration, timingFor, type PresentationMode, type ShotSpec, type TransitionPreset } from "./story-presentation.js";
 import { StoryShotPlayer } from "./StoryShotPlayer.js";
@@ -130,27 +130,46 @@ export function StoryEventPresentation({ lang, eventTitle, preset, mode, reduced
 
   useEffect(() => {
     if (state.phase === "interactive" || state.phase === "idle") return;
+    // Esc, Enter and Space skip the cover (keyboard; gamepad B sends Esc, gamepad A clicks the focused cover).
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" && event.key !== "Enter" && event.key !== " ") return;
+      // Enter/Space skip only when focus is on the cover itself (or nowhere): a control the player focused keeps its keys.
+      const active = document.activeElement;
+      if (event.key !== "Escape" && active && active !== document.body && active !== coverRef.current) return;
       event.preventDefault();
-      event.stopPropagation();
-      dispatch({ type: "skip", runId });
+      event.stopImmediatePropagation();
+      if (!event.repeat) dispatch({ type: "skip", runId });
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [state.phase, runId]);
 
   const covered = state.phase !== "interactive";
+  // While covered, focus sits on the cover so a gamepad A press (a click on the focused element) skips instead of
+  // re-activating the map button underneath. Once interactive, focus moves into the conversation.
+  const coverRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (covered) { coverRef.current?.focus({ preventScroll: true }); return undefined; }
+    const frame = requestAnimationFrame(() => {
+      // Prefer Next explicitly: a selector list returns the first match in DOM order, which would be Log/Close (cancel).
+      const root = contentRef.current;
+      const target = root?.querySelector<HTMLElement>('[data-role="story.dialogue.next"]')
+        ?? root?.querySelector<HTMLElement>('[role="dialog"] .skin-dialogue, [role="dialog"] [tabindex="0"]');
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [covered, runId]);
   const label = LABELS[lang].preset[preset] ?? "";
   const style = { "--cover-ms": `${timing.coverMs}ms`, "--reveal-ms": `${timing.revealMs}ms` } as CSSProperties;
 
   return (
     <div className="story-transition" data-role="story.transition" data-phase={state.phase} data-preset={preset} data-mode={mode} style={{ ...fill, pointerEvents: covered ? "auto" : "none" }}>
       {state.phase === "preloading" ? null : (
-        <div className="story-transition__content" {...(covered ? { inert: true } : {})} style={{ ...fill, pointerEvents: covered ? "none" : "auto" }}>{children}</div>
+        <div ref={contentRef} className="story-transition__content" {...(covered ? { inert: true } : {})} style={{ ...fill, pointerEvents: covered ? "none" : "auto" }}>{children}</div>
       )}
       {covered ? (
-        <div className="story-transition__cover" data-role="story.transition.cover" data-phase={state.phase} data-mode={mode} data-preset={preset} style={style}
+        <div ref={coverRef} tabIndex={-1} className="story-transition__cover" data-role="story.transition.cover" data-phase={state.phase} data-mode={mode} data-preset={preset} style={style}
           onClick={() => dispatch({ type: "skip", runId })}>
           {mode === "cutin" ? <div className="story-transition__band" aria-hidden="true" /> : null}
           {mode === "cutin" && timing.card ? SPARKS.map((i) => (

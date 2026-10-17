@@ -7,7 +7,11 @@ import { surfaceRegionForRole, type VesselSurfaceRole } from "./multi-surface-ve
 import { prototypeVessel, type PrototypeVessel } from "./prototype-data.js";
 
 const OBLIQUE_BOWL_ART_WIDTH = 1.1;
-export const BROTH_SURFACE_SCALE = 1.26;
+/** Small default fill increase; the previous 1.26 expansion made the liquid collide with bowl rims. */
+export const BROTH_SURFACE_SCALE = 1.08;
+export const MAX_BROTH_SURFACE_SCALE = 1.26;
+/** Keep expanded liquid inside the vessel even when callers request a larger fill. */
+const MAX_BROTH_TO_VESSEL_WIDTH = 0.85;
 const vesselViewportSpace: unique symbol = Symbol("vessel-viewport-space");
 interface VesselViewportRect extends ViewportRect {
   [vesselViewportSpace]: true;
@@ -158,10 +162,12 @@ export function tastingSteamAnchorsInCanvas(width: number, height: number, vesse
 
 /** Slightly fuller broth surface; independent from the smaller topping placement plane. */
 export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = BROTH_SURFACE_SCALE, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
-  if (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > BROTH_SURFACE_SCALE) throw new Error("invalid_broth_surface_scale");
+  if (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > MAX_BROTH_SURFACE_SCALE) throw new Error("invalid_broth_surface_scale");
   const liquid = bowlSurfaceRegionInCanvas(width, height, "broth", vessel);
-  const scaledWidth = liquid.width * requestedScale;
-  const scaledHeight = liquid.height * requestedScale;
+  const vesselWidth = fitObliqueDish(width, height, vessel).scale * obliqueBowlArtBounds(vessel).width;
+  const effectiveScale = Math.min(requestedScale, vesselWidth * MAX_BROTH_TO_VESSEL_WIDTH / liquid.width);
+  const scaledWidth = liquid.width * effectiveScale;
+  const scaledHeight = liquid.height * effectiveScale;
   return {
     ...liquid,
     left: liquid.centerX - scaledWidth / 2,

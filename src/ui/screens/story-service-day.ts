@@ -62,7 +62,14 @@ export function commitStoryServiceDay(session: GameSession, savePort: SavePort, 
     const advanced = trial.dispatch({ type: "ADVANCE_PHASE", transactionId: `story-day-${day}:advance:${phase}`, from: phase, to });
     if (!advanced.ok) return { ok: false, reason: advanced.code };
   }
-  const committed = trial.dispatch({ type: "COMMIT_SERVICE_DAY", transactionId: storyServiceTransactionId(day), menuRevision: STORY_SERVICE_MENU_REVISION, seed: storyServiceSeed(day) });
+  // The shop simulation validates its inputs strictly and may throw (e.g. an odd stock value in an old save): report it as a
+  // failure on the discarded trial instead of letting the exception reach the button handler.
+  let committed: ReturnType<GameSession["dispatch"]>;
+  try {
+    committed = trial.dispatch({ type: "COMMIT_SERVICE_DAY", transactionId: storyServiceTransactionId(day), menuRevision: STORY_SERVICE_MENU_REVISION, seed: storyServiceSeed(day) });
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : "service_commit_failed" };
+  }
   if (!committed.ok) return { ok: false, reason: committed.code };
   const sales = trial.snapshot.shopOperations?.serviceDays[day];
   if (!sales) return { ok: false, reason: "service_not_recorded" };

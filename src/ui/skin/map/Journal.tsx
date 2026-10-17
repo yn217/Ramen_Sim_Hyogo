@@ -16,14 +16,14 @@ export interface JournalProps {
 export function Journal({ vm, width, selectedKind, onSelectKind, labels }: JournalProps) {
   const u = (n: number): string => `calc(var(--u) * ${(width * n).toFixed(1)})`;
   const tab = (id: JournalKind | "all", text: string) => (
-    <button key={id} type="button" role="tab" className="fx-journal-tab" aria-selected={selectedKind === id} onClick={() => onSelectKind(id)}
+    <button key={id} type="button" className="fx-journal-tab" aria-pressed={selectedKind === id} onClick={() => onSelectKind(id)}
       style={{ font: "inherit", fontWeight: 700, fontSize: u(0.026), cursor: "pointer", padding: `${u(0.006)} ${u(0.016)}`, borderRadius: u(0.01), border: `calc(var(--u) * 2) solid ${selectedKind === id ? "#c8892a" : "rgba(90,52,23,.35)"}`, background: selectedKind === id ? "rgba(232,182,74,.45)" : "rgba(255,248,230,.55)", color: "inherit" }}>{text}</button>
   );
   return (
     <section aria-label={labels.title} data-role="journal" style={{ width: `calc(var(--u) * ${width})` }}>
       <NineSliceFrame role="window.dialogue" scale={width / 3400} width={width} height={width * 0.9}>
         <h2 style={{ margin: `0 0 ${u(0.012)}`, fontSize: u(0.045) }}>{labels.title}</h2>
-        <div role="tablist" style={{ display: "flex", gap: u(0.008), flexWrap: "wrap", marginBottom: u(0.012) }}>
+        <div role="group" style={{ display: "flex", gap: u(0.008), flexWrap: "wrap", marginBottom: u(0.012) }}>
           {tab("all", labels.all)}
           {vm.kinds.map((g) => tab(g.kind, `${labels.kinds[g.kind]} ${g.unlocked}/${g.count}`))}
         </div>

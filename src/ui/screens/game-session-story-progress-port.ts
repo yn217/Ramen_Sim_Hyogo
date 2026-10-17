@@ -102,6 +102,8 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
         return { status: "ok", state: checked.state };
       }
     } catch (error) {
+      // Mark it so "start fresh" can recover instead of failing with save_not_corrupt.
+      this.corruptSource = "legacy";
       return { status: "corrupt", reason: error instanceof Error ? error.message : "legacy_storage_read_failed" };
     }
 
@@ -190,13 +192,17 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
       if (!port.quarantine) throw new Error("save_quarantine_unavailable");
       port.quarantine(this.slotId);
     } else if (this.corruptSource === "legacy") {
-      const storage = this.legacyStorage();
-      const raw = this.legacyRaw ?? storage.getItem(this.legacyKey);
-      if (raw === null) throw new Error("legacy_save_disappeared");
-      let backupKey = `${this.legacyKey}.corrupt`;
-      let suffix = 1;
-      while (storage.getItem(backupKey) !== null) backupKey = `${this.legacyKey}.corrupt.${suffix++}`;
-      storage.setItem(backupKey, raw);
+      // Back up the old story save when it can be read; unreadable legacy storage has nothing to back up, so recovery
+      // still proceeds to a fresh game in the main save instead of leaving the player stuck on the corrupt dialog.
+      let storage: ReturnType<GameSessionStoryProgressPort["legacyStorage"]> | undefined;
+      let raw: string | null | undefined = this.legacyRaw;
+      try { storage = this.legacyStorage(); if (raw === undefined) raw = storage.getItem(this.legacyKey); } catch { storage = undefined; }
+      if (storage && raw !== null && raw !== undefined) {
+        let backupKey = `${this.legacyKey}.corrupt`;
+        let suffix = 1;
+        while (storage.getItem(backupKey) !== null) backupKey = `${this.legacyKey}.corrupt.${suffix++}`;
+        storage.setItem(backupKey, raw);
+      }
     } else {
       throw new Error("save_not_corrupt");
     }

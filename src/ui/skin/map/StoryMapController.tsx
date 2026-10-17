@@ -234,7 +234,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
       ) : null}
       {reward ? (
         <StoryRewardReveal key={`${reward.ingredientIds.join(",")}|${reward.techniqueIds.join(",")}|${reward.moneyDelta}`} summary={reward} reducedMotion={prefersReduced}
-          labels={{ title: notices.rewardTitle, ingredient: notices.rewardIngredients, technique: notices.rewardTechniques, money: notices.rewardMoney, dismiss: notices.dismiss, koharu: notices.rewardKoharu }}
+          labels={{ title: notices.rewardTitle, ingredient: notices.rewardIngredients, technique: notices.rewardTechniques, money: notices.rewardMoney, dismiss: notices.dismiss }} /* Koharu reward line (#83) is off until its timing interaction with the prologue chain is resolved. */
           itemName={(id) => dict[`story.item.${id}`] ?? id} techniqueName={(id) => dict[`story.technique.${id}`] ?? id}
           ingredientImage={(id) => ingredientImage(VISUALS[id])} onClose={() => setReward(undefined)} />
       ) : null}
@@ -257,7 +257,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
             <strong style={{ fontSize: "calc(var(--u) * 28)" }}>{notices.corruptTitle}</strong>
             <p style={{ margin: "calc(var(--u) * 10) 0 calc(var(--u) * 16)" }}>{notices.corruptBody}</p>
             <div style={{ display: "flex", gap: "calc(var(--u) * 12)", justifyContent: "flex-end" }}>
-              <button type="button" style={btn} data-role="story.keep-corrupt" onClick={() => setStatus("ready")}>{notices.keepAsIs}</button>
+              <button type="button" style={btn} data-role="story.keep-corrupt" onClick={() => { if (onBack) onBack(); else setStatus("ready"); }}>{notices.keepAsIs}</button>
               <button type="button" style={{ ...btn, background: "#e8b64a" }} data-role="story.start-fresh" onClick={() => { session.startFresh(); sync(); }}>{notices.startFresh}</button>
             </div>
           </div>

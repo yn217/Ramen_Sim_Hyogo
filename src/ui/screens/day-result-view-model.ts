@@ -42,9 +42,9 @@ export const DAY_RESULT_VIEW_MODEL_KEYS = [
  * the customer domain (`customer.feedback.<archetypeId>.<band>`).
  */
 export const DAY_RESULT_VIEW_MODEL_KEY_PATTERNS = [
-  /^recipe\.[^.]+\.name$/,
-  /^ingredient\.[^.]+\.name$/,
-  /^customer\.archetype\.[^.]+\.name$/,
+  /^recipe\..+\.name$/,
+  /^ingredient\..+\.name$/,
+  /^customer\.archetype\..+\.name$/,
   /^customer\.feedback\..+\.(love|good|meh|poor)$/,
 ] as const;
 
@@ -221,10 +221,10 @@ function buildRow(gameDay: number, record: StoredDayRecord, state: GameState): D
       delta: record.reputationDelta,
       showBefore: reputationBefore !== null,
     },
-    stockDelta: buildStockDelta(record.stockDelta),
+    stockDelta: buildStockDelta(record.stockDelta ?? {}),
     soldRecipes: buildSoldRecipes(served),
     // Closed-day records keep only the text keys (no order ids), so the type comes from the key.
-    customerReactions: buildReactions(record.feedbackKeys.map((textKey) => ({ textKey, customerTypeId: null }))),
+    customerReactions: buildReactions((record.feedbackKeys ?? []).map((textKey) => ({ textKey, customerTypeId: null }))),
   };
 }
 
