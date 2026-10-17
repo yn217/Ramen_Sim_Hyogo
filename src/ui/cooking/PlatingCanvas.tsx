@@ -9,7 +9,7 @@ import { createFootprintContainmentTester, type PlatingFootprint } from "../../s
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
 import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint, tastingSteamAnchorsInCanvas } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
-import { surfaceRegionRenderScaleForRole } from "./multi-surface-vessel.js";
+import { surfaceRegionRenderScaleForRole, surfaceRegionRendersAboveFrontRim } from "./multi-surface-vessel.js";
 import { startTastingReveal } from "./tasting-reveal-fx.js";
 import type { TastingStageProps } from "./tasting-presentation.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel, prototypeVesselForId } from "./prototype-data.js";
@@ -486,6 +486,7 @@ function drawDish(
   delete host.dataset.vesselError;
   const vesselPlacementMask = placementMaskForVessel(vessel, props.vesselMask);
   const toppingRenderScale = surfaceRegionRenderScaleForRole(vessel.surfaceRegions, "toppings");
+  const toppingsAboveFrontRim = surfaceRegionRendersAboveFrontRim(vessel.surfaceRegions, "toppings");
   const bowlAssetUrl = resolveVesselLayerAsset(vessel.visualAssetId);
   const underlayAssetUrl = vessel.underlayAssetId ? resolveVesselLayerAsset(vessel.underlayAssetId) : undefined;
   const bowlFrontAssetUrl = vessel.frontOcclusionMaskAssetId ? resolveVesselLayerAsset(vessel.frontOcclusionMaskAssetId) : undefined;
@@ -772,9 +773,9 @@ function drawDish(
     toppingVisuals.set(slot.slotId, visualArt);
     origins.set(slot.slotId, { x: slot.placement.x, y: slot.placement.y });
   }
-  // Toppings are always inside a vessel surface. Keep them behind the foreground
-  // rim, including multi-surface vessels such as the large tsukemen noodle bowl.
-  app.stage.addChild(toppingLayer);
+  // Most toppings sit inside the bowl and are occluded by its near rim. A surface
+  // such as the divided platter's front garnish well opts into the opposite order.
+  if (!toppingsAboveFrontRim) app.stage.addChild(toppingLayer);
 
   let selectionGizmo: Container | null = null;
   if (props.presentationMode !== "tasting" && props.selectedSlotId !== null) {
@@ -839,6 +840,8 @@ function drawDish(
   } else {
     drawFallbackBowlFront(app, bowlLeft, bowlTop, bowlWidth, bowlHeight, cx);
   }
+
+  if (toppingsAboveFrontRim) app.stage.addChild(toppingLayer);
 
   // Dish-top steam sits above the foreground rim,
   // but below editing-only transform gizmos.
