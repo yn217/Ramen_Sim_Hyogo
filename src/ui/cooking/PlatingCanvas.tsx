@@ -582,7 +582,8 @@ function drawDish(
   const underlayTexture = underlayAssetUrl ? dishTextures.get(underlayAssetUrl) : undefined;
   const bowlFrontTexture = bowlFrontAssetUrl ? dishTextures.get(bowlFrontAssetUrl) : undefined;
   host.dataset.vesselOcclusionSource = bowlFrontTexture && bowlTexture ? "registered-mask-asset" : bowlTexture ? "same-texture-mask" : "fallback-geometry";
-  if (underlayTexture) {
+  const addUnderlay = () => {
+    if (!underlayTexture) return;
     const underlay = new Sprite(underlayTexture);
     underlay.eventMode = "none";
     underlay.anchor.set(0.5);
@@ -594,7 +595,8 @@ function drawDish(
       dishLayout.bowlCenterY + size * (vessel.underlayOffset?.y ?? 0),
     );
     app.stage.addChild(underlay);
-  }
+  };
+  if (!vessel.underlayAboveVessel) addUnderlay();
   if (bowlTexture) {
     const bowl = new Sprite(bowlTexture);
     bowl.anchor.set(0.5);
@@ -605,6 +607,7 @@ function drawDish(
   } else {
     drawFallbackBowlBack(app, cx, dishLayout.bowlCenterY, size * artBounds.width, size * artBounds.height);
   }
+  if (vessel.underlayAboveVessel) addUnderlay();
 
   if (brothTexture) {
     const broth = new Sprite(brothTexture);
