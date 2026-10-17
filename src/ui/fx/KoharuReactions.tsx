@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { efxUrl } from "./fx-assets";
-import { useFxEvents, type FxEvent } from "./fx-bus";
+import { efxUrl } from "./fx-assets.js";
+import { useFxEvents, type FxEvent } from "./fx-bus.js";
 import "./koharu-reactions.css";
 
 /** How long one expression mark stays on screen (the fade-out, when motion is on, happens in its last part). */
@@ -35,6 +35,8 @@ function markIdFor(event: FxEvent): string {
       return "EFX006";
     }
   }
+
+  return "EFX009";
 }
 
 /**
