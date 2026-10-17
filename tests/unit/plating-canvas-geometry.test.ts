@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
-import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, bowlSurfaceRegionInCanvas, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, placementMaskForVessel, pointerToVesselPlacement, projectBowlPoint, tastingSteamAnchorsInCanvas } from "../../src/ui/cooking/plating-canvas-geometry.js";
+import { BROTH_SURFACE_SCALE, MAX_BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, bowlSurfaceRegionInCanvas, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, OBLIQUE_BOWL_ART_BOUNDS, OBLIQUE_BROTH_ALPHA_BOUNDS, obliqueBowlArtBounds, placementMaskForVessel, pointerToVesselPlacement, projectBowlPoint, tastingSteamAnchorsInCanvas } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVessel, prototypeVesselForId, prototypeVesselMask } from "../../src/ui/cooking/prototype-data.js";
 import { surfaceRegionRenderScaleForRole } from "../../src/ui/cooking/multi-surface-vessel.js";
 import { screenToVesselPoint, vesselToScreenPoint } from "../../src/systems/plating/geometry/coordinate-transform.js";
@@ -31,6 +31,7 @@ it("projects BWL002 broth, noodles, and placement through its own draft geometry
   const layout = fitObliqueDish(600, 720, ivory);
   const opening = bowlOpeningInCanvas(600, 720, ivory);
   const liquid = bowlLiquidSurfaceInCanvas(600, 720, ivory);
+  const broth = bowlBrothSurfaceInCanvas(600, 720, BROTH_SURFACE_SCALE, ivory);
   const viewport = bowlOpeningViewport({ left: 20, top: 40, width: 600, height: 720 }, ivory);
   const point = { x: 0.72, y: 0.47 };
   const [projectedX, projectedY] = projectBowlPoint(point, 600, 720, ivory);
@@ -39,6 +40,8 @@ it("projects BWL002 broth, noodles, and placement through its own draft geometry
   expect(layout.foodCenterY).toBeCloseTo(liquid.centerY, 12);
   expect(opening.width).toBeCloseTo(600 * 0.68, 6);
   expect(liquid.width).toBeCloseTo(600 * 0.76, 6);
+  expect(broth.width / liquid.width).toBeCloseTo(1.08, 12);
+  expect(broth.width).toBeLessThan(layout.scale * obliqueBowlArtBounds(ivory).width * 0.85);
   expect(recovered.x).toBeCloseTo(point.x, 12);
   expect(recovered.y).toBeCloseTo(point.y, 12);
 });
@@ -181,7 +184,7 @@ it.each(["vessel.indigo_bowl", "vessel.divided_platter", "vessel.tsukemen_set"])
 it("rejects invalid broth surface expansion factors", () => {
   expect(() => bowlBrothSurfaceInCanvas(1280, 720, 0.99)).toThrow("invalid_broth_surface_scale");
   expect(() => bowlBrothSurfaceInCanvas(1280, 720, Number.NaN)).toThrow("invalid_broth_surface_scale");
-  expect(() => bowlBrothSurfaceInCanvas(1280, 720, BROTH_SURFACE_SCALE + 0.01)).toThrow("invalid_broth_surface_scale");
+  expect(() => bowlBrothSurfaceInCanvas(1280, 720, MAX_BROTH_SURFACE_SCALE + 0.01)).toThrow("invalid_broth_surface_scale");
 });
 
 it.each([[1920, 1080], [1600, 900], [1280, 720], [441, 564]])(

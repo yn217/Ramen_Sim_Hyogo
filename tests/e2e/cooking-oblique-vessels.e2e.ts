@@ -43,6 +43,8 @@ for (const { assetId, vesselId } of obliqueVessels) {
     }, { slotId: saveSlotId, savedRecord: record });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "つづきから" }).click();
+    const tutorialSkip = page.getByRole("button", { name: "スキップ", exact: true });
+    if (await tutorialSkip.isVisible().catch(() => false)) await tutorialSkip.click();
 
     const host = page.locator(".dish-canvas");
     await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
