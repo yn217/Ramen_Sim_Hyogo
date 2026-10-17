@@ -18,7 +18,7 @@ import storyRegions from "../../../../data/regions/story-regions.json" with { ty
 import dialogueData from "../../../../data/dialogues/story-dialogues.json" with { type: "json" };
 import characterData from "../../../../data/dialogues/story-characters.json" with { type: "json" };
 import seasonData from "../../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
-import { findStoryAcquisition, STORY_ACQUISITIONS } from "../../../core/application/story-acquisition-catalog.js";
+import { findStoryAcquisition, pendingStoryAcquisitionStock } from "../../../core/application/story-acquisition-catalog.js";
 import unlockIngredients from "../../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
 import cookableCatalog from "../../../../data/ingredients/catalog.prototype.json" with { type: "json" };
 import markerLabelData from "../../../../data/map/region-marker-labels.json" with { type: "json" };
@@ -206,7 +206,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
                   targetIngredientId: config.contextIngredientId,
                   ...(targetImage ? { targetImage } : {}),
                   ...(backgroundSrc ? { backgroundSrc } : {}),
-                  rewards: Object.entries(config.initialStock).map(([id, amount]) => {
+                  rewards: pendingStoryAcquisitionStock(config, before.unlockedIngredientIds).map(({ id, amount }) => {
                     const image = ingredientImage(VISUALS[id]);
                     return { id, amount, name: dict[`story.item.${id}`] ?? id, ...(image ? { image } : {}) };
                   }),

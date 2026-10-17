@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import events from "../../data/events/story-events.json" with { type: "json" };
 import { GameSession } from "../../src/core/application/game-session.js";
 import { createStoryHarvestAcquisition } from "../../src/core/application/story-harvest-acquisition.js";
-import { findStoryAcquisition, STORY_ACQUISITIONS } from "../../src/core/application/story-acquisition-catalog.js";
+import { findStoryAcquisition, pendingStoryAcquisitionStock, STORY_ACQUISITIONS } from "../../src/core/application/story-acquisition-catalog.js";
 import { createNewGame } from "../../src/systems/shell/title-menu.js";
 import { MemorySavePort } from "../../src/systems/save/save.js";
 import type { GameEvent } from "../../src/systems/events/event-engine.js";
@@ -26,6 +26,18 @@ it("maps every current ingredient unlock event to the approved three-pack harves
     expect(mapping.gameId).toBe(config.gameId);
   }
   expect(acquisitionData.events.filter((entry) => entry.backgroundAssetId).map((entry) => entry.eventId)).toEqual(["AW001"]);
+});
+
+it("previews only stock that the atomic acquisition can actually grant", () => {
+  const mapping = findStoryAcquisition("PRO001")!;
+  expect(pendingStoryAcquisitionStock(mapping, [])).toEqual([
+    { id: "ingredient.chicken_bones", amount: 3 },
+    { id: "ingredient.noodles", amount: 3 },
+  ]);
+  expect(pendingStoryAcquisitionStock(mapping, ["ingredient.chicken_bones"])).toEqual([
+    { id: "ingredient.noodles", amount: 3 },
+  ]);
+  expect(pendingStoryAcquisitionStock(mapping, Object.keys(mapping.initialStock))).toEqual([]);
 });
 
 it.each(acquisitionData.events)("commits the configured acquisition and every bundled reward for $eventId", (mapping) => {

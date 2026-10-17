@@ -3,7 +3,7 @@ import { createHarvestTimingDefinition, loadHarvestTimingConfig } from "../../sy
 import type { GameEvent, EventContext } from "../../systems/events/event-engine.js";
 import type { GameSession } from "./game-session.js";
 import { StoryAcquisitionSession } from "./story-acquisition-session.js";
-import { findStoryAcquisition } from "./story-acquisition-catalog.js";
+import { findStoryAcquisition, pendingStoryAcquisitionStock } from "./story-acquisition-catalog.js";
 
 /** Only user-approved event mappings are available. No invented stock for other events. */
 export function createStoryHarvestAcquisition(game: Pick<GameSession, "commitStoryAcquisition" | "snapshot">,
@@ -16,7 +16,7 @@ export function createStoryHarvestAcquisition(game: Pick<GameSession, "commitSto
   return new StoryAcquisitionSession(game, {
     definition, event, slotId, eventContext, occurrenceId: "once",
     context: { eventId: event.id, ingredientId: mapping.contextIngredientId },
-    rewardPolicy: () => Object.entries(mapping.initialStock).filter(([id]) => !unlocked.has(id))
-      .map(([id, amount]) => ({ kind: `ingredient:${id}`, amount })),
+    rewardPolicy: () => pendingStoryAcquisitionStock(mapping, [...unlocked])
+      .map(({ id, amount }) => ({ kind: `ingredient:${id}`, amount })),
   });
 }
