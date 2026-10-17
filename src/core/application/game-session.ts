@@ -186,11 +186,17 @@ export class GameSession {
         return { ok: false, reason: "invalid_initial_ingredient_stock_grant" };
       }
     }
+    const currentTutorialProgress = this.tutorial?.serialize();
+    const tutorialProgress = currentTutorialProgress ? {
+      ...currentTutorialProgress,
+      observedFacts: [...new Set([...(currentTutorialProgress.observedFacts ?? []), `event_completed\0${event.id}`])],
+    } : undefined;
     const next: GameState = {
       ...this.state,
       inventory: { ...this.state.inventory, money, quantities, nonTradeableQuantities },
       storyProgress,
       storyAcquisitionRewards: committed.value.ledger,
+      ...(tutorialProgress ? { tutorialProgress } : {}),
     };
     try {
       saveGame(this.savePort, slotId, next);
@@ -198,9 +204,7 @@ export class GameSession {
       return { ok: false, reason: error instanceof Error ? error.message : "save_write_failed" };
     }
     this.state = next;
-    this.tutorial?.onEventCompleted(event.id);
-    this.persistTutorialProgress();
-    // Tutorial completion is mirrored after the atomic acquisition write, so keep it dirty for the next save.
+    if (this.tutorial && tutorialProgress) this.tutorial.restoreProgress(tutorialProgress);
     this.persistedFingerprint = JSON.stringify(next);
     return { ok: true, code: "applied" };
   }

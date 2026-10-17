@@ -148,7 +148,7 @@ it("records the event-completed tutorial fact after an acquisition is committed"
 
   expect(acquisition.commit("tutorial-grant")).toEqual({ ok: true, code: "applied" });
   expect(game.snapshot.tutorialProgress?.observedFacts).toContain("event_completed\0PRO001");
-  expect(game.hasUnsavedChanges).toBe(true);
-  game.save("story");
+  expect(game.hasUnsavedChanges).toBe(false);
+  expect(port.read("story")?.state.tutorialProgress?.observedFacts).toContain("event_completed\0PRO001");
   expect(GameSession.load(port, "story").snapshot.tutorialProgress?.observedFacts).toContain("event_completed\0PRO001");
 });
