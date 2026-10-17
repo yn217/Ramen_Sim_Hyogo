@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import "./story-emote.css";
 import { DialogueRunner, type DialogueDefinition, type DialogueView } from "../../../systems/dialogue/DialogueRunner.js";
 import { DialogueBox } from "../hud/DialogueBox.js";
 import type { HudTranslate } from "../hud/strings.js";
+import { efxUrl } from "../../fx/fx-assets.js";
 
 export interface StoryDialogueOverlayProps {
   dialogue: DialogueDefinition;
@@ -111,6 +113,10 @@ export function StoryDialogueOverlay({ dialogue, text, speakerName, hudT, onComp
         style={{ position: "absolute", right: u(24), top: u(24), font: "inherit", fontWeight: 700, fontSize: u(26), padding: `${u(6)} ${u(18)}`, borderRadius: u(10), border: `${u(2)} solid #c8892a`, background: "rgba(255,248,230,.9)", cursor: "pointer" }}>{labels.close}</button>
       {view ? (
         <div ref={boxRef} style={{ position: "absolute", left: u(320), top: u(790) }}>
+          {view.type === "line" && view.effectId !== undefined && efxUrl(view.effectId) ? (
+            <img key={view.nodeId} src={efxUrl(view.effectId)} alt="" aria-hidden="true" draggable={false} className="story-emote"
+              style={{ left: u(-20), top: u(-150), width: u(150), height: u(150) }} />
+          ) : null}
           {spot > 0 ? (
             <div key={spot} aria-hidden="true" className="story-dialogue-spot"
               style={{ position: "absolute", left: u(-40), top: u(-170), width: u(520), height: u(300), pointerEvents: "none" }} />
