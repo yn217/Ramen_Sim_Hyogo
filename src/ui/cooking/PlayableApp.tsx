@@ -451,7 +451,16 @@ export function CookingWorkbenchScreen() {
     audioServiceRef.current?.transitionBgm("bgm.cooking", 350, { ownerScene: "cooking" });
   }, [storyDeps]);
 
+  /** A story draft whose save failed must not be dropped silently: retry the save, and stay if it still fails. */
+  const storyDraftSafe = useCallback((): boolean => {
+    if (saveState !== "failed" || !sessionRef.current) return true;
+    if (persistAndRefresh()) return true;
+    setNotice(text("title.error.write_failed"));
+    return false;
+  }, [persistAndRefresh, saveState, text]);
+
   const leaveStoryKitchen = useCallback(() => {
+    if (!storyDraftSafe()) return;
     audioServiceRef.current?.disposeScene("tasting");
     audioServiceRef.current?.disposeScene("cooking");
     kitchenModeRef.current = "free";
@@ -463,7 +472,7 @@ export function CookingWorkbenchScreen() {
     setStoryShopOpen(false);
     setSaveState("idle");
     setScreen("story-map");
-  }, []);
+  }, [storyDraftSafe]);
 
   /** The shop panel changes the committed story kitchen (packs, tastings, contest, day); reload the live session from it. */
   const reloadStorySession = useCallback(() => {
@@ -495,8 +504,12 @@ export function CookingWorkbenchScreen() {
   }, [persistAndRefresh]);
 
   const discardAndReturnToTitle = useCallback(() => {
-    try { recoveryPort?.remove(SAVE_SLOT); }
+    // The recovery slot belongs to free mode; a story kitchen discard must never touch it.
+    const storyMode = kitchenModeRef.current === "story";
+    try { if (!storyMode) recoveryPort?.remove(SAVE_SLOT); }
     catch { setNotice(text("proto.play.save_failed")); return; }
+    kitchenModeRef.current = "free";
+    setKitchenMode("free");
     // The discarded recovery draft no longer backs "Continue"; fall back to whatever the persistent slot holds.
     let persisted = false;
     try { persisted = Boolean(savePort?.read(SAVE_SLOT)); } catch { persisted = false; }
@@ -1079,7 +1092,7 @@ export function CookingWorkbenchScreen() {
               {notice && <p className="inline-notice">{notice}</p>}
             </div>
           </div>
-          <TitleFooterMenu><GameButton action={{ label: text("proto.play.settings_open"), onClick: () => openSettings("title") }} /><GameButton action={{ label: "クレジット" }} /><label className="title-language"><span>◎</span><select aria-label="Language" value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}><option value="ja">日本語</option><option value="en">English</option></select></label></TitleFooterMenu>
+          <TitleFooterMenu><GameButton action={{ label: text("proto.play.settings_open"), onClick: () => openSettings("title") }} />{/* No credits screen exists yet: shown disabled rather than as a dead button. */}<GameButton action={{ label: text("title.common.credits"), disabled: true }} /><label className="title-language"><span>◎</span><select aria-label="Language" value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}><option value="ja">日本語</option><option value="en">English</option></select></label></TitleFooterMenu>
           <p className="title-footer">{text("proto.cooking.notice.provisional")}</p>
         </main>
       </TitleScreenLayout>
@@ -1153,7 +1166,7 @@ export function CookingWorkbenchScreen() {
         </header>
         {hud.goal ? <p className="ks-goal" data-role="kitchen.goal">{hud.goal}</p> : null}
         <div className="ks-nav" data-role="kitchen.topnav">
-          <GameTopNav label={text("proto.ui.game_navigation")} cooking={text("proto.ui.nav.cooking")} map={text("proto.ui.nav.map")} shop={text("proto.ui.nav.shop")} events={text("proto.ui.nav.events")} currency={hud.right} showCoin={hud.showCoin}{...(kitchenMode === "story" ? { onMap: leaveStoryKitchen, onShop: () => setStoryShopOpen(true) } : {})} />
+          <GameTopNav label={text("proto.ui.game_navigation")} cooking={text("proto.ui.nav.cooking")} map={text("proto.ui.nav.map")} shop={text("proto.ui.nav.shop")} events={text("proto.ui.nav.events")} currency={hud.right} showCoin={hud.showCoin}{...(kitchenMode === "story" ? { onMap: leaveStoryKitchen, onShop: () => (storyDraftSafe() && setStoryShopOpen(true)) } : {})} />
         </div>
         <div className="ks-tabs" data-role="kitchen.tabs">
           <StepTabs selected={kitchenStep} onSelect={(id) => jumpTo(id, KITCHEN_STEP_SECTION[id])} label={text("proto.play.kitchen")} labels={stepLabels} />

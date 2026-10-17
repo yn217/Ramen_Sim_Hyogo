@@ -52,7 +52,7 @@ export function StoryShotPlayer({ shots, text, onCue }: { shots: readonly ShotSp
         {url ? <img className="story-shot__cg" src={url} alt="" draggable={false} /> : roughId ? <RoughComposition id={roughId} /> : <div className="story-shot__empty" />}
       </div>
       {shot.captionKey ? <p key={`${shot.id}-caption`} className="story-shot__caption">{text(shot.captionKey)}</p> : null}
-      {roughId ? <span className="story-shot__badge">構図ラフ（仮） / layout rough</span> : null}
+      {roughId ? <span className="story-shot__badge">{text("story.shot.rough_badge") || "layout rough"}</span> : null}
     </div>
   );
 }
