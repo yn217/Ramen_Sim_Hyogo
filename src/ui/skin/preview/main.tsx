@@ -34,6 +34,7 @@ import contestData from "../../../../data/contests/contests.json" with { type: "
 import seasonData from "../../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
 import { prototypeCatalog, prototypeRecipes, prototypeRules } from "../../cooking/prototype-data.js";
 import "./cooking-preview.css";
+import "../../fx/fx.css";
 
 const storyImgs = import.meta.glob(["../../../../assets/backgrounds/bg001.png", "../../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyBg = Object.entries(storyImgs).find(([k]) => k.endsWith("bg001.png"))?.[1];

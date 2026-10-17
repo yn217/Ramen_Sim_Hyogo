@@ -48,6 +48,7 @@ import { SeasoningPanel, ToolButton, type SeasoningChoice } from "./KitchenParts
 import { planSeasoningCount, seasoningCountLimits, seasoningCountState } from "./seasoning-count.js";
 import "./kitchen-stage.css";
 import "./tasting-presentation.css";
+import "../fx/fx.css";
 import { TastingPresentation, type TastingGauge } from "./TastingPresentation.js";
 import { createTasteFeedback } from "../../systems/cooking/tasting/taste-feedback.js";
 import { diffSlotFeedback, type SlotFeedback } from "./action-feedback.js";
