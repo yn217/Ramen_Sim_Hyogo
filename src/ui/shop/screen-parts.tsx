@@ -9,7 +9,7 @@
  * never change what is submitted, and their final rendered text is the same
  * string the non-animated screen would render.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { ScreenSubmitResult, SceneActionView, SceneNoticeView, ShopScreenController } from "../screens/shop-screens.js";
 import type { Translate } from "./use-translate.js";
 
@@ -180,6 +180,93 @@ export function ActionBar({ sceneId, actions, busy, pendingActionId, errorKey, t
         })}
       </ul>
       {busy && <p className="shop-screen__loading" role="status">{t("screen.loading")}</p>}
+    </div>
+  );
+}
+
+/**
+ * Rush state for the customer street. `key` changes whenever the rush starts or
+ * ends, which remounts the lane so its CSS animations restart at the new speed.
+ */
+export interface CustomerRushState {
+  key: number;
+  active: boolean;
+}
+
+export interface CustomerStreetProps {
+  /** True only when the forecast status is "planned". */
+  available: boolean;
+  totalCustomers: number;
+  /** Forecast entries in display order; the index picks the figure colors. */
+  byArchetype: ReadonlyArray<{ archetypeId: string; count: number }>;
+  rush: CustomerRushState;
+}
+
+const MAX_STREET_FIGURES = 6;
+const RUSH_COIN_COUNT = 3;
+
+interface CustomerPalette {
+  hair: string;
+  skin: string;
+  shirt: string;
+  hat: string;
+}
+
+const CUSTOMER_PALETTES: readonly CustomerPalette[] = [
+  { hair: "#2b2233", skin: "#f2c9a0", shirt: "#d9534f", hat: "🎩" },
+  { hair: "#7a4a2a", skin: "#e8b48a", shirt: "#2f7fbf", hat: "🧢" },
+  { hair: "#c9a227", skin: "#f5d3b3", shirt: "#3f9e6b", hat: "👒" },
+  { hair: "#5b3e9b", skin: "#d9a577", shirt: "#d68a2c", hat: "🧣" },
+];
+const FALLBACK_PALETTE: CustomerPalette = { hair: "#2b2233", skin: "#f2c9a0", shirt: "#888888", hat: "🎀" };
+
+/**
+ * Decorative queue of customers walking past the counter. Display only: the
+ * figures are derived from the forecast and never feed back into any command.
+ * Figures are deterministic (no random in render); colors follow byArchetype order.
+ */
+export function CustomerStreet({ available, totalCustomers, byArchetype, rush }: CustomerStreetProps) {
+  if (!available || totalCustomers <= 0) return null;
+  const figureCount = Math.min(MAX_STREET_FIGURES, Math.floor(totalCustomers));
+  const variants: number[] = [];
+  byArchetype.forEach((entry, index) => {
+    for (let k = 0; k < entry.count && variants.length < figureCount; k++) variants.push(index);
+  });
+  while (variants.length < figureCount) variants.push(0);
+
+  const figures = variants.map((variantIndex, slot) => {
+    const palette = CUSTOMER_PALETTES[variantIndex % CUSTOMER_PALETTES.length] ?? FALLBACK_PALETTE;
+    // Queue slots stand to the right of the counter; the stagger keeps arrivals spread out.
+    const style = {
+      "--stop": `${30 + slot * 8}cqw`,
+      animationDelay: `${-slot * 1.3}s`,
+    } as CSSProperties;
+    return (
+      <div key={slot} className="shop-street__figure" style={style}>
+        <span className="shop-street__bubble">🍜</span>
+        <span className="shop-street__heart">♥</span>
+        <span className="shop-street__body">
+          <span className="shop-street__hat">{palette.hat}</span>
+          <span className="shop-street__head" style={{ background: palette.skin }}>
+            <span className="shop-street__hair" style={{ background: palette.hair }} />
+          </span>
+          <span className="shop-street__shirt" style={{ background: palette.shirt }} />
+        </span>
+      </div>
+    );
+  });
+
+  const coins = Array.from({ length: RUSH_COIN_COUNT }, (_, index) => (
+    <span key={index} className="shop-street__coin" style={{ left: `${18 + index * 4}cqw`, animationDelay: `${index * 0.3}s` }}>●</span>
+  ));
+
+  return (
+    <div className={`shop-street${rush.active ? " shop-street--rush" : ""}`} aria-hidden="true">
+      <div className="shop-street__counter" />
+      <div key={rush.key} className="shop-street__lane">
+        {figures}
+        {rush.active && coins}
+      </div>
     </div>
   );
 }

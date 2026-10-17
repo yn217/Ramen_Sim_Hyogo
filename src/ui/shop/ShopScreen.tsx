@@ -4,10 +4,17 @@
  * The view is read from the injected controller on every render, and every
  * button goes through controller.submit. Domain state is never copied here.
  */
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameState } from "../../core/state/types.js";
 import type { ScreenSubmitResult, ShopScreenController, ShopSceneViewModel } from "../screens/shop-screens.js";
-import { ActionBar, NoticeList, useScreenSubmit, type ActionFeedback } from "./screen-parts.js";
+import {
+  ActionBar,
+  CustomerStreet,
+  NoticeList,
+  useScreenSubmit,
+  type ActionFeedback,
+  type CustomerRushState,
+} from "./screen-parts.js";
 import "./shop-screens.css";
 import { useTranslate, type UiLocale } from "./use-translate.js";
 
@@ -53,10 +60,32 @@ interface BodyProps {
   feedback: ActionFeedback | null;
 }
 
+/** Duration of the customer rush after a successful start-service action. */
+const RUSH_MS = 3000;
+
 function ShopScreenBody({ view, t, n, submit, feedback }: BodyProps) {
   const body = view.body;
   const forecast = body.forecast;
   const busy = submit.pendingActionId !== null || view.loading;
+  // Display only: the rush is a visual speed-up of the street, not a state change.
+  const [rush, setRush] = useState<CustomerRushState>({ key: 0, active: false });
+  const rushTimer = useRef<number | null>(null);
+  const handledSeq = useRef<number | null>(feedback?.seq ?? null);
+  useEffect(() => () => {
+    if (rushTimer.current !== null) window.clearTimeout(rushTimer.current);
+  }, []);
+  useEffect(() => {
+    const seq = feedback?.seq ?? null;
+    if (seq === handledSeq.current) return;
+    handledSeq.current = seq;
+    if (feedback === null || feedback.actionId !== "shop.startService") return;
+    if (rushTimer.current !== null) window.clearTimeout(rushTimer.current);
+    setRush((previous) => ({ key: previous.key + 1, active: true }));
+    rushTimer.current = window.setTimeout(() => {
+      rushTimer.current = null;
+      setRush((previous) => ({ key: previous.key + 1, active: false }));
+    }, RUSH_MS);
+  }, [feedback]);
   return (
     <section className="shop-screen shop-screen--shop" aria-labelledby="shop-screen-title">
       <header className="shop-screen__header">
@@ -154,6 +183,12 @@ function ShopScreenBody({ view, t, n, submit, feedback }: BodyProps) {
         t={t}
         onPress={submit.submit}
         feedback={feedback}
+      />
+      <CustomerStreet
+        available={forecast.status === "planned"}
+        totalCustomers={forecast.totalCustomers}
+        byArchetype={forecast.byArchetype}
+        rush={rush}
       />
     </section>
   );
