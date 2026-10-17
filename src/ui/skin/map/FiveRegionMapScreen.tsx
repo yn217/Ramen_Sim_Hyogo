@@ -42,7 +42,30 @@ const ingredientImgs = import.meta.glob("../../../../assets/food/ingredients/ing
 /** ING006 -> assets/food/ingredients/ing006.png (the plain, non-oblique sprite); undefined when the asset has no such file. */
 export const ingredientImage = (assetId: string | undefined): string | undefined => (assetId ? ingredientImgs[`../../../../assets/food/ingredients/${assetId.toLowerCase()}.png`] : undefined);
 
-const px = (n: number): string => `calc(var(--u) * ${n})`;
+type MapSeason = "spring" | "summer" | "autumn" | "winter";
+/** Seasonal ambient particles per map view (decorative, aria-hidden). */
+const SEASON_PARTICLE_COUNT = 18;
+/** Deterministic pseudo-random value in [0, 1) from a particle index and a salt (no Math.random in render). */
+const fxRand = (i: number, salt: number): number => (((i + 1) * salt) % 97) / 97;
+/** Per-particle CSS custom properties: position, timing, size and drift. Shapes and motion live in map-fx.css. */
+const seasonParticleStyle = (season: MapSeason, i: number): CSSProperties => {
+  const r = (salt: number): number => fxRand(i, salt);
+  const dur = season === "summer" ? 3.5 + r(11) * 2.5 : season === "spring" ? 11 + r(11) * 5 : season === "autumn" ? 9 + r(11) * 5 : 12 + r(11) * 6;
+  const vars: Record<string, string> = {
+    "--fx-x": `${(r(31) * 100).toFixed(2)}%`,
+    "--fx-y": `${(52 + r(67) * 40).toFixed(2)}%`,
+    "--fx-delay": `${(-r(53) * 16).toFixed(2)}s`,
+    "--fx-dur": `${dur.toFixed(2)}s`,
+    "--fx-size": `calc(var(--u) * ${(8 + r(17) * 8).toFixed(1)})`,
+    "--fx-sway": `calc(var(--u) * ${(r(41) * 200 - 100).toFixed(1)})`,
+    "--fx-dx": `calc(var(--u) * ${(r(71) * 120 - 60).toFixed(1)})`,
+    "--fx-dy": `calc(var(--u) * ${(r(79) * 80 - 40).toFixed(1)})`,
+    "--fx-blink": `${(2.5 + r(83) * 2).toFixed(2)}s`,
+  };
+  return vars as CSSProperties;
+};
+
+const px = (n: number): string =>`calc(var(--u) * ${n})`;
 const at = (x: number, y: number, w?: number, z = 2): CSSProperties => ({ position: "absolute", left: px(x), top: px(y), ...(w === undefined ? {} : { width: px(w) }), zIndex: z });
 
 /**
@@ -51,6 +74,8 @@ const at = (x: number, y: number, w?: number, z = 2): CSSProperties => ({ positi
  */
 export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
   const selected = p.vm.selected;
+  /** Season for ambient effects: the selected region's current season when the vm provides it, else spring. */
+  const season: MapSeason = selected?.currentSeason ?? "spring";
   const L = p.labels;
   const nextEvent = selected?.events.find((e) => e.status === "available") ?? selected?.events.find((e) => e.status === "complete");
   const needsObjective = nextEvent?.status === "available" && nextEvent.objective !== "dialogue" && !nextEvent.objectiveMet;
@@ -72,12 +97,16 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
     <div className={`five-map-screen ${p.className ?? ""}`} style={{ position: "relative", width: px(1920), height: px(1080), overflow: "hidden", background: "#2a1c12" }}>
       {p.backgroundSrc ? <img src={p.backgroundSrc} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(40,24,12,.18), rgba(40,24,12,.42))" }} />
-      {/* decorative: sea glint + drifting clouds (fx-ambient); pointer-events none, behind the map */}
-      <div aria-hidden="true" className="fx-ambient">
+      {/* decorative: sea glint, drifting clouds, seasonal tint and particles (fx-ambient); pointer-events none, behind the map */}
+      <div aria-hidden="true" className="fx-ambient" data-season={season}>
         <span className="fx-shimmer" />
         <span className="fx-cloud fx-cloud-a" />
         <span className="fx-cloud fx-cloud-b" />
         <span className="fx-cloud fx-cloud-c" />
+        <span className="fx-season-tint" />
+        {Array.from({ length: SEASON_PARTICLE_COUNT }, (_, i) => (
+          <span key={i} className="fx-season-p" style={seasonParticleStyle(season, i)} />
+        ))}
       </div>
 
       <div style={at(40, 24, undefined, 5)}><Hud day={p.day} phase="morning" money={p.money} t={p.hudT} plateWidth={330} /></div>

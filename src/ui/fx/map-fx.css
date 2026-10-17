@@ -131,3 +131,85 @@
     display: none;
   }
 }
+
+/* ---- seasonal ambient: time-of-day tint + particles (data-season on .fx-ambient). Decorative: pointer-events none. ---- */
+.five-map-screen .fx-season-tint {
+  position: absolute; inset: 0; pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+.five-map-screen .fx-ambient[data-season="spring"] .fx-season-tint { background: rgba(255, 150, 185, 0.06); }
+.five-map-screen .fx-ambient[data-season="summer"] .fx-season-tint { background: rgba(255, 200, 80, 0.05); }
+.five-map-screen .fx-ambient[data-season="autumn"] .fx-season-tint { background: rgba(230, 150, 40, 0.07); }
+.five-map-screen .fx-ambient[data-season="winter"] .fx-season-tint { background: rgba(150, 190, 255, 0.08); }
+
+.five-map-screen .fx-season-p {
+  position: absolute; top: 0; left: var(--fx-x);
+  display: block; pointer-events: none;
+  width: var(--fx-size); height: var(--fx-size);
+  will-change: translate, rotate;
+}
+/* spring: pink petals drifting diagonally and rotating */
+.five-map-screen .fx-ambient[data-season="spring"] .fx-season-p {
+  width: calc(var(--fx-size) * 0.9);
+  height: calc(var(--fx-size) * 0.65);
+  border-radius: 0 70% 0 70%;
+  background: linear-gradient(135deg, #ffe0ea, #f2a2bd);
+  opacity: 0.85;
+  animation: fx-season-fall var(--fx-dur) linear var(--fx-delay) infinite, fx-season-spin calc(var(--fx-dur) * 0.6) linear var(--fx-delay) infinite;
+}
+/* summer: small warm fireflies blinking and wandering in the lower half */
+.five-map-screen .fx-ambient[data-season="summer"] .fx-season-p {
+  top: var(--fx-y);
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 6);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbd0 0%, #ffd34a 40%, rgba(255, 205, 60, 0) 72%);
+  box-shadow: 0 0 calc(var(--u) * 8) rgba(255, 218, 90, 0.9);
+  animation: fx-season-wander var(--fx-dur) ease-in-out infinite alternate, fx-season-blink var(--fx-blink) ease-in-out infinite;
+}
+/* autumn: orange and red leaves tumbling down */
+.five-map-screen .fx-ambient[data-season="autumn"] .fx-season-p {
+  width: calc(var(--fx-size) * 1.1);
+  height: calc(var(--fx-size) * 0.7);
+  border-radius: 0 80% 0 80%;
+  background: linear-gradient(120deg, #f7a23b, #d9482b);
+  opacity: 0.9;
+  animation: fx-season-fall var(--fx-dur) linear var(--fx-delay) infinite, fx-season-spin calc(var(--fx-dur) * 0.9) linear var(--fx-delay) infinite, fx-season-flip calc(var(--fx-dur) * 0.35) ease-in-out var(--fx-delay) infinite;
+}
+/* winter: soft snowflakes falling */
+.five-map-screen .fx-ambient[data-season="winter"] .fx-season-p {
+  width: calc(var(--fx-size) * 0.5);
+  height: calc(var(--fx-size) * 0.5);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, rgba(255, 255, 255, 0.85) 45%, rgba(255, 255, 255, 0) 72%);
+  filter: blur(calc(var(--u) * 0.6));
+  opacity: 0.9;
+  animation: fx-season-fall calc(var(--fx-dur) * 1.2) linear var(--fx-delay) infinite;
+}
+
+@keyframes fx-season-fall {
+  from { translate: 0 calc(var(--u) * -80); }
+  to { translate: var(--fx-sway) calc(var(--u) * 1140); }
+}
+@keyframes fx-season-spin {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+@keyframes fx-season-flip {
+  0%, 100% { scale: 1 1; }
+  50% { scale: 0.25 1; }
+}
+@keyframes fx-season-wander {
+  from { translate: 0 0; }
+  to { translate: var(--fx-dx) var(--fx-dy); }
+}
+@keyframes fx-season-blink {
+  0%, 100% { opacity: 0.12; }
+  40%, 60% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .five-map-screen .fx-season-p {
+    display: none;
+  }
+}
