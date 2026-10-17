@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import "../fx/bubble-fx.css";
+import "../fx/koharu-hop.css";
 
 /** Typewriter speed for Koharu's speech bubble, in code points per second. */
 const TYPE_CHARS_PER_SECOND = 45;
@@ -98,6 +99,8 @@ function SpeechBubble({ name, children }: { name: string; children: ReactNode })
   const chars = text === null ? [] : Array.from(text);
   const total = chars.length;
   const [typed, setTyped] = useState<{ text: string; count: number }>({ text: "", count: 0 });
+  const speakCountRef = useRef(0);
+  const hopTimerRef = useRef(0);
 
   useEffect(() => {
     if (text === null) return;
@@ -128,7 +131,24 @@ function SpeechBubble({ name, children }: { name: string; children: ReactNode })
     return () => pop.cancel();
   }, [text]);
 
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+  // Koharu hops once per text change. The hop runs on the portrait root (translate/scale only, never transform).
+  useEffect(() => {
+    if (text === null) return;
+    const portrait = bubbleRef.current?.closest<HTMLElement>(".ks-portrait");
+    if (!portrait || prefersReducedMotion(portrait)) return;
+    speakCountRef.current += 1;
+    portrait.dataset.speak = String(speakCountRef.current);
+    portrait.classList.remove("ks-hop");
+    void portrait.offsetWidth;
+    portrait.classList.add("ks-hop");
+    window.clearTimeout(hopTimerRef.current);
+    hopTimerRef.current = window.setTimeout(() => portrait.classList.remove("ks-hop"), 420);
+  }, [text]);
+
+  useEffect(() => () => {
+    cancelAnimationFrame(rafRef.current);
+    window.clearTimeout(hopTimerRef.current);
+  }, []);
 
   const finish = () => {
     if (text === null) return;
