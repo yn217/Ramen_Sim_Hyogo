@@ -53,6 +53,7 @@ import "../fx/palette-fx.css";
 import { emitFx, useFxEvents } from "../fx/fx-bus.js";
 import { CookingFxOverlay } from "../fx/CookingFxOverlay.js";
 import { KoharuReactions } from "../fx/KoharuReactions.js";
+import { DialogFocusScope } from "../shared/DialogFocusScope.js";
 import { IdleNudge } from "../fx/IdleNudge.js";
 import { TastingPresentation, type TastingGauge } from "./TastingPresentation.js";
 import { createTasteFeedback } from "../../systems/cooking/tasting/taste-feedback.js";
@@ -1232,14 +1233,14 @@ export function CookingWorkbenchScreen() {
               onDragStart={() => false} onDragMove={() => { throw new Error("zoom_view_only"); }} onDragEnd={() => { throw new Error("zoom_view_only"); }} onDragCancel={() => undefined} onSelectSlot={() => undefined} />
           </Suspense>
         </BowlZoomModal> : null}
-        {storyShopOpen && kitchenMode === "story" ? <div className="zoom-backdrop" data-role="story-shop-backdrop" onClick={(event) => { if (event.target === event.currentTarget) { setStoryShopOpen(false); reloadStorySession(); } }}>
+        {storyShopOpen && kitchenMode === "story" ? <DialogFocusScope onClose={() => { setStoryShopOpen(false); reloadStorySession(); }}><div className="zoom-backdrop" data-role="story-shop-backdrop" onClick={(event) => { if (event.target === event.currentTarget) { setStoryShopOpen(false); reloadStorySession(); } }}>
           <div className="zoom-dialog story-shop mock-frame mock-panel" role="dialog" aria-modal="true" aria-label={text("proto.ui.nav.shop")} data-role="story.shop">
             <header className="zoom-header"><strong>{text("proto.ui.nav.shop")}</strong><button type="button" className="secondary-button zoom-close" data-role="story.shop-close" onClick={() => { setStoryShopOpen(false); reloadStorySession(); }}>{text("proto.zoom.close")}</button></header>
             <StoryKitchenPanel port={storyPort} catalogue={prototypeCatalog} rules={prototypeRules} startingRecipe={prototypeRecipes[0]!} contests={storyContests}
               calendar={(storySeasonData as unknown as RegionalSeasonData).calendar} completedEventIds={() => storyPort.completedEventIds} lang={locale} text={text}
               onChanged={() => setStoryTick((value) => value + 1)} />
           </div>
-        </div> : null}
+        </div></DialogFocusScope> : null}
 
         <aside className="control-column ks-right" aria-label={text("proto.play.score")}>
           <GamePanelFrame className="evaluation-panel" id="evaluation-panel">

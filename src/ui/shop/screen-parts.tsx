@@ -77,7 +77,8 @@ export function useScreenSubmit(
  * static screen shows. Reduced motion renders the final value immediately.
  */
 export function CountUp({ to, render }: { to: number; render: (value: number) => string }) {
-  const [value, setValue] = useState<number>(() => (prefersReducedMotion() ? to : 0));
+  // Without a window (SSR, tests, no-JS) the final value is rendered; the browser effect below animates from 0.
+  const [value, setValue] = useState<number>(() => (typeof window === "undefined" || prefersReducedMotion() ? to : 0));
 
   useEffect(() => {
     if (prefersReducedMotion()) {
