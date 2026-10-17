@@ -187,10 +187,9 @@ export class GameSession {
       }
     }
     const currentTutorialProgress = this.tutorial?.serialize();
-    const tutorialProgress = currentTutorialProgress ? {
-      ...currentTutorialProgress,
-      observedFacts: [...new Set([...(currentTutorialProgress.observedFacts ?? []), `event_completed\0${event.id}`])],
-    } : undefined;
+    const tutorialProgress = currentTutorialProgress
+      ? this.tutorial!.withEventCompleted(currentTutorialProgress, event.id)
+      : undefined;
     const next: GameState = {
       ...this.state,
       inventory: { ...this.state.inventory, money, quantities, nonTradeableQuantities },
