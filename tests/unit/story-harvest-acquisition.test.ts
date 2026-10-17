@@ -24,6 +24,36 @@ it("maps every current ingredient unlock event to the approved three-pack harves
   }
 });
 
+it.each(acquisitionData.events)("commits the configured acquisition and every bundled reward for $eventId", (mapping) => {
+  const configuredEvent = events.events.find((entry) => entry.id === mapping.eventId) as GameEvent;
+  const port = new MemorySavePort();
+  const state = createNewGame({ offers: {}, ingredients: {}, techniques: {} }, 100);
+  state.storyProgress = {
+    completedEventIds: [...(configuredEvent.requiresCompleted ?? [])], unlockedIngredientIds: [],
+    unlockedTechniqueIds: [], flags: [], occurrenceHistory: [],
+  };
+  const game = new GameSession(state, port);
+  const acquisition = createStoryHarvestAcquisition(game, configuredEvent, "story", {
+    completedDialogues: configuredEvent.dialogueId ? [configuredEvent.dialogueId] : [],
+  })!;
+
+  expect(acquisition.start(`session-${mapping.eventId}`).ok).toBe(true);
+  for (let seq = 1; seq <= 3; seq++) {
+    expect(acquisition.submit({ seq, kind: "harvest", value: seq * 625 }).ok).toBe(true);
+  }
+  expect(acquisition.finish().ok).toBe(true);
+  expect(acquisition.commit(`grant-${mapping.eventId}`)).toEqual({ ok: true, code: "applied" });
+
+  expect(game.snapshot.storyProgress?.completedEventIds).toContain(mapping.eventId);
+  expect(game.snapshot.storyProgress?.unlockedIngredientIds).toEqual(expect.arrayContaining(Object.keys(mapping.initialStock)));
+  for (const [ingredientId, amount] of Object.entries(mapping.initialStock)) {
+    expect(game.snapshot.inventory.quantities[ingredientId]).toBe(amount);
+  }
+  for (const reward of configuredEvent.rewards ?? []) {
+    if (reward.kind === "unlockTechnique") expect(game.snapshot.storyProgress?.unlockedTechniqueIds).toContain(reward.id);
+  }
+});
+
 it("real PRO001 harvest grants chicken bones and noodles three each atomically, once after reload", () => {
   const port = new MemorySavePort();
   const game = new GameSession(createNewGame({ offers: {}, ingredients: {}, techniques: {} }, 100), port);
