@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { HarvestTimingScene } from "../../minigames/HarvestTimingScene.js";
+import type { StoryAcquisitionSession } from "../../../core/application/story-acquisition-session.js";
+import type { HarvestTimingState } from "../../../systems/minigames/harvest-timing.js";
 import { FiveRegionMapScreen, ingredientImage } from "./FiveRegionMapScreen.js";
 import { StoryDialogueOverlay } from "./StoryDialogueOverlay.js";
 import { StoryEventPresentation } from "./StoryEventPresentation.js";
@@ -87,11 +90,13 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const [reward, setReward] = useState<StoryRewardSummary | undefined>(undefined);
   const [hint, setHint] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
+  const [acquisition, setAcquisition] = useState<StoryAcquisitionSession<HarvestTimingState> | undefined>();
+  const [acquisitionRevision, setAcquisitionRevision] = useState(0);
   const session = useMemo(
     () => new StoryMapSession(EVENTS, REGIONS, port, { gameDay, initialMoney: money, calendar: SEASONS.calendar, objectiveFacts: () => factsRef.current ?? NO_FACTS, ...(onChange ? { onChange } : {}), onSaveError: (reason) => { setSaveError(reason); onSaveError?.(reason); } }),
     // The session is created once per port; gameDay changes are pushed below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [port],
+    [port, acquisitionRevision],
   );
   session.setGameDay(gameDay);
   const [progress, setProgress] = useState<StoryProgress>(() => session.state());
@@ -131,13 +136,40 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
 
   const overlay = (
     <>
-      {activeId && activeDialogue && presentation ? (
+      {acquisition ? <HarvestTimingScene acquisition={acquisition} lang={lang}
+        onCancel={() => { setAcquisition(undefined); setPlaying(null); setPrologueDeclined(true); }}
+        onCommitted={() => {
+          const loaded = port.load();
+          if (loaded.status !== "ok") { setSaveError("save_load_failed"); return; }
+          const summary = describeStoryRewards(progress, loaded.state);
+          setProgress(loaded.state);
+          onChange?.(loaded.state);
+          setAcquisitionRevision((value) => value + 1);
+          setAcquisition(undefined);
+          setPlaying(null);
+          setReward(summary);
+        }} /> : null}
+      {!acquisition && activeId && activeDialogue && presentation ? (
         <StoryEventPresentation key={activeId} lang={lang} eventTitle={dict[activeEvent?.titleKey ?? ""] ?? ""} preset={presentation.preset} mode={presentationMode} reducedMotion={prefersReduced}
           {...(presentation.shots ? { shots: presentation.shots } : {})} shotText={(key) => dict[key] ?? ""}>
         <StoryDialogueOverlay key={activeId} dialogue={activeDialogue} text={(k) => dict[k] ?? k} speakerName={(id) => names.get(id)} hudT={hudT} labels={{ close: isPrologueRun ? notices.prologueLater : notices.close }}
           onCancel={() => { if (isPrologueRun) setPrologueDeclined(true); setPlaying(null); }}
           onComplete={() => {
             const before = session.state();
+            const needsAcquisition = activeEvent?.rewards?.some((reward) => reward.kind === "unlockIngredient" && reward.id !== undefined && !before.unlockedIngredientIds.includes(reward.id));
+            if (needsAcquisition && activeEvent) {
+              const pending = port.createAcquisition?.(activeEvent, {
+                completedDialogues: activeEvent.dialogueId ? [activeEvent.dialogueId] : [],
+                ...(factsRef.current ?? NO_FACTS),
+              });
+              if (pending) setAcquisition(pending);
+              else {
+                setHint(notices.objectiveHint.other.replace("{what}", dict[activeEvent.titleKey ?? ""] ?? activeId));
+                setPlaying(null);
+                setPrologueDeclined(true);
+              }
+              return;
+            }
             const result = session.playEvent(activeId);
             if (result.applied) {
               const summary = describeStoryRewards(before, result.state);

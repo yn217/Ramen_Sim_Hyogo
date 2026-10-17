@@ -1,4 +1,6 @@
 import { GameSession } from "../../core/application/game-session.js";
+import { createStoryHarvestAcquisition } from "../../core/application/story-harvest-acquisition.js";
+import type { GameEvent, EventContext } from "../../systems/events/event-engine.js";
 import type { EventState } from "../../systems/events/event-engine.js";
 import { LocalStorageGameSavePort } from "../../systems/save/local-storage-game-save.js";
 import type { SavePort } from "../../systems/save/save.js";
@@ -44,6 +46,11 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
   get money(): number { return this.session?.snapshot.inventory.money ?? this.options.initialMoney ?? STORY_INITIAL_MONEY; }
   get completedEventIds(): string[] { return [...(this.session?.snapshot.storyProgress?.completedEventIds ?? [])]; }
   get gameDay(): number { return this.session?.snapshot.gameDay ?? 1; }
+
+  createAcquisition(event: GameEvent, context: EventContext) {
+    if (this.corruptSource || !this.session) return undefined;
+    return createStoryHarvestAcquisition(this.session, event, this.slotId, context);
+  }
 
   load(): ReturnType<StoryProgressPort["load"]> {
     this.corruptSource = undefined;

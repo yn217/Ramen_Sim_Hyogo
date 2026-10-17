@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "events": [
+    {
+      "eventId": "PRO001",
+      "gameId": "minigame.harvest_timing",
+      "contextIngredientId": "ingredient.chicken_bones",
+      "initialStock": {
+        "ingredient.chicken_bones": 3,
+        "ingredient.noodles": 3
+      }
+    }
+  ]
+}

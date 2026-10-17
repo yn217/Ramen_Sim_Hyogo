@@ -130,7 +130,9 @@ export class GameSession {
     }
     // Older saves may already have this unlock but no minigame ledger. Preserve their progress without
     // retroactively awarding stock or requiring them to replay an acquisition that predates the rule.
-    if (this.state.storyProgress?.unlockedIngredientIds.includes(expected.ingredientId)) {
+    const unlockIds = [...new Set((event.rewards ?? []).flatMap((reward) => reward.kind === "unlockIngredient" ? [reward.id] : []))];
+    const newUnlockIds = unlockIds.filter((id) => !this.state.storyProgress?.unlockedIngredientIds.includes(id));
+    if (newUnlockIds.length === 0) {
       return { ok: true, code: "already_applied" };
     }
 
@@ -146,10 +148,13 @@ export class GameSession {
     if (!committed.ok) return { ok: false, reason: committed.code };
     if (committed.value.status === "already_applied") return { ok: true, code: "already_applied" };
 
-    const ingredientGrantKind = `ingredient:${expected.ingredientId}`;
-    const ingredientGrants = committed.value.record.grants.filter((grant) => grant.kind === ingredientGrantKind);
-    if (ingredientGrants.length !== 1 || !Number.isSafeInteger(ingredientGrants[0]?.amount) || ingredientGrants[0]!.amount <= 0 ||
-        committed.value.record.grants.length !== 1) {
+    const grants = committed.value.record.grants;
+    // Every newly unlocked ingredient needs exactly one stock grant in the same transaction.
+    // In particular PRO001 must not unlock noodles while awarding only chicken bones.
+    if (grants.length !== newUnlockIds.length || newUnlockIds.some((id) => {
+      const matching = grants.filter((grant) => grant.kind === `ingredient:${id}`);
+      return matching.length !== 1 || !Number.isSafeInteger(matching[0]?.amount) || matching[0]!.amount <= 0;
+    })) {
       return { ok: false, reason: "invalid_initial_ingredient_stock_grant" };
     }
     const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
@@ -158,10 +163,15 @@ export class GameSession {
     if (!eventResult.applied) return { ok: false, reason: `acquisition_event_${eventResult.reason}` };
     const { money, ...storyProgress } = eventResult.state;
     const quantities = { ...this.state.inventory.quantities };
-    quantities[expected.ingredientId] = (quantities[expected.ingredientId] ?? 0) + ingredientGrants[0]!.amount;
-    if (!Number.isSafeInteger(quantities[expected.ingredientId])) return { ok: false, reason: "invalid_initial_ingredient_stock_grant" };
     const nonTradeableQuantities = { ...(this.state.inventory.nonTradeableQuantities ?? {}) };
-    nonTradeableQuantities[expected.ingredientId] = (nonTradeableQuantities[expected.ingredientId] ?? 0) + ingredientGrants[0]!.amount;
+    for (const id of newUnlockIds) {
+      const amount = grants.find((grant) => grant.kind === `ingredient:${id}`)!.amount;
+      quantities[id] = (quantities[id] ?? 0) + amount;
+      nonTradeableQuantities[id] = (nonTradeableQuantities[id] ?? 0) + amount;
+      if (!Number.isSafeInteger(quantities[id]) || !Number.isSafeInteger(nonTradeableQuantities[id])) {
+        return { ok: false, reason: "invalid_initial_ingredient_stock_grant" };
+      }
+    }
     const next: GameState = {
       ...this.state,
       inventory: { ...this.state.inventory, money, quantities, nonTradeableQuantities },

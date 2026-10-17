@@ -1,4 +1,7 @@
 import { EventEngine, type EventResult, type EventState, type GameEvent } from "../../systems/events/event-engine.js";
+import type { EventContext } from "../../systems/events/event-engine.js";
+import type { StoryAcquisitionSession } from "../../core/application/story-acquisition-session.js";
+import type { HarvestTimingState } from "../../systems/minigames/harvest-timing.js";
 import { seasonalOccurrence, type RegionalSeasonData } from "../../systems/map/regional-seasons.js";
 import { ExplorationService, type RegionDefinition, type RegionVisitResult } from "../../systems/map/exploration-service.js";
 
@@ -19,6 +22,7 @@ export type StorySaveResult = { ok: true } | { ok: false; reason: string };
  * never keeps a second source of truth. A command is applied only if `save` succeeds, otherwise it is rolled back.
  */
 export interface StoryProgressPort {
+  createAcquisition?(event: GameEvent, context: EventContext): StoryAcquisitionSession<HarvestTimingState> | undefined;
   load(): StoryLoadResult;
   save(state: StoryProgress): StorySaveResult;
   /** Atomically replace the complete owning Story save with a fresh campaign. */

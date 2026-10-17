@@ -1,0 +1,218 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Application, Graphics } from "pixi.js";
+import type { StoryAcquisitionSession } from "../../core/application/story-acquisition-session.js";
+import { harvestPhaseAt, loadHarvestTimingConfig, type HarvestTimingState } from "../../systems/minigames/harvest-timing.js";
+import rawConfig from "../../../data/minigames/harvest-timing.json" with { type: "json" };
+import ja from "../../../locales/ja/harvest-minigame.json" with { type: "json" };
+import en from "../../../locales/en/harvest-minigame.json" with { type: "json" };
+
+export interface HarvestTimingSceneProps {
+  acquisition: StoryAcquisitionSession<HarvestTimingState>;
+  lang: "ja" | "en";
+  onCommitted: () => void;
+  onCancel: () => void;
+}
+
+const config = loadHarvestTimingConfig(rawConfig);
+const buttonStyle: CSSProperties = { padding: "12px 22px", font: "inherit", minHeight: 48, cursor: "pointer" };
+
+export function HarvestTimingScene({ acquisition, lang, onCommitted, onCancel }: HarvestTimingSceneProps) {
+  const dictionary = lang === "ja" ? ja : en;
+  const text = Object.fromEntries(Object.entries(dictionary)
+    .filter(([key]) => key.startsWith("story."))
+    .map(([key, value]) => [key.slice(6), value])) as {
+      [K in keyof typeof ja as K extends `story.${infer Name}` ? Name : never]: string
+    };
+  const [snapshot, setSnapshot] = useState(() => acquisition.snapshot);
+  const [error, setError] = useState<"saveError" | "error" | "renderError" | undefined>();
+  const [initialized, setInitialized] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const clock = useRef({ started: 0, elapsed: 0, running: false });
+  const transactionId = useRef<string | undefined>(undefined);
+  const busy = useRef(false);
+  const leaving = useRef(false);
+  const pointerHeld = useRef(false);
+  const spaceHeld = useRef(false);
+  const current = useRef(snapshot);
+
+  function refresh() {
+    current.current = acquisition.snapshot;
+    setSnapshot(current.current);
+  }
+
+  useEffect(() => {
+    clock.current = { started: 0, elapsed: 0, running: false };
+    transactionId.current = undefined;
+    leaving.current = false;
+    current.current = acquisition.snapshot;
+    setSnapshot(current.current);
+    setError(undefined);
+  }, [acquisition]);
+
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    const app = new Application();
+    let disposed = false;
+    let ready = false;
+    const draw = () => {
+      const timing = clock.current;
+      const elapsed = timing.running ? Math.max(0, performance.now() - timing.started) : timing.elapsed;
+      const phase = harvestPhaseAt(Math.max(0, elapsed - (current.current.session?.state.roundStartedAtMs ?? 0)), config.roundTripMs);
+      const left = 24;
+      const span = Math.max(1, app.screen.width - 48);
+      const y = app.screen.height / 2;
+      const x = left + span * phase;
+      graphics.clear()
+        .roundRect(left, y - 18, span, 36, 8).fill(0x465663)
+        .rect(left + span * config.successWindow.start, y - 18, span * (config.successWindow.end - config.successWindow.start), 36).fill(0x38b878)
+        .poly([x - 11, y - 42, x + 11, y - 42, x, y - 23]).fill(0xffd66e)
+        .moveTo(x, y - 18).lineTo(x, y + 18).stroke({ color: 0xffd66e, width: 3 });
+    };
+    const graphics = new Graphics();
+    setInitialized(false);
+    void app.init({ resizeTo: element, backgroundAlpha: 0, antialias: true,
+      resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true }).then(() => {
+      ready = true;
+      if (disposed) {
+        graphics.destroy();
+        app.destroy(true, { children: true });
+        return;
+      }
+      app.canvas.style.width = "100%";
+      app.canvas.style.display = "block";
+      element.append(app.canvas);
+      app.stage.addChild(graphics);
+      app.ticker.add(draw);
+      setInitialized(true);
+    }).catch(() => {
+      graphics.destroy();
+      if (!disposed) setError("renderError");
+    });
+    return () => {
+      disposed = true;
+      if (ready) {
+        app.ticker.remove(draw);
+        app.destroy(true, { children: true });
+      }
+    };
+  }, []);
+
+  function begin() {
+    if (busy.current || leaving.current || !initialized) return;
+    busy.current = true;
+    try {
+      const phase = acquisition.snapshot.phase;
+      const id = crypto.randomUUID();
+      const result = phase === "idle" ? acquisition.start(id) : acquisition.retry(id);
+      if (result.ok) {
+        clock.current = { started: performance.now(), elapsed: 0, running: true };
+        setError(undefined);
+      } else setError("error");
+      refresh();
+    } finally { busy.current = false; }
+  }
+
+  function harvest(now: number) {
+    if (busy.current || leaving.current || !clock.current.running) return;
+    const before = acquisition.snapshot;
+    if (before.phase !== "playing" || !before.session) return;
+    busy.current = true;
+    try {
+      clock.current.elapsed = Math.max(0, now - clock.current.started);
+      const result = acquisition.submit({ kind: "harvest", seq: before.session.inputs.length + 1, value: clock.current.elapsed });
+      if (!result.ok) setError("error");
+      else if (result.value.state.failed || result.value.state.hits === config.requiredHits) {
+        const finished = acquisition.finish();
+        clock.current.running = false;
+        if (!finished.ok && acquisition.snapshot.phase !== "failed") setError("error");
+      }
+      refresh();
+    } finally { busy.current = false; }
+  }
+
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || !clock.current.running) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("button, input, select, textarea, [contenteditable=true]") && target?.dataset.harvest !== "true") return;
+      const now = performance.now();
+      event.preventDefault();
+      if (event.repeat || spaceHeld.current || pointerHeld.current) return;
+      spaceHeld.current = true;
+      harvest(now);
+    };
+    const up = (event: KeyboardEvent) => {
+      if (event.code === "Space" && spaceHeld.current) { event.preventDefault(); spaceHeld.current = false; }
+    };
+    const release = () => { pointerHeld.current = false; };
+    const blur = () => { release(); spaceHeld.current = false; };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      window.removeEventListener("blur", blur);
+    };
+  }, [acquisition]);
+
+  function commit() {
+    if (busy.current || leaving.current || acquisition.snapshot.phase !== "completed") return;
+    busy.current = true;
+    try {
+      transactionId.current ??= crypto.randomUUID();
+      const result = acquisition.commit(transactionId.current);
+      refresh();
+      if (result.ok) { leaving.current = true; onCommitted(); }
+      else setError("saveError");
+    } catch { setError("saveError"); }
+    finally { busy.current = false; }
+  }
+
+  function cancel() {
+    if (busy.current || leaving.current) return;
+    const phase = acquisition.snapshot.phase;
+    if (phase === "playing" || phase === "failed") {
+      const result = acquisition.cancel();
+      refresh();
+      if (!result.ok) { setError("error"); return; }
+    }
+    clock.current.running = false;
+    leaving.current = true;
+    onCancel();
+  }
+
+  const phase = snapshot.phase;
+  const status = phase === "idle" ? text.ready : phase === "playing"
+    ? (snapshot.session?.state.hits ? text.hit : text.playing) : text[phase];
+  return <section lang={lang} aria-labelledby="story-harvest-title" style={{ position: "fixed", inset: 0, zIndex: 100,
+    overflow: "auto", background: "#152633", color: "#fff", padding: "clamp(16px, 4vw, 48px)", boxSizing: "border-box" }}>
+    <div style={{ maxWidth: 900, margin: "auto", display: "grid", gap: 24 }}>
+      <h1 id="story-harvest-title" style={{ margin: 0 }}>{text.title}</h1>
+      <p style={{ margin: 0, lineHeight: 1.7 }}>{text.instructions}</p>
+      <div ref={host} role="img" aria-label={text.meter} style={{ width: "100%", height: "clamp(140px, 24vh, 240px)", pointerEvents: "none" }} />
+      <p style={{ margin: 0 }}>{text.progress.replace("{hits}", String(snapshot.session?.state.hits ?? 0)).replace("{required}", String(config.requiredHits))}</p>
+      <p role="status" aria-live="polite" style={{ margin: 0 }}>{status}</p>
+      {error && <p role="alert" style={{ margin: 0, color: "#ffd66e" }}>{text[error]}</p>}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+        {phase === "idle" && <button style={buttonStyle} disabled={!initialized} onClick={begin}>{text.start}</button>}
+        {phase === "playing" && <button style={buttonStyle} data-harvest="true" onKeyDown={(event) => {
+          if (event.key === "Enter" && event.repeat) event.preventDefault();
+        }} onPointerDown={(event) => {
+          const now = performance.now();
+          if (event.button !== 0 || !event.isPrimary || pointerHeld.current || spaceHeld.current) return;
+          pointerHeld.current = true;
+          harvest(now);
+        }} onClick={(event) => { if (event.detail === 0 && !spaceHeld.current && !pointerHeld.current) harvest(performance.now()); }}>{text.harvest}</button>}
+        {(phase === "failed" || phase === "cancelled") && <button style={buttonStyle} disabled={!initialized} onClick={begin}>{text.retry}</button>}
+        {phase === "completed" && <button style={buttonStyle} onClick={commit}>{error === "saveError" ? text.retryCommit : text.commit}</button>}
+        <button style={buttonStyle} onClick={cancel}>{phase === "completed" ? text.leave : text.cancel}</button>
+      </div>
+    </div>
+  </section>;
+}

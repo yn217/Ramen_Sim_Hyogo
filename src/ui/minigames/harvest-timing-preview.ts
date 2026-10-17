@@ -23,7 +23,7 @@ const retry = element<HTMLButtonElement>("retry");
 const cancel = element<HTMLButtonElement>("cancel");
 const status = element("status");
 const host = element("meter");
-let message: keyof typeof ja = "ready";
+let message: "ready" | "playing" | "hit" | "failed" | "completed" | "cancelled" | "error" = "ready";
 let session: MiniGameSession<HarvestTimingState> | undefined;
 let attemptStartedAt = 0;
 let frozenElapsed = 0;
