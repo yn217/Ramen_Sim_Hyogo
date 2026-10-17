@@ -1,1 +1,124 @@
 /* kitchen effects: owned by one task; keep every animation behind prefers-reduced-motion and .ks-root[data-reduced-motion="true"] / [data-reduced-motion="true"] guards. */
+/* Decorative only: every layer here is pointer-events:none, animates transform/opacity/filter/box-shadow, and never touches
+   the layout (position/size) of existing kitchen elements. The Pixi .dish-canvas is never transformed or filtered. */
+
+/* ---- Ingredient cards: stagger in, hover lift + glow, press squish, pulsing ring on the selected card ---- */
+.ingredient-card-grid > * { animation: kfx-card-in .42s cubic-bezier(.2, .8, .2, 1) backwards; }
+.ingredient-card-grid > :nth-child(2) { animation-delay: 45ms; }
+.ingredient-card-grid > :nth-child(3) { animation-delay: 90ms; }
+.ingredient-card-grid > :nth-child(4) { animation-delay: 135ms; }
+.ingredient-card-grid > :nth-child(5) { animation-delay: 180ms; }
+.ingredient-card-grid > :nth-child(6) { animation-delay: 225ms; }
+.ingredient-card-grid > :nth-child(7) { animation-delay: 270ms; }
+.ingredient-card-grid > :nth-child(8) { animation-delay: 315ms; }
+.ingredient-card-grid > :nth-child(9) { animation-delay: 360ms; }
+.ingredient-card-grid > :nth-child(10) { animation-delay: 405ms; }
+.ingredient-card-grid > :nth-child(11) { animation-delay: 450ms; }
+.ingredient-card-grid > :nth-child(12) { animation-delay: 495ms; }
+@keyframes kfx-card-in {
+  from { opacity: 0; transform: translateY(calc(var(--u) * 12)) scale(.92); }
+  to { opacity: 1; transform: none; }
+}
+.ingredient-card.mock-card { transition: transform .18s ease, filter .2s ease; }
+.ingredient-card.mock-card:hover:not(:disabled):not(.is-locked) {
+  transform: translateY(calc(var(--u) * -4));
+  filter: drop-shadow(0 0 calc(var(--u) * 8) rgba(255, 196, 90, .75));
+}
+.ingredient-card.mock-card:active:not(:disabled):not(.is-locked) { transform: scale(.94); }
+.ingredient-card.mock-card[data-state="selected"]::after {
+  content: ""; position: absolute; inset: calc(var(--u) * -5); border-radius: calc(var(--u) * 16);
+  border: calc(var(--u) * 3) solid #f2b04a; pointer-events: none;
+  animation: kfx-ring 1.8s ease-out infinite;
+}
+@keyframes kfx-ring {
+  0% { transform: scale(.97); opacity: .9; }
+  100% { transform: scale(1.09); opacity: 0; }
+}
+
+/* ---- Step tabs: smooth selection transition, underline slide feel, icon wiggle on hover ---- */
+.step-tab { transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease, transform .2s ease; }
+.step-tab[data-state="selected"] { box-shadow: inset 0 calc(var(--u) * -5) 0 #e29a2b; }
+.step-tab:hover:not([data-state="selected"]) { transform: translateY(calc(var(--u) * -2)); }
+.step-tab:active { transform: scale(.96); }
+.step-tab:hover .step-tab-icon { animation: kfx-wiggle .6s ease-in-out; }
+@keyframes kfx-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-12deg); }
+  75% { transform: rotate(9deg); }
+}
+
+/* ---- Action buttons: hover shine sweep, gentle attention pulse on the enabled taste button ---- */
+.mock-action { position: relative; overflow: hidden; transition: filter .2s ease, box-shadow .2s ease; }
+.mock-action::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5), rgba(255, 255, 255, 0));
+  transform: translateX(-120%) skewX(-20deg); pointer-events: none;
+}
+.mock-action:hover:not(:disabled)::before { animation: kfx-shine .7s ease-out; }
+@keyframes kfx-shine {
+  from { transform: translateX(-120%) skewX(-20deg); }
+  to { transform: translateX(300%) skewX(-20deg); }
+}
+.mock-action-taste:not(:disabled) { animation: kfx-attn 2.2s ease-in-out infinite; }
+@keyframes kfx-attn {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(176, 42, 28, .5); }
+  60% { box-shadow: 0 0 0 calc(var(--u) * 9) rgba(176, 42, 28, 0); }
+}
+
+/* ---- Tool buttons: press ripple on the disc, icon rotate/scale on hover ---- */
+.ks-tool-disc { position: relative; overflow: hidden; transition: transform .15s ease, background-color .2s ease; }
+.ks-tool:hover:not(:disabled) .ks-tool-disc { transform: translateY(calc(var(--u) * -2)) scale(1.04); }
+.ks-tool:active:not(:disabled) .ks-tool-disc { transform: scale(.92); }
+.ks-tool-disc::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, rgba(255, 240, 200, .6) 0%, rgba(255, 240, 200, 0) 70%);
+}
+.ks-tool:active:not(:disabled) .ks-tool-disc::after { animation: kfx-ripple .5s ease-out; }
+@keyframes kfx-ripple {
+  0% { opacity: .9; transform: scale(.2); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+.ks-tool-disc svg { transition: transform .25s ease; }
+.ks-tool:hover:not(:disabled) .ks-tool-disc svg { transform: rotate(-14deg) scale(1.08); }
+
+/* ---- Koharu: slow idle breathing on the portrait wrapper only, speech bubble float ---- */
+.ks-portrait-crop { transform-origin: 50% 100%; animation: kfx-breathe 4.8s ease-in-out infinite; }
+@keyframes kfx-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(calc(var(--u) * -4)) scale(1.008); }
+}
+.ks-bubble { animation: kfx-float 3.6s ease-in-out infinite; }
+@keyframes kfx-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(calc(var(--u) * -4)); }
+}
+
+/* ---- Ambient steam: two wispy translucent layers over the bowl region (design x ~880-1300, y ~380-800) ---- */
+.kitchen-screen .ks-stage::before,
+.kitchen-screen .ks-stage::after {
+  content: ""; position: absolute; z-index: 1; pointer-events: none;
+  top: calc(var(--u) * 360); width: calc(var(--u) * 260); height: calc(var(--u) * 420);
+  filter: blur(calc(var(--u) * 5));
+  background:
+    radial-gradient(ellipse 30% 40% at 35% 60%, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(ellipse 25% 36% at 65% 40%, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 70%);
+}
+.kitchen-screen .ks-stage::before { left: calc(var(--u) * 880); animation: kfx-steam 7.5s ease-in-out infinite alternate; }
+.kitchen-screen .ks-stage::after { left: calc(var(--u) * 1040); opacity: .6; animation: kfx-steam 9s ease-in-out -3s infinite alternate; }
+@keyframes kfx-steam {
+  from { transform: translateY(calc(var(--u) * 16)) scale(.96); opacity: .25; }
+  to { transform: translateY(calc(var(--u) * -20)) scale(1.05); opacity: .7; }
+}
+
+/* ---- Reduced motion: disable every kitchen animation and transition, for the OS preference and the in-app setting ---- */
+@media (prefers-reduced-motion: reduce) {
+  .kitchen-screen.ks-root, .kitchen-screen.ks-root *, .kitchen-screen.ks-root *::before, .kitchen-screen.ks-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.kitchen-screen.ks-root[data-reduced-motion="true"], .kitchen-screen.ks-root[data-reduced-motion="true"] *,
+.kitchen-screen.ks-root[data-reduced-motion="true"] *::before, .kitchen-screen.ks-root[data-reduced-motion="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}

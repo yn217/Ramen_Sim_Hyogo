@@ -1,1 +1,38 @@
-/* dialogue effects: owned by one task; keep every animation behind prefers-reduced-motion and .ks-root[data-reduced-motion="true"] / [data-reduced-motion="true"] guards. */
+/* Dialogue box effects (decorative only, no pointer interaction). Every animation is disabled under
+   prefers-reduced-motion and under .ks-root / any [data-reduced-motion="true"] ancestor. */
+
+.skin-dialogue.skin-fx-pop {
+  animation: skin-dialogue-pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+.skin-dialogue-name {
+  pointer-events: none;
+}
+
+.skin-dialogue-name.skin-fx-plate {
+  animation: skin-dialogue-plate-in 360ms ease-out both;
+}
+
+@keyframes skin-dialogue-pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes skin-dialogue-plate-in {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skin-dialogue.skin-fx-pop,
+  .skin-dialogue-name.skin-fx-plate {
+    animation: none;
+  }
+}
+
+.ks-root [data-reduced-motion="true"] .skin-dialogue.skin-fx-pop,
+.ks-root [data-reduced-motion="true"] .skin-dialogue-name.skin-fx-plate,
+[data-reduced-motion="true"] .skin-dialogue.skin-fx-pop,
+[data-reduced-motion="true"] .skin-dialogue-name.skin-fx-plate {
+  animation: none;
+}
