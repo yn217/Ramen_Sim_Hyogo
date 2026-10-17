@@ -1,0 +1,178 @@
+/* First-run kitchen tutorial (coach marks). Display only: the layer and spotlight ignore the pointer; only the card buttons accept clicks.
+   Sits below the screen-transition overlay (z-index 9000). Every animation is disabled under reduced motion. */
+
+.kt-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 8500;
+  pointer-events: none;
+  font-family: inherit;
+}
+
+.kt-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 10, 4, 0.35);
+  animation: kt-fade 0.3s ease-out both;
+}
+
+.kt-spot {
+  position: absolute;
+  border-radius: 18px;
+  box-shadow: 0 0 0 9999px rgba(20, 10, 4, 0.55), inset 0 0 24px rgba(255, 220, 150, 0.18);
+  transition: left 0.3s ease, top 0.3s ease, width 0.3s ease, height 0.3s ease;
+  pointer-events: none;
+}
+
+.kt-ring {
+  position: absolute;
+  inset: -6px;
+  border: 3px solid #f2c46d;
+  border-radius: 24px;
+  animation: kt-ring 1.4s ease-out infinite;
+  pointer-events: none;
+}
+
+.kt-hand {
+  position: absolute;
+  font-size: 36px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4));
+  animation: kt-bounce 0.9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.kt-hand-inner {
+  display: inline-block;
+}
+
+.kt-hand.is-flip {
+  animation-name: kt-bounce-rev;
+}
+
+.kt-hand.is-flip .kt-hand-inner {
+  transform: scaleX(-1);
+}
+
+.kt-anchor {
+  position: absolute;
+  left: 50%;
+  width: min(92vw, 420px);
+}
+
+.kt-anchor--bottom {
+  bottom: 24px;
+  transform: translateX(-50%);
+}
+
+.kt-anchor--top {
+  top: 24px;
+  transform: translateX(-50%);
+}
+
+.kt-anchor--center {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.kt-card {
+  pointer-events: none;
+  background: #fbf1d9;
+  color: #3a2410;
+  border: 3px solid #8a5a2d;
+  border-radius: 16px;
+  padding: 14px 18px 12px;
+  box-shadow: 0 8px 22px rgba(20, 10, 4, 0.45);
+  animation: kt-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.kt-name {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #8a5a2d;
+}
+
+.kt-text {
+  margin: 6px 0 12px;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.kt-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kt-progress {
+  font-size: 13px;
+  color: #8a5a2d;
+}
+
+.kt-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.kt-card button {
+  pointer-events: auto;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid #8a5a2d;
+  background: #fff8e8;
+  color: #3a2410;
+}
+
+.kt-card button.kt-primary {
+  background: #8a5a2d;
+  color: #fbf1d9;
+}
+
+.kt-card button:focus-visible {
+  outline: 3px solid #f2c46d;
+  outline-offset: 2px;
+}
+
+@keyframes kt-ring {
+  0% { transform: scale(0.97); opacity: 0.95; }
+  100% { transform: scale(1.08); opacity: 0; }
+}
+
+@keyframes kt-bounce {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(8px); }
+}
+
+@keyframes kt-bounce-rev {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-8px); }
+}
+
+@keyframes kt-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes kt-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.kt-layer.is-reduced,
+.kt-layer.is-reduced * {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kt-layer,
+  .kt-layer * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
