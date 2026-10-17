@@ -28,6 +28,11 @@ export class GameSession {
   get recipeEditor(): RecipeEditor { return this.editor; }
   get hasUnsavedChanges(): boolean { return JSON.stringify(this.state) !== this.persistedFingerprint; }
 
+  /** Create an isolated transaction session while retaining injected gameplay services (notably tutorial observation). */
+  fork(state: GameState, savePort: SavePort, restock: BasicStockRestockService | undefined = this.restock): GameSession {
+    return new GameSession(state, savePort, this.exploration, restock, this.tutorial, this.shopSimulation, this.quests);
+  }
+
   completeEvent(event: GameEvent, occurrenceId: string, context: EventContext = {}): EventResult {
     const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
     const engine = new EventEngine({ ...structuredClone(progress), money: this.state.inventory.money });
