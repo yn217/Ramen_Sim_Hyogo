@@ -151,14 +151,14 @@ export function ModeCardButton({ action }: { action: TitleAction }) {
 export function StoryModeCard({ action, progress, text }: { action: TitleAction; progress: ReactNode; text: (key: string) => string }) {
   return <WoodSignPanel className="mode-card story-mode-card">
     <div className="mode-card-art story-art" aria-hidden="true">📖</div>
-    <div className="mode-card-content"><p className="mode-card-eyebrow">{text("title.mode.story.eyebrow")}</p><h2>{text("title.mode.story.name")}</h2><p>{text("title.mode.story.description")}</p>{progress}<ModeCardButton action={action} /></div>
+    <div className="mode-card-content"><p className="mode-card-eyebrow">{text("title.mode.story.eyebrow")}</p><h2>{text("title.mode.story.name")}</h2><p>{text("title.mode.story.card")}</p>{progress}<ModeCardButton action={action} /></div>
   </WoodSignPanel>;
 }
 
 export function FreeCookingModeCard({ action, text }: { action: TitleAction; text: (key: string) => string }) {
   return <WoodSignPanel className="mode-card free-mode-card">
     <div className="mode-card-art free-art" aria-hidden="true">🍜</div>
-    <div className="mode-card-content"><p className="mode-card-eyebrow">{text("title.mode.free.eyebrow")}</p><h2>{text("title.mode.free.name")}</h2><p>{text("title.mode.free.description")}</p><ModeCardButton action={action} /></div>
+    <div className="mode-card-content"><p className="mode-card-eyebrow">{text("title.mode.free.eyebrow")}</p><h2>{text("title.mode.free.name")}</h2><p>{text("title.mode.free.card")}</p><ModeCardButton action={action} /></div>
   </WoodSignPanel>;
 }
 

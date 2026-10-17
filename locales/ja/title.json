@@ -37,5 +37,7 @@
   "title.hero.name": "小春",
   "title.hero.caption": "小春といっしょに、いただきます！",
   "title.topbar.tagline": "兵庫・港町のラーメン屋台",
-  "title.language": "言語"
+  "title.language": "言語",
+  "title.mode.story.card": "小春と五国を巡り、食材や技法を集める",
+  "title.mode.free.card": "自由に食材を選んで、自分だけの一杯を作る"
 }
