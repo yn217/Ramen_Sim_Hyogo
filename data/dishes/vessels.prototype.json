@@ -116,7 +116,7 @@
         }
       },
       "surfaceRegions": [
-        { "id": "ivory-broth-surface", "role": "broth", "area": { "center": { "x": 0.5, "y": 0.37 }, "radii": { "x": 0.38, "y": 0.285 } } }
+        { "id": "ivory-broth-surface", "role": "broth", "area": { "center": { "x": 0.5, "y": 0.43 }, "radii": { "x": 0.34, "y": 0.205 } } }
       ],
       "frontOcclusionMaskAssetId": "BWL020",
       "note": "Draft oblique conversion of BWL002; geometry and foreground mask are initial estimates and must remain selectable only after rendered broth, noodle, topping, and pointer-alignment review. Original top-down BWL002 assets remain unchanged."
@@ -145,9 +145,9 @@
       "anchor": { "x": 0.5, "y": 0.5 },
       "imageBounds": { "left": 0.003201024327785147, "top": 0.08540218470705065, "right": 0.9974391805377721, "bottom": 0.9563068520357498 },
       "allowedStyles": ["ramen"],
-      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.54 }, "radii": { "x": 0.32, "y": 0.21 } },
-      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.54 }, "radii": { "x": 0.35, "y": 0.24 } },
-      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.53 }, "radii": { "x": 0.31, "y": 0.22 } },
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.34, "y": 0.18 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.37, "y": 0.21 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.49 }, "radii": { "x": 0.29, "y": 0.17 } },
       "frontOcclusionMaskAssetId": "BWL024",
       "note": "Draft oblique camera derivative of BWL004. Vessel-specific geometry and shallow-plate occlusion are initial estimates requiring Pixi broth, noodle, topping and pointer review. Original top-down BWL004 art remains unchanged."
     },
@@ -160,9 +160,9 @@
       "anchor": { "x": 0.5, "y": 0.5 },
       "imageBounds": { "left": 0.030729833546734956, "top": 0.13406156802383316, "right": 0.969910371318821, "bottom": 0.9076464746772592 },
       "allowedStyles": ["ramen"],
-      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.52 }, "radii": { "x": 0.31, "y": 0.19 } },
-      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.52 }, "radii": { "x": 0.34, "y": 0.22 } },
-      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.51 }, "radii": { "x": 0.32, "y": 0.20 } },
+      "placementArea": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.49 }, "radii": { "x": 0.28, "y": 0.14 } },
+      "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.49 }, "radii": { "x": 0.31, "y": 0.17 } },
+      "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.48 }, "radii": { "x": 0.29, "y": 0.16 } },
       "frontOcclusionMaskAssetId": "BWL026",
       "note": "Draft camera derivative of BWL005. Geometry and foreground mask are initial estimates; verify broth, noodle, topping and drag-pointer registration in Pixi before enabling vessel selection. Original overhead assets remain unchanged."
     },
@@ -179,9 +179,9 @@
       "placementMask": { "kind": "ellipse", "center": { "x": 0.8, "y": 0.57 }, "radii": { "x": 0.11, "y": 0.08 } },
       "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.8, "y": 0.43 }, "radii": { "x": 0.105, "y": 0.078 } },
       "surfaceRegions": [
-        { "id": "platter-noodle-well", "role": "noodles", "area": { "center": { "x": 0.34, "y": 0.46 }, "radii": { "x": 0.29, "y": 0.17 } } },
-        { "id": "platter-dipping-well", "role": "broth", "area": { "center": { "x": 0.8, "y": 0.43 }, "radii": { "x": 0.105, "y": 0.078 } } },
-        { "id": "platter-garnish-well", "role": "toppings", "renderScale": 0.42, "renderAboveFrontRim": true, "area": { "center": { "x": 0.8, "y": 0.57 }, "radii": { "x": 0.11, "y": 0.08 } } }
+        { "id": "platter-noodle-well", "role": "noodles", "renderScale": 0.7, "area": { "center": { "x": 0.34, "y": 0.46 }, "radii": { "x": 0.29, "y": 0.17 } } },
+        { "id": "platter-dipping-well", "role": "broth", "area": { "center": { "x": 0.8, "y": 0.48 }, "radii": { "x": 0.085, "y": 0.055 } } },
+        { "id": "platter-garnish-well", "role": "toppings", "renderScale": 0.42, "renderAboveFrontRim": true, "area": { "center": { "x": 0.8, "y": 0.58 }, "radii": { "x": 0.11, "y": 0.08 } } }
       ],
       "frontOcclusionMaskAssetId": "BWL029",
       "note": "Draft multi-surface platter candidate. The three ellipses were estimated from the existing 1536x1536 artwork and need rendered alignment review; broth, orderly noodles and draggable toppings are routed to independent wells. The base and rim remain rights-pending; do not call approved."
@@ -199,8 +199,8 @@
       "placementMask": { "kind": "ellipse", "center": { "x": 0.5, "y": 0.5 }, "radii": { "x": 0.4310344827586207, "y": 0.390625 } },
       "liquidSurfaceMask": { "kind": "ellipse", "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } },
       "surfaceRegions": [
-        { "id": "tsukemen-noodle-bowl", "role": "noodles", "area": { "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } } },
-        { "id": "tsukemen-dipping-bowl", "role": "broth", "area": { "center": { "x": 0.81, "y": 0.54 }, "radii": { "x": 0.125, "y": 0.08 } } },
+        { "id": "tsukemen-noodle-bowl", "role": "noodles", "renderScale": 0.78, "area": { "center": { "x": 0.333, "y": 0.5 }, "radii": { "x": 0.25, "y": 0.125 } } },
+        { "id": "tsukemen-dipping-bowl", "role": "broth", "area": { "center": { "x": 0.81, "y": 0.54 }, "radii": { "x": 0.105, "y": 0.065 } } },
         { "id": "tsukemen-toppings", "role": "toppings", "renderScale": 0.82, "area": { "center": { "x": 0.333, "y": 0.455 }, "radii": { "x": 0.25, "y": 0.125 } } }
       ],
       "frontOcclusionMaskAssetId": "BWL030",

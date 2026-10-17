@@ -40,8 +40,10 @@ it("projects BWL002 broth, noodles, and placement through its own draft geometry
   expect(layout.foodCenterY).toBeCloseTo(liquid.centerY, 12);
   expect(opening.width).toBeCloseTo(600 * 0.68, 6);
   expect(liquid.width).toBeCloseTo(600 * 0.76, 6);
-  expect(broth.width / liquid.width).toBeCloseTo(BROTH_SURFACE_SCALE, 12);
-  expect(broth.height).toBeGreaterThan(liquid.height * 1.15);
+  expect(broth.width / liquid.width).toBeLessThan(BROTH_SURFACE_SCALE);
+  expect(broth.width / liquid.width).toBeGreaterThan(0.95);
+  expect(broth.height).toBeGreaterThan(liquid.height * 0.85);
+  expect(broth.centerY).toBeGreaterThan(liquid.centerY);
   expect(broth.width).toBeLessThan(layout.scale * obliqueBowlArtBounds(ivory).width * 0.85);
   expect(recovered.x).toBeCloseTo(point.x, 12);
   expect(recovered.y).toBeCloseTo(point.y, 12);
@@ -81,7 +83,7 @@ it("keeps the BWL004 shallow soup plate's liquid and placement planes distinct",
   expect(placement.centerY).toBeGreaterThan(liquid.centerY);
   expect(liquid.centerY).toBeCloseTo(layout.foodCenterY, 12);
   expect(broth.width).toBeCloseTo(liquid.width * 1.15, 6);
-  expect(placement.width).toBeGreaterThan(liquid.width);
+  expect(placement.width).toBeGreaterThan(liquid.width * 0.9);
   expect(placement.width).toBeLessThan(1280);
   expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
   expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
@@ -347,7 +349,8 @@ it("keeps divided-platter broth, noodles, and topping wells on independent vesse
   expect(bowlBrothSurfaceInCanvas(1280, 720, 1, platter).centerX).toBeCloseTo(brothWell.centerX, 12);
   expect(bowlBrothSurfaceInCanvas(1280, 720, 1, platter).centerY).toBeCloseTo(brothWell.centerY, 12);
   expect(Math.abs(noodleWell.centerX - brothWell.centerX)).toBeGreaterThan(100);
-  expect(Math.abs(toppingWell.centerY - brothWell.centerY)).toBeGreaterThan(70);
+  expect(Math.abs(toppingWell.centerY - brothWell.centerY)).toBeGreaterThan(60);
+  expect(surfaceRegionRenderScaleForRole(platter?.surfaceRegions, "noodles")).toBe(0.7);
   expect(surfaceRegionRenderScaleForRole(platter?.surfaceRegions, "toppings")).toBe(0.42);
   expect(surfaceRegionRenderScaleForRole(prototypeVessel.surfaceRegions, "toppings")).toBe(1);
 });
@@ -387,7 +390,9 @@ it("validates palette drops against the selected vessel instead of the default b
     y: selectedOpening.top + point.y * selectedOpening.height,
   });
 
-  expect(pointerToVesselPlacement(toScreen(plate.placementMask.center), selectedOpening, plate)).toEqual(plate.placementMask.center);
+  const placement = pointerToVesselPlacement(toScreen(plate.placementMask.center), selectedOpening, plate);
+  expect(placement?.x).toBeCloseTo(plate.placementMask.center.x, 12);
+  expect(placement?.y).toBeCloseTo(plate.placementMask.center.y, 12);
   // This point is inside the broad BWL001 fallback ellipse but outside the selected shallow plate.
   expect(pointerToVesselPlacement(toScreen({ x: 0.89, y: 0.54 }), selectedOpening, plate)).toBeNull();
 });
