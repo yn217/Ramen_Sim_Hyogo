@@ -9,6 +9,7 @@ import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules, type
 import type { EllipseMask } from "../../systems/plating/geometry/ellipse-mask.js";
 import type { VesselSurfaceRegion } from "./multi-surface-vessel.js";
 import { loadArrangementTemplateCatalog } from "../../systems/plating/auto/template-catalog.js";
+import { addMaskDerivedRamenLayouts } from "../../systems/plating/auto/vessel-ring-layouts.js";
 import { buildIngredientAvailabilityCatalog } from "../../systems/ingredients/ingredient-availability.js";
 import { buildFreeIngredientCatalog } from "../../systems/cooking/prototype/free-ingredient-catalog.js";
 export { prototypeArrangementFootprints, prototypeFootprintCatalog, prototypePlatingFootprintFor } from "../../systems/plating/geometry/prototype-footprints.js";
@@ -70,9 +71,21 @@ export const prototypeVesselMask: EllipseMask = {
   center: prototypeVessel.placementMask.center,
   radii: prototypeVessel.placementMask.radii,
 };
-export const prototypeArrangementCatalog = loadArrangementTemplateCatalog(arrangementSource, {
+const loadedPrototypeArrangementCatalog = loadArrangementTemplateCatalog(arrangementSource, {
   ...Object.fromEntries(prototypeVessels.map((vessel) => [vessel.id, vessel.placementMask])),
 });
+export const prototypeArrangementCatalog = addMaskDerivedRamenLayouts(loadedPrototypeArrangementCatalog,
+  prototypeVessels.map((vessel) => {
+    const toppingRegion = vessel.surfaceRegions?.find((region) => region.role === "toppings");
+    return {
+      id: vessel.id,
+      allowedStyles: vessel.allowedStyles,
+      placementMask: vessel.placementMask,
+      hasIndependentToppingSurface: vessel.surfaceRegions !== undefined,
+      ...(toppingRegion ? { toppingSurfaceMask: { center: toppingRegion.area.center, radii: toppingRegion.area.radii } } : {}),
+    };
+  }),
+);
 
 // The browser slice is a content preview, so its three fixture recipes are explicitly unlocked.
 export const prototypeUnlockedEvents = new Set([

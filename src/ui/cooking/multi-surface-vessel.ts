@@ -6,6 +6,8 @@ export interface VesselSurfaceRegion {
   role: VesselSurfaceRole;
   /** Optional multiplier for rendered content relative to the vessel's full coordinate plane. */
   renderScale?: number;
+  /** Set only when this surface physically sits in front of the vessel's near rim. */
+  renderAboveFrontRim?: boolean;
   area: {
     center: { x: number; y: number };
     radii: { x: number; y: number };
@@ -33,11 +35,15 @@ export function validateVesselSurfaceRegions(regions: readonly VesselSurfaceRegi
     if (region.renderScale !== undefined && (!Number.isFinite(region.renderScale) || region.renderScale <= 0 || region.renderScale > 2)) {
       throw new RangeError("invalid_vessel_surface_render_scale");
     }
+    if (region.renderAboveFrontRim !== undefined && typeof region.renderAboveFrontRim !== "boolean") {
+      throw new TypeError("invalid_vessel_surface_front_rim_order");
+    }
     validateArea(region.area);
     validated.push({
       id: region.id,
       role: region.role,
       ...(region.renderScale === undefined ? {} : { renderScale: region.renderScale }),
+      ...(region.renderAboveFrontRim === undefined ? {} : { renderAboveFrontRim: region.renderAboveFrontRim }),
       area: { center: { ...region.area.center }, radii: { ...region.area.radii } },
     });
   }
@@ -49,6 +55,13 @@ export function surfaceRegionRenderScaleForRole(regions: readonly VesselSurfaceR
   if (!VALID_ROLES.includes(role)) throw new TypeError("invalid_vessel_surface_region_role");
   const authored = regions === undefined ? undefined : validateVesselSurfaceRegions(regions).find((region) => region.role === role);
   return authored?.renderScale ?? 1;
+}
+
+/** Only a surface explicitly authored in front of a near rim may render over it. */
+export function surfaceRegionRendersAboveFrontRim(regions: readonly VesselSurfaceRegion[] | undefined, role: VesselSurfaceRole): boolean {
+  if (!VALID_ROLES.includes(role)) throw new TypeError("invalid_vessel_surface_region_role");
+  const authored = regions === undefined ? undefined : validateVesselSurfaceRegions(regions).find((region) => region.role === role);
+  return authored?.renderAboveFrontRim ?? false;
 }
 
 /** Returns an authored area for the role, or a defensive copy of the legacy fallback. */

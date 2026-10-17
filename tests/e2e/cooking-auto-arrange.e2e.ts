@@ -8,7 +8,10 @@ test("free cooking applies the draft auto-arrangement through undo, redo, and re
   const canvas = page.locator(".dish-canvas canvas");
   await expect(canvas).toBeVisible();
   // The tool row sits over the empty lower part of the canvas square; compare only the dish pixels, not button hover states.
-  const dishPixels = () => canvas.screenshot({ style: ".ks-bowlbar, .ks-dragnote { visibility: hidden !important; }" });
+  const dishPixels = async () => {
+    await expect(page.locator(".dish-canvas")).toHaveAttribute("data-plating-motion-active", "false");
+    return canvas.screenshot({ style: ".ks-bowlbar, .ks-dragnote { visibility: hidden !important; }" });
+  };
   await expect(page.getByRole("note").filter({ hasText: "素材の形を使って重なりを抑える試作配置" })).toBeVisible();
   const initial = await dishPixels();
 
