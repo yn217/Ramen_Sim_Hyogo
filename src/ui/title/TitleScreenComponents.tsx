@@ -25,7 +25,7 @@ const titleMotionReduced = (scope: Element | null): boolean => {
   return screen?.getAttribute("data-reduced-motion") === "true";
 };
 
-const HEART_EFX_ID = "EFX009"; // ハート mark (efx009); EFX010 is a different mark.
+const HEART_EFX_ID = "EFX010"; // ハート (data/assets/expression-effects-manifest.json); EFX009 is きらきら.
 const clampUnit = (value: number): number => Math.max(-1, Math.min(1, value));
 
 export function TitleBackground({ children }: { children: ReactNode }) {
