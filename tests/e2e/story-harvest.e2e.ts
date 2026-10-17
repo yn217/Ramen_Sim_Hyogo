@@ -20,6 +20,8 @@ test("Story prologue requires harvest success and saves both three-pack rewards 
   await expect(scene).toHaveAttribute("role", "dialog");
   await expect(scene).toHaveAttribute("aria-modal", "true");
   await expect(scene.locator('[data-role="harvest.target"]')).toContainText("鶏ガラ");
+  await expect(scene.locator('[data-role="harvest.target-image"]')).toBeVisible();
+  expect(await scene.locator('[data-role="harvest.target-image"]').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expect(scene.locator('[data-role="harvest.acquisition-summary"]')).toContainText("細麺 × 3");
   await page.keyboard.press("Shift+Tab");
   await expect(scene.getByRole("button", { name: "戻る", exact: true })).toBeFocused();
@@ -42,6 +44,20 @@ test("Story prologue requires harvest success and saves both three-pack rewards 
   await expect(scene.getByRole("button", { name: "再挑戦", exact: true })).toBeVisible();
   expect(await read()).toEqual(before);
   await scene.getByRole("button", { name: "再挑戦", exact: true }).click();
+  for (let hit = 0; hit < 2; hit++) {
+    await page.clock.runFor(625);
+    await scene.getByRole("button", { name: "収穫", exact: true }).click();
+  }
+  expect(await read()).toEqual(before);
+  // An interrupted, partly successful attempt is session-local and must not survive a page reload as a reward.
+  await page.reload();
+  expect(await read()).toEqual(before);
+  await page.getByRole("button", { name: /ストーリーを始める|ストーリーを選ぶ/ }).click();
+  await expect(dialogue).toBeVisible();
+  await readDialogue();
+  await expect(scene.getByRole("button", { name: "開始", exact: true })).toBeEnabled();
+  expect(await read()).toEqual(before);
+  await scene.getByRole("button", { name: "開始", exact: true }).click();
   for (let hit = 0; hit < 3; hit++) {
     await page.clock.runFor(625);
     await scene.getByRole("button", { name: "収穫", exact: true }).click();

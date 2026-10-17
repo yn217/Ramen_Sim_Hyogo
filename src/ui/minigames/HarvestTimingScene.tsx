@@ -10,7 +10,8 @@ export interface HarvestTimingSceneProps {
   acquisition: StoryAcquisitionSession<HarvestTimingState>;
   lang: "ja" | "en";
   targetName: string;
-  rewards: readonly { id: string; name: string; amount: number }[];
+  targetImage?: string;
+  rewards: readonly { id: string; name: string; amount: number; image?: string }[];
   onCommitted: () => void;
   onCancel: () => void;
 }
@@ -18,7 +19,7 @@ export interface HarvestTimingSceneProps {
 const config = loadHarvestTimingConfig(rawConfig);
 const buttonStyle: CSSProperties = { padding: "12px 22px", font: "inherit", minHeight: 48, cursor: "pointer" };
 
-export function HarvestTimingScene({ acquisition, lang, targetName, rewards, onCommitted, onCancel }: HarvestTimingSceneProps) {
+export function HarvestTimingScene({ acquisition, lang, targetName, targetImage, rewards, onCommitted, onCancel }: HarvestTimingSceneProps) {
   const dictionary = lang === "ja" ? ja : en;
   const text = Object.fromEntries(Object.entries(dictionary)
     .filter(([key]) => key.startsWith("story."))
@@ -210,18 +211,24 @@ export function HarvestTimingScene({ acquisition, lang, targetName, rewards, onC
       }
     }}
     style={{ position: "fixed", inset: 0, zIndex: 100,
-    overflow: "auto", background: "#152633", color: "#fff", padding: "clamp(16px, 4vw, 48px)", boxSizing: "border-box" }}>
-    <div style={{ maxWidth: 900, margin: "auto", display: "grid", gap: 24 }}>
+    overflow: "auto", background: "#152633", color: "#fff", padding: "clamp(12px, 2vh, 28px)", boxSizing: "border-box" }}>
+    <div style={{ maxWidth: 900, margin: "auto", display: "grid", gap: "clamp(10px, 1.7vh, 20px)" }}>
       <h1 id="story-harvest-title" style={{ margin: 0 }}>{text.title}</h1>
       <p style={{ margin: 0, lineHeight: 1.7 }}>{text.instructions}</p>
-      <section data-role="harvest.acquisition-summary" aria-label={text.rewardHeading} style={{ padding: "16px 20px", border: "1px solid #c99b57", borderRadius: 12, background: "rgba(255,248,230,.1)" }}>
-        <p data-role="harvest.target" style={{ margin: "0 0 10px", fontSize: "1.15em" }}><strong>{text.targetHeading}:</strong> {targetName}</p>
+      <section data-role="harvest.acquisition-summary" aria-label={text.rewardHeading} style={{ padding: "clamp(10px, 1.5vh, 16px) clamp(12px, 2vw, 20px)", border: "1px solid #c99b57", borderRadius: 12, background: "rgba(255,248,230,.1)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 10 }}>
+          {targetImage ? <img data-role="harvest.target-image" src={targetImage} alt="" width={88} height={88} style={{ width: "clamp(56px, 10vh, 88px)", height: "clamp(56px, 10vh, 88px)", objectFit: "contain", flex: "none" }} /> : null}
+          <p data-role="harvest.target" style={{ margin: 0, fontSize: "1.15em" }}><strong>{text.targetHeading}:</strong> {targetName}</p>
+        </div>
         <strong>{text.rewardHeading}</strong>
         <ul style={{ margin: "8px 0 0", paddingInlineStart: 24, display: "flex", flexWrap: "wrap", gap: "4px 28px" }}>
-          {rewards.map((reward) => <li key={reward.id} data-ingredient-id={reward.id}>{reward.name} × {reward.amount}</li>)}
+          {rewards.map((reward) => <li key={reward.id} data-ingredient-id={reward.id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            {reward.image ? <img src={reward.image} alt="" width={32} height={32} style={{ width: 32, height: 32, objectFit: "contain" }} /> : null}
+            {reward.name} × {reward.amount}
+          </li>)}
         </ul>
       </section>
-      <div ref={host} role="img" aria-label={text.meter} style={{ width: "100%", height: "clamp(140px, 24vh, 240px)", pointerEvents: "none" }} />
+      <div ref={host} role="img" aria-label={text.meter} style={{ width: "100%", height: "clamp(120px, 21vh, 220px)", pointerEvents: "none" }} />
       <p style={{ margin: 0 }}>{text.progress.replace("{hits}", String(snapshot.session?.state.hits ?? 0)).replace("{required}", String(config.requiredHits))}</p>
       <p role="status" aria-live="polite" style={{ margin: 0 }}>{status}</p>
       {error && <p role="alert" style={{ margin: 0, color: "#ffd66e" }}>{text[error]}</p>}
