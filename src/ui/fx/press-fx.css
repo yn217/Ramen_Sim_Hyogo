@@ -1,0 +1,37 @@
+/* Shared press and hover feel for buttons.
+   Zero specificity via :where(): any existing rule (class, :active, or element transform)
+   wins, so this never overrides a component's own transform/animation.
+   Layout (size, margin, position) is never touched. Pixi canvas hosts and [data-no-press] opt out. */
+
+:where(button:not(:disabled):not([data-no-press]):not(.dish-canvas button)) {
+  transition: transform 90ms ease-out, filter 120ms ease-out;
+}
+
+:where(button:not(:disabled):not([data-no-press]):not(.dish-canvas button)):hover {
+  filter: brightness(1.06);
+}
+
+:where(button:not(:disabled):not([data-no-press]):not(.dish-canvas button)):active {
+  transform: translateY(1px) scale(.97);
+  filter: brightness(.94);
+}
+
+/* Reduced motion: no transform or transition, brightness feedback only. */
+@media (prefers-reduced-motion: reduce) {
+  :where(button:not(:disabled):not([data-no-press]):not(.dish-canvas button)) {
+    transition: filter 120ms ease-out;
+  }
+
+  :where(button:not(:disabled):not([data-no-press]):not(.dish-canvas button)):active {
+    transform: none;
+  }
+}
+
+:root [data-reduced-motion="true"] :where(button:not(:disabled):not([data-no-press]):not(.dish-canvas button)),
+[data-reduced-motion="true"] :where(button:not(:disabled):not([data-no-press]):not(.dish-canvas button)) {
+  transition: filter 120ms ease-out;
+}
+
+[data-reduced-motion="true"] :where(button:not(:disabled):not([data-no-press]):not(.dish-canvas button)):active {
+  transform: none;
+}
