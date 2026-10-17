@@ -9,6 +9,10 @@ import { buyStoryPacks, rescueStoryPacks, type PantryResult } from "./story-pant
 import { closeStoryDay } from "./story-day.js";
 import { commitStoryServiceDay, createStoryShopSimulation, storyMenuRecipe } from "./story-service-day.js";
 import type { ServiceDayResult } from "../../systems/economy/customer-service.js";
+import type { GameCommand } from "../../core/state/commands.js";
+import type { RecipeCommand } from "../../systems/cooking/recipes/recipe-editor.js";
+import { TutorialService, type TutorialStep } from "../../systems/tutorial/tutorial-service.js";
+import tutorialCatalog from "../../../data/tutorial/tutorial-steps.prototype.json" with { type: "json" };
 import { checkStoredStoryState, STORY_MAP_SAVE_KEY, STORY_PROGRESS_SCHEMA_VERSION, type StoryProgress, type StoryProgressPort } from "./story-map-session.js";
 
 export const STORY_GAME_SAVE_SLOT = "story-slot-1";
@@ -17,6 +21,7 @@ export const STORY_INITIAL_MONEY = 100;
 const EMPTY_CATALOG: GameSessionCatalog = { offers: {}, ingredients: {}, techniques: {} };
 type GameSessionCatalog = Parameters<typeof createNewGame>[0];
 type LegacyStorage = Pick<Storage, "getItem" | "setItem">;
+const TUTORIAL_STEPS = (tutorialCatalog as { steps: TutorialStep[] }).steps;
 
 const emptyProgress = (money: number): EventState => ({
   completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money,
@@ -40,12 +45,26 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
   private session: GameSession | undefined;
   private corruptSource: "game" | "legacy" | undefined;
   private legacyRaw: string | undefined;
+  private tutorialScene = "story";
 
   constructor(private readonly options: GameSessionStoryProgressPortOptions = {}) {}
 
   get money(): number { return this.session?.snapshot.inventory.money ?? this.options.initialMoney ?? STORY_INITIAL_MONEY; }
   get completedEventIds(): string[] { return [...(this.session?.snapshot.storyProgress?.completedEventIds ?? [])]; }
   get gameDay(): number { return this.session?.snapshot.gameDay ?? 1; }
+
+  setTutorialScene(scene: "story" | "cooking" | "map"): void { this.tutorialScene = scene; }
+  nextTutorialStep(): TutorialStep | null { return this.session?.nextTutorialStep() ?? null; }
+  completeTutorialStep(stepId: string): { ok: true } | { ok: false; reason: string } {
+    if (!this.session) return { ok: false, reason: "story_session_not_loaded" };
+    const result = this.session.completeTutorialStepAndSave(stepId, this.slotId);
+    return result.ok ? { ok: true } : { ok: false, reason: result.reason };
+  }
+  skipTutorialStep(stepId: string): { ok: true } | { ok: false; reason: string } {
+    if (!this.session) return { ok: false, reason: "story_session_not_loaded" };
+    const result = this.session.skipTutorialStepAndSave(stepId, this.slotId);
+    return result.ok ? { ok: true } : { ok: false, reason: result.reason };
+  }
 
   load(): ReturnType<StoryProgressPort["load"]> {
     this.corruptSource = undefined;
@@ -54,7 +73,7 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
       const port = this.getSavePort();
       const record = port.read(this.slotId);
       if (record) {
-        const session = GameSession.load(port, this.slotId);
+        const session = GameSession.load(port, this.slotId, undefined, undefined, this.createTutorialService());
         const snapshot = session.snapshot;
         const state = this.checkedProgress(snapshot.storyProgress, snapshot.inventory.money);
         if (!state.ok) {
@@ -81,7 +100,7 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
           return { status: "corrupt", reason: checked.reason };
         }
         const port = this.getSavePort();
-        const session = new GameSession(createNewGame(EMPTY_CATALOG, checked.state.money), port);
+        const session = new GameSession(createNewGame(EMPTY_CATALOG, checked.state.money), port, undefined, undefined, this.createTutorialService());
         const committed = session.commitStoryProgress(checked.state, this.slotId);
         if (!committed.ok) {
           this.corruptSource = "legacy";
@@ -96,7 +115,7 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
       return { status: "corrupt", reason: error instanceof Error ? error.message : "legacy_storage_read_failed" };
     }
 
-    this.session = new GameSession(createNewGame(EMPTY_CATALOG, this.options.initialMoney ?? STORY_INITIAL_MONEY), this.getSavePort());
+    this.session = new GameSession(createNewGame(EMPTY_CATALOG, this.options.initialMoney ?? STORY_INITIAL_MONEY), this.getSavePort(), undefined, undefined, this.createTutorialService());
     return { status: "empty" };
   }
 
@@ -109,7 +128,7 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
   /** Story kitchen host (see story-cooking-session.ts): kitchen state, stock and consumption live in this one session/save. */
   readKitchen(): PrototypeCookingSnapshot | undefined { return this.session?.snapshot.storyCooking; }
   stock(): Record<string, number> { return { ...(this.session?.snapshot.inventory.quantities ?? {}) }; }
-  commitKitchen(input: { cooking: PrototypeCookingSnapshot; consume: Record<string, number>; transactionId: string | null }): { ok: true; code: "applied" | "already_applied" } | { ok: false; reason: string } {
+  commitKitchen(input: { cooking: PrototypeCookingSnapshot; consume: Record<string, number>; transactionId: string | null; tutorialCommand?: RecipeCommand | GameCommand }): { ok: true; code: "applied" | "already_applied" } | { ok: false; reason: string } {
     if (this.corruptSource) return { ok: false, reason: "save_corrupt_requires_recovery" };
     if (!this.session) return { ok: false, reason: "story_session_not_loaded" };
     return this.session.commitStoryKitchen(input, this.slotId);
@@ -166,7 +185,7 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
 
   reset(progress: StoryProgress): { ok: true } | { ok: false; reason: string } {
     if (this.corruptSource) return { ok: false, reason: "save_corrupt_requires_recovery" };
-    const fresh = new GameSession(createNewGame(EMPTY_CATALOG, progress.money), this.getSavePort());
+    const fresh = new GameSession(createNewGame(EMPTY_CATALOG, progress.money), this.getSavePort(), undefined, undefined, this.createTutorialService());
     const committed = fresh.commitStoryProgress(progress, this.slotId);
     if (committed.ok) {
       this.session = fresh;
@@ -195,12 +214,15 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
     } else {
       throw new Error("save_not_corrupt");
     }
-    this.session = new GameSession(createNewGame(EMPTY_CATALOG, this.options.initialMoney ?? STORY_INITIAL_MONEY), this.getSavePort());
+    this.session = new GameSession(createNewGame(EMPTY_CATALOG, this.options.initialMoney ?? STORY_INITIAL_MONEY), this.getSavePort(), undefined, undefined, this.createTutorialService());
     this.corruptSource = undefined;
     this.legacyRaw = undefined;
   }
 
   private get slotId(): string { return this.options.slotId ?? STORY_GAME_SAVE_SLOT; }
+  private createTutorialService(): TutorialService {
+    return new TutorialService(TUTORIAL_STEPS, undefined, { selectContextScene: () => this.tutorialScene });
+  }
   private get legacyKey(): string { return this.options.legacyKey ?? `${STORY_MAP_SAVE_KEY}:slot1`; }
   private getSavePort(): SavePort {
     this.savePort ??= (this.options.savePortFactory ?? (() => new LocalStorageGameSavePort()))();
@@ -221,3 +243,6 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
 export function createGameSessionStoryProgressPort(options?: GameSessionStoryProgressPortOptions): GameSessionStoryProgressPort {
   return new GameSessionStoryProgressPort(options);
 }
+
+/** Shared SAVE01 owner used by the app shell and display-only tutorial overlay. */
+export const storyProgressPort = createGameSessionStoryProgressPort();

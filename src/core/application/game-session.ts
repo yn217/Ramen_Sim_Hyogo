@@ -46,14 +46,32 @@ export class GameSession {
     if (!slotId.trim()) return { ok: false, reason: "save_slot_required" };
     if (!Number.isSafeInteger(progress.money) || progress.money < 0) return { ok: false, reason: "invalid_story_money" };
     const { money, ...storyProgress } = structuredClone(progress);
+    const tutorialBefore = this.tutorial?.serialize();
+    if (this.tutorial) {
+      const previousEvents = new Set(this.state.storyProgress?.completedEventIds ?? []);
+      for (const eventId of storyProgress.completedEventIds) if (!previousEvents.has(eventId)) {
+        this.tutorial.onEventCompleted(eventId);
+        this.tutorial.completeTriggeredEventStep(eventId);
+      }
+      const previousVisits = this.state.storyProgress?.visitedRegions ?? {};
+      const hasNewVisit = Object.entries(storyProgress.visitedRegions ?? {}).some(([regionId, record]) =>
+        record.visitIds.some((visitId) => !(previousVisits[regionId]?.visitIds ?? []).includes(visitId)),
+      );
+      if (hasNewVisit) {
+        this.tutorial.onEventCompleted("MAP_REGION_VISITED");
+        this.tutorial.completeTriggeredEventStep("MAP_REGION_VISITED");
+      }
+    }
     const next: GameState = {
       ...this.state,
       inventory: { ...this.state.inventory, money },
       storyProgress,
+      ...(this.tutorial ? { tutorialProgress: this.tutorial.serialize() } : {}),
     };
     try {
       saveGame(this.savePort, slotId, next);
     } catch (error) {
+      if (tutorialBefore && this.tutorial) this.tutorial.restoreProgress(tutorialBefore);
       return { ok: false, reason: error instanceof Error ? error.message : "save_write_failed" };
     }
     this.state = next;
@@ -65,9 +83,9 @@ export class GameSession {
    * Story kitchen commit: the cooking snapshot, the consumed packs and the transaction id go into ONE SavePort write.
    * Memory changes only after that write succeeded. A transaction id that was already applied consumes nothing again.
    */
-  commitStoryKitchen(input: { cooking: PrototypeCookingSnapshot; consume: Record<string, number>; transactionId: string | null }, slotId: string): { ok: true; code: "applied" | "already_applied" } | { ok: false; reason: string } {
+  commitStoryKitchen(input: { cooking: PrototypeCookingSnapshot; consume: Record<string, number>; transactionId: string | null; tutorialCommand?: RecipeCommand | GameCommand }, slotId: string): { ok: true; code: "applied" | "already_applied" } | { ok: false; reason: string } {
     if (!slotId.trim()) return { ok: false, reason: "save_slot_required" };
-    const { cooking, consume, transactionId } = input;
+    const { cooking, consume, transactionId, tutorialCommand } = input;
     if (transactionId !== null && (typeof transactionId !== "string" || !transactionId.trim())) {
       return { ok: false, reason: "transaction_id_required" };
     }
@@ -91,15 +109,19 @@ export class GameSession {
       quantities[ingredientId] = (quantities[ingredientId] ?? 0) - packs;
       if (nonTradeable && nonTradeable[ingredientId] !== undefined) nonTradeable[ingredientId] = Math.max(0, nonTradeable[ingredientId]! - packs);
     }
+    const tutorialBefore = this.tutorial?.serialize();
+    if (tutorialCommand) this.tutorial?.onCommandCommitted(tutorialCommand);
     const next: GameState = {
       ...this.state,
       inventory: { ...this.state.inventory, quantities, ...(nonTradeable ? { nonTradeableQuantities: nonTradeable } : {}) },
       storyCooking: structuredClone(cooking),
       ...(transactionId !== null ? { storyKitchenApplied: { ...applied, [transactionId]: { ...consume } } } : {}),
+      ...(this.tutorial ? { tutorialProgress: this.tutorial.serialize() } : {}),
     };
     try {
       saveGame(this.savePort, slotId, next);
     } catch (error) {
+      if (tutorialBefore && this.tutorial) this.tutorial.restoreProgress(tutorialBefore);
       return { ok: false, reason: error instanceof Error ? error.message : "save_write_failed" };
     }
     this.state = next;
@@ -162,15 +184,19 @@ export class GameSession {
     if (!Number.isSafeInteger(quantities[expected.ingredientId])) return { ok: false, reason: "invalid_initial_ingredient_stock_grant" };
     const nonTradeableQuantities = { ...(this.state.inventory.nonTradeableQuantities ?? {}) };
     nonTradeableQuantities[expected.ingredientId] = (nonTradeableQuantities[expected.ingredientId] ?? 0) + ingredientGrants[0]!.amount;
+    const tutorialBefore = this.tutorial?.serialize();
+    this.tutorial?.onEventCompleted(event.id);
     const next: GameState = {
       ...this.state,
       inventory: { ...this.state.inventory, money, quantities, nonTradeableQuantities },
       storyProgress,
       storyAcquisitionRewards: committed.value.ledger,
+      ...(this.tutorial ? { tutorialProgress: this.tutorial.serialize() } : {}),
     };
     try {
       saveGame(this.savePort, slotId, next);
     } catch (error) {
+      if (tutorialBefore && this.tutorial) this.tutorial.restoreProgress(tutorialBefore);
       return { ok: false, reason: error instanceof Error ? error.message : "save_write_failed" };
     }
     this.state = next;
@@ -234,13 +260,29 @@ export class GameSession {
   completeTutorialStep(stepId: string): GameState {
     if (!this.tutorial) throw new Error("tutorial_service_unavailable");
     this.syncTutorialProgress(this.tutorial.complete(stepId, this.state, this.state.tutorialProgress));
+    for (const eventId of this.state.storyProgress?.completedEventIds ?? []) this.tutorial.completeTriggeredEventStep(eventId);
+    if (Object.values(this.state.storyProgress?.visitedRegions ?? {}).some((record) => record.visitIds.length > 0)) this.tutorial.completeTriggeredEventStep("MAP_REGION_VISITED");
+    this.syncTutorialProgress(this.tutorial.serialize());
     return this.snapshot;
   }
 
   skipTutorialStep(stepId: string): GameState {
     if (!this.tutorial) throw new Error("tutorial_service_unavailable");
     this.syncTutorialProgress(this.tutorial.skip(stepId, this.state.tutorialProgress));
+    for (const eventId of this.state.storyProgress?.completedEventIds ?? []) this.tutorial.completeTriggeredEventStep(eventId);
+    if (Object.values(this.state.storyProgress?.visitedRegions ?? {}).some((record) => record.visitIds.length > 0)) this.tutorial.completeTriggeredEventStep("MAP_REGION_VISITED");
+    this.syncTutorialProgress(this.tutorial.serialize());
     return this.snapshot;
+  }
+
+  /** Complete a tutorial step and persist it to SAVE01 as one operation. */
+  completeTutorialStepAndSave(stepId: string, slotId: string): { ok: true; state: GameState } | { ok: false; reason: string } {
+    return this.commitTutorialStepAndSave(stepId, slotId, () => this.completeTutorialStep(stepId));
+  }
+
+  /** Skip an eligible tutorial step and persist it to SAVE01 as one operation. */
+  skipTutorialStepAndSave(stepId: string, slotId: string): { ok: true; state: GameState } | { ok: false; reason: string } {
+    return this.commitTutorialStepAndSave(stepId, slotId, () => this.skipTutorialStep(stepId));
   }
 
   confirmTutorialUi(key: string): GameState {
@@ -269,6 +311,22 @@ export class GameSession {
 
   private syncTutorialProgress(progress: NonNullable<GameState["tutorialProgress"]>): void {
     this.state = { ...this.state, tutorialProgress: structuredClone(progress) };
+  }
+
+  private commitTutorialStepAndSave(stepId: string, slotId: string, update: () => GameState): { ok: true; state: GameState } | { ok: false; reason: string } {
+    if (!slotId.trim()) return { ok: false, reason: "save_slot_required" };
+    const before = this.snapshot;
+    const tutorialBefore = this.tutorial?.serialize();
+    try {
+      const next = update();
+      saveGame(this.savePort, slotId, next);
+      this.persistedFingerprint = JSON.stringify(this.state);
+      return { ok: true, state: this.snapshot };
+    } catch (error) {
+      this.state = before;
+      if (tutorialBefore && this.tutorial) this.tutorial.restoreProgress(tutorialBefore);
+      return { ok: false, reason: error instanceof Error ? error.message : `tutorial_step_save_failed:${stepId}` };
+    }
   }
 
   save(slotId = "slot-1", now?: Date): SaveRecord {
