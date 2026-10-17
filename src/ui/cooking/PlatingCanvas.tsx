@@ -1156,8 +1156,9 @@ function reducedCookingMotion(host: HTMLElement): boolean {
 /** CFX001 affects only Pixi display objects; the recipe-space transform stays untouched. */
 function startDragLift(app: Application, drag: DragState, host: HTMLElement): void {
   drag.liftElapsedMs = 0;
-  if (reducedCookingMotion(host)) return;
+  // The static lift pose applies with reduced motion too; only the looping wobble is skipped.
   applyDragLift(drag, 0);
+  if (reducedCookingMotion(host)) return;
   const animate = (ticker: Ticker) => {
     drag.liftElapsedMs = (drag.liftElapsedMs + ticker.deltaMS) % 120;
     applyDragLift(drag, drag.liftElapsedMs);

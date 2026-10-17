@@ -81,7 +81,8 @@ export const prototypeArrangementCatalog = addMaskDerivedRamenLayouts(loadedProt
       id: vessel.id,
       allowedStyles: vessel.allowedStyles,
       placementMask: vessel.placementMask,
-      hasIndependentToppingSurface: vessel.surfaceRegions !== undefined,
+      // Only a separate toppings region makes a vessel multi-surface; a broth-only region (ivory bowl) keeps ring layouts.
+      hasIndependentToppingSurface: vessel.surfaceRegions?.some((region) => region.role === "toppings") ?? false,
       ...(toppingRegion ? { toppingSurfaceMask: { center: toppingRegion.area.center, radii: toppingRegion.area.radii } } : {}),
     };
   }),
