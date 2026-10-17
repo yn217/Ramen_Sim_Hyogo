@@ -23,3 +23,9 @@
 @media (prefers-reduced-motion: reduce) {
   .story-reward, .story-reward__title, .story-reward__entry, .story-reward__icon, .story-reward__icon::after { animation: none !important; transition: none !important; }
 }
+/* Koharu's reaction line after the last reward appears (display only; the reward is already committed). */
+.story-reward__koharu { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 8); margin: calc(var(--u) * 6) 0 0; font-weight: 700; font-size: calc(var(--u) * 22); color: #5a3517; animation: story-reward-koharu-in .32s ease-out both; }
+.story-reward__koharu-mark { width: calc(var(--u) * 40); height: calc(var(--u) * 40); pointer-events: none; }
+@keyframes story-reward-koharu-in { from { opacity: 0; transform: translateY(calc(var(--u) * 6)); } to { opacity: 1; transform: none; } }
+[data-reduced-motion="true"] .story-reward__koharu, .story-reward__koharu--static { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .story-reward__koharu { animation: none !important; } }

@@ -153,7 +153,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
       ) : null}
       {reward ? (
         <StoryRewardReveal key={`${reward.ingredientIds.join(",")}|${reward.techniqueIds.join(",")}|${reward.moneyDelta}`} summary={reward} reducedMotion={prefersReduced}
-          labels={{ title: notices.rewardTitle, ingredient: notices.rewardIngredients, technique: notices.rewardTechniques, money: notices.rewardMoney, dismiss: notices.dismiss }}
+          labels={{ title: notices.rewardTitle, ingredient: notices.rewardIngredients, technique: notices.rewardTechniques, money: notices.rewardMoney, dismiss: notices.dismiss, koharu: notices.rewardKoharu }}
           itemName={(id) => dict[`story.item.${id}`] ?? id} techniqueName={(id) => dict[`story.technique.${id}`] ?? id}
           ingredientImage={(id) => ingredientImage(VISUALS[id])} onClose={() => setReward(undefined)} />
       ) : null}
