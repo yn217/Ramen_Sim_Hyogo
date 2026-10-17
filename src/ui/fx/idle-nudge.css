@@ -12,8 +12,9 @@
 
 .idle-nudge-line {
   position: absolute;
-  left: calc(var(--u, 1px) * 24);
-  bottom: calc(var(--u, 1px) * 24);
+  left: 50%;
+  top: calc(var(--u, 1px) * 84);
+  translate: -50% 0;
   z-index: 5;
   max-width: 40%;
   margin: 0;
