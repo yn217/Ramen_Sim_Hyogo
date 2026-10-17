@@ -570,6 +570,7 @@ export function CookingWorkbenchScreen() {
   /** Step tabs move the right-hand window to the matching section; they never change the recipe. */
   const jumpTo = useCallback((step: KitchenStep, sectionId: string) => {
     setKitchenStep(step);
+    emitFx({ type: "step_changed", step });
     const scroller = rightScrollRef.current;
     const section = scroller?.querySelector<HTMLElement>(`#${sectionId}`);
     if (scroller && section) scroller.scrollTo({ top: section.offsetTop, behavior: settings.reducedMotion ? "auto" : "smooth" });
@@ -868,7 +869,7 @@ export function CookingWorkbenchScreen() {
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<ZoomLevel>(100);
   const closeZoom = useCallback(() => setZoomOpen(false), []);
-  const saveNow = useCallback(() => { persistAndRefresh(); }, [persistAndRefresh]);
+  const saveNow = useCallback(() => { if (persistAndRefresh()) emitFx({ type: "recipe_saved" }); }, [persistAndRefresh]);
   let previewEvaluation: EvaluationResult | undefined;
   if (sessionRef.current && snapshot) {
     try { previewEvaluation = sessionRef.current.preview().evaluation; } catch { previewEvaluation = snapshot.lastEvaluation; }
