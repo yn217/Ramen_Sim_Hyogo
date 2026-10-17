@@ -114,3 +114,21 @@
 :root[data-large-text="true"] .hero-caption {
   font-size: 15px;
 }
+
+/* ---- Map: Koharu bubble (FiveRegionMapScreen.tsx, inline 21u) ---- */
+:root[data-large-text="true"] .map-bubble-text {
+  font-size: calc(var(--u) * 26) !important;
+}
+
+/* ---- Story conversation log (story-backlog.css; the list scrolls, so it may grow) ---- */
+:root[data-large-text="true"] .story-backlog-paper {
+  font-size: calc(var(--u) * 32);
+}
+:root[data-large-text="true"] .story-backlog-speaker {
+  font-size: calc(var(--u) * 28);
+}
+
+/* ---- Kitchen idle hint line (idle-nudge.css) ---- */
+:root[data-large-text="true"] .idle-nudge-line {
+  font-size: calc(var(--u) * 28);
+}

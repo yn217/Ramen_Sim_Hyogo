@@ -42,3 +42,11 @@ describe("#102 CSS / DOM contracts", () => {
     expect(read("src/ui/skin/hud/DialogueBox.tsx")).not.toMatch(/document\.querySelector[^(]*\(\s*'\[data-role="story\.dialogue\.next"\]'/);
   });
 });
+
+describe("#85 large text covers the new reading text", () => {
+  it("has large-text rules for map bubble, backlog and idle hint", () => {
+    const css = readFileSync("src/ui/fx/text-size.css", "utf8");
+    for (const cls of ["map-bubble-text", "story-backlog-paper", "story-backlog-speaker", "idle-nudge-line"]) expect(css).toContain(`:root[data-large-text="true"] .${cls}`);
+    expect(readFileSync("src/ui/skin/map/FiveRegionMapScreen.tsx", "utf8")).toContain("map-bubble-text");
+  });
+});
