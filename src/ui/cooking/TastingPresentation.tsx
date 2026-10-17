@@ -164,9 +164,11 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
     primaryRef.current?.focus();
     return () => opener?.focus?.();
   }, []);
+  const replayRef = useRef<HTMLButtonElement>(null);
   const resultReady = state.phase === "result" && state.gaugesShown >= count;
   // Replay swaps Back for Skip: keep focus inside the dialog in both directions.
-  useEffect(() => { primaryRef.current?.focus(); }, [resultReady]);
+  // On the result, focus Replay first so a second confirm press (gamepad A) does not leave before the player has read it.
+  useEffect(() => { (resultReady ? replayRef.current ?? primaryRef.current : primaryRef.current)?.focus(); }, [resultReady]);
   // Exit: back (button or Esc) plays a short scene-out, then calls onBackToEdit once. leavingRef blocks repeat presses.
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useRef(false);
@@ -186,8 +188,10 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      event.stopPropagation();
-      if (leavingRef.current) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      // A held Esc must not skip and then also leave on the auto-repeat.
+      if (event.repeat || leavingRef.current) return;
       if (stateRef.current.resultReady) requestBackRef.current(); else dispatch({ type: "skip", gaugeCount: count });
     };
     window.addEventListener("keydown", onKey, true);
@@ -237,7 +241,7 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
       <div className="tasting-controls">
         {resultReady
           ? <>
-              <button type="button" className="secondary-button" data-role="tasting.replay" onClick={() => dispatch({ type: "replay" })}>{labels.replay}</button>
+              <button ref={replayRef} type="button" className="secondary-button" data-role="tasting.replay" disabled={leaving} onClick={() => { if (!leavingRef.current) dispatch({ type: "replay" }); }}>{labels.replay}</button>
               <button ref={primaryRef} type="button" className="primary-button" data-role="tasting.back" onClick={() => requestBack()}>{labels.back}</button>
             </>
           : <button ref={primaryRef} type="button" className="secondary-button" data-role="tasting.skip" onClick={() => dispatch({ type: "skip", gaugeCount: count })}>{labels.skip}</button>}

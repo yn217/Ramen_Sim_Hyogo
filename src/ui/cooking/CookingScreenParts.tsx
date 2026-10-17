@@ -144,6 +144,7 @@ function SpeechBubble({ name, children }: { name: string; children: ReactNode })
     void portrait.offsetWidth;
     portrait.classList.add("ks-hop");
     window.clearTimeout(hopTimerRef.current);
+    if (hoppedPortraitRef.current && hoppedPortraitRef.current !== portrait) hoppedPortraitRef.current.classList.remove("ks-hop");
     hoppedPortraitRef.current = portrait;
     hopTimerRef.current = window.setTimeout(() => portrait.classList.remove("ks-hop"), 420);
   }, [text]);

@@ -14,6 +14,8 @@ const obliqueVessels = [
   { assetId: "BWL003", vesselId: "vessel.black_glaze_bowl" },
   { assetId: "BWL004", vesselId: "vessel.french_soup_plate" },
   { assetId: "BWL005", vesselId: "vessel.french_flat_plate" },
+  { assetId: "BWL006", vesselId: "vessel.divided_platter" },
+  { assetId: "BWL007", vesselId: "vessel.tsukemen_set" },
   { assetId: "BWL008", vesselId: "vessel.tamba_ware_bowl" },
   { assetId: "BWL009", vesselId: "vessel.serving_tray" },
   { assetId: "BWL010", vesselId: "vessel.condiment_saucer_set" },
@@ -32,6 +34,7 @@ for (const { assetId, vesselId } of obliqueVessels) {
     ]);
     const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
     recipe.vesselId = vesselId;
+    if (vesselId === "vessel.tsukemen_set") recipe.style = "tsukemen";
     recipe.slots = Array.from({ length: 12 }, () => null);
     const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
     const record = session.save(new MemoryPrototypeCookingSavePort(), saveSlotId);
@@ -43,6 +46,8 @@ for (const { assetId, vesselId } of obliqueVessels) {
     }, { slotId: saveSlotId, savedRecord: record });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "つづきから" }).click();
+    const tutorialSkip = page.getByRole("button", { name: "スキップ", exact: true });
+    if (await tutorialSkip.isVisible().catch(() => false)) await tutorialSkip.click();
 
     const host = page.locator(".dish-canvas");
     await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
@@ -83,6 +88,9 @@ for (const { assetId, vesselId } of obliqueVessels) {
     expect(Math.abs(savedPlacement.x - target.x)).toBeLessThan(0.02);
     expect(Math.abs(savedPlacement.y - target.y)).toBeLessThan(0.02);
     if (width === 1280) {
+      // Selecting the next empty slot clears the prior topping's gizmo without removing it.
+      await page.locator(".slot-tile.empty").first().click();
+      await expect.poll(readSavedPlacement).not.toBeNull();
       await host.locator("canvas").screenshot({ path: `test-results/${assetId.toLowerCase()}-oblique-vessel-with-topping-${width}x${height}.png` });
     }
 

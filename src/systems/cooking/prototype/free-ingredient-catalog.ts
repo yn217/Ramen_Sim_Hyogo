@@ -32,7 +32,9 @@ export function buildFreeIngredientCatalog(
   }
 
   const cookingById = new Map(cookingCatalog.ingredients.map((ingredient) => [ingredient.id, ingredient]));
-  return seeds.map((seed) => {
+  if (cookingById.size !== cookingCatalog.ingredients.length) throw new Error("duplicate_cooking_ingredient_id");
+
+  const result: FreeIngredientCatalogItem[] = seeds.map((seed) => {
     const cookingData = cookingById.get(seed.id) ?? null;
     return {
       ...seed,
@@ -42,4 +44,21 @@ export function buildFreeIngredientCatalog(
       cookingData: cookingData ? structuredClone(cookingData) : null,
     };
   });
+
+  // A master entry must reach the Free palette even before its narrative label seed exists.
+  // Keep it cookable from its authored definition and use its stable ID as the temporary label.
+  for (const ingredient of cookingCatalog.ingredients) {
+    if (seedIds.has(ingredient.id)) continue;
+    result.push({
+      id: ingredient.id,
+      nameKey: ingredient.id,
+      nameJa: ingredient.id,
+      nameEn: ingredient.id,
+      visualAssetId: ingredient.visualAssetId,
+      availability: "usable",
+      category: ingredient.category,
+      cookingData: structuredClone(ingredient),
+    });
+  }
+  return result;
 }

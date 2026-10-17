@@ -131,6 +131,9 @@ function visualAssetUrl(assetId: string | undefined): string | undefined {
 type KitchenStep = "recipe" | "cooking" | "plating" | "tasting";
 const KITCHEN_STEP_SECTION: Readonly<Record<KitchenStep, string>> = { recipe: "ks-sec-recipe", cooking: "ks-sec-cooking", plating: "ks-sec-plating", tasting: "ks-sec-tasting" };
 
+/** Same-topping palette presses closer together than this are treated as one (double-click / key repeat). */
+const PALETTE_REPEAT_MS = 250;
+
 export function CookingWorkbenchScreen() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   // Large reading text (#85): one root attribute that the text-size stylesheet keys on.
@@ -185,6 +188,8 @@ export function CookingWorkbenchScreen() {
   // Brief per-slot reaction after an add / cook (Issue #81). View state only; cleared by a timer and ignored by the game rules.
   const [slotPulses, setSlotPulses] = useState<ReadonlyMap<number, SlotFeedback>>(new Map());
   const previousSlotsRef = useRef<PrototypeRecipe["slots"] | undefined>(undefined);
+  /** Last palette add, so a double-click or held Enter/Space does not stack copies of the same topping. */
+  const lastPaletteAddRef = useRef<{ id: string; at: number } | null>(null);
   // Sound cues for effects that the action handlers do not already play (#81). Silent until the audio files are committed.
   useFxEvents((event) => {
     const cue = event.type === "vessel_changed" ? "sfx.button_confirm"
@@ -1072,20 +1077,20 @@ export function CookingWorkbenchScreen() {
     return (
       <TitleScreenLayout>
         <main className="title-screen" data-reduced-motion={settings.reducedMotion}>
-          <header className="title-topbar"><span className="brand-mark" aria-hidden="true">湯</span><span>兵庫・港町のラーメン屋台</span><span className="title-topbar-spacer" /></header>
+          <header className="title-topbar"><span className="brand-mark" aria-hidden="true">湯</span><span>{text("title.topbar.tagline")}</span><span className="title-topbar-spacer" /></header>
           <div className="title-main-grid">
-            <TitleHeroCharacter />
+            <TitleHeroCharacter text={text} />
             <div className="title-center-column">
               <TitleLogoBlock text={text} />
               <ModeSelectionArea>
-                <StoryModeCard action={{
+                <StoryModeCard text={text} action={{
                   label: text(storySave.valid ? "proto.play.story_choose" : storySave.exists ? "proto.play.story_check_save" : "proto.play.story_start"),
                   onClick: openStoryMode,
                 }} progress={<SaveProgressBadge
                   label={text(storySave.valid ? "proto.play.story_saved" : storySave.exists ? "proto.play.story_save_needs_check" : "proto.play.story_no_save")}
                   detail={storySave.valid ? `${Object.keys(storyProgress?.visitedRegions ?? {}).length} / 5` : text("proto.play.story_map_intro")}
                 />} />
-                <FreeCookingModeCard action={{ label: titleActionPending ? text("proto.play.loading") : canContinueFree ? text("proto.play.continue") : text("proto.play.free_mode"), onClick: canContinueFree ? continueGame : startNewGame, disabled: Boolean(!savePort || titleActionPending || saveAvailability.storageUnavailable), tone: "primary" }} />
+                <FreeCookingModeCard text={text} action={{ label: titleActionPending ? text("proto.play.loading") : canContinueFree ? text("proto.play.continue") : text("proto.play.free_mode"), onClick: canContinueFree ? continueGame : startNewGame, disabled: Boolean(!savePort || titleActionPending || saveAvailability.storageUnavailable), tone: "primary" }} />
               </ModeSelectionArea>
               <div className="title-recipe-choice"><label htmlFor="recipe-choice">{text("proto.play.choose_recipe")}</label><select id="recipe-choice" value={selectedRecipeId} onChange={(event) => setSelectedRecipeId(event.target.value)}>{prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}</select></div>
               {saveAvailability.storageUnavailable && <p className="inline-warning">{text("proto.play.save_storage_unavailable")}</p>}
@@ -1093,7 +1098,7 @@ export function CookingWorkbenchScreen() {
               {notice && <p className="inline-notice">{notice}</p>}
             </div>
           </div>
-          <TitleFooterMenu><GameButton action={{ label: text("proto.play.settings_open"), onClick: () => openSettings("title") }} />{/* No credits screen exists yet: shown disabled rather than as a dead button. */}<GameButton action={{ label: text("title.common.credits"), disabled: true }} /><label className="title-language"><span>◎</span><select aria-label="Language" value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}><option value="ja">日本語</option><option value="en">English</option></select></label></TitleFooterMenu>
+          <TitleFooterMenu><GameButton action={{ label: text("proto.play.settings_open"), onClick: () => openSettings("title") }} />{/* No credits screen exists yet: shown disabled rather than as a dead button. */}<GameButton action={{ label: text("title.common.credits"), disabled: true }} /><label className="title-language"><span aria-hidden="true">◎</span><select aria-label={text("title.language")} value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}><option value="ja">日本語</option><option value="en">English</option></select></label></TitleFooterMenu>
           <p className="title-footer">{text("proto.cooking.notice.provisional")}</p>
         </main>
       </TitleScreenLayout>
@@ -1123,7 +1128,7 @@ export function CookingWorkbenchScreen() {
       : snapshot.inventoryPolicy === "unlimited" ? "" : `${formatQuantity(inventory?.[item.id] ?? 0)}g`;
     // The catalogue category decides the command: toppings take a slot, soup/noodle replace the base, seasoning adds a line.
     const byCategory: Record<string, Pick<PaletteCardView, "selected" | "locked" | "draggable" | "onSelect">> = {
-      topping: { selected: selectedIngredientId === item.id, locked: occupiedSlots >= 12, draggable: true, onSelect: () => { setSelectedIngredientId(item.id); addToppingNow(item.id); } },
+      topping: { selected: selectedIngredientId === item.id, locked: occupiedSlots >= 12, draggable: true, onSelect: () => { setSelectedIngredientId(item.id); const now = performance.now(); const last = lastPaletteAddRef.current; if (last && last.id === item.id && now - last.at < PALETTE_REPEAT_MS) return; lastPaletteAddRef.current = { id: item.id, at: now }; addToppingNow(item.id); } },
       seasoning: { selected: selectedSeasoningId === item.id, locked: seasoningCountLimits(item.id) === null, draggable: false, onSelect: () => selectSeasoning(item.id) },
       broth_source: { selected: activeRecipe.broth.sourceItems[0]?.ingredientId === item.id, locked: false, draggable: false, onSelect: () => changeBrothIngredient(item.id) },
       noodle: { selected: activeRecipe.noodles.ingredientId === item.id, locked: false, draggable: false, onSelect: () => changeNoodleIngredient(item.id) },

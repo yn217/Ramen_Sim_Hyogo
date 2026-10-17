@@ -87,7 +87,8 @@ function getScope(): ParentNode {
 
 function getCandidates(scope: ParentNode): HTMLElement[] {
   return Array.from(scope.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => isEnabled(el) && isVisible(el),
+    // Inert or aria-hidden subtrees cannot take focus; picking them would leave the D-pad stuck on one target.
+    (el) => isEnabled(el) && isVisible(el) && !el.closest('[inert], [aria-hidden="true"]'),
   );
 }
 
@@ -182,10 +183,14 @@ export function GamepadNavigator() {
         cancel: isButtonPressed(pads, BUTTON_CANCEL),
         start: isButtonPressed(pads, BUTTON_START),
       };
+      // Confirm and Start both click the focused control: fire at most one click per frame.
+      let clicked = false;
       for (const action of ["confirm", "cancel", "start"] as const) {
         if (pressed[action] && !prevPressed[action]) {
           markGamepadActive();
-          performAction(action);
+          const isClick = action !== "cancel";
+          if (!isClick || !clicked) performAction(action);
+          if (isClick) clicked = true;
         }
         prevPressed[action] = pressed[action];
       }

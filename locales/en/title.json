@@ -30,5 +30,12 @@
   "title.free.sample_recipes": "Example Recipes",
   "title.free.saved_recipes": "Saved Recipes",
   "title.story.under_construction": "Story Mode is in development. You can play Ramen Creation Mode now.",
-  "title.common.title": "Return to Title"
+  "title.common.title": "Return to Title",
+  "title.mode.story.eyebrow": "Journey through the story",
+  "title.mode.free.eyebrow": "Cook freely",
+  "title.logo.kicker": "From a harbor-town stall to a journey across five lands",
+  "title.hero.name": "Koharu",
+  "title.hero.caption": "Let's dig in with Koharu!",
+  "title.topbar.tagline": "A harbor-town ramen stall in Hyogo",
+  "title.language": "Language"
 }

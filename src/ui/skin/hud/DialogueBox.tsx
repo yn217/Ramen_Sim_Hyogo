@@ -80,7 +80,7 @@ export function DialogueBox({ speaker, text, choices, t, width = 1500, height, a
     setReveal({ text, count: 0 });
     const start = performance.now();
     const tick = (now: number) => {
-      const next = Math.min(total, Math.floor(((now - start) * TYPE_CHARS_PER_SECOND) / 1000));
+      const next = Math.max(0, Math.min(total, Math.floor(((now - start) * TYPE_CHARS_PER_SECOND) / 1000)));
       setReveal((prev) => (prev.text === text && prev.count === next ? prev : { text, count: next }));
       rafRef.current = next < total ? requestAnimationFrame(tick) : null;
     };
