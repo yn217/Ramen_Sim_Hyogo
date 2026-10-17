@@ -7,8 +7,8 @@ import { surfaceRegionForRole, type VesselSurfaceRole } from "./multi-surface-ve
 import { prototypeVessel, type PrototypeVessel } from "./prototype-data.js";
 
 const OBLIQUE_BOWL_ART_WIDTH = 1.1;
-/** Modest default fill increase; vessel-width clamping prevents liquid crossing the bowl opening. */
-export const BROTH_SURFACE_SCALE = 1.1;
+/** Slightly fuller default fill; vessel-width clamping prevents liquid crossing the bowl opening. */
+export const BROTH_SURFACE_SCALE = 1.13;
 export const MAX_BROTH_SURFACE_SCALE = 1.26;
 /** Keep expanded liquid inside the vessel even when callers request a larger fill. */
 const MAX_BROTH_TO_VESSEL_WIDTH = 0.85;
