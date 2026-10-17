@@ -53,6 +53,7 @@ import "../fx/palette-fx.css";
 import { emitFx, useFxEvents } from "../fx/fx-bus.js";
 import { CookingFxOverlay } from "../fx/CookingFxOverlay.js";
 import { KoharuReactions } from "../fx/KoharuReactions.js";
+import { IdleNudge } from "../fx/IdleNudge.js";
 import { TastingPresentation, type TastingGauge } from "./TastingPresentation.js";
 import { createTasteFeedback } from "../../systems/cooking/tasting/taste-feedback.js";
 import { diffSlotFeedback, type SlotFeedback } from "./action-feedback.js";
@@ -1107,6 +1108,7 @@ export function CookingWorkbenchScreen() {
       <div className="ks-stage" data-tasting={presentation ? "true" : undefined}>
         <CookingFxOverlay reducedMotion={settings.reducedMotion} />
         <KoharuReactions reducedMotion={settings.reducedMotion} />
+        <IdleNudge reducedMotion={settings.reducedMotion} disabled={Boolean(presentation)} />
         <div className="ks-utility">
           <button className="text-button back-button" onClick={() => { if (kitchenMode === "story") { leaveStoryKitchen(); return; } audioServiceRef.current?.disposeScene("tasting"); audioServiceRef.current?.disposeScene("cooking"); returnToTitle(); }}>← {text(kitchenMode === "story" ? "proto.play.story_back_to_map" : "proto.play.back_title")}</button>
           <div className="header-actions">
