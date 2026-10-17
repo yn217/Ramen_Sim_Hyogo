@@ -132,7 +132,8 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const overlay = (
     <>
       {activeId && activeDialogue && presentation ? (
-        <StoryEventPresentation key={activeId} lang={lang} eventTitle={dict[activeEvent?.titleKey ?? ""] ?? ""} preset={presentation.preset} mode={presentationMode} reducedMotion={prefersReduced}>
+        <StoryEventPresentation key={activeId} lang={lang} eventTitle={dict[activeEvent?.titleKey ?? ""] ?? ""} preset={presentation.preset} mode={presentationMode} reducedMotion={prefersReduced}
+          {...(presentation.shots ? { shots: presentation.shots } : {})} shotText={(key) => dict[key] ?? ""}>
         <StoryDialogueOverlay key={activeId} dialogue={activeDialogue} text={(k) => dict[k] ?? k} speakerName={(id) => names.get(id)} hudT={hudT} labels={{ close: isPrologueRun ? notices.prologueLater : notices.close }}
           onCancel={() => { if (isPrologueRun) setPrologueDeclined(true); setPlaying(null); }}
           onComplete={() => {

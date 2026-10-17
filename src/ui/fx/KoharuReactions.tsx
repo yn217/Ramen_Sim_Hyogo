@@ -66,14 +66,9 @@ function markIdFor(event: FxEvent): string | null {
       return "EFX005";
     case "auto_arranged":
       return "EFX004";
-    case "taste_confirmed": {
-      const values = Object.values(event.scores);
-      const average = values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length;
-      if (average >= 80) return "EFX019";
-      if (average >= 65) return "EFX010";
-      if (average >= 50) return "EFX009";
-      return "EFX006";
-    }
+    case "taste_confirmed":
+      // Hidden behind the tasting scene (which shows its own reaction); no kitchen mark.
+      return null;
     case "vessel_changed":
       return "EFX002";
     case "history_navigated":
