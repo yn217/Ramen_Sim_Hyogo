@@ -46,4 +46,31 @@ describe("Free ingredient catalog projection", () => {
     item.cookingData!.baseFlavor.umami = original + 100;
     expect(cookingCatalog.ingredients.find((entry) => entry.id === item.id)!.baseFlavor.umami).toBe(original);
   });
+
+  it("includes cookable master entries even when no narrative name seed exists", () => {
+    const extra = { ...cookingCatalog.ingredients[0]!, id: "ingredient.catalog_only" };
+    const expanded = buildFreeIngredientCatalog(ingredientSeeds.items, {
+      ...cookingCatalog,
+      ingredients: [...cookingCatalog.ingredients, extra],
+    });
+
+    expect(expanded.at(-1)).toMatchObject({
+      id: extra.id,
+      nameKey: extra.id,
+      nameJa: extra.id,
+      nameEn: extra.id,
+      visualAssetId: extra.visualAssetId,
+      availability: "usable",
+      category: extra.category,
+      cookingData: extra,
+    });
+  });
+
+  it("rejects duplicate cooking master IDs instead of silently hiding an entry", () => {
+    const duplicate = cookingCatalog.ingredients[0]!;
+    expect(() => buildFreeIngredientCatalog(ingredientSeeds.items, {
+      ...cookingCatalog,
+      ingredients: [...cookingCatalog.ingredients, duplicate],
+    })).toThrow("duplicate_cooking_ingredient_id");
+  });
 });
