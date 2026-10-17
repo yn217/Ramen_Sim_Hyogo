@@ -118,3 +118,48 @@ test("Story prologue requires harvest success and saves both three-pack rewards 
   await expect(page.locator('[data-role="map.five"]')).toBeVisible();
   expect((await read()).state.storyCooking.tastingHistory).toHaveLength(1);
 });
+
+for (const viewport of [
+  { width: 1920, height: 1080 },
+  { width: 1600, height: 900 },
+  { width: 1280, height: 720 },
+]) {
+  test(`English acquisition scene remains operable at ${viewport.width}×${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`http://127.0.0.1:${process.env["PW_DEV_PORT"] ?? 5198}/`);
+    await page.getByLabel("Language").selectOption("en");
+    await page.getByRole("button", { name: /Begin Story|Choose Story/ }).click();
+    const dialogue = page.locator('[data-role="story.dialogue"]');
+    await expect(dialogue).toBeVisible();
+    for (let step = 0; step < 40 && await dialogue.count(); step++) {
+      const choice = dialogue.locator(".skin-dialogue-choice").first();
+      if (await choice.count()) await choice.click();
+      else {
+        const next = page.locator('[data-role="story.dialogue.next"]');
+        if (!await next.isVisible().catch(() => false)) break;
+        await next.click();
+      }
+    }
+    const scene = page.locator("section", { has: page.getByRole("heading", { name: "Harvest timing", exact: true }) });
+    await expect(scene).toBeVisible();
+    await expect(scene.locator('[data-role="harvest.target"]')).toContainText("Chicken Bones");
+    await expect(scene.locator('[data-role="harvest.acquisition-summary"]')).toContainText("Thin Noodles × 3");
+    await expect(scene.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
+    await expect(scene.getByRole("button", { name: "Back", exact: true })).toBeVisible();
+    const visibleParts = [
+      scene.locator('[data-role="harvest.acquisition-summary"]'),
+      scene.getByRole("img", { name: "Moving triangle marker and central 25% success band" }),
+      scene.getByRole("button", { name: "Start", exact: true }),
+      scene.getByRole("button", { name: "Back", exact: true }),
+    ];
+    const boxes = await Promise.all(visibleParts.map((part) => part.boundingBox()));
+    for (const box of boxes) {
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+    }
+  });
+}
