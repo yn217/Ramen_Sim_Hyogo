@@ -68,6 +68,19 @@ it("projects BWL003 liquid and topping placement through its own draft geometry"
   expect(roundTrip.y).toBeCloseTo(pointer.y, 12);
 });
 
+it("keeps BWL008 broth inside a smaller glaze-lined well than its noodle plane", () => {
+  const tamba = prototypeVesselForId("vessel.tamba_ware_bowl");
+  expect(tamba).toBeDefined();
+  const noodles = bowlLiquidSurfaceInCanvas(600, 720, tamba);
+  const brothWell = bowlSurfaceRegionInCanvas(600, 720, "broth", tamba);
+  const broth = bowlBrothSurfaceInCanvas(600, 720, BROTH_SURFACE_SCALE, tamba);
+
+  expect(broth.centerX).toBeCloseTo(noodles.centerX, 12);
+  expect(broth.centerY).toBeGreaterThan(noodles.centerY);
+  expect(broth.width).toBeLessThan(noodles.width);
+  expect(broth.width / brothWell.width).toBeCloseTo(BROTH_SURFACE_SCALE, 12);
+});
+
 it("keeps the BWL004 shallow soup plate's liquid and placement planes distinct", () => {
   const shallowPlate = prototypeVesselForId("vessel.french_soup_plate");
   expect(shallowPlate).toBeDefined();
@@ -116,13 +129,15 @@ it("keeps the BWL008 ceramic bowl's liquid and drag planes centered on its obliq
   const placement = bowlOpeningInCanvas(1280, 720, vessel);
   const liquid = bowlLiquidSurfaceInCanvas(1280, 720, vessel);
   const broth = bowlBrothSurfaceInCanvas(1280, 720, 1.15, vessel);
+  const brothWell = bowlSurfaceRegionInCanvas(1280, 720, "broth", vessel);
   const pointer = { x: 0.72, y: 0.34 };
   const [screenX, screenY] = projectBowlPoint(pointer, 1280, 720, vessel);
   const viewport = bowlOpeningViewport({ left: 8, top: 12, width: 1280, height: 720 }, vessel);
   const roundTrip = screenToVesselPoint({ x: screenX + 8, y: screenY + 12 }, viewport);
 
   expect(liquid.centerY).toBeCloseTo(layout.foodCenterY, 12);
-  expect(broth.width).toBeCloseTo(liquid.width * 1.15, 6);
+  expect(broth.width).toBeCloseTo(brothWell.width * 1.15, 6);
+  expect(broth.width).toBeLessThan(liquid.width);
   expect(placement.centerY).toBeGreaterThan(liquid.centerY);
   expect(placement.width).toBeLessThan(1280);
   expect(roundTrip.x).toBeCloseTo(pointer.x, 12);
