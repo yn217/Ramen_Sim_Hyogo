@@ -98,7 +98,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const [hint, setHint] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const [acquisition, setAcquisition] = useState<StoryAcquisitionSession<HarvestTimingState> | undefined>();
-  const [acquisitionInfo, setAcquisitionInfo] = useState<{ eventTitle: string; target: string; targetImage?: string; backgroundSrc?: string; rewards: { id: string; name: string; amount: number; image?: string }[] } | undefined>();
+  const [acquisitionInfo, setAcquisitionInfo] = useState<{ eventTitle: string; target: string; targetIngredientId: string; targetImage?: string; backgroundSrc?: string; rewards: { id: string; name: string; amount: number; image?: string }[] } | undefined>();
   const [acquisitionRevision, setAcquisitionRevision] = useState(0);
   const session = useMemo(
     () => new StoryMapSession(EVENTS, REGIONS, port, { gameDay, initialMoney: money, calendar: SEASONS.calendar, objectiveFacts: () => factsRef.current ?? NO_FACTS, ...(onChange ? { onChange } : {}), onSaveError: (reason) => { setSaveError(reason); onSaveError?.(reason); } }),
@@ -151,7 +151,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
       ) : null}
       {acquisition && acquisitionInfo ? (
         <StoryEventPresentation key={`acquisition:${acquisitionInfo.eventTitle}`} lang={lang} eventTitle={acquisitionInfo.eventTitle} preset="minigame" mode="portrait" reducedMotion={prefersReduced}>
-          <HarvestTimingScene acquisition={acquisition} lang={lang} targetName={acquisitionInfo.target} rewards={acquisitionInfo.rewards}
+          <HarvestTimingScene acquisition={acquisition} lang={lang} targetName={acquisitionInfo.target} targetIngredientId={acquisitionInfo.targetIngredientId} rewards={acquisitionInfo.rewards}
             {...(acquisitionInfo.backgroundSrc ? { backgroundSrc: acquisitionInfo.backgroundSrc } : {})}
             {...(acquisitionInfo.targetImage ? { targetImage: acquisitionInfo.targetImage } : {})}
             onCancel={() => { setAcquisition(undefined); setAcquisitionInfo(undefined); setPlaying(null); setPrologueDeclined(true); }}
@@ -195,6 +195,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
                 setAcquisitionInfo({
                   eventTitle: dict[activeEvent.titleKey] ?? activeEvent.id,
                   target: dict[`story.item.${config.contextIngredientId}`] ?? config.contextIngredientId,
+                  targetIngredientId: config.contextIngredientId,
                   ...(targetImage ? { targetImage } : {}),
                   ...(backgroundAssetId && HARVEST_BACKGROUND_BY_ASSET_ID[backgroundAssetId]
                     ? { backgroundSrc: HARVEST_BACKGROUND_BY_ASSET_ID[backgroundAssetId] }

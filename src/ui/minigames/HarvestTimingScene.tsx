@@ -11,6 +11,7 @@ export interface HarvestTimingSceneProps {
   lang: "ja" | "en";
   backgroundSrc?: string;
   targetName: string;
+  targetIngredientId: string;
   targetImage?: string;
   rewards: readonly { id: string; name: string; amount: number; image?: string }[];
   onCommitted: () => void;
@@ -20,7 +21,7 @@ export interface HarvestTimingSceneProps {
 const config = loadHarvestTimingConfig(rawConfig);
 const buttonStyle: CSSProperties = { padding: "12px 22px", font: "inherit", minHeight: 48, cursor: "pointer" };
 
-export function HarvestTimingScene({ acquisition, lang, backgroundSrc, targetName, targetImage, rewards, onCommitted, onCancel }: HarvestTimingSceneProps) {
+export function HarvestTimingScene({ acquisition, lang, backgroundSrc, targetName, targetIngredientId, targetImage, rewards, onCommitted, onCancel }: HarvestTimingSceneProps) {
   const dictionary = lang === "ja" ? ja : en;
   const text = Object.fromEntries(Object.entries(dictionary)
     .filter(([key]) => key.startsWith("story."))
@@ -236,7 +237,9 @@ export function HarvestTimingScene({ acquisition, lang, backgroundSrc, targetNam
       <p role="status" aria-live="polite" style={{ margin: 0 }}>{status}</p>
       {phase === "failed" || phase === "completed" ? (
         <p data-role="harvest.koharu-reaction" role="note" style={{ margin: 0, padding: "12px 18px", border: "2px solid #d9b66f", borderRadius: 16, background: "rgba(255,248,230,.96)", color: "#452c1d", lineHeight: 1.6, boxShadow: "0 4px 14px rgba(0,0,0,.2)" }}>
-          <strong>{text.koharu}</strong><br />{phase === "failed" ? text.failedReaction : text.completedReaction}
+          <strong>{text.koharu}</strong><br />{phase === "failed"
+            ? (text as Record<string, string>)[`failedReaction.${targetIngredientId}`] ?? text.failedReaction
+            : (text as Record<string, string>)[`completedReaction.${targetIngredientId}`] ?? text.completedReaction}
         </p>
       ) : null}
       {error && <p role="alert" style={{ margin: 0, color: "#ffd66e" }}>{text[error]}</p>}

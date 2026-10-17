@@ -55,6 +55,10 @@ test("a later regional acquisition event grants its ingredient and technique onl
   await page.clock.install();
   await page.clock.pauseAt(new Date());
   await scene.getByRole("button", { name: "開始", exact: true }).click();
+  await scene.getByRole("button", { name: "収穫", exact: true }).click();
+  await expect(scene.locator('[data-role="harvest.koharu-reaction"]')).toContainText("玉ねぎ畑の風に惑わされちゃった");
+  expect(await read()).toEqual(before);
+  await scene.getByRole("button", { name: "再挑戦", exact: true }).click();
   for (let hit = 0; hit < 3; hit++) {
     await page.clock.runFor(625);
     await scene.getByRole("button", { name: "収穫", exact: true }).click();
