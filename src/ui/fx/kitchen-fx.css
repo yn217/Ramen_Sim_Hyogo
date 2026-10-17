@@ -122,3 +122,71 @@
   animation: none !important;
   transition: none !important;
 }
+
+/* ---- Cooking CFX overlay (CookingFxOverlay.tsx): decorative, pointer-events none, centred on the bowl via margins ---- */
+.cfx-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.cfx-part { position: absolute; pointer-events: none; }
+
+/* drop_invalid: red flash on the bowl area that shakes once */
+.cfx-flash {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(214, 48, 39, .5) 0%, rgba(214, 48, 39, 0) 70%);
+  animation: cfx-flash-shake .48s linear both;
+}
+@keyframes cfx-flash-shake {
+  0% { transform: translateX(0); opacity: 0; }
+  12% { transform: translateX(calc(var(--u) * -14)); opacity: 1; }
+  28% { transform: translateX(calc(var(--u) * 12)); opacity: 1; }
+  44% { transform: translateX(calc(var(--u) * -9)); }
+  60% { transform: translateX(calc(var(--u) * 6)); }
+  80% { transform: translateX(0); opacity: .8; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+
+/* drop_invalid: EFX023 (失敗バツ) pops in and drifts up */
+.cfx-pop { animation: cfx-pop .9s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes cfx-pop {
+  0% { transform: scale(.2); opacity: 0; }
+  25% { transform: scale(1.1); opacity: 1; }
+  70% { transform: scale(1); opacity: 1; }
+  100% { transform: translateY(calc(var(--u) * -18)) scale(.96); opacity: 0; }
+}
+
+/* technique_applied: EFX017 spark copies fly outward (offsets come from --cfx-dx / --cfx-dy inline) */
+.cfx-spark { animation: cfx-spark .8s ease-out both; }
+@keyframes cfx-spark {
+  0% { transform: translate(0, 0) scale(.2) rotate(0deg); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(var(--cfx-dx), var(--cfx-dy)) scale(1.1) rotate(60deg); opacity: 0; }
+}
+
+/* technique_applied: warm orange radial glow over the bowl */
+.cfx-glow {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 150, 60, .55) 0%, rgba(255, 120, 40, .2) 45%, rgba(255, 120, 40, 0) 70%);
+  animation: cfx-glow 1.1s ease-out both;
+}
+@keyframes cfx-glow {
+  0% { opacity: 0; transform: scale(.6); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+
+/* auto_arranged: soft circular sweep that rotates once over the bowl */
+.cfx-sweep {
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(255, 235, 180, 0) 0deg, rgba(255, 235, 180, .55) 40deg, rgba(255, 235, 180, 0) 90deg);
+  -webkit-mask: radial-gradient(circle, #000 0%, #000 55%, transparent 70%);
+  mask: radial-gradient(circle, #000 0%, #000 55%, transparent 70%);
+  animation: cfx-sweep 1.25s ease-in-out both;
+}
+@keyframes cfx-sweep {
+  0% { opacity: 0; transform: rotate(0deg); }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cfx-overlay { display: none; }
+}
