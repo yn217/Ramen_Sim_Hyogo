@@ -1077,20 +1077,20 @@ export function CookingWorkbenchScreen() {
     return (
       <TitleScreenLayout>
         <main className="title-screen" data-reduced-motion={settings.reducedMotion}>
-          <header className="title-topbar"><span className="brand-mark" aria-hidden="true">湯</span><span>兵庫・港町のラーメン屋台</span><span className="title-topbar-spacer" /></header>
+          <header className="title-topbar"><span className="brand-mark" aria-hidden="true">湯</span><span>{text("title.topbar.tagline")}</span><span className="title-topbar-spacer" /></header>
           <div className="title-main-grid">
-            <TitleHeroCharacter />
+            <TitleHeroCharacter text={text} />
             <div className="title-center-column">
               <TitleLogoBlock text={text} />
               <ModeSelectionArea>
-                <StoryModeCard action={{
+                <StoryModeCard text={text} action={{
                   label: text(storySave.valid ? "proto.play.story_choose" : storySave.exists ? "proto.play.story_check_save" : "proto.play.story_start"),
                   onClick: openStoryMode,
                 }} progress={<SaveProgressBadge
                   label={text(storySave.valid ? "proto.play.story_saved" : storySave.exists ? "proto.play.story_save_needs_check" : "proto.play.story_no_save")}
                   detail={storySave.valid ? `${Object.keys(storyProgress?.visitedRegions ?? {}).length} / 5` : text("proto.play.story_map_intro")}
                 />} />
-                <FreeCookingModeCard action={{ label: titleActionPending ? text("proto.play.loading") : canContinueFree ? text("proto.play.continue") : text("proto.play.free_mode"), onClick: canContinueFree ? continueGame : startNewGame, disabled: Boolean(!savePort || titleActionPending || saveAvailability.storageUnavailable), tone: "primary" }} />
+                <FreeCookingModeCard text={text} action={{ label: titleActionPending ? text("proto.play.loading") : canContinueFree ? text("proto.play.continue") : text("proto.play.free_mode"), onClick: canContinueFree ? continueGame : startNewGame, disabled: Boolean(!savePort || titleActionPending || saveAvailability.storageUnavailable), tone: "primary" }} />
               </ModeSelectionArea>
               <div className="title-recipe-choice"><label htmlFor="recipe-choice">{text("proto.play.choose_recipe")}</label><select id="recipe-choice" value={selectedRecipeId} onChange={(event) => setSelectedRecipeId(event.target.value)}>{prototypeRecipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{text(getRecipeNameKey(recipe.id))}</option>)}</select></div>
               {saveAvailability.storageUnavailable && <p className="inline-warning">{text("proto.play.save_storage_unavailable")}</p>}
@@ -1098,7 +1098,7 @@ export function CookingWorkbenchScreen() {
               {notice && <p className="inline-notice">{notice}</p>}
             </div>
           </div>
-          <TitleFooterMenu><GameButton action={{ label: text("proto.play.settings_open"), onClick: () => openSettings("title") }} />{/* No credits screen exists yet: shown disabled rather than as a dead button. */}<GameButton action={{ label: text("title.common.credits"), disabled: true }} /><label className="title-language"><span>◎</span><select aria-label="Language" value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}><option value="ja">日本語</option><option value="en">English</option></select></label></TitleFooterMenu>
+          <TitleFooterMenu><GameButton action={{ label: text("proto.play.settings_open"), onClick: () => openSettings("title") }} />{/* No credits screen exists yet: shown disabled rather than as a dead button. */}<GameButton action={{ label: text("title.common.credits"), disabled: true }} /><label className="title-language"><span aria-hidden="true">◎</span><select aria-label={text("title.language")} value={locale} onChange={(event) => updateSettings({ locale: event.target.value as Locale })}><option value="ja">日本語</option><option value="en">English</option></select></label></TitleFooterMenu>
           <p className="title-footer">{text("proto.cooking.notice.provisional")}</p>
         </main>
       </TitleScreenLayout>

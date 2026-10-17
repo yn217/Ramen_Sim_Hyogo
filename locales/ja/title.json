@@ -30,5 +30,12 @@
   "title.free.sample_recipes": "お手本レシピ",
   "title.free.saved_recipes": "保存したレシピ",
   "title.story.under_construction": "ストーリーは制作中です。現在はラーメン制作モードで遊べます。",
-  "title.common.title": "タイトルへ戻る"
+  "title.common.title": "タイトルへ戻る",
+  "title.mode.story.eyebrow": "物語をめぐる",
+  "title.mode.free.eyebrow": "自由に腕をふるう",
+  "title.logo.kicker": "港町の屋台から、五国の旅へ",
+  "title.hero.name": "小春",
+  "title.hero.caption": "小春といっしょに、いただきます！",
+  "title.topbar.tagline": "兵庫・港町のラーメン屋台",
+  "title.language": "言語"
 }
