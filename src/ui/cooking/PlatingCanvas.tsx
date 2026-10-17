@@ -9,7 +9,6 @@ import { createFootprintContainmentTester, type PlatingFootprint } from "../../s
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
 import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint, tastingSteamAnchorsInCanvas } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
-import { surfaceRegionRenderScaleForRole } from "./multi-surface-vessel.js";
 import { startTastingReveal } from "./tasting-reveal-fx.js";
 import type { TastingStageProps } from "./tasting-presentation.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel, prototypeVesselForId } from "./prototype-data.js";
@@ -486,7 +485,6 @@ function drawDish(
   delete host.dataset.vesselError;
   const vesselPlacementMask = placementMaskForVessel(vessel, props.vesselMask);
   const hasIndependentToppingSurface = vessel.surfaceRegions?.some((region) => region.role === "toppings") ?? false;
-  const toppingRenderScale = surfaceRegionRenderScaleForRole(vessel.surfaceRegions, "toppings");
   const bowlAssetUrl = resolveVesselLayerAsset(vessel.visualAssetId);
   const underlayAssetUrl = vessel.underlayAssetId ? resolveVesselLayerAsset(vessel.underlayAssetId) : undefined;
   const bowlFrontAssetUrl = vessel.frontOcclusionMaskAssetId ? resolveVesselLayerAsset(vessel.frontOcclusionMaskAssetId) : undefined;
@@ -571,14 +569,17 @@ function drawDish(
     broth.width = fit.width;
     broth.height = fit.height;
     broth.position.set(fit.centerX, fit.centerY);
+    broth.alpha = 0.38;
     // Some catalog broth textures have square opaque bounds; clip every broth to
     // the same oblique liquid opening so alternate recipes cannot cover the rim.
     const brothMask = new Graphics()
       .ellipse(brothSurface.centerX, brothSurface.centerY, brothSurfaceSize.width / 2, brothSurfaceSize.height / 2)
       .fill({ color: 0xffffff });
     brothMask.eventMode = "none";
+    const brothBase = createBrothSurfaceBase(brothSurface, props.recipe.broth.visualAssetId, vessel.brothSurfaceBaseOpacity);
+    brothBase.mask = brothMask;
     broth.mask = brothMask;
-    app.stage.addChild(brothMask, broth);
+    app.stage.addChild(brothMask, brothBase, broth);
     const transition = brothTransitionRef.current;
     if (transition && transition.targetVisualAssetId === props.recipe.broth.visualAssetId) {
       const elapsedMs = performance.now() - transition.startedAt;
@@ -596,7 +597,7 @@ function drawDish(
         previousBrothSprite.width = previousFit.width;
         previousBrothSprite.height = previousFit.height;
         previousBrothSprite.position.set(previousFit.centerX, previousFit.centerY);
-        previousBrothSprite.alpha = 1 - elapsedMs / 600;
+        previousBrothSprite.alpha = 0.34 * (1 - elapsedMs / 600);
         previousBrothSprite.mask = brothMask;
         app.stage.addChild(previousBrothSprite);
         startBrothTransitionAnimation(app, host, previousBrothSprite, transition, brothTransitionRef, brothTransitionTickerRef);
@@ -734,10 +735,15 @@ function drawDish(
       .ellipse(0, 0, footprintWidth * 0.25, footprintHeight * 0.12).fill({ color: 0x241b12, alpha: 0.09 })
       .ellipse(0, 0, footprintWidth * 0.16, footprintHeight * 0.075).fill({ color: 0x241b12, alpha: 0.08 });
     liftShadow.eventMode = "none";
-    liftShadow.visible = false;
+    // Keep a faint contact shadow at rest so pale ingredients remain legible on
+    // light ceramic surfaces; dragging raises the same shadow without changing food state.
+    liftShadow.alpha = 0.55;
+    liftShadow.visible = true;
     topping.addChild(liftShadow, toppingArt);
     topping.position.set(...projectCanvasPoint(slot.placement, width, height, props.recipe.vesselId));
-    const renderedToppingScale = slot.placement.scale * toppingRenderScale;
+    // prototypePlatingFootprintFor already applies this vessel's toppings scale
+    // to footprintWidth/Height; apply only the player transform here.
+    const renderedToppingScale = slot.placement.scale;
     topping.scale.set(openingSize.width * renderedToppingScale, openingSize.height * renderedToppingScale);
     // The topping container is scaled in bowl space; convert the desired screen lift
     // back into its local coordinates so it remains only a few pixels at any zoom.
@@ -786,7 +792,10 @@ function drawDish(
       const footprintHeight = selectedFootprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
       const ringTransform = new Container();
       ringTransform.position.set(...projectCanvasPoint(selected.placement, width, height, props.recipe.vesselId));
-      ringTransform.scale.set(openingSize.width * selected.placement.scale, openingSize.height * selected.placement.scale);
+      ringTransform.scale.set(
+        openingSize.width * selected.placement.scale,
+        openingSize.height * selected.placement.scale,
+      );
       const ring = new Graphics()
         .ellipse(0, 0, footprintWidth * 0.56, footprintHeight * 0.56)
         .stroke({ color: 0xf8f1df, width: 0.014 });
@@ -1018,8 +1027,8 @@ function stopDragLift(app: Application, drag: DragState): void {
   parts.art.position.set(0, 0);
   parts.shadow.position.set(0, 0);
   parts.shadow.scale.set(1, 1);
-  parts.shadow.alpha = 1;
-  parts.shadow.visible = false;
+  parts.shadow.alpha = 0.55;
+  parts.shadow.visible = true;
   drag.liftParts = null;
 }
 
@@ -1202,16 +1211,37 @@ function drawFallbackBowlBack(app: Application, centerX: number, centerY: number
 }
 
 function drawFallbackBroth(app: Application, centerX: number, centerY: number, width: number, height: number, visualAssetId: string): void {
-  const colors: Readonly<Record<string, number>> = {
-    BRO001: 0xd9a84e, BRO002: 0xf0dfb7, BRO003: 0xe8d8ac, BRO004: 0xd8bd78,
-    BRO005: 0xc89448, BRO006: 0xb7783f, BRO007: 0xdcc987, BRO008: 0x99613a,
-  };
-  const color = colors[visualAssetId] ?? colors.BRO001!;
+  const color = brothBaseColor(visualAssetId);
   const soup = new Graphics()
     .ellipse(centerX, centerY, width * 0.5, height * 0.5).fill({ color })
     .ellipse(centerX - width * 0.08, centerY - height * 0.12, width * 0.29, height * 0.12)
     .fill({ color: 0xfff4d1, alpha: 0.12 });
   app.stage.addChild(soup);
+}
+
+function brothBaseColor(visualAssetId: string): number {
+  const colors: Readonly<Record<string, number>> = {
+    BRO001: 0xd9a84e, BRO002: 0xf0dfb7, BRO003: 0xe8d8ac, BRO004: 0xd8bd78,
+    BRO005: 0xc89448, BRO006: 0xb7783f, BRO007: 0xdcc987, BRO008: 0x99613a,
+  };
+  return colors[visualAssetId] ?? colors.BRO001!;
+}
+
+/** A transparent liquid body under the flavor texture prevents glossy broth art reading as a solid puck. */
+function createBrothSurfaceBase(
+  surface: { centerX: number; centerY: number; width: number; height: number },
+  visualAssetId: string,
+  configuredOpacity = 0.42,
+): Graphics {
+  const { centerX, centerY, width, height } = surface;
+  const color = brothBaseColor(visualAssetId);
+  return new Graphics()
+    .ellipse(centerX, centerY + height * 0.035, width * 0.47, height * 0.43)
+    .fill({ color: 0x563719, alpha: 0.12 })
+    .ellipse(centerX, centerY, width * 0.49, height * 0.47)
+    .fill({ color, alpha: configuredOpacity })
+    .ellipse(centerX - width * 0.06, centerY - height * 0.09, width * 0.31, height * 0.17)
+    .fill({ color: 0xfff4d1, alpha: 0.08 });
 }
 
 function drawFallbackNoodles(app: Application, centerX: number, centerY: number, size: number): void {
