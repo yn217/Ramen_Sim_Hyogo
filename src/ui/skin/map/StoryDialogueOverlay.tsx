@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import "./story-emote.css";
 import { DialogueRunner, type DialogueDefinition, type DialogueView } from "../../../systems/dialogue/DialogueRunner.js";
 import { DialogueBox } from "../hud/DialogueBox.js";
+import { StoryBacklog, type StoryBacklogEntry } from "./StoryBacklog.js";
 import type { HudTranslate } from "../hud/strings.js";
 import { efxUrl } from "../../fx/fx-assets.js";
 
@@ -33,6 +34,14 @@ function isReducedMotion(el: Element | null): boolean {
 }
 
 const u = (n: number): string => `calc(var(--u) * ${n})`;
+/** Session-only backlog cap; the oldest entries are dropped first. */
+const LOG_CAP = 200;
+
+function appendLogEntry(prev: StoryBacklogEntry[], entry: StoryBacklogEntry): StoryBacklogEntry[] {
+  if (prev.length > 0 && prev[prev.length - 1]!.nodeId === entry.nodeId) return prev;
+  const next = [...prev, entry];
+  return next.length > LOG_CAP ? next.slice(next.length - LOG_CAP) : next;
+}
 
 /**
  * Modal conversation for a story event. The DialogueRunner is the only owner of the position; this overlay never changes
@@ -50,6 +59,9 @@ export function StoryDialogueOverlay({ dialogue, text, speakerName, hudT, onComp
   const [leaving, setLeaving] = useState(false);
   const [spot, setSpot] = useState(0);
   const [shake, setShake] = useState(0);
+  const [history, setHistory] = useState<StoryBacklogEntry[]>([]);
+  const [logOpen, setLogOpen] = useState(false);
+  const logButtonRef = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const prevSpeakerRef = useRef<string | undefined>(view?.type === "line" ? view.speakerId : undefined);
@@ -60,6 +72,13 @@ export function StoryDialogueOverlay({ dialogue, text, speakerName, hudT, onComp
   useEffect(() => () => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
   }, []);
+
+  // Session log: records only the lines the overlay has actually rendered.
+  useEffect(() => {
+    if (!view || view.type !== "line") return;
+    const entry: StoryBacklogEntry = { nodeId: view.nodeId, speakerId: view.speakerId, textKey: view.textKey };
+    setHistory((prev) => appendLogEntry(prev, entry));
+  }, [view]);
 
   // Speaker emphasis and excitement, driven by the line the overlay renders.
   useEffect(() => {
@@ -99,16 +118,28 @@ export function StoryDialogueOverlay({ dialogue, text, speakerName, hudT, onComp
       exit(onComplete);
     }
   };
-  const advance = (): void => { if (!done && !exitingRef.current && view?.type === "line") sync(runner.advance()); };
+  const advance = (): void => { if (!done && !exitingRef.current && !logOpen && view?.type === "line") sync(runner.advance()); };
+  const closeLog = (): void => {
+    setLogOpen(false);
+    logButtonRef.current?.focus();
+  };
+  const choose = (id: string): void => {
+    if (exitingRef.current || logOpen) return;
+    const picked = view?.type === "choice" ? view.options.find((option) => option.id === id) : undefined;
+    if (picked) setHistory((prev) => appendLogEntry(prev, { nodeId: `choice:${id}`, speakerId: "choice", textKey: picked.textKey }));
+    sync(runner.choose(id));
+  };
 
   return (
     <div ref={rootRef} role="dialog" aria-modal="true" data-role="story.dialogue" data-leaving={leaving ? "true" : "false"} className="story-dialogue-root"
       style={{ position: "absolute", inset: 0, zIndex: 20 }}
-      onClick={(event) => { if (event.target === event.currentTarget) advance(); }}>
+      onClick={(event) => { if (!logOpen && event.target === event.currentTarget) advance(); }}>
       <div aria-hidden="true" className="story-dialogue-dim" style={{ position: "absolute", inset: 0, background: "rgba(20,10,4,.45)", pointerEvents: "none" }} />
       <div aria-hidden="true" className="story-dialogue-vignette" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
       <div aria-hidden="true" className="story-dialogue-bar story-dialogue-bar-top" style={{ position: "absolute", left: 0, right: 0, top: 0, height: "6%", background: "#000", pointerEvents: "none" }} />
       <div aria-hidden="true" className="story-dialogue-bar story-dialogue-bar-bottom" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "6%", background: "#000", pointerEvents: "none" }} />
+      <button ref={logButtonRef} type="button" data-role="story.dialogue.log" onClick={() => setLogOpen(true)} aria-haspopup="dialog" aria-expanded={logOpen}
+        style={{ position: "absolute", right: u(180), top: u(24), font: "inherit", fontWeight: 700, fontSize: u(26), padding: `${u(6)} ${u(18)}`, borderRadius: u(10), border: `${u(2)} solid #c8892a`, background: "rgba(255,248,230,.9)", cursor: "pointer" }}>{hudT("dialogue.log")}</button>
       <button type="button" onClick={() => exit(onCancel)} aria-label={labels.close}
         style={{ position: "absolute", right: u(24), top: u(24), font: "inherit", fontWeight: 700, fontSize: u(26), padding: `${u(6)} ${u(18)}`, borderRadius: u(10), border: `${u(2)} solid #c8892a`, background: "rgba(255,248,230,.9)", cursor: "pointer" }}>{labels.close}</button>
       {view ? (
@@ -126,15 +157,18 @@ export function StoryDialogueOverlay({ dialogue, text, speakerName, hudT, onComp
             t={hudT} width={1280} height={240}
             text={view.type === "line" ? text(view.textKey) : ""}
             {...(view.type === "choice" ? { choices: view.options.map((option) => ({ id: option.id, label: text(option.textKey) })) } : {})}
-            autoActive={auto} onAdvance={advance}
-            onChoose={(id) => { if (!exitingRef.current) sync(runner.choose(id)); }}
+            autoActive={auto && !logOpen} onAdvance={advance}
+            onChoose={choose}
             onSkip={advance}
-            onAuto={() => { setAuto(!auto); runner.setAutoAdvance(!auto); }} />
+            onAuto={() => { if (logOpen) return; setAuto(!auto); runner.setAutoAdvance(!auto); }} />
           {view.type === "line" ? (
             <button type="button" data-role="story.dialogue.next" onClick={advance}
               style={{ position: "absolute", right: u(60), bottom: u(40), font: "inherit", fontWeight: 700, fontSize: u(24), padding: `${u(4)} ${u(16)}`, border: 0, borderRadius: u(8), background: "rgba(200,137,42,.9)", color: "#fff7e8", cursor: "pointer" }}>{hudT("dialogue.next")} ▶</button>
           ) : null}
         </div>
+      ) : null}
+      {logOpen ? (
+        <StoryBacklog entries={history} text={text} speakerName={speakerName} hudT={hudT} onClose={closeLog} />
       ) : null}
     </div>
   );
