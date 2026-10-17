@@ -231,6 +231,11 @@ export function HarvestTimingScene({ acquisition, lang, targetName, targetImage,
       <div ref={host} role="img" aria-label={text.meter} style={{ width: "100%", height: "clamp(120px, 21vh, 220px)", pointerEvents: "none" }} />
       <p style={{ margin: 0 }}>{text.progress.replace("{hits}", String(snapshot.session?.state.hits ?? 0)).replace("{required}", String(config.requiredHits))}</p>
       <p role="status" aria-live="polite" style={{ margin: 0 }}>{status}</p>
+      {phase === "failed" || phase === "completed" ? (
+        <p data-role="harvest.koharu-reaction" role="note" style={{ margin: 0, padding: "12px 18px", border: "2px solid #d9b66f", borderRadius: 16, background: "rgba(255,248,230,.96)", color: "#452c1d", lineHeight: 1.6, boxShadow: "0 4px 14px rgba(0,0,0,.2)" }}>
+          <strong>{text.koharu}</strong><br />{phase === "failed" ? text.failedReaction : text.completedReaction}
+        </p>
+      ) : null}
       {error && <p role="alert" style={{ margin: 0, color: "#ffd66e" }}>{text[error]}</p>}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
         {phase === "idle" && <button style={buttonStyle} disabled={!initialized} onClick={begin}>{text.start}</button>}

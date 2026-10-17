@@ -92,6 +92,7 @@ test("Story prologue requires harvest success and saves both three-pack rewards 
   await scene.getByRole("button", { name: "開始", exact: true }).click();
   await scene.getByRole("button", { name: "収穫", exact: true }).click();
   await expect(scene.getByRole("button", { name: "再挑戦", exact: true })).toBeVisible();
+  await expect(scene.locator('[data-role="harvest.koharu-reaction"]')).toContainText("もう一度やってみよう");
   expect(await read()).toEqual(before);
   await scene.getByRole("button", { name: "再挑戦", exact: true }).click();
   for (let hit = 0; hit < 2; hit++) {
@@ -113,6 +114,7 @@ test("Story prologue requires harvest success and saves both three-pack rewards 
     await scene.getByRole("button", { name: "収穫", exact: true }).click();
   }
   expect(await read()).toEqual(before);
+  await expect(scene.locator('[data-role="harvest.koharu-reaction"]')).toContainText("3回収穫できたよ");
   // Simulate a real storage write failure; the same completed attempt must remain retryable.
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
