@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { PrototypeCatalogue, PrototypeRecipe, PrototypeRules } from "../../../systems/cooking/prototype/index.js";
 import type { ContestDefinition } from "../../../systems/economy/contest-judge.js";
 import type { RegionalSeasonData } from "../../../systems/map/regional-seasons.js";
@@ -7,6 +7,45 @@ import { describeStoryDay } from "../../screens/story-day.js";
 import { StoryCookingSession, isStoryKitchenUnlocked } from "../../screens/story-cooking-session.js";
 import { packsRequired } from "../../screens/story-pack-inventory.js";
 import { STORY_KITCHEN_NOTICE, STORY_PACK_RULE_TEXT } from "../../screens/story-cooking-strings.js";
+import type { ServiceDayResult } from "../../../systems/economy/customer-service.js";
+import shopJa from "../../../../locales/ja/shop.json" with { type: "json" };
+import shopEn from "../../../../locales/en/shop.json" with { type: "json" };
+import "./story-service.css";
+
+const SHOP_TEXT: Record<"ja" | "en", Record<string, string>> = { ja: shopJa as Record<string, string>, en: shopEn as Record<string, string> };
+const SERVICE_TEXT = {
+  ja: { serve: "営業する", served: "本日は営業済み", noRecipe: "試食したレシピがあると営業できます", title: "本日の営業結果", customers: "来店", servedCount: "提供", unserved: "提供できず", revenue: "売上", reactions: "お客さんの声", already: "本日はもう営業しました" },
+  en: { serve: "Open the shop", served: "Already open today", noRecipe: "Taste a recipe first to open the shop", title: "Today's service", customers: "Customers", servedCount: "Served", unserved: "Not served", revenue: "Sales", reactions: "Customer voices", already: "The shop has already opened today" },
+} as const;
+/** Reaction lines shown in the result card (display only; the counts come from the saved record). */
+const MAX_REACTIONS = 6;
+
+/** Read-only result of today's committed service. Values are the saved record; nothing is recalculated here. */
+function StoryServiceResult({ sales, lang }: { sales: ServiceDayResult; lang: "ja" | "en" }) {
+  const t = SERVICE_TEXT[lang];
+  const served = sales.served.reduce((sum, order) => sum + order.quantity, 0);
+  const unserved = sales.unserved.reduce((sum, order) => sum + order.quantity, 0);
+  const lines = sales.feedback.slice(0, MAX_REACTIONS).map((entry) => SHOP_TEXT[lang][entry.textKey] ?? entry.textKey);
+  return (
+    <section className="story-service-result" data-role="story.service-result" aria-label={t.title}>
+      <strong className="story-service-result__title">{t.title}</strong>
+      <dl className="story-service-result__stats">
+        <div><dt>{t.customers}</dt><dd data-role="story.service.customers">{served + unserved}</dd></div>
+        <div><dt>{t.servedCount}</dt><dd data-role="story.service.served">{served}</dd></div>
+        <div><dt>{t.unserved}</dt><dd data-role="story.service.unserved">{unserved}</dd></div>
+        <div><dt>{t.revenue}</dt><dd data-role="story.service.revenue">{sales.revenue}</dd></div>
+      </dl>
+      {lines.length > 0 ? (
+        <>
+          <span className="story-service-result__label">{t.reactions}</span>
+          <ul className="story-service-result__voices">
+            {lines.map((line, index) => <li key={index} style={{ "--i": index } as CSSProperties}>{line}</li>)}
+          </ul>
+        </>
+      ) : null}
+    </section>
+  );
+}
 
 export interface StoryKitchenPanelProps {
   port: GameSessionStoryProgressPort;
@@ -58,8 +97,17 @@ export function StoryKitchenPanel({ port, catalogue, rules, startingRecipe, cont
       <header style={{ display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "baseline" }}>
         <strong data-role="story.day">{lang === "ja" ? `${day.gameDay}日目 ${SEASON_NAME.ja[day.season]} ${day.dayOfSeason}/${day.seasonLengthDays}` : `Day ${day.gameDay} ${SEASON_NAME.en[day.season]} ${day.dayOfSeason}/${day.seasonLengthDays}`}</strong>
         <span data-role="story.money">{lang === "ja" ? "所持金" : "Money"}: {port.money}</span>
+        {(() => {
+          const t = SERVICE_TEXT[lang];
+          const sales = port.todaySales();
+          const canServe = !sales && port.menuRecipeId() !== undefined;
+          return <button type="button" data-role="story.serve" disabled={!canServe} title={sales ? t.already : canServe ? undefined : t.noRecipe}
+            onClick={(event) => { event.currentTarget.disabled = true; const r = port.serveDay(port.gameDay); if (r.ok) ok(); else fail(r.reason); }}>{sales ? t.served : t.serve}</button>;
+        })()}
         <button type="button" data-role="story.end-day" onClick={() => { const r = port.advanceDay(port.gameDay); if (r.ok) ok(); else fail(r.reason); }}>{lang === "ja" ? "一日を終える" : "End day"}</button>
       </header>
+      {port.todaySales() ? <StoryServiceResult sales={port.todaySales()!} lang={lang} /> : null}
+      {!port.todaySales() && port.menuRecipeId() === undefined ? <p data-role="story.serve-hint" style={{ margin: 0, fontSize: "0.85em" }}>{SERVICE_TEXT[lang].noRecipe}</p> : null}
       <p data-role="story.pack-rule" style={{ margin: 0, fontSize: "0.85em" }}>{STORY_PACK_RULE_TEXT[lang]}</p>
       <p style={{ margin: 0 }}>{lang === "ja" ? "料理" : "Dish"}: <span data-role="story.recipe">{kitchen.snapshot.recipe.id}</span></p>
       <ul data-role="story.packs" style={{ margin: 0, paddingLeft: "1.2rem" }}>
