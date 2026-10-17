@@ -17,6 +17,10 @@ export interface MenuItem {
   score: TasteScore;
   /** ingredientId -> amount consumed per served dish. */
   requirements: Record<string, number>;
+  /** Optional region tag used only when the active shop location is known. */
+  regionId?: string;
+  /** Optional seasonal tags; no match bonus is applied unless a rule supplies one. */
+  seasons?: readonly string[];
 }
 
 export interface Order {
@@ -58,6 +62,14 @@ export interface CustomerRules {
   maxCustomers: number;
   reputationPerExtraCustomer: number;
   fairPricePerScorePoint: number;
+  /** Explicit, versioned preference bonuses. Omitted values mean no contextual bonus. */
+  regionPreferenceBonus?: number;
+  seasonalPreferenceBonus?: number;
+}
+
+export interface ServiceContext {
+  regionId?: string;
+  seasonId?: string;
 }
 
 export const DEFAULT_CUSTOMER_RULES: CustomerRules = {
@@ -66,6 +78,7 @@ export const DEFAULT_CUSTOMER_RULES: CustomerRules = {
   maxCustomers: 12,
   reputationPerExtraCustomer: 10,
   fairPricePerScorePoint: 1,
+  // Context bonuses remain unset until gameplay balance is approved.
 };
 
 export function createShopState(money: number): ShopState {
@@ -148,6 +161,24 @@ function validateRules(rules: CustomerRules): void {
   if (!Number.isSafeInteger(rules.maxCustomers) || rules.maxCustomers < 0) throw new Error("invalid_customer_rules");
   if (!Number.isSafeInteger(rules.reputationPerExtraCustomer) || rules.reputationPerExtraCustomer < 1) throw new Error("invalid_customer_rules");
   if (!Number.isFinite(rules.fairPricePerScorePoint) || rules.fairPricePerScorePoint <= 0) throw new Error("invalid_customer_rules");
+  for (const bonus of [rules.regionPreferenceBonus, rules.seasonalPreferenceBonus]) {
+    if (bonus !== undefined && !isNonNegativeFinite(bonus)) throw new Error("invalid_customer_rules");
+  }
+}
+
+function validatePlanInput(input: { gameDay: number; menuRevision: number; seed: string }): void {
+  if (!Number.isSafeInteger(input.gameDay) || input.gameDay < 0) throw new Error("invalid_game_day");
+  if (!Number.isSafeInteger(input.menuRevision) || input.menuRevision < 0) throw new Error("invalid_menu_revision");
+  if (typeof input.seed !== "string" || input.seed.length === 0) throw new Error("invalid_service_seed");
+}
+
+function contextualPreference(archetype: CustomerArchetype, item: MenuItem, context: ServiceContext, rules: CustomerRules): number {
+  const regionMatch = context.regionId !== undefined
+    && item.regionId === context.regionId
+    && archetype.regionPreferences.includes(context.regionId);
+  const seasonMatch = context.seasonId !== undefined && item.seasons?.includes(context.seasonId);
+  return (regionMatch ? rules.regionPreferenceBonus ?? 0 : 0)
+    + (seasonMatch ? rules.seasonalPreferenceBonus ?? 0 : 0);
 }
 
 export class CustomerService {
@@ -165,9 +196,12 @@ export class CustomerService {
     menu.forEach(validateMenuItem);
   }
 
-  planDay(input: { gameDay: number; menuRevision: number; seed: string; reputation?: number }): ServiceDayPlan {
+  planDay(input: { gameDay: number; menuRevision: number; seed: string; reputation?: number; context?: ServiceContext }): ServiceDayPlan {
+    validatePlanInput(input);
     const { gameDay, menuRevision, seed } = input;
     const reputation = input.reputation ?? 0;
+    if (!Number.isFinite(reputation)) throw new Error("invalid_reputation");
+    const context = input.context ?? {};
     const rng = mulberry32(fnv1a(`${this.rules.version}|${gameDay}|${menuRevision}|${seed}`));
     if (this.menu.length === 0 || this.archetypes.length === 0) {
       return { gameDay, menuRevision, seed, orders: [] };
@@ -182,8 +216,12 @@ export class CustomerService {
       let best: MenuItem | undefined;
       let bestScore = -Infinity;
       for (const item of this.menu) {
-        const choice = satisfaction(archetype, item, this.rules) + rng() * 10;
-        if (choice > bestScore) {
+        // Derive per-customer/item noise independently of menu iteration order.
+        const choiceNoise = mulberry32(fnv1a(`${this.rules.version}|${gameDay}|${menuRevision}|${seed}|${i}|${item.recipeId}`))() * 10;
+        const choice = satisfaction(archetype, item, this.rules)
+          + contextualPreference(archetype, item, context, this.rules)
+          + choiceNoise;
+        if (choice > bestScore || (choice === bestScore && best !== undefined && item.recipeId < best.recipeId)) {
           bestScore = choice;
           best = item;
         }
