@@ -7,6 +7,11 @@ import "./story-transition.css";
 /** Longest we wait for art to load before showing the scene anyway (a missing image must never block a story event). */
 export const PRELOAD_TIMEOUT_MS = 1200;
 
+/** Total time budget for the per-letter stagger of the title card, so long titles still finish inside the card. */
+const TITLE_STAGGER_BUDGET_MS = 360;
+const SPARK_COUNT = 10;
+const SPARKS = Array.from({ length: SPARK_COUNT }, (_, index) => index);
+
 const LABELS: Record<StoryMapLang, { preset: Partial<Record<TransitionPreset, string>>; skip: string }> = {
   ja: { preset: { discovery: "あたらしい発見", dramatic: "", chapter_cg: "物語の幕開け", minigame: "チャレンジ" }, skip: "クリック / Esc でスキップ" },
   en: { preset: { discovery: "A new discovery", dramatic: "", chapter_cg: "A new chapter", minigame: "Challenge" }, skip: "Click / Esc to skip" },
@@ -42,6 +47,32 @@ export function preloadImages(urls: readonly string[], timeoutMs: number = PRELO
 }
 
 const fill: CSSProperties = { position: "absolute", inset: 0 };
+
+/**
+ * Title split into words and letters. Each letter carries an --i index for the staggered entrance; the whole card is labelled
+ * by aria-label, so the letters themselves are hidden from assistive technology.
+ */
+function TitleLetters({ title }: { title: string }) {
+  const total = Array.from(title).length;
+  const step = Math.min(40, Math.round(TITLE_STAGGER_BUDGET_MS / Math.max(1, total)));
+  let index = 0;
+  return (
+    <span className="story-transition__title" aria-hidden="true" style={{ "--step": `${step}ms` } as CSSProperties}>
+      {title.split(" ").map((word, w) => (
+        <span key={w}>
+          {w > 0 ? " " : null}
+          <span className="story-transition__word">
+            {Array.from(word).map((letter) => {
+              const i = index;
+              index += 1;
+              return <span key={i} className="story-transition__char" style={{ "--i": i } as CSSProperties}>{letter}</span>;
+            })}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
 
 /**
  * Story event start transition (Issue #41) around the conversation. It only decorates the entry: the dialogue's completion and
@@ -94,12 +125,24 @@ export function StoryEventPresentation({ lang, eventTitle, preset, mode, reduced
         <div className="story-transition__content" {...(covered ? { inert: true } : {})} style={{ ...fill, pointerEvents: covered ? "none" : "auto" }}>{children}</div>
       )}
       {covered ? (
-        <div className="story-transition__cover" data-role="story.transition.cover" data-phase={state.phase} data-mode={mode} style={style}
+        <div className="story-transition__cover" data-role="story.transition.cover" data-phase={state.phase} data-mode={mode} data-preset={preset} style={style}
           onClick={() => dispatch({ type: "skip", runId })}>
+          {mode === "cutin" ? <div className="story-transition__band" aria-hidden="true" /> : null}
+          {mode === "cutin" && timing.card ? SPARKS.map((i) => (
+            <span key={i} className="story-transition__spark" aria-hidden="true"
+              style={{ "--a": `${i * (360 / SPARK_COUNT)}deg`, "--d": `${240 + (i % 3) * 40}ms` } as CSSProperties} />
+          )) : null}
+          {preset === "chapter_cg" ? (
+            <>
+              <div className="story-transition__curtain story-transition__curtain--left" aria-hidden="true" />
+              <div className="story-transition__curtain story-transition__curtain--right" aria-hidden="true" />
+            </>
+          ) : null}
           {timing.card && state.phase !== "revealing" ? (
-            <div className="story-transition__card" data-role="story.transition.card">
-              {label ? <span className="story-transition__label">{label}</span> : null}
-              <span className="story-transition__title">{eventTitle}</span>
+            <div className="story-transition__card" data-role="story.transition.card" role="group" aria-label={eventTitle}>
+              {label ? <span className="story-transition__label" aria-hidden="true">{label}</span> : null}
+              <TitleLetters title={eventTitle} />
+              <span className="story-transition__rule" aria-hidden="true" />
             </div>
           ) : null}
           <span className="story-transition__hint">{LABELS[lang].skip}</span>
