@@ -48,6 +48,9 @@ export function buyStoryPacks(session: GameSession, savePort: SavePort, slotId: 
 
 /** Once per game day; only grants what the starter recipe is short of, and only when it is actually short. */
 export function rescueStoryPacks(session: GameSession, savePort: SavePort, slotId: string, catalogue: PrototypeCatalogue, starterPacks: Record<string, number>): PantryResult {
+  const unlocked = new Set(session.snapshot.storyProgress?.unlockedIngredientIds ?? []);
+  // Recovery is replenishment, never a substitute for the first acquisition mini-game.
+  if (Object.keys(starterPacks).some((id) => !unlocked.has(id))) return { ok: false, reason: "locked" };
   const restock = new BasicStockRestockService({ schemaVersion: 1, requiredRecipeQuantities: starterPacks });
   return runOnTrial(session, savePort, slotId, catalogue, { type: "BASIC_STOCK_RESTOCK", transactionId: `story-rescue:day-${session.snapshot.gameDay}` }, restock);
 }

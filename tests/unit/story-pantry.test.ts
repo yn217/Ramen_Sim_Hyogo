@@ -26,6 +26,14 @@ const openPort = (savePort: SavePort, unlocked = ["ingredient.chicken_bones", "i
 const stateOf = (savePort: SavePort) => savePort.read(STORY_GAME_SAVE_SLOT)!.state;
 
 describe("story pantry (existing purchase / rescue commands)", () => {
+  it("cannot use rescue to bypass first acquisition, including a partly unlocked starter recipe", () => {
+    const savePort = new MemorySavePort();
+    const port = openPort(savePort, ["ingredient.chicken_bones"]);
+    const before = stateOf(savePort);
+    expect(port.rescuePacks(catalogue, packsRequired(startingRecipe, catalogue))).toEqual({ ok: false, reason: "locked" });
+    expect(stateOf(savePort)).toEqual(before);
+    expect(port.stock()).toEqual({});
+  });
   it("buys packs for the catalogue price with story money, once per transaction id", () => {
     const savePort = new MemorySavePort();
     const port = openPort(savePort);
