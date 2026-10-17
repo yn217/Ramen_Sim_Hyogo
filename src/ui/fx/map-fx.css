@@ -109,6 +109,13 @@
   to { opacity: 1; transform: translateX(0); }
 }
 
+.five-map-screen[data-reduced-motion="true"] *,
+.five-map-screen[data-reduced-motion="true"] *::before,
+.five-map-screen[data-reduced-motion="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .five-map-screen *,
   .five-map-screen *::before,

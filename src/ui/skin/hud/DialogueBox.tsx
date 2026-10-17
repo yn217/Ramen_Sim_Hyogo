@@ -128,7 +128,8 @@ export function DialogueBox({ speaker, text, choices, t, width = 1500, height, a
   useEffect(() => {
     if (!finished || instant) return;
     if (rootRef.current?.closest('[data-reduced-motion="true"]')) return;
-    const nextButton = document.querySelector<HTMLElement>('[data-role="story.dialogue.next"]');
+    // Scoped to this box's own container: the overlay renders its Next control as a sibling of the box.
+    const nextButton = rootRef.current?.parentElement?.querySelector<HTMLElement>(':scope > [data-role="story.dialogue.next"]');
     nextButton?.animate?.(
       [{ transform: "translateY(0)" }, { transform: "translateY(-5px)" }, { transform: "translateY(0)" }],
       { duration: 700, easing: "ease-in-out", iterations: 2 },

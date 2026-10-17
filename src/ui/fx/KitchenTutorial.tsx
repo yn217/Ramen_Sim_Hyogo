@@ -312,6 +312,9 @@ export function KitchenTutorial() {
     };
   }, [running, step]);
 
+  // The card remounts per step (entry animation); move keyboard focus to the new primary button.
+  useEffect(() => { cardRef.current?.querySelector<HTMLButtonElement>(".kt-primary")?.focus(); }, [step, running]);
+
   if (!running) return null;
 
   const copy = COPY[lang];
