@@ -1,6 +1,7 @@
 import { GameSession } from "../../core/application/game-session.js";
 import { dayPhaseOf, nextDayPhase } from "../../core/state/shop-operations.js";
 import type { SavePort } from "../../systems/save/save.js";
+import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
 import { seasonForGameDay, yearForGameDay, type RegionalSeasonData, type Season } from "../../systems/map/regional-seasons.js";
 
 /**
@@ -28,14 +29,14 @@ export type CloseStoryDayResult =
  * The day moves on only if every command applied AND the new state was written to the save; otherwise the live session is
  * untouched, so a failed write never advances the day. `expectedDay` guards against a stale press closing the following day.
  *
- * No shop service exists in story mode yet, so a closed day is recorded by CLOSE_DAY itself as serviceStatus "none"
- * (nothing is sold, no money or stock changes). COMMIT_SERVICE_DAY is deliberately not invoked here: once a real service
- * is connected it must run in the "service" phase before this closes the day.
+ * A day without service (allowed, user decision 2026-10-17) is recorded by CLOSE_DAY as serviceStatus "none". When the day's
+ * service was committed (story-service-day.ts), CLOSE_DAY needs the shop simulation for the cost of goods, so the caller
+ * passes it; this function never invokes COMMIT_SERVICE_DAY itself.
  */
-export function closeStoryDay(session: GameSession, savePort: SavePort, slotId: string, expectedDay: number): CloseStoryDayResult {
+export function closeStoryDay(session: GameSession, savePort: SavePort, slotId: string, expectedDay: number, simulation?: ShopSimulation): CloseStoryDayResult {
   const before = session.snapshot;
   if (before.gameDay !== expectedDay) return { ok: false, reason: "wrong_day" };
-  const trial = new GameSession(before, savePort);
+  const trial = new GameSession(before, savePort, undefined, undefined, undefined, simulation);
   const day = before.gameDay;
   for (let phase = dayPhaseOf(trial.snapshot); phase !== "result"; phase = dayPhaseOf(trial.snapshot)) {
     const to = nextDayPhase(phase);
