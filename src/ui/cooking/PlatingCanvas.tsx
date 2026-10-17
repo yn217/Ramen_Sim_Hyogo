@@ -9,7 +9,7 @@ import { createFootprintContainmentTester, type PlatingFootprint } from "../../s
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
 import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint, tastingSteamAnchorsInCanvas } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
-import { surfaceRegionRenderScaleForRole, surfaceRegionRendersAboveFrontRim } from "./multi-surface-vessel.js";
+import { surfaceRegionRendersAboveFrontRim } from "./multi-surface-vessel.js";
 import { startTastingReveal } from "./tasting-reveal-fx.js";
 import type { TastingStageProps } from "./tasting-presentation.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel, prototypeVesselForId } from "./prototype-data.js";
@@ -42,6 +42,7 @@ type DragState = {
   liftParts: DragLiftParts | null;
   liftTicker: ((ticker: Ticker) => void) | null;
   liftElapsedMs: number;
+  selectionGizmo: Container | null;
 };
 
 type DragLiftParts = { art: Container; shadow: Graphics; offsetY: number };
@@ -149,7 +150,10 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       const placement = callbacksRef.current.onDragMove(point);
       drag.lastPlacement = placement;
       const topping = toppingsRef.current.get(drag.slotId);
-      if (topping) topping.position.set(...projectCanvasPoint(placement, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+      if (topping) {
+        topping.position.set(...projectCanvasPoint(placement, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+        drag.selectionGizmo?.position.copyFrom(topping.position);
+      }
       drag.invalidMarker.visible = !drag.containsPlacement(placement);
     };
 
@@ -170,6 +174,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         const topping = toppingsRef.current.get(drag.slotId);
         if (origin && topping) {
           topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+          drag.selectionGizmo?.position.copyFrom(topping.position);
           startInvalidDropFeedback(app, invalidFeedbackRef.current, drag.slotId, topping, drag.invalidMarker, origin, callbacksRef.current.recipe.vesselId);
         }
       } else if (result.changed) {
@@ -208,7 +213,10 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       drag.invalidMarker.visible = false;
       const origin = originRef.current.get(drag.slotId);
       const topping = toppingsRef.current.get(drag.slotId);
-      if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+      if (origin && topping) {
+        topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+        drag.selectionGizmo?.position.copyFrom(topping.position);
+      }
     };
 
     const releaseApplication = (reuse: boolean) => {
@@ -296,7 +304,10 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         drag.invalidMarker.visible = false;
         const origin = originRef.current.get(drag.slotId);
         const topping = toppingsRef.current.get(drag.slotId);
-        if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+        if (origin && topping) {
+          topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+          drag.selectionGizmo?.position.copyFrom(topping.position);
+        }
         try { app.canvas.releasePointerCapture(drag.pointerId); } catch { /* capture may already be released */ }
       };
       const scheduleRedraw = () => {
@@ -488,7 +499,6 @@ function drawDish(
   }
   delete host.dataset.vesselError;
   const vesselPlacementMask = placementMaskForVessel(vessel, props.vesselMask);
-  const toppingRenderScale = surfaceRegionRenderScaleForRole(vessel.surfaceRegions, "toppings");
   const toppingsAboveFrontRim = surfaceRegionRendersAboveFrontRim(vessel.surfaceRegions, "toppings");
   const bowlAssetUrl = resolveVesselLayerAsset(vessel.visualAssetId);
   const underlayAssetUrl = vessel.underlayAssetId ? resolveVesselLayerAsset(vessel.underlayAssetId) : undefined;
@@ -747,7 +757,9 @@ function drawDish(
     liftShadow.visible = false;
     topping.addChild(liftShadow, toppingArt);
     topping.position.set(...projectCanvasPoint(slot.placement, width, height, props.recipe.vesselId));
-    const renderedToppingScale = slot.placement.scale * toppingRenderScale;
+    // prototypePlatingFootprintFor already includes this vessel's render scale.
+    // Apply only the player's transform here, matching domain containment/hit tests.
+    const renderedToppingScale = slot.placement.scale;
     topping.scale.set(openingSize.width * renderedToppingScale, openingSize.height * renderedToppingScale);
     // The topping container is scaled in bowl space; convert the desired screen lift
     // back into its local coordinates so it remains only a few pixels at any zoom.
@@ -773,6 +785,7 @@ function drawDish(
         liftParts,
         liftTicker: null,
         liftElapsedMs: 0,
+        selectionGizmo: props.selectedSlotId === slot.slotId ? selectionGizmo : null,
       };
       host.dataset.dragActive = "true";
       startDragLift(app, dragRef.current);
