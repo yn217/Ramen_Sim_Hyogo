@@ -11,6 +11,7 @@ import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/s
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
 import { QuestService, type QuestFacts, type QuestView } from "../../systems/quests/quest-service.js";
 import { commitAcquisitionReward, emptyRewardLedger, type MiniGameContext, type MiniGameDefinition, type MiniGameResult, type MiniGameSession, type RewardPolicy } from "../../systems/minigames/domain.js";
+import { findStoryAcquisition } from "./story-acquisition-catalog.js";
 
 export class GameSession {
   private editor: RecipeEditor;
@@ -52,6 +53,14 @@ export class GameSession {
     if (!Number.isSafeInteger(progress.money) || progress.money < 0) return { ok: false, reason: "invalid_story_money" };
     const alreadyUnlocked = new Set(this.state.storyProgress?.unlockedIngredientIds ?? []);
     if (progress.unlockedIngredientIds.some((id) => !alreadyUnlocked.has(id))) {
+      return { ok: false, reason: "acquisition_required" };
+    }
+    const alreadyCompleted = new Set(this.state.storyProgress?.completedEventIds ?? []);
+    if (progress.completedEventIds.some((eventId) => {
+      if (alreadyCompleted.has(eventId)) return false;
+      const acquisition = findStoryAcquisition(eventId);
+      return acquisition !== undefined && Object.keys(acquisition.initialStock).some((id) => !alreadyUnlocked.has(id));
+    })) {
       return { ok: false, reason: "acquisition_required" };
     }
     const { money, ...storyProgress } = structuredClone(progress);

@@ -73,6 +73,28 @@ it("rejects new ingredient unlocks submitted through the generic story-progress 
   expect(port.read("story-slot")).toBeUndefined();
 });
 
+it("rejects completing an acquisition event through generic progress while its ingredients are locked", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  const progress = {
+    completedEventIds: ["PRO001"], unlockedIngredientIds: [], unlockedTechniqueIds: [],
+    flags: [], money: 10, occurrenceHistory: ["PRO001:once"],
+  };
+
+  expect(session.commitStoryProgress(progress, "story-slot")).toEqual({ ok: false, reason: "acquisition_required" });
+  expect(session.snapshot.storyProgress).toBeUndefined();
+  expect(port.read("story-slot")).toBeUndefined();
+
+  const legacyState = createNewGame(catalog, 10);
+  legacyState.storyProgress = {
+    completedEventIds: [], unlockedIngredientIds: ["ingredient.chicken_bones", "ingredient.noodles"],
+    unlockedTechniqueIds: [], flags: [], occurrenceHistory: [],
+  };
+  const legacySession = new GameSession(legacyState, new MemorySavePort());
+  expect(legacySession.commitStoryProgress({ ...progress, unlockedIngredientIds: [] }, "legacy-slot")).toEqual({ ok: true });
+  expect(legacySession.snapshot.storyProgress?.completedEventIds).toContain("PRO001");
+});
+
 it("preserves already unlocked ingredients when a stale progress snapshot is saved", () => {
   const port = new MemorySavePort();
   const state = createNewGame(catalog, 10);
