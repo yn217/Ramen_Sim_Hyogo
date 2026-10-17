@@ -9,6 +9,8 @@ import en from "../../../locales/en/harvest-minigame.json" with { type: "json" }
 export interface HarvestTimingSceneProps {
   acquisition: StoryAcquisitionSession<HarvestTimingState>;
   lang: "ja" | "en";
+  targetName: string;
+  rewards: readonly { id: string; name: string; amount: number }[];
   onCommitted: () => void;
   onCancel: () => void;
 }
@@ -16,7 +18,7 @@ export interface HarvestTimingSceneProps {
 const config = loadHarvestTimingConfig(rawConfig);
 const buttonStyle: CSSProperties = { padding: "12px 22px", font: "inherit", minHeight: 48, cursor: "pointer" };
 
-export function HarvestTimingScene({ acquisition, lang, onCommitted, onCancel }: HarvestTimingSceneProps) {
+export function HarvestTimingScene({ acquisition, lang, targetName, rewards, onCommitted, onCancel }: HarvestTimingSceneProps) {
   const dictionary = lang === "ja" ? ja : en;
   const text = Object.fromEntries(Object.entries(dictionary)
     .filter(([key]) => key.startsWith("story."))
@@ -212,6 +214,13 @@ export function HarvestTimingScene({ acquisition, lang, onCommitted, onCancel }:
     <div style={{ maxWidth: 900, margin: "auto", display: "grid", gap: 24 }}>
       <h1 id="story-harvest-title" style={{ margin: 0 }}>{text.title}</h1>
       <p style={{ margin: 0, lineHeight: 1.7 }}>{text.instructions}</p>
+      <section data-role="harvest.acquisition-summary" aria-label={text.rewardHeading} style={{ padding: "16px 20px", border: "1px solid #c99b57", borderRadius: 12, background: "rgba(255,248,230,.1)" }}>
+        <p data-role="harvest.target" style={{ margin: "0 0 10px", fontSize: "1.15em" }}><strong>{text.targetHeading}:</strong> {targetName}</p>
+        <strong>{text.rewardHeading}</strong>
+        <ul style={{ margin: "8px 0 0", paddingInlineStart: 24, display: "flex", flexWrap: "wrap", gap: "4px 28px" }}>
+          {rewards.map((reward) => <li key={reward.id} data-ingredient-id={reward.id}>{reward.name} × {reward.amount}</li>)}
+        </ul>
+      </section>
       <div ref={host} role="img" aria-label={text.meter} style={{ width: "100%", height: "clamp(140px, 24vh, 240px)", pointerEvents: "none" }} />
       <p style={{ margin: 0 }}>{text.progress.replace("{hits}", String(snapshot.session?.state.hits ?? 0)).replace("{required}", String(config.requiredHits))}</p>
       <p role="status" aria-live="polite" style={{ margin: 0 }}>{status}</p>

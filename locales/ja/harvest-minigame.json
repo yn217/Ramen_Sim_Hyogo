@@ -18,6 +18,8 @@
   "error": "プレビューを開始できませんでした。ページを再読み込みしてください。",
   "story.title": "収穫タイミング",
   "story.instructions": "開始後、三角マーカーが中央の緑色の範囲にあるときに「収穫」またはSpaceを押してください。3回成功でクリア。外したら再挑戦できます。ゲージは2.5秒で往復し、成功するたび左端から再開します。",
+  "story.targetHeading": "今回の収穫目標",
+  "story.rewardHeading": "成功時の獲得食材",
   "story.meter": "往復する三角マーカーと中央25%の成功範囲",
   "story.start": "開始",
   "story.harvest": "収穫",

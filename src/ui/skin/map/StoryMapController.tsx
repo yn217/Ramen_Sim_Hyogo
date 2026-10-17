@@ -18,6 +18,7 @@ import storyRegions from "../../../../data/regions/story-regions.json" with { ty
 import dialogueData from "../../../../data/dialogues/story-dialogues.json" with { type: "json" };
 import characterData from "../../../../data/dialogues/story-characters.json" with { type: "json" };
 import seasonData from "../../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
+import acquisitionData from "../../../../data/minigames/story-acquisitions.json" with { type: "json" };
 import unlockIngredients from "../../../../data/ingredients/story-unlock-ingredients.json" with { type: "json" };
 import cookableCatalog from "../../../../data/ingredients/catalog.prototype.json" with { type: "json" };
 import markerLabelData from "../../../../data/map/region-marker-labels.json" with { type: "json" };
@@ -59,6 +60,7 @@ export interface StoryMapControllerProps {
 type EventRecord = MapEventLike & StoryMapSessionEvent & { chapter?: string };
 const REGIONS = (storyRegions as { regions: RegionLike[] }).regions;
 const EVENTS = (storyEvents as { events: EventRecord[] }).events;
+const ACQUISITIONS = (acquisitionData as { events: { eventId: string; contextIngredientId: string; initialStock: Record<string, number> }[] }).events;
 const DIALOGUES = (dialogueData as unknown as { dialogues: DialogueDefinition[] }).dialogues;
 const CHARACTERS = (characterData as { characters: { id: string; nameJa: string; nameEn: string }[] }).characters;
 const SEASONS = validateRegionalSeasons(seasonData as unknown as RegionalSeasonData, REGIONS.map((r) => r.id), (unlockIngredients as { items: { id: string }[] }).items.map((i) => i.id));
@@ -91,6 +93,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const [hint, setHint] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const [acquisition, setAcquisition] = useState<StoryAcquisitionSession<HarvestTimingState> | undefined>();
+  const [acquisitionInfo, setAcquisitionInfo] = useState<{ target: string; rewards: { id: string; name: string; amount: number }[] } | undefined>();
   const [acquisitionRevision, setAcquisitionRevision] = useState(0);
   const session = useMemo(
     () => new StoryMapSession(EVENTS, REGIONS, port, { gameDay, initialMoney: money, calendar: SEASONS.calendar, objectiveFacts: () => factsRef.current ?? NO_FACTS, ...(onChange ? { onChange } : {}), onSaveError: (reason) => { setSaveError(reason); onSaveError?.(reason); } }),
@@ -141,8 +144,8 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
           <button type="button" style={btn} onClick={() => { setHint(undefined); setPrologueDeclined(false); }}>{notices.resumePrologue}</button>
         </div>
       ) : null}
-      {acquisition ? <HarvestTimingScene acquisition={acquisition} lang={lang}
-        onCancel={() => { setAcquisition(undefined); setPlaying(null); setPrologueDeclined(true); }}
+      {acquisition && acquisitionInfo ? <HarvestTimingScene acquisition={acquisition} lang={lang} targetName={acquisitionInfo.target} rewards={acquisitionInfo.rewards}
+        onCancel={() => { setAcquisition(undefined); setAcquisitionInfo(undefined); setPlaying(null); setPrologueDeclined(true); }}
         onCommitted={() => {
           const loaded = port.load();
           if (loaded.status !== "ok") { setSaveError("save_load_failed"); return; }
@@ -151,6 +154,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
           onChange?.(loaded.state);
           setAcquisitionRevision((value) => value + 1);
           setAcquisition(undefined);
+          setAcquisitionInfo(undefined);
           setPlaying(null);
           setReward(summary);
         }} /> : null}
@@ -167,7 +171,20 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
                 completedDialogues: activeEvent.dialogueId ? [activeEvent.dialogueId] : [],
                 ...(factsRef.current ?? NO_FACTS),
               });
-              if (pending) setAcquisition(pending);
+              if (pending) {
+                const config = ACQUISITIONS.find((item) => item.eventId === activeEvent.id);
+                if (!config) {
+                  setHint(notices.acquisitionUnavailable);
+                  setPlaying(null);
+                  setPrologueDeclined(true);
+                  return;
+                }
+                setAcquisitionInfo({
+                  target: dict[`story.item.${config.contextIngredientId}`] ?? config.contextIngredientId,
+                  rewards: Object.entries(config.initialStock).map(([id, amount]) => ({ id, amount, name: dict[`story.item.${id}`] ?? id })),
+                });
+                setAcquisition(pending);
+              }
               else {
                 setHint(notices.acquisitionUnavailable);
                 setPlaying(null);

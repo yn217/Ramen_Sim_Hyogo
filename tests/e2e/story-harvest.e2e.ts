@@ -19,6 +19,8 @@ test("Story prologue requires harvest success and saves both three-pack rewards 
   await expect(scene).toBeVisible();
   await expect(scene).toHaveAttribute("role", "dialog");
   await expect(scene).toHaveAttribute("aria-modal", "true");
+  await expect(scene.locator('[data-role="harvest.target"]')).toContainText("鶏ガラ");
+  await expect(scene.locator('[data-role="harvest.acquisition-summary"]')).toContainText("細麺 × 3");
   await page.keyboard.press("Shift+Tab");
   await expect(scene.getByRole("button", { name: "戻る", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
