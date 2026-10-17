@@ -9,7 +9,7 @@ import type { GameState } from "../../core/state/types.js";
 
 import type { DayResultSceneViewModel, ScreenSubmitResult, ShopScreenController } from "../screens/shop-screens.js";
 import type { DayResultReactionView, DayResultRowView } from "../screens/day-result-view-model.js";
-import { ActionBar, NoticeList, useScreenSubmit } from "./screen-parts.js";
+import { ActionBar, CountUp, NoticeList, Sparkle, useScreenSubmit } from "./screen-parts.js";
 import "./shop-screens.css";
 import { useTranslate, type TranslateApi, type UiLocale } from "./use-translate.js";
 
@@ -51,28 +51,44 @@ function reactionLabel(reaction: DayResultReactionView, t: TranslateApi["t"]): s
     : reactionText;
 }
 
-function DayResultRow({ row, api }: { row: DayResultRowView; api: TranslateApi }) {
+function DayResultRow({ row, api, index }: { row: DayResultRowView; api: TranslateApi; index: number }) {
   const { t, n, d } = api;
   const headingId = `result-day-${row.gameDay}`;
+  const rowDelay = index * 140;
   return (
-    <article className={`shop-screen__day-result shop-screen__day-result--${row.status}`} aria-labelledby={headingId}>
+    <article
+      className={`shop-screen__day-result shop-screen__day-result--${row.status} shop-fx-rise`}
+      style={{ animationDelay: `${rowDelay}ms` }}
+      aria-labelledby={headingId}
+    >
       <h3 id={headingId} className="shop-screen__heading">{t("result.day.title", { day: n(row.gameDay) })}</h3>
-      <p className="shop-screen__status">{t(row.statusKey)}</p>
+      <p className="shop-screen__status shop-fx-slam" style={{ animationDelay: `${rowDelay + 120}ms` }}>{t(row.statusKey)}</p>
       {row.failureReasonKey !== null && <p className="shop-screen__failure">{t(row.failureReasonKey)}</p>}
       {row.reactionNoticeKey !== null && <p className="shop-screen__empty">{t(row.reactionNoticeKey)}</p>}
 
       <dl className="shop-screen__stats shop-screen__stats--grid">
-        <div><dt>{t("result.field.customers")}</dt><dd>{t("result.customers.count", { count: n(row.servedCount + row.unservedCount) })}</dd></div>
-        <div><dt>{t("result.field.served")}</dt><dd>{n(row.servedCount)}</dd></div>
-        <div><dt>{t("result.field.unserved")}</dt><dd>{n(row.unservedCount)}</dd></div>
-        <div><dt>{t("result.field.revenue")}</dt><dd>{t("shop.money.value", { amount: n(row.revenue) })}</dd></div>
+        <div><dt>{t("result.field.customers")}</dt><dd><CountUp to={row.servedCount + row.unservedCount} render={(v) => t("result.customers.count", { count: n(v) })} /></dd></div>
+        <div><dt>{t("result.field.served")}</dt><dd><CountUp to={row.servedCount} render={(v) => n(v)} /></dd></div>
+        <div><dt>{t("result.field.unserved")}</dt><dd><CountUp to={row.unservedCount} render={(v) => n(v)} /></dd></div>
+        <div>
+          <dt>{t("result.field.revenue")}</dt>
+          <dd className="shop-fx-money"><CountUp to={row.revenue} render={(v) => t("shop.money.value", { amount: n(v) })} /><Sparkle delayMs={rowDelay + 500} /></dd>
+        </div>
         <div>
           <dt>{t("result.field.costOfGoods")}</dt>
-          <dd>{row.costOfGoods !== null ? t("shop.money.value", { amount: n(row.costOfGoods) }) : pendingNotice(row, t)}</dd>
+          <dd className="shop-fx-money">
+            {row.costOfGoods !== null
+              ? <><CountUp to={row.costOfGoods} render={(v) => t("shop.money.value", { amount: n(v) })} /><Sparkle delayMs={rowDelay + 620} /></>
+              : pendingNotice(row, t)}
+          </dd>
         </div>
         <div>
           <dt>{t("result.field.profit")}</dt>
-          <dd>{row.profit !== null ? t("shop.money.value", { amount: n(row.profit) }) : pendingNotice(row, t)}</dd>
+          <dd className="shop-fx-money">
+            {row.profit !== null
+              ? <><CountUp to={row.profit} render={(v) => t("shop.money.value", { amount: n(v) })} /><Sparkle delayMs={rowDelay + 740} /></>
+              : pendingNotice(row, t)}
+          </dd>
         </div>
         <div>
           <dt>{t("result.field.fame")}</dt>
@@ -109,8 +125,9 @@ function DayResultRow({ row, api }: { row: DayResultRowView; api: TranslateApi }
         <>
           <p className="shop-screen__sub">{t("result.reactions.title")}</p>
           <ul className="shop-screen__reactions">
-            {row.customerReactions.map((reaction) => (
+            {row.customerReactions.map((reaction, reactionIndex) => (
               <li key={`${reaction.archetypeId ?? ""}|${reaction.textKey}`}>
+                <span className="shop-fx-reaction" aria-hidden="true" style={{ animationDelay: `${rowDelay + 500 + reactionIndex * 110}ms` }} />{" "}
                 <span>{reactionLabel(reaction, t)}</span> <span>{t("result.reactions.count", { count: n(reaction.count) })}</span>
               </li>
             ))}
@@ -134,11 +151,11 @@ function DayResultBody({ view, api, submit }: BodyProps) {
   return (
     <section className="shop-screen shop-screen--result" aria-labelledby="result-screen-title">
       <header className="shop-screen__header">
-        <h2 id="result-screen-title" className="shop-screen__title">{t(view.titleKey)}</h2>
+        <h2 id="result-screen-title" className="shop-screen__title shop-fx-slam">{t(view.titleKey)}</h2>
         <p className="shop-screen__day">{t("result.day.next", { day: n(body.currentGameDay) })}</p>
       </header>
       <NoticeList notices={view.notices} t={t} />
-      {body.days.map((row) => <DayResultRow key={row.gameDay} row={row} api={api} />)}
+      {body.days.map((row, index) => <DayResultRow key={row.gameDay} row={row} api={api} index={index} />)}
       <ActionBar
         sceneId={view.id}
         actions={view.actions}
