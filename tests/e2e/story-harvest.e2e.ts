@@ -1,5 +1,55 @@
 import { expect, test } from "@playwright/test";
 
+test("a later regional acquisition event grants its ingredient and technique only after harvest success", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const legacyKey = "ramen-sim.story-map.v1:slot1";
+  const priorProgress = {
+    completedEventIds: ["PRO001", "PRO002", "PRO003"],
+    unlockedIngredientIds: ["ingredient.chicken_bones", "ingredient.noodles", "ingredient.egg", "ingredient.scallion"],
+    unlockedTechniqueIds: [], flags: [], money: 100,
+    occurrenceHistory: ["PRO001:once", "PRO002:once", "PRO003:once"],
+    ingredientUnlockGameDays: {}, techniqueUnlockGameDays: {}, visitedRegions: {},
+  };
+  await page.addInitScript(({ key, state }) => localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, state })), { key: legacyKey, state: priorProgress });
+  await page.goto("/");
+  await page.getByRole("button", { name: /ストーリーを選ぶ/ }).click();
+  await page.getByRole("button", { name: "続きから" }).click();
+  await page.locator('[data-region-id="region.shionagi"]').click();
+  await page.locator('[data-role="map.detail"] button', { hasText: "訪れる" }).click();
+
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem("ramen-sim-hyogo:game:story-slot-1") ?? "null"));
+  const before = await read();
+  await page.locator('[data-event-id="AW001"]').click();
+  const dialogue = page.locator('[data-role="story.dialogue"]');
+  const scene = page.locator("section", { has: page.getByRole("heading", { name: "収穫タイミング", exact: true }) });
+  for (let step = 0; step < 60 && !(await scene.count()); step++) {
+    const choice = dialogue.locator(".skin-dialogue-choice").first();
+    if (await choice.count()) await choice.click();
+    else await page.locator('[data-role="story.dialogue.next"]').click();
+  }
+  await expect(scene).toBeVisible();
+  await expect(scene.locator('[data-role="harvest.target"]')).toContainText("玉ねぎ");
+  await expect(scene.locator('[data-role="harvest.acquisition-summary"]')).toContainText("玉ねぎ × 3");
+  expect(await read()).toEqual(before);
+
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
+  await scene.getByRole("button", { name: "開始", exact: true }).click();
+  for (let hit = 0; hit < 3; hit++) {
+    await page.clock.runFor(625);
+    await scene.getByRole("button", { name: "収穫", exact: true }).click();
+  }
+  expect(await read()).toEqual(before);
+  await scene.getByRole("button", { name: "獲得を確定", exact: true }).click();
+  await expect(scene).toHaveCount(0);
+  const saved = await read();
+  expect(saved.state.storyProgress.completedEventIds).toContain("AW001");
+  expect(saved.state.storyProgress.unlockedIngredientIds).toContain("ingredient.onion");
+  expect(saved.state.storyProgress.unlockedTechniqueIds).toContain("tech.roast_onion");
+  expect(saved.state.inventory.quantities["ingredient.onion"]).toBe(3);
+});
+
 test("Story prologue requires harvest success and saves both three-pack rewards once", async ({ page }) => {
   test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
