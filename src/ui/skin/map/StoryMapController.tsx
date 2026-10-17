@@ -93,7 +93,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const [hint, setHint] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const [acquisition, setAcquisition] = useState<StoryAcquisitionSession<HarvestTimingState> | undefined>();
-  const [acquisitionInfo, setAcquisitionInfo] = useState<{ target: string; targetImage?: string; rewards: { id: string; name: string; amount: number; image?: string }[] } | undefined>();
+  const [acquisitionInfo, setAcquisitionInfo] = useState<{ eventTitle: string; target: string; targetImage?: string; rewards: { id: string; name: string; amount: number; image?: string }[] } | undefined>();
   const [acquisitionRevision, setAcquisitionRevision] = useState(0);
   const session = useMemo(
     () => new StoryMapSession(EVENTS, REGIONS, port, { gameDay, initialMoney: money, calendar: SEASONS.calendar, objectiveFacts: () => factsRef.current ?? NO_FACTS, ...(onChange ? { onChange } : {}), onSaveError: (reason) => { setSaveError(reason); onSaveError?.(reason); } }),
@@ -144,21 +144,25 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
           <button type="button" style={btn} onClick={() => { setHint(undefined); setPrologueDeclined(false); }}>{notices.resumePrologue}</button>
         </div>
       ) : null}
-      {acquisition && acquisitionInfo ? <HarvestTimingScene acquisition={acquisition} lang={lang} targetName={acquisitionInfo.target} rewards={acquisitionInfo.rewards}
-        {...(acquisitionInfo.targetImage ? { targetImage: acquisitionInfo.targetImage } : {})}
-        onCancel={() => { setAcquisition(undefined); setAcquisitionInfo(undefined); setPlaying(null); setPrologueDeclined(true); }}
-        onCommitted={() => {
-          const loaded = port.load();
-          if (loaded.status !== "ok") { setSaveError("save_load_failed"); return; }
-          const summary = describeStoryRewards(progress, loaded.state);
-          setProgress(loaded.state);
-          onChange?.(loaded.state);
-          setAcquisitionRevision((value) => value + 1);
-          setAcquisition(undefined);
-          setAcquisitionInfo(undefined);
-          setPlaying(null);
-          setReward(summary);
-        }} /> : null}
+      {acquisition && acquisitionInfo ? (
+        <StoryEventPresentation key={`acquisition:${acquisitionInfo.eventTitle}`} lang={lang} eventTitle={acquisitionInfo.eventTitle} preset="minigame" mode="portrait" reducedMotion={prefersReduced}>
+          <HarvestTimingScene acquisition={acquisition} lang={lang} targetName={acquisitionInfo.target} rewards={acquisitionInfo.rewards}
+            {...(acquisitionInfo.targetImage ? { targetImage: acquisitionInfo.targetImage } : {})}
+            onCancel={() => { setAcquisition(undefined); setAcquisitionInfo(undefined); setPlaying(null); setPrologueDeclined(true); }}
+            onCommitted={() => {
+              const loaded = port.load();
+              if (loaded.status !== "ok") { setSaveError("save_load_failed"); return; }
+              const summary = describeStoryRewards(progress, loaded.state);
+              setProgress(loaded.state);
+              onChange?.(loaded.state);
+              setAcquisitionRevision((value) => value + 1);
+              setAcquisition(undefined);
+              setAcquisitionInfo(undefined);
+              setPlaying(null);
+              setReward(summary);
+            }} />
+        </StoryEventPresentation>
+      ) : null}
       {!acquisition && activeId && activeDialogue && presentation ? (
         <StoryEventPresentation key={activeId} lang={lang} eventTitle={dict[activeEvent?.titleKey ?? ""] ?? ""} preset={presentation.preset} mode={presentationMode} reducedMotion={prefersReduced}
           {...(presentation.shots ? { shots: presentation.shots } : {})} shotText={(key) => dict[key] ?? ""}>
@@ -182,6 +186,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
                 }
                 const targetImage = ingredientImage(VISUALS[config.contextIngredientId]);
                 setAcquisitionInfo({
+                  eventTitle: dict[activeEvent.titleKey] ?? activeEvent.id,
                   target: dict[`story.item.${config.contextIngredientId}`] ?? config.contextIngredientId,
                   ...(targetImage ? { targetImage } : {}),
                   rewards: Object.entries(config.initialStock).map(([id, amount]) => {
