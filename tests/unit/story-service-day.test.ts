@@ -9,7 +9,7 @@ import type { PrototypeRecipe } from "../../src/systems/cooking/prototype/index.
 import type { PrototypeCookingSnapshot } from "../../src/systems/cooking/prototype/session-state.js";
 
 const recipe = recipesJson.recipes[0] as unknown as PrototypeRecipe;
-const cooking = (tasted: boolean) => ({ recipe, tastingHistory: tasted ? [{ transactionId: "t1" }] : [] }) as unknown as PrototypeCookingSnapshot;
+const cooking = (tasted: boolean) => ({ recipe, tastingHistory: tasted ? [{ transactionId: "t1", recipe }] : [] }) as unknown as PrototypeCookingSnapshot;
 
 function freshSession(save: SavePort = new MemorySavePort()) {
   const game = createNewGame({ offers: {}, ingredients: {}, techniques: {} }, 1000);
@@ -22,6 +22,9 @@ describe("#10 story service day", () => {
   it("menu is the story recipe only after a tasting", () => {
     expect(storyMenuRecipe(cooking(false))).toBeUndefined();
     expect(storyMenuRecipe(cooking(true))?.id).toBe(recipe.id);
+    // An edited, untasted draft is not served: the menu stays the last tasted snapshot.
+    const edited = { ...cooking(true), recipe: { ...recipe, id: "draft-edit" } } as PrototypeCookingSnapshot;
+    expect(storyMenuRecipe(edited)?.id).toBe(recipe.id);
   });
 
   it("commits once, saves, and a second press is already_applied", () => {

@@ -4,6 +4,8 @@ import type { HudTranslate } from "../hud/strings.js";
 
 /** One line that was actually rendered (or one chosen option). Session-only; never read from the dialogue definition. */
 export interface StoryBacklogEntry {
+  /** Monotonic id within the conversation session; stable React key. */
+  seq: number;
   nodeId: string;
   speakerId: string;
   textKey: string;
@@ -40,10 +42,16 @@ export function StoryBacklog({ entries, text, speakerName, hudT, onClose }: Stor
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Tab") {
+        // Only one focusable control inside the log: keep focus here (the rest of the dialogue is inert anyway).
+        event.preventDefault();
+        closeRef.current?.focus();
+        return;
+      }
       if (event.key !== "Escape") return;
       event.preventDefault();
-      event.stopPropagation();
-      onCloseRef.current();
+      event.stopImmediatePropagation();
+      if (!event.repeat) onCloseRef.current();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
@@ -61,11 +69,11 @@ export function StoryBacklog({ entries, text, speakerName, hudT, onClose }: Stor
             </button>
           </div>
           <ol ref={listRef} className="story-backlog-list">
-            {entries.map((entry, index) => {
+            {entries.map((entry) => {
               const isChoice = entry.speakerId === "choice";
               const name = isChoice || entry.speakerId === "narrator" ? undefined : speakerName(entry.speakerId);
               return (
-                <li key={`${index}-${entry.nodeId}`} className="story-backlog-entry" data-choice={isChoice ? "true" : "false"}>
+                <li key={entry.seq} className="story-backlog-entry" data-choice={isChoice ? "true" : "false"}>
                   {name ? <div className="story-backlog-speaker">{name}</div> : null}
                   <div className="story-backlog-text">{isChoice ? "▶ " : ""}{text(entry.textKey)}</div>
                 </li>
