@@ -279,5 +279,7 @@
   "proto.tasting.rank.S": "Amazing! A great success!",
   "proto.tasting.rank.A": "Nicely done! A little more polish and we'll reach higher.",
   "proto.tasting.rank.B": "It turned out tasty. It can only get better from here.",
-  "proto.tasting.rank.C": "Hmm, so close this time... but that's okay, we'll learn from it!"
+  "proto.tasting.rank.C": "Hmm, so close this time... but that's okay, we'll learn from it!",
+  "proto.play.settings_large_text": "Larger text",
+  "proto.play.settings_large_text_help": "Shows dialogue, speech bubbles and tasting comments in larger text."
 }

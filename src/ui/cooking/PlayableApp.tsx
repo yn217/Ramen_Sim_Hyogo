@@ -51,7 +51,7 @@ import "./tasting-presentation.css";
 import "../fx/fx.css";
 import { emitFx } from "../fx/fx-bus.js";
 import { CookingFxOverlay } from "../fx/CookingFxOverlay.js";
-import { KoharuReactions } from "../fx/KoharuReactions.js";
+import { KoharuReactions } from "../fx/KoharuReactions.js";
 import { TastingPresentation, type TastingGauge } from "./TastingPresentation.js";
 import { createTasteFeedback } from "../../systems/cooking/tasting/taste-feedback.js";
 import { diffSlotFeedback, type SlotFeedback } from "./action-feedback.js";
@@ -120,6 +120,8 @@ const KITCHEN_STEP_SECTION: Readonly<Record<KitchenStep, string>> = { recipe: "k
 
 export function CookingWorkbenchScreen() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
+  // Large reading text (#85): one root attribute that the text-size stylesheet keys on.
+  useEffect(() => { document.documentElement.dataset.largeText = String(settings.largeText); }, [settings.largeText]);
   const locale = settings.locale;
   const skinText = useMemo(() => createSkinCookingText(locale), [locale]);
   const [screen, setScreen] = useState<Screen>("title");
@@ -907,6 +909,10 @@ export function CookingWorkbenchScreen() {
           <label className="setting-toggle">
             <input type="checkbox" checked={settings.reducedMotion} onChange={(event) => updateSettings({ reducedMotion: event.target.checked })} />
             <span><strong>{text("proto.play.settings_reduced_motion")}</strong><small>{text("proto.play.settings_reduced_motion_help")}</small></span>
+          </label>
+          <label className="setting-toggle">
+            <input type="checkbox" checked={settings.largeText} onChange={(event) => updateSettings({ largeText: event.target.checked })} />
+            <span><strong>{text("proto.play.settings_large_text")}</strong><small>{text("proto.play.settings_large_text_help")}</small></span>
           </label>
           <label className="setting-toggle">
             <input type="checkbox" checked={settings.showInputHelp} onChange={(event) => updateSettings({ showInputHelp: event.target.checked })} />
