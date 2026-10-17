@@ -39,7 +39,7 @@ export function RegionInfoPanel({ width, title, description, sceneSrc, cards, bu
   return (
     <div data-role="panel.regionInfo" className="fx-panel-enter" style={{ position: "relative", width: designWidth(width), aspectRatio: `${size[0]} / ${size[1]}` }}>
       {src ? <img src={src} alt="" draggable={false} style={{ width: "100%", display: "block" }} /> : <Missing id="UI012" />}
-      {sceneSrc ? <img src={sceneSrc} alt="" style={{ ...rectStyle(UI012_REGIONS.scene, size), objectFit: "cover" }} /> : null}
+      {sceneSrc ? <img src={sceneSrc} alt="" style={{ ...rectStyle(UI012_REGIONS.scene, size), objectFit: "cover" }} /> : <div aria-hidden="true" data-role="map.scene.placeholder" style={{ ...rectStyle(UI012_REGIONS.scene, size), boxSizing: "border-box", background: "#fbf1d9", border: "2px dashed #c9993f", pointerEvents: "none" }} />}
       <div style={text({ ...rectStyle(UI012_REGIONS.title, size), fontSize: fs(0.04) })}>{title}</div>
       {cards?.map((c, i) => <div key={i} style={text({ ...rectStyle(UI012_REGIONS.cards[i]!, size), fontSize: fs(0.022) })}>{c}</div>)}
       <div style={text({ ...rectStyle(UI012_REGIONS.description, size), fontSize: fs(0.026), fontWeight: 600 })}>{description}</div>
