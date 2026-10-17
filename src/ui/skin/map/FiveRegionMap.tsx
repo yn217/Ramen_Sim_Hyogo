@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import map002 from "../../../../assets/maps/map002.svg?raw";
 import markers from "../../../../data/ui-skin/markers.json" with { type: "json" };
 import type { FiveRegionMapViewModel } from "../../screens/five-region-map-view-model.js";
@@ -59,6 +59,8 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
   const shapes = useMemo(() => parseMap002(), []);
   const nodeByArea = new Map(vm.nodes.map((node) => [node.mapArea, node]));
   const px = (n: number): string => `calc(var(--u) * ${n})`;
+  /** Area under the pointer (drives the hover scale of its marker; purely visual). */
+  const [hoverArea, setHoverArea] = useState<string | null>(null);
   return (
     <div data-role="map.five" style={{ position: "relative", width: px(size), height: px(size) }}>
       <svg viewBox="0 0 2048 2048" role="group" aria-label={labels.mapAria} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", filter: "drop-shadow(0 12px 18px rgba(30,16,8,.45))" }}>
@@ -70,9 +72,10 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
             <path key={shape.area} className="skin-region" d={shape.d} role="button" tabIndex={0} aria-label={node.name} aria-pressed={selected}
               data-region-id={node.id} data-visited={node.visited} data-selected={selected}
               onClick={() => onSelect(node.id)}
+              onPointerEnter={() => setHoverArea(shape.area)} onPointerLeave={() => setHoverArea((a) => (a === shape.area ? null : a))}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(node.id); } }}
               fill={selected ? SELECTED_FILL : (TINT[shape.area] ?? TINT["tamba"]!)[node.visited ? "visited" : "base"]} fillOpacity={selected ? 0.95 : 0.82}
-              stroke={selected ? "#8a5a1e" : "#6a4a35"} strokeWidth={selected ? 9 : 5} strokeLinejoin="round" style={{ cursor: "pointer", transition: "fill .12s" }} />
+              stroke={selected ? "#8a5a1e" : "#6a4a35"} strokeWidth={selected ? 9 : 5} strokeLinejoin="round" style={{ cursor: "pointer", transition: "fill .35s ease, fill-opacity .35s ease, stroke .25s ease, stroke-width .25s ease" }} />
           );
         })}
       </svg>
@@ -85,11 +88,11 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
         const width = size * 0.115;
         const plateText = markerLabels?.[node.id] ?? node.name;
         return (
-          <div key={shape.area} data-marker={node.id} style={{ position: "absolute", left: `${(shape.cx / 2048) * 100}%`, top: `${(shape.cy / 2048) * 100}%`, width: px(width), transform: "translate(-50%, -88%)", pointerEvents: "none" }}>
-            {url ? <img src={url} alt="" draggable={false} style={{ width: "100%", display: "block" }} /> : <div data-missing-part={`ui013-marker-${index}`} style={{ width: "100%", aspectRatio: `${mw}/${mh}`, background: "#8a5a1e" }} />}
+          <div key={shape.area} data-marker={node.id} className={`fx-marker${node.id === selectedId ? " is-selected" : ""}${hoverArea === shape.area || node.id === selectedId ? " is-hover" : ""}`} style={{ position: "absolute", left: `${(shape.cx / 2048) * 100}%`, top: `${(shape.cy / 2048) * 100}%`, width: px(width), transform: "translate(-50%, -88%)", pointerEvents: "none" }}>
+            {url ? <img className="fx-marker-art" src={url} alt="" draggable={false} style={{ width: "100%", display: "block" }} /> : <div className="fx-marker-art" data-missing-part={`ui013-marker-${index}`} style={{ width: "100%", aspectRatio: `${mw}/${mh}`, background: "#8a5a1e" }} />}
             <span style={{ position: "absolute", left: `${(LABEL.x / mw) * 100}%`, top: `${(LABEL.y / mh) * 100}%`, width: `${(LABEL.w / mw) * 100}%`, height: `${(LABEL.h / mh) * 100}%`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "#4a2d17", fontSize: px(width * labelScale(plateText)), whiteSpace: "nowrap" }} title={node.name}><span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{plateText}</span></span>
-            {node.availableEvents > 0 ? <span aria-label={`${labels.events} ${node.availableEvents}`} style={{ position: "absolute", right: "-4%", top: "2%", minWidth: px(width * 0.2), height: px(width * 0.2), borderRadius: "50%", background: "#d8422f", color: "#fff", fontWeight: 700, fontSize: px(width * 0.12), display: "grid", placeItems: "center", border: `${px(2)} solid #fff7e8` }}>{node.availableEvents}</span> : null}
-            {node.visited ? <span aria-hidden="true" style={{ position: "absolute", left: "-2%", top: "4%", fontSize: px(width * 0.2), filter: "drop-shadow(0 1px 2px rgba(0,0,0,.5))" }}>✔</span> : null}
+            {node.availableEvents > 0 ? <span className="fx-badge" aria-label={`${labels.events} ${node.availableEvents}`} style={{ position: "absolute", right: "-4%", top: "2%", minWidth: px(width * 0.2), height: px(width * 0.2), borderRadius: "50%", background: "#d8422f", color: "#fff", fontWeight: 700, fontSize: px(width * 0.12), display: "grid", placeItems: "center", border: `${px(2)} solid #fff7e8` }}>{node.availableEvents}</span> : null}
+            {node.visited ? <span aria-hidden="true" className="fx-pop" style={{ position: "absolute", left: "-2%", top: "4%", fontSize: px(width * 0.2), filter: "drop-shadow(0 1px 2px rgba(0,0,0,.5))" }}>✔</span> : null}
           </div>
         );
       })}

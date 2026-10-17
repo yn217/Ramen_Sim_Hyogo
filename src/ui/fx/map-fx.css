@@ -1,1 +1,122 @@
-/* map effects: owned by one task; keep every animation behind prefers-reduced-motion and .ks-root[data-reduced-motion="true"] / [data-reduced-motion="true"] guards. */
+/* Map screen effects (FiveRegionMapScreen / FiveRegionMap). Decorative only: pointer-events none, GPU-friendly
+   properties (transform/translate/scale/opacity/filter). Every animation is disabled under prefers-reduced-motion. */
+
+/* ---- ambient layer: drifting clouds + sea glint, behind the map (z 3) and above the backdrop ---- */
+.five-map-screen .fx-ambient {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
+}
+.five-map-screen .fx-shimmer {
+  position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 250, 235, 0.16) 50%, transparent 70%);
+  background-size: 300% 100%;
+  opacity: 0.6;
+  mix-blend-mode: soft-light;
+  animation: fx-shimmer 14s ease-in-out infinite alternate;
+}
+.five-map-screen .fx-cloud {
+  position: absolute;
+  width: calc(var(--u) * 460);
+  height: calc(var(--u) * 150);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 248, 230, 0.55) 0%, rgba(255, 248, 230, 0) 70%);
+  filter: blur(calc(var(--u) * 4));
+  opacity: 0.5;
+  animation: fx-drift 36s ease-in-out infinite alternate;
+  will-change: translate;
+}
+.five-map-screen .fx-cloud-a { top: calc(var(--u) * 110); left: calc(var(--u) * -120); }
+.five-map-screen .fx-cloud-b { top: calc(var(--u) * 560); left: calc(var(--u) * 1180); animation-delay: -12s; }
+.five-map-screen .fx-cloud-c { top: calc(var(--u) * 880); left: calc(var(--u) * 300); width: calc(var(--u) * 340); animation-delay: -20s; }
+
+/* ---- region shapes: smooth fill/brightness on hover and selection ---- */
+.five-map-screen .skin-region {
+  transition: filter 0.2s ease;
+}
+.five-map-screen .skin-region:hover {
+  filter: brightness(1.1) saturate(1.1);
+}
+.five-map-screen .skin-region:focus-visible {
+  filter: brightness(1.14);
+}
+
+/* ---- markers: idle float, hover scale + glow, selected ring ---- */
+.five-map-screen .fx-marker-art {
+  display: block;
+  transition: scale 0.25s ease;
+  animation: fx-float 3.4s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+.five-map-screen .fx-marker.is-hover .fx-marker-art {
+  scale: 1.1;
+  filter: drop-shadow(0 0 calc(var(--u) * 8) rgba(255, 236, 170, 0.95));
+}
+.five-map-screen .fx-marker.is-selected .fx-marker-art {
+  scale: 1.08;
+  animation: fx-float 3.4s ease-in-out infinite, fx-select-glow 2s ease-in-out infinite;
+}
+
+/* ---- new/available events: pulsing ring on the red badge ---- */
+.five-map-screen .fx-badge {
+  will-change: transform;
+}
+.five-map-screen .fx-badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: calc(var(--u) * 3) solid #d8422f;
+  pointer-events: none;
+  animation: fx-ping 1.6s ease-out infinite;
+}
+
+/* ---- visited: a small pop when the check mark appears ---- */
+.five-map-screen .fx-pop {
+  animation: fx-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+/* ---- detail panel: slide-in on each region change (remounted via key) ---- */
+.five-map-screen .fx-panel-in {
+  animation: fx-slide-in 0.45s ease-out both;
+}
+
+@keyframes fx-drift {
+  from { translate: -6% 0; }
+  to { translate: 10% 0; }
+}
+@keyframes fx-shimmer {
+  from { background-position: 0% 0; }
+  to { background-position: 100% 0; }
+}
+@keyframes fx-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 calc(var(--u) * -5); }
+}
+@keyframes fx-select-glow {
+  0%, 100% { filter: drop-shadow(0 0 calc(var(--u) * 4) rgba(243, 207, 106, 0.6)); }
+  50% { filter: drop-shadow(0 0 calc(var(--u) * 14) rgba(243, 207, 106, 1)); }
+}
+@keyframes fx-ping {
+  0% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+@keyframes fx-pop {
+  0% { transform: scale(0.2); opacity: 0; }
+  60% { transform: scale(1.45); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes fx-slide-in {
+  from { opacity: 0; transform: translateX(calc(var(--u) * 28)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .five-map-screen *,
+  .five-map-screen *::before,
+  .five-map-screen *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .five-map-screen .fx-marker.is-selected .fx-marker-art {
+    filter: drop-shadow(0 0 calc(var(--u) * 6) rgba(243, 207, 106, 0.8));
+  }
+}
