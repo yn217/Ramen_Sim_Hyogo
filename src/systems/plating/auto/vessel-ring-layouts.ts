@@ -6,14 +6,16 @@ export interface AutoLayoutVessel {
   readonly id: string;
   readonly allowedStyles: readonly string[];
   readonly placementMask: NormalizedPlatingMask;
-  /** Special service surfaces require an authored arrangement rather than a generic bowl ring. */
+  /** Marks an explicitly partitioned vessel that needs a toppings-region mask for safe generation. */
   readonly hasIndependentToppingSurface?: boolean;
+  /** Explicit toppings-only surface for multi-surface vessels; never infer it from the whole vessel. */
+  readonly toppingSurfaceMask?: NormalizedPlatingMask;
 }
 
 /**
  * Gives ordinary single-surface ramen vessels deterministic, vessel-local ring candidates.
- * Multi-surface platters keep their authored templates because a generic ring could target
- * a dipping cup or side-garnish well instead of the noodle/eating surface.
+ * Multi-surface vessels only receive candidates when their toppings area is explicitly authored;
+ * this prevents a generic ring from targeting a dipping cup or another service surface.
  */
 export function addMaskDerivedRamenLayouts(
   catalog: ArrangementTemplateCatalog,
@@ -21,8 +23,10 @@ export function addMaskDerivedRamenLayouts(
 ): ArrangementTemplateCatalog {
   const result = structuredClone(catalog);
   for (const vessel of vessels) {
-    if (!vessel.allowedStyles.includes("ramen") || vessel.hasIndependentToppingSurface || result.vessels[vessel.id]) continue;
-    const templates = makeRingTemplates(vessel.id, vessel.placementMask);
+    if (!vessel.allowedStyles.includes("ramen") || result.vessels[vessel.id]) continue;
+    if (vessel.hasIndependentToppingSurface && !vessel.toppingSurfaceMask) continue;
+    const placementMask = vessel.toppingSurfaceMask ?? vessel.placementMask;
+    const templates = makeRingTemplates(vessel.id, placementMask);
     if (templates.length > 0) result.vessels[vessel.id] = templates;
   }
   return result;

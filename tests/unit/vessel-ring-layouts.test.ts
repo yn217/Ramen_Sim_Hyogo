@@ -17,6 +17,13 @@ describe("mask-derived vessel auto-layouts", () => {
       { id: "vessel.ivory", allowedStyles: ["ramen"], placementMask: mask },
       { id: "vessel.tsukemen", allowedStyles: ["tsukemen"], placementMask: mask },
       { id: "vessel.platter", allowedStyles: ["ramen"], placementMask: mask, hasIndependentToppingSurface: true },
+      {
+        id: "vessel.divided-platter",
+        allowedStyles: ["ramen"],
+        placementMask: mask,
+        hasIndependentToppingSurface: true,
+        toppingSurfaceMask: { center: { x: 0.8, y: 0.57 }, radii: { x: 0.08, y: 0.06 } },
+      },
     ]);
 
     expect(generated.vessels["vessel.authored"]).toEqual(catalog.vessels["vessel.authored"]);
@@ -34,6 +41,13 @@ describe("mask-derived vessel auto-layouts", () => {
     }
     expect(generated.vessels["vessel.tsukemen"]).toBeUndefined();
     expect(generated.vessels["vessel.platter"]).toBeUndefined();
+    const dividedTemplates = generated.vessels["vessel.divided-platter"]!;
+    expect(dividedTemplates).toHaveLength(2);
+    for (const template of dividedTemplates) {
+      for (const placement of Object.values(template.placements)) {
+        expect(containsNormalizedMaskPoint({ center: { x: 0.8, y: 0.57 }, radii: { x: 0.08, y: 0.06 } }, placement)).toBe(true);
+      }
+    }
     expect(catalog.vessels["vessel.ivory"]).toBeUndefined();
   });
 });

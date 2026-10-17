@@ -7,7 +7,7 @@ import { PrototypeCookingSession } from "../../src/core/application/prototype-co
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype-cooking-save.js";
 
-test("divided platter does not reuse the default bowl auto-arrangement", async ({ page }) => {
+test("divided platter auto-arranges a topping only within its authored garnish well", async ({ page }) => {
   const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
   const unlocked = new Set(catalogue.ingredients.map((item) => item.unlockEventId));
   const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
@@ -26,9 +26,15 @@ test("divided platter does not reuse the default bowl auto-arrangement", async (
 
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype") ?? "null"));
   await page.getByRole("button", { name: "おまかせ" }).click();
-  await expect(page.locator(".notice-area")).toContainText("この器の自動盛り付け候補はまだありません");
+  await expect.poll(() => page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype") ?? "null");
+    return saved?.state?.recipe?.slots?.find(Boolean)?.placement ?? null;
+  })).not.toEqual(before.state.recipe.slots.find(Boolean).placement);
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype") ?? "null"));
 
-  expect(after.state.recipe).toEqual(before.state.recipe);
-  expect(after.state.revision).toBe(before.state.revision);
+  expect(after.state.recipe.vesselId).toBe("vessel.divided_platter");
+  const placement = after.state.recipe.slots.find(Boolean).placement as { x: number; y: number };
+  const normalizedDistance = ((placement.x - 0.8) / 0.08) ** 2 + ((placement.y - 0.57) / 0.06) ** 2;
+  expect(normalizedDistance).toBeLessThanOrEqual(1);
+  expect(after.state.revision).toBeGreaterThan(before.state.revision);
 });

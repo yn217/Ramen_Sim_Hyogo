@@ -70,12 +70,16 @@ const loadedPrototypeArrangementCatalog = loadArrangementTemplateCatalog(arrange
   ...Object.fromEntries(prototypeVessels.map((vessel) => [vessel.id, vessel.placementMask])),
 });
 export const prototypeArrangementCatalog = addMaskDerivedRamenLayouts(loadedPrototypeArrangementCatalog,
-  prototypeVessels.map((vessel) => ({
-    id: vessel.id,
-    allowedStyles: vessel.allowedStyles,
-    placementMask: vessel.placementMask,
-    hasIndependentToppingSurface: vessel.surfaceRegions?.some((region) => region.role === "toppings") ?? false,
-  })),
+  prototypeVessels.map((vessel) => {
+    const toppingRegion = vessel.surfaceRegions?.find((region) => region.role === "toppings");
+    return {
+      id: vessel.id,
+      allowedStyles: vessel.allowedStyles,
+      placementMask: vessel.placementMask,
+      hasIndependentToppingSurface: vessel.surfaceRegions !== undefined,
+      ...(toppingRegion ? { toppingSurfaceMask: { center: toppingRegion.area.center, radii: toppingRegion.area.radii } } : {}),
+    };
+  }),
 );
 
 // The browser slice is a content preview, so its three fixture recipes are explicitly unlocked.
