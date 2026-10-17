@@ -55,6 +55,46 @@ const completedAcquisition = () => {
 };
 
 describe("minigame reward commit", () => {
+  it("keeps committed context and idempotency independent of later caller mutations", () => {
+    const { result } = completedAcquisition();
+    const original = { ...result, context: { ...result.context! } };
+    const first = commitReward(emptyRewardLedger(), "tx-context", result, counter.gameId, policy);
+    if (!first.ok) throw new Error(first.code);
+
+    Object.assign(result, { sessionId: "changed-session", score: 999 });
+    Object.assign(result.context!, { eventId: "PRO002", ingredientId: "ingredient.changed" });
+
+    expect(first.value.record.result).toEqual(original);
+    expect(first.value.ledger.records["tx-context"]?.result).toEqual(original);
+    expect(commitReward(first.value.ledger, "tx-context", original, counter.gameId, policy))
+      .toMatchObject({ ok: true, value: { status: "already_applied" } });
+    expect(commitReward(first.value.ledger, "tx-context", result, counter.gameId, policy))
+      .toEqual({ ok: false, code: "transaction_conflict" });
+  });
+
+  it("isolates policy mutations, including retained context, from caller and persisted results", () => {
+    const { result } = completedAcquisition();
+    const original = { ...result, context: { ...result.context! } };
+    let retained: MiniGameResult | undefined;
+    const mutatingPolicy: RewardPolicy = (input) => {
+      retained = input;
+      const grants = policy(input);
+      Object.assign(input, { sessionId: "policy-session", completed: false, score: 999 });
+      Object.assign(input.context!, { eventId: "PRO002", ingredientId: "ingredient.changed" });
+      return grants;
+    };
+    const first = commitReward(emptyRewardLedger(), "tx-policy", result, counter.gameId, mutatingPolicy);
+    if (!first.ok) throw new Error(first.code);
+    Object.assign(retained!.context!, { eventId: "PRO003" });
+
+    expect(result).toEqual(original);
+    expect(first.value.record).toMatchObject({ sessionId: original.sessionId, result: original, grants: policy(original) });
+    expect(first.value.ledger.records["tx-policy"]?.result).toEqual(original);
+    expect(commitReward(first.value.ledger, "tx-policy", result, counter.gameId, () => {
+      throw new Error("retry must not invoke policy");
+    })).toMatchObject({ ok: true, value: { status: "already_applied" } });
+  });
+
   it("applies once and returns already_applied for the same transactionId and session", () => {
     const first = commitReward(emptyRewardLedger(), "tx-1", completedResult(), counter.gameId, policy);
     expect(first.ok).toBe(true);

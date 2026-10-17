@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "gameId": "minigame.harvest_timing",
+  "roundTripMs": 2500,
+  "requiredHits": 3,
+  "successWindow": { "start": 0.375, "end": 0.625 }
+}

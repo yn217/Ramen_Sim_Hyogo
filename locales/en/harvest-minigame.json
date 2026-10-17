@@ -1,0 +1,19 @@
+{
+  "title": "Harvest timing — DEV preview",
+  "notice": "Standalone development minigame. Not connected to Story; ingredients, rewards and saves are unchanged.",
+  "language": "Language",
+  "instructions": "After Start, press Harvest or Space while the triangle is inside the green center band. Land 3 hits to clear; any miss requires Retry. The meter makes a round trip in 2.5 seconds; the center 25% is the success band. Each hit restarts the marker from the left.",
+  "meter": "Moving triangle marker and central success band",
+  "start": "Start",
+  "harvest": "Harvest",
+  "retry": "Retry",
+  "cancel": "Cancel",
+  "progress": "Hits {hits} / {required}",
+  "ready": "Press Start to begin.",
+  "playing": "Harvest inside the green band!",
+  "hit": "Hit! Get ready for the next harvest.",
+  "failed": "Miss. Please retry.",
+  "completed": "3 hits! Preview cleared.",
+  "cancelled": "Cancelled. You can retry.",
+  "error": "Could not start the preview. Please reload the page."
+}
