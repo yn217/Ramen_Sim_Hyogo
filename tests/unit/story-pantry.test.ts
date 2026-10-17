@@ -57,6 +57,17 @@ describe("story pantry (existing purchase / rescue commands)", () => {
     expect(JSON.stringify(stateOf(savePort))).toBe(before);
   });
 
+  it("does not allow an event-complete but still-locked ingredient to bypass its acquisition game", () => {
+    const savePort = new MemorySavePort();
+    // A partial/legacy record can contain the event ID without the atomic acquisition unlock.
+    const port = openPort(savePort, []);
+    const before = JSON.stringify(stateOf(savePort));
+    expect(port.buyPacks(catalogue, { ingredientId: "ingredient.noodles", quantity: 1, transactionId: "buy-without-acquisition" }))
+      .toEqual({ ok: false, reason: "locked" });
+    expect(JSON.stringify(stateOf(savePort))).toBe(before);
+    expect(port.money).toBe(100);
+  });
+
   it("a failed save neither charges money nor adds packs", () => {
     const inner = new MemorySavePort();
     let failing = false;

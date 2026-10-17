@@ -16,12 +16,14 @@ import { BasicStockRestockService } from "../../systems/trade/basic-stock-restoc
  */
 export const STORY_VENDOR_ID = "vendor.story_pantry";
 
-export function buildStoryOffers(catalogue: PrototypeCatalogue, completedEventIds: readonly string[]): Record<string, IngredientOffer> {
+export function buildStoryOffers(catalogue: PrototypeCatalogue, completedEventIds: readonly string[], unlockedIngredientIds: readonly string[]): Record<string, IngredientOffer> {
   const offers: Record<string, IngredientOffer> = {};
+  const unlocked = new Set(unlockedIngredientIds);
   for (const item of catalogue.ingredients) {
     if (!Number.isSafeInteger(item.costCoinsPerReference) || item.costCoinsPerReference < 0) throw new Error(`invalid_pack_price:${item.id}`);
     const id = storyOfferId(item.id);
-    offers[id] = { id, ingredientId: item.id, unitPrice: item.costCoinsPerReference, vendorId: STORY_VENDOR_ID, stock: null, available: completedEventIds.includes(item.unlockEventId), reasonKey: "trade.offer.locked" };
+    // Event completion alone is not proof of acquisition: the Story mini-game transaction must also have unlocked it.
+    offers[id] = { id, ingredientId: item.id, unitPrice: item.costCoinsPerReference, vendorId: STORY_VENDOR_ID, stock: null, available: completedEventIds.includes(item.unlockEventId) && unlocked.has(item.id), reasonKey: "trade.offer.locked" };
   }
   return offers;
 }
@@ -32,7 +34,9 @@ export type PantryResult = { ok: true; session: GameSession; code: "applied" | "
 
 function runOnTrial(session: GameSession, savePort: SavePort, slotId: string, catalogue: PrototypeCatalogue, command: GameCommand, restock?: BasicStockRestockService): PantryResult {
   let offers: Record<string, IngredientOffer>;
-  try { offers = buildStoryOffers(catalogue, session.snapshot.storyProgress?.completedEventIds ?? []); } catch (error) { return { ok: false, reason: error instanceof Error ? error.message : "invalid_catalogue" }; }
+  try {
+    offers = buildStoryOffers(catalogue, session.snapshot.storyProgress?.completedEventIds ?? [], session.snapshot.storyProgress?.unlockedIngredientIds ?? []);
+  } catch (error) { return { ok: false, reason: error instanceof Error ? error.message : "invalid_catalogue" }; }
   const before = session.snapshot;
   const trial = new GameSession({ ...before, catalog: { ...before.catalog, offers } }, savePort, undefined, restock);
   const result = trial.dispatch(command);
