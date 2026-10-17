@@ -220,10 +220,22 @@ const CUSTOMER_PALETTES: readonly CustomerPalette[] = [
 ];
 const FALLBACK_PALETTE: CustomerPalette = { hair: "#2b2233", skin: "#f2c9a0", shirt: "#888888", hat: "🎀" };
 
+/*
+ * Proposal (not implemented): the rush is invisible because the scene changes
+ * right after "start service", so the 3 s rush never gets seen. Two options:
+ *   A. Delay the scene change by about 1.2 s behind a short "営業中…" curtain
+ *      that shows the rush using these same figures. Only the navigation timing
+ *      changes; the domain result is already settled before the curtain.
+ *   B. Show the rush on the next screen (day result opening) using the same
+ *      figures, so the customers "come back" as the day's tally is revealed.
+ * Either way the rush stays display only and the commit is unchanged.
+ */
+
 /**
  * Decorative queue of customers walking past the counter. Display only: the
  * figures are derived from the forecast and never feed back into any command.
  * Figures are deterministic (no random in render); colors follow byArchetype order.
+ * Layout: an overlay band (see .shop-street in shop-screens.css), not flow content.
  */
 export function CustomerStreet({ available, totalCustomers, byArchetype, rush }: CustomerStreetProps) {
   if (!available || totalCustomers <= 0) return null;

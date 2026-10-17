@@ -186,6 +186,8 @@
 }
 
 .shop-screen__actions {
+  position: relative;
+  z-index: 1;
   margin-top: 16px;
 }
 
@@ -573,17 +575,33 @@
   }
 }
 
-/* Customer street (decorative). Sits after the action bar at the end of the
-   screen with a fixed height, so it never shifts the content above it. */
-.shop-street {
+/* Customer street (decorative) is an overlay band, not a layout block.
+   Placement choice: it is absolutely positioned against the bottom edge of the
+   shop screen root and painted at z-index -1 inside the root's stacking context
+   (see .shop-screen--shop). That puts it behind the opaque panels, so it reads as
+   a background strip in the gaps, and behind the action bar (z-index 1), so the
+   buttons always stay on top. pointer-events: none keeps every click going through.
+   No measured action-bar height is needed, and the street never covers controls. */
+.shop-screen--shop {
   position: relative;
+  isolation: isolate;
+}
+
+.shop-street {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  height: 96px;
   container-type: inline-size;
-  height: 120px;
-  margin-top: 12px;
   overflow: hidden;
   pointer-events: none;
   border-radius: 8px;
+  opacity: 0.9;
   background: linear-gradient(to bottom, transparent 0 62%, rgba(120, 90, 60, 0.18) 62%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
 }
 
 .shop-street__counter {
