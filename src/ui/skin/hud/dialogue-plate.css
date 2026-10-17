@@ -1,0 +1,37 @@
+/* Dialogue box display polish (decorative only): name-plate swap and next-line cue. Pointer-events none, aria-hidden. */
+
+.skin-dialogue-name.skin-fx-plate.dlg-plate {
+  animation: dlg-plate-swap 260ms ease-out both;
+}
+
+.dlg-next-cue {
+  color: #fbf1d9;
+  text-shadow: 0 0 2px #2a1a0e, 0 1px 0 #2a1a0e, 1px 0 0 #2a1a0e, -1px 0 0 #2a1a0e, 0 -1px 0 #2a1a0e;
+  pointer-events: none;
+  animation: dlg-next-bounce 700ms ease-in-out infinite alternate;
+}
+
+@keyframes dlg-plate-swap {
+  0% { opacity: 0; transform: translateX(-24px); }
+  70% { opacity: 1; transform: translateX(3px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes dlg-next-bounce {
+  from { transform: translateY(0); }
+  to { transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skin-dialogue-name.skin-fx-plate.dlg-plate,
+  .dlg-next-cue {
+    animation: none;
+  }
+}
+
+[data-reduced-motion="true"] .skin-dialogue-name.skin-fx-plate.dlg-plate,
+[data-reduced-motion="true"] .dlg-next-cue,
+.ks-root [data-reduced-motion="true"] .skin-dialogue-name.skin-fx-plate.dlg-plate,
+.ks-root [data-reduced-motion="true"] .dlg-next-cue {
+  animation: none;
+}
