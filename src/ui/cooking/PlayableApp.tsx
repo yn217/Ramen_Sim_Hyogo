@@ -1144,7 +1144,7 @@ export function CookingWorkbenchScreen() {
       : "proto.play.help.add_topping";
 
   return (
-    <main className="kitchen-screen ks-root" data-reduced-motion={settings.reducedMotion}>
+    <main className="kitchen-screen ks-root" data-mode={kitchenMode} data-reduced-motion={settings.reducedMotion}>
       <div className="ks-stage" data-tasting={presentation ? "true" : undefined} inert={showLeaveDialog}>
         <CookingFxOverlay reducedMotion={settings.reducedMotion} />
         <KoharuReactions reducedMotion={settings.reducedMotion} />

@@ -8,7 +8,8 @@ import "./kitchen-tutorial.css";
  * (only the card buttons accept clicks), so the kitchen stays fully playable underneath.
  */
 
-const DONE_KEY = "ramen-sim-hyogo.tutorial.kitchen.v1";
+const PROGRESS_KEY = "ramen-sim-hyogo.tutorial.kitchen.progress.v1";
+const DONE_KEY = "ramen-sim-hyogo.tutorial.kitchen.done.v1";
 const SETTINGS_KEY = "ramen-sim-hyogo.settings.v1";
 const KITCHEN_SELECTOR = "main.kitchen-screen";
 const POLL_MS = 500;
@@ -25,6 +26,7 @@ const FALLBACK_CARD: CoachSize = { width: 420, height: 160 };
 
 type Lang = "ja" | "en";
 type StepIndex = 0 | 1 | 2 | 3;
+type KitchenMode = "story" | "free";
 
 export interface Rect {
   left: number;
@@ -123,7 +125,6 @@ const STEPS: readonly [StepDef, StepDef, StepDef, StepDef] = [
 
 interface Copy {
   name: string;
-  next: string;
   skip: string;
   done: string;
   texts: readonly [string, string, string, string];
@@ -132,7 +133,6 @@ interface Copy {
 const COPY: Record<Lang, Copy> = {
   ja: {
     name: "小春",
-    next: "次へ",
     skip: "スキップ",
     done: "おわり",
     texts: [
@@ -144,7 +144,6 @@ const COPY: Record<Lang, Copy> = {
   },
   en: {
     name: "Koharu",
-    next: "Next",
     skip: "Skip",
     done: "Done",
     texts: [
@@ -164,16 +163,36 @@ function readStorage(key: string): string | null {
   }
 }
 
-function writeDone(): void {
+function modeOf(element: Element | null): KitchenMode {
+  return element?.getAttribute("data-mode") === "story" ? "story" : "free";
+}
+
+function scopedKey(base: string, mode: KitchenMode): string {
+  return `${base}.${mode}`;
+}
+
+function readProgress(mode: KitchenMode): StepIndex {
+  const raw = readStorage(scopedKey(PROGRESS_KEY, mode));
+  if (raw === "1" || raw === "2" || raw === "3") return Number(raw) as StepIndex;
+  return 0;
+}
+
+function writeProgress(mode: KitchenMode, step: StepIndex): void {
+  try { window.localStorage.setItem(scopedKey(PROGRESS_KEY, mode), String(step)); }
+  catch { /* keep the current step for this visit when storage is unavailable */ }
+}
+
+function writeDone(mode: KitchenMode): void {
   try {
-    window.localStorage.setItem(DONE_KEY, "done");
+    window.localStorage.setItem(scopedKey(DONE_KEY, mode), "done");
+    window.localStorage.removeItem(scopedKey(PROGRESS_KEY, mode));
   } catch {
     /* storage unavailable: the in-memory dismissal still hides the tutorial for this visit */
   }
 }
 
-function isDone(): boolean {
-  return readStorage(DONE_KEY) === "done";
+function isDone(mode: KitchenMode): boolean {
+  return readStorage(scopedKey(DONE_KEY, mode)) === "done";
 }
 
 function readLocale(): Lang {
@@ -234,13 +253,16 @@ export function KitchenTutorial() {
   const cardRef = useRef<HTMLDivElement>(null);
   const runningRef = useRef(false);
   const stepRef = useRef<StepIndex>(0);
-  const dismissedRef = useRef(false);
+  const activeModeRef = useRef<KitchenMode>("free");
+  const dismissedModesRef = useRef(new Set<KitchenMode>());
 
-  const begin = () => {
+  const begin = (mode = modeOf(kitchenElement())) => {
     runningRef.current = true;
-    stepRef.current = 0;
+    activeModeRef.current = mode;
+    const restoredStep = readProgress(mode);
+    stepRef.current = restoredStep;
     setLang(readLocale());
-    setStep(0);
+    setStep(restoredStep);
     setRunning(true);
   };
 
@@ -251,22 +273,27 @@ export function KitchenTutorial() {
 
   const goTo = (next: StepIndex) => {
     stepRef.current = next;
+    writeProgress(activeModeRef.current, next);
     setStep(next);
   };
 
-  /** Skip and Done both end the tutorial for good. */
+  /** Skip and Done end this mode's tutorial without changing game progress. */
   const dismiss = () => {
-    dismissedRef.current = true;
-    writeDone();
+    const mode = activeModeRef.current;
+    dismissedModesRef.current.add(mode);
+    writeDone(mode);
     halt();
   };
 
   const sync = () => {
-    if (kitchenElement() === null) {
+    const kitchen = kitchenElement();
+    if (kitchen === null || kitchen.querySelector('[data-tasting="true"], [role="dialog"]')) {
       if (runningRef.current) halt();
       return;
     }
-    if (!runningRef.current && !dismissedRef.current && !isDone()) begin();
+    const mode = modeOf(kitchen);
+    if (runningRef.current && activeModeRef.current !== mode) halt();
+    if (!runningRef.current && !dismissedModesRef.current.has(mode) && !isDone(mode)) begin(mode);
   };
 
   useFxEvents((event) => {
@@ -276,6 +303,7 @@ export function KitchenTutorial() {
     }
     if (!runningRef.current) return;
     if (stepRef.current === 0 && event.type === "topping_added") goTo(1);
+    else if (stepRef.current === 1 && event.type === "drop_valid") goTo(2);
     else if (stepRef.current === 2 && event.type === "taste_confirmed") goTo(3);
   });
 
@@ -317,7 +345,7 @@ export function KitchenTutorial() {
   useEffect(() => {
     const active = document.activeElement;
     if (active && active !== document.body && !cardRef.current?.contains(active)) return;
-    cardRef.current?.querySelector<HTMLButtonElement>(".kt-primary")?.focus();
+    cardRef.current?.querySelector<HTMLButtonElement>(".kt-primary, .kt-skip")?.focus();
   }, [step, running]);
 
   if (!running) return null;
@@ -388,14 +416,12 @@ export function KitchenTutorial() {
           <div className="kt-footer">
             <span className="kt-progress">{step + 1} / 4</span>
             <div className="kt-actions">
-              {isLast ? null : (
+              {!isLast ? (
                 <button type="button" className="kt-skip" onClick={dismiss}>{copy.skip}</button>
-              )}
+              ) : null}
               {isLast ? (
                 <button type="button" className="kt-primary" onClick={dismiss}>{copy.done}</button>
-              ) : (
-                <button type="button" className="kt-primary" onClick={() => goTo((step + 1) as StepIndex)}>{copy.next}</button>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
