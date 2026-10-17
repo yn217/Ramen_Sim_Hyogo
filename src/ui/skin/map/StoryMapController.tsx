@@ -136,6 +136,11 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
 
   const overlay = (
     <>
+      {prologueDeclined && nextPrologue && !playing && !acquisition ? (
+        <div style={toast}>
+          <button type="button" style={btn} onClick={() => { setHint(undefined); setPrologueDeclined(false); }}>{notices.resumePrologue}</button>
+        </div>
+      ) : null}
       {acquisition ? <HarvestTimingScene acquisition={acquisition} lang={lang}
         onCancel={() => { setAcquisition(undefined); setPlaying(null); setPrologueDeclined(true); }}
         onCommitted={() => {
@@ -164,7 +169,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
               });
               if (pending) setAcquisition(pending);
               else {
-                setHint(notices.objectiveHint.other.replace("{what}", dict[activeEvent.titleKey ?? ""] ?? activeId));
+                setHint(notices.acquisitionUnavailable);
                 setPlaying(null);
                 setPrologueDeclined(true);
               }

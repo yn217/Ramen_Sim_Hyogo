@@ -6,9 +6,23 @@ import { createNewGame } from "../../src/systems/shell/title-menu.js";
 import { MemorySavePort } from "../../src/systems/save/save.js";
 import type { GameEvent } from "../../src/systems/events/event-engine.js";
 import config from "../../data/minigames/harvest-timing.json" with { type: "json" };
+import acquisitionData from "../../data/minigames/story-acquisitions.json" with { type: "json" };
 import { createHarvestTimingDefinition, loadHarvestTimingConfig } from "../../src/systems/minigames/harvest-timing.js";
 
 const event = events.events.find((entry) => entry.id === "PRO001") as GameEvent;
+
+it("maps every current ingredient unlock event to the approved three-pack harvest rules", () => {
+  const unlockEvents = events.events.filter((entry) => entry.rewards.some((reward) => reward.kind === "unlockIngredient"));
+  expect(acquisitionData.events.map((entry) => entry.eventId).sort()).toEqual(unlockEvents.map((entry) => entry.id).sort());
+  for (const entry of unlockEvents) {
+    const mapping = acquisitionData.events.find((candidate) => candidate.eventId === entry.id)!;
+    const ids = entry.rewards.flatMap((reward) => reward.kind === "unlockIngredient" && "id" in reward ? [reward.id] : []);
+    expect(Object.keys(mapping.initialStock).sort()).toEqual(ids.sort());
+    expect(ids).toContain(mapping.contextIngredientId);
+    expect(Object.values(mapping.initialStock)).toEqual(ids.map(() => 3));
+    expect(mapping.gameId).toBe(config.gameId);
+  }
+});
 
 it("real PRO001 harvest grants chicken bones and noodles three each atomically, once after reload", () => {
   const port = new MemorySavePort();
