@@ -20,7 +20,8 @@ export const UI012_REGIONS = {
 export const UI018_SIZE: [number, number] = [2048, 768];
 export const UI018_TEXT = R(420, 230, 1210, 300);
 
-function Missing({ id }: { id: string }) { return <div className="skin-img-missing" data-missing-part={id}>{id}</div>; }
+/** Missing-art placeholder. The asset id is a developer aid, shown only in dev builds (players never see internal ids). */
+function Missing({ id }: { id: string }) { return <div className="skin-img-missing" data-missing-part={id} aria-hidden="true">{import.meta.env.DEV ? id : null}</div>; }
 const text = (extra?: CSSProperties): CSSProperties => ({ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", color: "#4a2d17", fontWeight: 700, overflow: "hidden", ...extra });
 
 export interface RegionInfoPanelProps {

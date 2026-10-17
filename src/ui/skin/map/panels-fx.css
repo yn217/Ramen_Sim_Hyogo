@@ -108,3 +108,5 @@
   from { opacity: 0; transform: translateX(-16px); }
   to { opacity: 1; transform: none; }
 }
+/* Keyboard focus for journal kind buttons and quest rows (inline styles set no outline). */
+.fx-journal-tab:focus-visible, .fx-quest-row:focus-visible { outline: calc(var(--u) * 4) solid #f2c466; outline-offset: calc(var(--u) * 3); }

@@ -40,7 +40,7 @@ describe("Journal", () => {
     };
     const html = renderToString(<Journal vm={vm} width={900} selectedKind="ingredient" onSelectKind={() => undefined} labels={{ title: "Notes", all: "All", kinds: { recipe: "R", ingredient: "Ing", technique: "T", region: "Rg", tip: "Tp" }, day: "Day {day}" }} />);
     expect(html).toContain("Ing 1/2");
-    expect(html).toContain('aria-selected="true"');
+    expect(html).toContain('aria-pressed="true"');
     expect(html).toContain("Sweet");
     expect(html).toContain("Day 2");
     expect(html).toContain('data-unlocked="false"');
