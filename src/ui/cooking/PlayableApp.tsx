@@ -267,6 +267,8 @@ export function CookingWorkbenchScreen() {
     audioServiceRef.current = audio;
     const onVisibilityChange = (): void => audio.pauseForBackground(document.visibilityState === "hidden");
     document.addEventListener("visibilitychange", onVisibilityChange);
+    // Apply the current state once: a page opened in a background tab must not start BGM until it is shown.
+    onVisibilityChange();
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       audio.dispose();
@@ -441,6 +443,7 @@ export function CookingWorkbenchScreen() {
   const openStoryKitchen = useCallback(() => {
     // The new-story reset already ran on the map; leaving the map must not let a remount run it again.
     setStartNewStory(false);
+    audioServiceRef.current?.disposeScene("story");
     const opened = openLiveStorySession(storyDeps());
     if (!opened.ok) { setScreen("story-kitchen"); return; }
     kitchenModeRef.current = "story";
@@ -1069,7 +1072,7 @@ export function CookingWorkbenchScreen() {
         setStorySave({ exists: true, valid: true });
       }}
       onSoundCue={(cueId) => { audioServiceRef.current?.play(cueId, { ownerScene: "story" }); }}
-      onBack={() => { setStartNewStory(false); setScreen("title"); }}
+      onBack={() => { setStartNewStory(false); audioServiceRef.current?.disposeScene("story"); setScreen("title"); }}
     /></div>;
   }
 
