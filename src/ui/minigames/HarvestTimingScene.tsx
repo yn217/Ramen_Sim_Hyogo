@@ -27,6 +27,7 @@ export function HarvestTimingScene({ acquisition, lang, onCommitted, onCancel }:
   const [error, setError] = useState<"saveError" | "error" | "renderError" | undefined>();
   const [initialized, setInitialized] = useState(false);
   const host = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLElement>(null);
   const clock = useRef({ started: 0, elapsed: 0, running: false });
   const transactionId = useRef<string | undefined>(undefined);
   const busy = useRef(false);
@@ -48,6 +49,8 @@ export function HarvestTimingScene({ acquisition, lang, onCommitted, onCancel }:
     setSnapshot(current.current);
     setError(undefined);
   }, [acquisition]);
+
+  useEffect(() => { dialog.current?.focus(); }, [acquisition]);
 
   useEffect(() => {
     const element = host.current;
@@ -190,7 +193,21 @@ export function HarvestTimingScene({ acquisition, lang, onCommitted, onCancel }:
   const phase = snapshot.phase;
   const status = phase === "idle" ? text.ready : phase === "playing"
     ? (snapshot.session?.state.hits ? text.hit : text.playing) : text[phase];
-  return <section lang={lang} aria-labelledby="story-harvest-title" style={{ position: "fixed", inset: 0, zIndex: 100,
+  return <section ref={dialog} role="dialog" aria-modal="true" lang={lang} aria-labelledby="story-harvest-title" tabIndex={-1}
+    onKeyDown={(event) => {
+      if (event.key === "Escape") { event.preventDefault(); return; }
+      if (event.key !== "Tab") return;
+      const controls = Array.from(dialog.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
+      if (!controls.length) { event.preventDefault(); return; }
+      const first = controls[0]!;
+      const last = controls.at(-1)!;
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); first.focus();
+      }
+    }}
+    style={{ position: "fixed", inset: 0, zIndex: 100,
     overflow: "auto", background: "#152633", color: "#fff", padding: "clamp(16px, 4vw, 48px)", boxSizing: "border-box" }}>
     <div style={{ maxWidth: 900, margin: "auto", display: "grid", gap: 24 }}>
       <h1 id="story-harvest-title" style={{ margin: 0 }}>{text.title}</h1>

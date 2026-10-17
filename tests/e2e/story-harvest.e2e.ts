@@ -16,6 +16,12 @@ test("Story prologue requires harvest success and saves both three-pack rewards 
   await readDialogue();
   const scene = page.locator("section", { has: page.getByRole("heading", { name: "収穫タイミング", exact: true }) });
   await expect(scene).toBeVisible();
+  await expect(scene).toHaveAttribute("role", "dialog");
+  await expect(scene).toHaveAttribute("aria-modal", "true");
+  await page.keyboard.press("Shift+Tab");
+  await expect(scene.getByRole("button", { name: "戻る", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(scene.getByRole("button", { name: "開始", exact: true })).toBeFocused();
   await expect(scene.getByRole("button", { name: "開始", exact: true })).toBeEnabled();
   const read = () => page.evaluate(() => JSON.parse(localStorage.getItem("ramen-sim-hyogo:game:story-slot-1") ?? "null"));
   const before = await read();
