@@ -251,6 +251,10 @@ for (const mapping of acquisitionMappings) {
     await page.clock.install();
     await page.clock.pauseAt(new Date());
     await scene.getByRole("button", { name: "開始", exact: true }).click();
+    await scene.getByRole("button", { name: "収穫", exact: true }).click();
+    await expect(scene.getByRole("button", { name: "再挑戦", exact: true })).toBeVisible();
+    expect(await read()).toEqual(before);
+    await scene.getByRole("button", { name: "再挑戦", exact: true }).click();
     for (let hit = 0; hit < 3; hit++) {
       await page.clock.runFor(625);
       await scene.getByRole("button", { name: "収穫", exact: true }).click();
@@ -265,6 +269,15 @@ for (const mapping of acquisitionMappings) {
     }
     for (const reward of storyEvent.rewards) {
       if (reward.kind === "unlockTechnique") expect(saved.state.storyProgress.unlockedTechniqueIds).toContain(reward.id);
+    }
+
+    await page.reload();
+    await page.getByRole("button", { name: /ストーリーを選ぶ/ }).click();
+    await page.getByRole("button", { name: "続きから" }).click();
+    const reloaded = await read();
+    expect(reloaded.state.storyProgress.completedEventIds).toContain(mapping.eventId);
+    for (const [ingredientId, quantity] of Object.entries(mapping.initialStock)) {
+      expect(reloaded.state.inventory.quantities[ingredientId]).toBe(quantity);
     }
   });
 }
