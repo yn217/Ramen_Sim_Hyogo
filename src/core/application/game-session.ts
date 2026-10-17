@@ -55,6 +55,11 @@ export class GameSession {
       return { ok: false, reason: "acquisition_required" };
     }
     const { money, ...storyProgress } = structuredClone(progress);
+    // Normal progress saves are monotonic for ingredient unlocks. A deliberate new game uses a fresh GameSession.
+    storyProgress.unlockedIngredientIds = [...new Set([
+      ...(this.state.storyProgress?.unlockedIngredientIds ?? []),
+      ...storyProgress.unlockedIngredientIds,
+    ])];
     const next: GameState = {
       ...this.state,
       inventory: { ...this.state.inventory, money },

@@ -73,6 +73,17 @@ it("rejects new ingredient unlocks submitted through the generic story-progress 
   expect(port.read("story-slot")).toBeUndefined();
 });
 
+it("preserves already unlocked ingredients when a stale progress snapshot is saved", () => {
+  const port = new MemorySavePort();
+  const state = createNewGame(catalog, 10);
+  state.storyProgress = { completedEventIds: ["PRO001"], unlockedIngredientIds: ["ingredient.onion"], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
+  const session = new GameSession(state, port);
+  const stale = { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 10, occurrenceHistory: [] };
+
+  expect(session.commitStoryProgress(stale, "story-slot")).toEqual({ ok: true });
+  expect(session.snapshot.storyProgress?.unlockedIngredientIds).toContain("ingredient.onion");
+});
+
 it("connects edit, purchase, save and load without losing the draft", () => {
   const port = new MemorySavePort();
   const session = new GameSession(createNewGame(catalog, 10), port);
