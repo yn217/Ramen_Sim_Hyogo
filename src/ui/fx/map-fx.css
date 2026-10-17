@@ -131,3 +131,251 @@
     display: none;
   }
 }
+
+/* ---- seasonal ambient: time-of-day tint + particles (data-season on .fx-ambient). Decorative: pointer-events none. ---- */
+.five-map-screen .fx-season-tint {
+  position: absolute; inset: 0; pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+.five-map-screen .fx-ambient[data-season="spring"] .fx-season-tint { background: rgba(255, 150, 185, 0.06); }
+.five-map-screen .fx-ambient[data-season="summer"] .fx-season-tint { background: rgba(255, 200, 80, 0.05); }
+.five-map-screen .fx-ambient[data-season="autumn"] .fx-season-tint { background: rgba(230, 150, 40, 0.07); }
+.five-map-screen .fx-ambient[data-season="winter"] .fx-season-tint { background: rgba(150, 190, 255, 0.08); }
+
+.five-map-screen .fx-season-p {
+  position: absolute; top: 0; left: var(--fx-x);
+  display: block; pointer-events: none;
+  width: var(--fx-size); height: var(--fx-size);
+  will-change: translate, rotate;
+}
+/* spring: pink petals drifting diagonally and rotating */
+.five-map-screen .fx-ambient[data-season="spring"] .fx-season-p {
+  width: calc(var(--fx-size) * 0.9);
+  height: calc(var(--fx-size) * 0.65);
+  border-radius: 0 70% 0 70%;
+  background: linear-gradient(135deg, #ffe0ea, #f2a2bd);
+  opacity: 0.85;
+  animation: fx-season-fall var(--fx-dur) linear var(--fx-delay) infinite, fx-season-spin calc(var(--fx-dur) * 0.6) linear var(--fx-delay) infinite;
+}
+/* summer: small warm fireflies blinking and wandering in the lower half */
+.five-map-screen .fx-ambient[data-season="summer"] .fx-season-p {
+  top: var(--fx-y);
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 6);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbd0 0%, #ffd34a 40%, rgba(255, 205, 60, 0) 72%);
+  box-shadow: 0 0 calc(var(--u) * 8) rgba(255, 218, 90, 0.9);
+  animation: fx-season-wander var(--fx-dur) ease-in-out infinite alternate, fx-season-blink var(--fx-blink) ease-in-out infinite;
+}
+/* autumn: orange and red leaves tumbling down */
+.five-map-screen .fx-ambient[data-season="autumn"] .fx-season-p {
+  width: calc(var(--fx-size) * 1.1);
+  height: calc(var(--fx-size) * 0.7);
+  border-radius: 0 80% 0 80%;
+  background: linear-gradient(120deg, #f7a23b, #d9482b);
+  opacity: 0.9;
+  animation: fx-season-fall var(--fx-dur) linear var(--fx-delay) infinite, fx-season-spin calc(var(--fx-dur) * 0.9) linear var(--fx-delay) infinite, fx-season-flip calc(var(--fx-dur) * 0.35) ease-in-out var(--fx-delay) infinite;
+}
+/* winter: soft snowflakes falling */
+.five-map-screen .fx-ambient[data-season="winter"] .fx-season-p {
+  width: calc(var(--fx-size) * 0.5);
+  height: calc(var(--fx-size) * 0.5);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, rgba(255, 255, 255, 0.85) 45%, rgba(255, 255, 255, 0) 72%);
+  filter: blur(calc(var(--u) * 0.6));
+  opacity: 0.9;
+  animation: fx-season-fall calc(var(--fx-dur) * 1.2) linear var(--fx-delay) infinite;
+}
+
+@keyframes fx-season-fall {
+  from { translate: 0 calc(var(--u) * -80); }
+  to { translate: var(--fx-sway) calc(var(--u) * 1140); }
+}
+@keyframes fx-season-spin {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+@keyframes fx-season-flip {
+  0%, 100% { scale: 1 1; }
+  50% { scale: 0.25 1; }
+}
+@keyframes fx-season-wander {
+  from { translate: 0 0; }
+  to { translate: var(--fx-dx) var(--fx-dy); }
+}
+@keyframes fx-season-blink {
+  0%, 100% { opacity: 0.12; }
+  40%, 60% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .five-map-screen .fx-season-p {
+    display: none;
+  }
+}
+
+/* ---- Map HUD and region detail motion (decorative; pointer-events none; reduced-motion guarded below) ---- */
+.five-map-screen .skin-hud {
+  perspective: calc(var(--u) * 900);
+}
+.five-map-screen .fx-day-flip {
+  animation: fx-day-flip 0.8s ease-in-out;
+  backface-visibility: hidden;
+  transform-origin: 50% 50%;
+}
+@keyframes fx-day-flip {
+  0% { transform: rotateX(0deg); }
+  45% { transform: rotateX(-88deg); opacity: 0.2; }
+  55% { transform: rotateX(88deg); opacity: 0.2; }
+  100% { transform: rotateX(0deg); opacity: 1; }
+}
+.five-map-screen .fx-sunrise::after,
+.five-map-screen .fx-gold-glow::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--u) * -28);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+.five-map-screen .fx-sunrise::after {
+  background: radial-gradient(closest-side, rgba(255, 226, 150, 0.9), rgba(255, 184, 90, 0.3) 60%, rgba(255, 184, 90, 0));
+  animation: fx-sunrise 1.2s ease-out;
+}
+.five-map-screen .fx-gold-glow::after {
+  background: radial-gradient(closest-side, rgba(255, 215, 110, 0.95), rgba(230, 170, 60, 0.3) 60%, rgba(230, 170, 60, 0));
+  animation: fx-gold-glow 0.9s ease-out;
+}
+@keyframes fx-sunrise {
+  0% { opacity: 0; scale: 0.6; }
+  40% { opacity: 1; scale: 1.05; }
+  100% { opacity: 0; scale: 1.25; }
+}
+@keyframes fx-gold-glow {
+  0% { opacity: 0; scale: 0.9; }
+  30% { opacity: 1; scale: 1.02; }
+  100% { opacity: 0; scale: 1.12; }
+}
+
+.five-map-screen .fx-visit-num {
+  display: inline-block;
+}
+.five-map-screen .fx-visit-pop {
+  animation: fx-visit-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes fx-visit-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+.five-map-screen .fx-star-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.five-map-screen .fx-star {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 14);
+  margin-left: calc(var(--u) * -7);
+  margin-top: calc(var(--u) * -7);
+  background: #ffd66b;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  transform: rotate(var(--fx-ang)) translateY(0);
+  animation: fx-star-out 0.7s ease-out forwards;
+}
+@keyframes fx-star-out {
+  0% { opacity: 1; transform: rotate(var(--fx-ang)) translateY(0); }
+  100% { opacity: 0; transform: rotate(var(--fx-ang)) translateY(calc(var(--u) * -60)); }
+}
+
+.five-map-screen .fx-bubble-pop {
+  animation: fx-bubble-pop 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+  transform-origin: 30% 100%;
+}
+@keyframes fx-bubble-pop {
+  0% { opacity: 0; transform: scale(0.92) translateY(calc(var(--u) * 6)); }
+  100% { opacity: 1; transform: none; }
+}
+.five-map-screen .fx-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.five-map-screen .fx-row-in {
+  position: relative;
+  animation: fx-row-in 0.4s ease-out backwards;
+}
+@keyframes fx-row-in {
+  from { opacity: 0; transform: translateX(calc(var(--u) * 24)); }
+}
+.five-map-screen .fx-row-next::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--u) * -3) calc(var(--u) * -8);
+  border-radius: calc(var(--u) * 10);
+  background: rgba(255, 214, 120, 0.2);
+  pointer-events: none;
+  animation: fx-row-pulse 1.8s ease-in-out infinite;
+}
+@keyframes fx-row-pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+.five-map-screen .fx-chip {
+  position: relative;
+}
+.five-map-screen .fx-chip:hover {
+  animation: fx-chip-wiggle 0.5s ease-in-out;
+}
+@keyframes fx-chip-wiggle {
+  0%, 100% { rotate: 0deg; }
+  25% { rotate: -6deg; }
+  75% { rotate: 6deg; }
+}
+.five-map-screen .fx-chip-locked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  background-size: 250% 100%;
+  animation: fx-chip-shimmer 3.2s linear infinite;
+}
+@keyframes fx-chip-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .five-map-screen .fx-day-flip,
+  .five-map-screen .fx-sunrise::after,
+  .five-map-screen .fx-gold-glow::after,
+  .five-map-screen .fx-visit-pop,
+  .five-map-screen .fx-star,
+  .five-map-screen .fx-bubble-pop,
+  .five-map-screen .fx-row-in,
+  .five-map-screen .fx-row-next::before,
+  .five-map-screen .fx-chip:hover,
+  .five-map-screen .fx-chip-locked::after {
+    animation: none !important;
+  }
+  .five-map-screen .fx-star-burst {
+    display: none;
+  }
+}

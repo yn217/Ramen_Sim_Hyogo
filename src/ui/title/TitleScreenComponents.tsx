@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SpriteStrip } from "../fx/SpriteStrip.js";
+import { efxUrl } from "../fx/fx-assets.js";
 
 // Bundled (hashed) URL: a raw absolute asset path only exists on the dev server and 404s in a production build.
 const koharuPortraitUrl = new URL("../../../assets/characters/portraits/ch001/CH001_base_standing.png", import.meta.url).href;
@@ -17,9 +18,66 @@ const PETALS = [
 const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Parallax and tap effects are off under OS reduced motion or the in-app setting (data-reduced-motion on the title <main>). Checked at event time. */
+const titleMotionReduced = (scope: Element | null): boolean => {
+  if (prefersReducedMotion()) return true;
+  const screen = scope?.closest(".title-screen") ?? scope?.querySelector(".title-screen") ?? null;
+  return screen?.getAttribute("data-reduced-motion") === "true";
+};
+
+const HEART_EFX_ID = "EFX010"; // ハート (data/assets/expression-effects-manifest.json); EFX009 is きらきら.
+const clampUnit = (value: number): number => Math.max(-1, Math.min(1, value));
+
 export function TitleBackground({ children }: { children: ReactNode }) {
   const [reducedMotion] = useState(prefersReducedMotion);
-  return <div className="title-background">
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Pointer parallax: window-level pointermove, rAF-throttled, writes --px/--py (-1..1) on this element.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let frame: number | null = null;
+    let nextX = 0;
+    let nextY = 0;
+    const apply = (x: number, y: number) => {
+      root.style.setProperty("--px", x.toFixed(3));
+      root.style.setProperty("--py", y.toFixed(3));
+    };
+    const reset = () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      apply(0, 0);
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (titleMotionReduced(root)) {
+        reset();
+        return;
+      }
+      nextX = clampUnit((event.clientX / Math.max(1, window.innerWidth)) * 2 - 1);
+      nextY = clampUnit((event.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
+      if (frame === null) {
+        frame = requestAnimationFrame(() => {
+          frame = null;
+          apply(nextX, nextY);
+        });
+      }
+    };
+    // pointerout with no relatedTarget means the pointer left the window: ease back to centre.
+    const onPointerOut = (event: PointerEvent) => {
+      if (event.relatedTarget === null) reset();
+    };
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerout", onPointerOut);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerout", onPointerOut);
+      if (frame !== null) cancelAnimationFrame(frame);
+      root.style.removeProperty("--px");
+      root.style.removeProperty("--py");
+    };
+  }, []);
+
+  return <div className="title-background" ref={rootRef}>
     <div className="title-fx-layer" aria-hidden="true">
       {Array.from({ length: 12 }, (_, index) => <span key={index} className="fx-mote" />)}
       {PETALS.map((petal) => (
@@ -52,9 +110,32 @@ export function TitleLogoBlock({ text }: { text: (key: string) => string }) {
 }
 
 export function TitleHeroCharacter() {
+  const imgRef = useRef<HTMLImageElement>(null);
+  // heartTick > 0 only after a tap, so the heart's entrance animation never plays on page load.
+  const [heartTick, setHeartTick] = useState(0);
+  const heartUrl = efxUrl(HEART_EFX_ID);
+
+  const onKoharuTap = () => {
+    if (titleMotionReduced(imgRef.current)) return;
+    // Web Animations API: restarts cleanly on every tap and composes above the CSS idle bob while it runs.
+    imgRef.current?.animate?.(
+      [
+        { transform: "translate3d(0, 0, 0) scale(1, 1)" },
+        { transform: "translate3d(0, -24px, 0) scale(1.02, .98)", offset: 0.35 },
+        { transform: "translate3d(0, 0, 0) scale(1.03, .97)", offset: 0.6 },
+        { transform: "translate3d(0, 0, 0) scale(1, 1)" },
+      ],
+      { duration: 620, easing: "ease-out" },
+    );
+    setHeartTick((tick) => tick + 1);
+  };
+
   return <div className="title-hero-character" aria-label="小春">
     <div className="hero-glow" />
-    <img src={koharuPortraitUrl} alt="" />
+    <img ref={imgRef} src={koharuPortraitUrl} alt="" onClick={onKoharuTap} />
+    {heartTick > 0 && <span key={heartTick} className="title-hero-heart" aria-hidden="true">
+      {heartUrl ? <img src={heartUrl} alt="" /> : "♥"}
+    </span>}
     <span className="hero-caption">小春といっしょに、いただきます！</span>
   </div>;
 }

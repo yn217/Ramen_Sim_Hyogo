@@ -64,15 +64,62 @@
   }
 }
 
-/* In-app reduced motion: show the mark statically; it is removed by the timer. */
+/* Success marks: a subtle squash-and-stretch pop instead of the plain overshoot. */
+.koharu-reactions__mark--squash {
+  animation:
+    koharu-mark-squash 420ms cubic-bezier(0.2, 1.2, 0.4, 1) both,
+    koharu-mark-fade 300ms ease-in 1100ms both;
+}
+
+@keyframes koharu-mark-squash {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.2, 0.85);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(0.95, 1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Idle Zzz: pops in, then floats gently and stays until the next event (no fade-out). */
+.koharu-reactions__mark--sleep {
+  animation: koharu-mark-pop 320ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.koharu-reactions__mark--sleep .koharu-reactions__img {
+  animation: koharu-mark-float 3200ms ease-in-out 320ms infinite;
+}
+
+@keyframes koharu-mark-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(calc(var(--u) * -10)) rotate(-3deg);
+  }
+}
+
+/* In-app reduced motion: show the mark statically; it is removed by the timer (Zzz stays until the next event). */
 .koharu-reactions--static .koharu-reactions__mark,
-.koharu-reactions--static .koharu-reactions__img {
+.koharu-reactions--static .koharu-reactions__img,
+.koharu-reactions--static .koharu-reactions__mark--sleep .koharu-reactions__img {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .koharu-reactions__mark,
-  .koharu-reactions__img {
+  .koharu-reactions__img,
+  .koharu-reactions__mark--sleep .koharu-reactions__img {
     animation: none;
   }
 }

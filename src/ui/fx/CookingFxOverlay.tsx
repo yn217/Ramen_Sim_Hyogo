@@ -20,19 +20,31 @@ const SPARK_OFFSETS: ReadonlyArray<readonly [number, number]> = [
 ];
 /** Three tiny dot offsets (design px, horizontal) for the portion pulse; they rise from the bowl centre. */
 const PORTION_DOT_OFFSETS: ReadonlyArray<readonly [number, number]> = [[-30, 0], [0, 0], [30, 0]];
+/** Salt crystals (design px): [start x, start y above the bowl centre, delay ms]. Each falls into the bowl centre. */
+const SALT_PARTICLES: ReadonlyArray<readonly [number, number, number]> = [
+  [-96, -240, 0], [-60, -300, 60], [-22, -210, 130], [18, -280, 20], [54, -230, 180], [92, -310, 90], [-120, -190, 220],
+  [126, -260, 150], [-40, -330, 240], [30, -200, 40], [70, -270, 200], [-80, -250, 110], [10, -300, 260], [110, -220, 30],
+];
+/** Clarity bubbles: [horizontal offset in design px, delay ms]. */
+const CLARITY_BUBBLES: ReadonlyArray<readonly [number, number]> = [[-70, 0], [-20, 200], [30, 120], [65, 320], [-45, 460]];
 
 interface Item { key: number; ms: number; node: ReactNode }
 
-/** Centres a square element of `width` design px on the bowl (margins, so CSS transforms stay free for animation). */
-function centered(width: number): CSSProperties {
+/** Centres a `width` x `height` design-px box on the bowl (margins, so CSS transforms stay free for animation). */
+function centeredBox(width: number, height: number): CSSProperties {
   return {
     left: `calc(var(--u) * ${BOWL_X})`,
     top: `calc(var(--u) * ${BOWL_Y})`,
     width: `calc(var(--u) * ${width})`,
-    height: `calc(var(--u) * ${width})`,
+    height: `calc(var(--u) * ${height})`,
     marginLeft: `calc(var(--u) * ${-width / 2})`,
-    marginTop: `calc(var(--u) * ${-width / 2})`,
+    marginTop: `calc(var(--u) * ${-height / 2})`,
   };
+}
+
+/** Centres a square element of `width` design px on the bowl. */
+function centered(width: number): CSSProperties {
+  return centeredBox(width, width);
 }
 
 /** Plays a finished-by-itself child and reports completion; a fallback timer guarantees removal. */
@@ -44,6 +56,17 @@ function Timed({ ms, onDone, children }: { ms: number; onDone: () => void; child
     return () => window.clearTimeout(timer);
   }, [ms]);
   return <>{children}</>;
+}
+
+/** Mounts its child only after `ms`, so a follow-up sprite starts when its moment arrives rather than immediately. */
+function Delayed({ ms, children }: { ms: number; children: ReactNode }) {
+  const [shown, setShown] = useState(ms <= 0);
+  useEffect(() => {
+    if (shown) return undefined;
+    const timer = window.setTimeout(() => setShown(true), ms);
+    return () => window.clearTimeout(timer);
+  }, [ms, shown]);
+  return shown ? <>{children}</> : null;
 }
 
 export function CookingFxOverlay({ reducedMotion }: { reducedMotion: boolean }) {
@@ -79,6 +102,27 @@ export function CookingFxOverlay({ reducedMotion }: { reducedMotion: boolean }) 
           reducedMotion={false}
           onDone={() => remove(key)}
         />
+      ),
+    };
+  };
+
+  /** A sprite strip centred on the bowl that starts only after `delayMs` (for a follow-up sparkle). */
+  const delayedSprite = (id: string, width: number, fps: number, delayMs: number, ms: number): Item => {
+    const key = nextKey();
+    return {
+      key,
+      ms,
+      node: (
+        <Delayed ms={delayMs}>
+          <SpriteStrip
+            id={id}
+            fps={fps}
+            size={`calc(var(--u) * ${width})`}
+            style={centered(width)}
+            reducedMotion={false}
+            onDone={() => remove(key)}
+          />
+        </Delayed>
       ),
     };
   };
@@ -156,6 +200,74 @@ export function CookingFxOverlay({ reducedMotion }: { reducedMotion: boolean }) 
     };
   };
 
+  /** tech.clear_stock: small rising bubbles through the broth. */
+  const bubbles = (): Item => {
+    const key = nextKey();
+    return {
+      key,
+      ms: 1800,
+      node: (
+        <>
+          {CLARITY_BUBBLES.map(([dx, delay], index) => (
+            <div
+              key={index}
+              className="cfx-part cfx-bubble"
+              style={{
+                ...centered(18),
+                animationDelay: `${delay}ms`,
+                "--cfx-dx": `calc(var(--u) * ${dx})`,
+              } as CSSProperties}
+            />
+          ))}
+        </>
+      ),
+    };
+  };
+
+  /** tech.salt_balance: fourteen white diamond crystals falling from above the bowl into it. */
+  const salt = (): Item => {
+    const key = nextKey();
+    return {
+      key,
+      ms: 1100,
+      node: (
+        <>
+          {SALT_PARTICLES.map(([x, y, delay], index) => (
+            <div
+              key={index}
+              className="cfx-part cfx-salt"
+              style={{
+                ...centered(14),
+                animationDelay: `${delay}ms`,
+                "--cfx-x": `calc(var(--u) * ${x})`,
+                "--cfx-y0": `calc(var(--u) * ${y})`,
+              } as CSSProperties}
+            />
+          ))}
+        </>
+      ),
+    };
+  };
+
+  /** step_changed "plating" (CFX015): dashed glowing ellipse over the placement area, pulses twice and fades. */
+  const plating = (): Item => {
+    const key = nextKey();
+    return { key, ms: 2300, node: <div className="cfx-part cfx-plating-area" style={centeredBox(520, 330)} /> };
+  };
+
+  /** technique_applied: each technique gets its own look; roast keeps the spark/glow, unknown techniques use the generic glow. */
+  const techniqueItems = (techniqueId: string): Array<Item | null> => {
+    switch (techniqueId) {
+      case "tech.clear_stock":
+        return [sprite("FX002", 440, 12), layer("cfx-clarity-sweep", 640, 1100), bubbles()];
+      case "tech.salt_balance":
+        return [salt(), delayedSprite("FX004", 200, 16, 860, 1400)];
+      case "tech.roast_onion":
+      default:
+        return [sparks(), layer("cfx-glow", 640, 1150)];
+    }
+  };
+
   const buildItems = (event: FxEvent): Array<Item | null> => {
     switch (event.type) {
       case "vessel_changed":
@@ -175,11 +287,20 @@ export function CookingFxOverlay({ reducedMotion }: { reducedMotion: boolean }) 
       case "drop_invalid":
         return [layer("cfx-flash", 600, 480), image("EFX023", "cfx-pop", 240, 900)];
       case "technique_applied":
-        return [sparks(), layer("cfx-glow", 640, 1150)];
+        return techniqueItems(event.techniqueId);
       case "auto_arranged":
         return [layer("cfx-sweep", 640, 1250)];
       case "taste_confirmed":
         return [sprite("FX004", 480, 16)];
+      case "recipe_saved":
+        // CFX024: EFX024 (成功マル) stamp pops over the bowl with a ring shockwave, then a sparkle.
+        return [
+          image("EFX024", "cfx-stamp", 360, 1200),
+          layer("cfx-shock-ring", 420, 900),
+          delayedSprite("FX004", 320, 16, 520, 1200),
+        ];
+      case "step_changed":
+        return event.step === "plating" ? [plating()] : [];
       default:
         return [];
     }
