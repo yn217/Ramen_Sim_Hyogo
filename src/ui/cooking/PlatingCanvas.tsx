@@ -52,7 +52,9 @@ type CookingTransition = { ingredientId: string; variantState: string; visualAss
 type CookingTransitionAnimation = { ticker: (ticker: Ticker) => void };
 type TastingRevealHandle = { dispose: () => void; runId: number; readonly completed: boolean; readonly elapsedMs: number };
 type BrothVisualSnapshot = { visualAssetId: string; techniqueId: string | null; texture: Texture | null };
-type BrothTransition = { fromVisualAssetId: string; targetVisualAssetId: string; fromTexture: Texture; startedAt: number };
+type BrothTransition =
+  | { kind: "crossfade"; fromVisualAssetId: string; targetVisualAssetId: string; fromTexture: Texture; startedAt: number }
+  | { kind: "fill"; targetVisualAssetId: string; startedAt: number };
 
 const loadDishTexture = createAsyncResourceCache<Texture>((url) => Assets.load<Texture>(url));
 let reusablePixiApplication: Application | null = null;
@@ -113,6 +115,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     tastingRunId: props.tastingStage?.runId,
     tastingReducedMotion: props.tastingStage?.reducedMotion,
     brothVisualAssetId,
+    brothTechniqueIds: props.recipe.broth.sourceItems.map((item) => item.techniqueId),
     noodleVisualAssetId,
     vesselId: props.recipe.vesselId,
     vesselMask: props.vesselMask,
@@ -508,17 +511,18 @@ function drawDish(
   const brothTexture = dishTextures.get(brothAsset.url);
   const previousBroth = brothSnapshotRef.current;
   const currentBrothTechniqueId = props.recipe.broth.sourceItems[0]?.techniqueId ?? null;
-  if (previousBroth && previousBroth.techniqueId !== "tech.clear_stock"
-    && currentBrothTechniqueId === "tech.clear_stock"
-    && previousBroth.visualAssetId !== props.recipe.broth.visualAssetId
-    && previousBroth.texture && brothTexture
-    && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    brothTransitionRef.current = {
-      fromVisualAssetId: previousBroth.visualAssetId,
-      targetVisualAssetId: props.recipe.broth.visualAssetId,
-      fromTexture: previousBroth.texture,
-      startedAt: performance.now(),
-    };
+  const clearStockJustApplied = previousBroth?.techniqueId !== "tech.clear_stock" && currentBrothTechniqueId === "tech.clear_stock";
+  if (previousBroth && clearStockJustApplied && brothTexture && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const startedAt = performance.now();
+    brothTransitionRef.current = previousBroth.visualAssetId !== props.recipe.broth.visualAssetId && previousBroth.texture
+      ? {
+        kind: "crossfade",
+        fromVisualAssetId: previousBroth.visualAssetId,
+        targetVisualAssetId: props.recipe.broth.visualAssetId,
+        fromTexture: previousBroth.texture,
+        startedAt,
+      }
+      : { kind: "fill", targetVisualAssetId: props.recipe.broth.visualAssetId, startedAt };
   }
   brothSnapshotRef.current = {
     visualAssetId: props.recipe.broth.visualAssetId,
@@ -580,29 +584,35 @@ function drawDish(
     broth.mask = brothMask;
     app.stage.addChild(brothMask, broth);
     const transition = brothTransitionRef.current;
-    if (transition && transition.targetVisualAssetId === props.recipe.broth.visualAssetId) {
+    if (transition?.targetVisualAssetId === props.recipe.broth.visualAssetId) {
       const elapsedMs = performance.now() - transition.startedAt;
       if (elapsedMs < 600 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const fromBounds = resolveBrothAsset(transition.fromVisualAssetId).alphaBounds;
-        const previousFit = fitAlphaContentToRect({
-          centerX: brothSurface.centerX,
-          centerY: brothSurface.centerY,
-          width: brothSurfaceSize.width,
-          height: brothSurfaceSize.height,
-        }, fromBounds);
-        const previousBrothSprite = new Sprite(transition.fromTexture);
-        previousBrothSprite.eventMode = "none";
-        previousBrothSprite.anchor.set(0.5);
-        previousBrothSprite.width = previousFit.width;
-        previousBrothSprite.height = previousFit.height;
-        previousBrothSprite.position.set(previousFit.centerX, previousFit.centerY);
-        previousBrothSprite.alpha = 1 - elapsedMs / 600;
-        previousBrothSprite.mask = brothMask;
-        app.stage.addChild(previousBrothSprite);
-        startBrothTransitionAnimation(app, host, previousBrothSprite, transition, brothTransitionRef, brothTransitionTickerRef);
+        if (transition.kind === "fill") {
+          startBrothFillAnimation(app, host, broth, transition, brothTransitionRef, brothTransitionTickerRef);
+        } else {
+          const fromBounds = resolveBrothAsset(transition.fromVisualAssetId).alphaBounds;
+          const previousFit = fitAlphaContentToRect({
+            centerX: brothSurface.centerX,
+            centerY: brothSurface.centerY,
+            width: brothSurfaceSize.width,
+            height: brothSurfaceSize.height,
+          }, fromBounds);
+          const previousBrothSprite = new Sprite(transition.fromTexture);
+          previousBrothSprite.eventMode = "none";
+          previousBrothSprite.anchor.set(0.5);
+          previousBrothSprite.width = previousFit.width;
+          previousBrothSprite.height = previousFit.height;
+          previousBrothSprite.position.set(previousFit.centerX, previousFit.centerY);
+          previousBrothSprite.alpha = 1 - elapsedMs / 600;
+          previousBrothSprite.mask = brothMask;
+          app.stage.addChild(previousBrothSprite);
+          startBrothTransitionAnimation(app, host, previousBrothSprite, transition, brothTransitionRef, brothTransitionTickerRef);
+        }
       } else {
         brothTransitionRef.current = null;
       }
+    } else if (transition) {
+      brothTransitionRef.current = null;
     }
   } else {
     brothTransitionRef.current = null;
@@ -950,12 +960,12 @@ function clearCookingTransitionAnimations(
   host.dataset.cookingTransitionActive = "false";
 }
 
-/** CFX005 uses the documented image crossfade fallback; recipe state is already committed. */
+/** CFX005 crossfades an authored visual change; recipe state is already committed. */
 function startBrothTransitionAnimation(
   app: Application,
   host: HTMLDivElement,
   previousBroth: Sprite,
-  transition: BrothTransition,
+  transition: Extract<BrothTransition, { kind: "crossfade" }>,
   transitionRef: { current: BrothTransition | null },
   tickerRef: { current: ((ticker: Ticker) => void) | null },
 ): void {
@@ -970,6 +980,38 @@ function startBrothTransitionAnimation(
       if (tickerRef.current === ticker) tickerRef.current = null;
       host.dataset.brothTransitionActive = "false";
     }
+  };
+  tickerRef.current = ticker;
+  host.dataset.brothTransitionActive = "true";
+  app.ticker.add(ticker);
+}
+
+/** CFX005 fills an unchanged broth sprite into its final surface; this is display-only. */
+function startBrothFillAnimation(
+  app: Application,
+  host: HTMLDivElement,
+  broth: Sprite,
+  transition: Extract<BrothTransition, { kind: "fill" }>,
+  transitionRef: { current: BrothTransition | null },
+  tickerRef: { current: ((ticker: Ticker) => void) | null },
+): void {
+  let elapsedMs = 0;
+  const ticker = () => {
+    // Use Pixi's frame delta, not wall-clock time: virtual clocks, tab suspension,
+    // and render scheduling must not instantly complete this visual-only effect.
+    elapsedMs = Math.min(600, elapsedMs + app.ticker.deltaMS);
+    const progress = elapsedMs / 600;
+    const eased = 1 - (1 - progress) ** 3;
+    const scale = 0.86 + 0.14 * eased;
+    broth.scale.set(scale);
+    broth.alpha = 0.72 + 0.28 * eased;
+    if (progress < 1) return;
+    broth.scale.set(1);
+    broth.alpha = 1;
+    app.ticker.remove(ticker);
+    if (transitionRef.current === transition) transitionRef.current = null;
+    if (tickerRef.current === ticker) tickerRef.current = null;
+    host.dataset.brothTransitionActive = "false";
   };
   tickerRef.current = ticker;
   host.dataset.brothTransitionActive = "true";

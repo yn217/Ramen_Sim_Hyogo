@@ -7,8 +7,12 @@ import { PrototypeCookingSession } from "../../src/core/application/prototype-co
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype-cooking-save.js";
 
-for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`CFX005 commits clear stock immediately and ${reducedMotion === "reduce" ? "skips" : "plays"} its Pixi crossfade`, async ({ page }) => {
+for (const [visualAssetId, reducedMotion, motion] of [
+  ["BRO002", "no-preference", "crossfades a changed broth image"],
+  ["BRO001", "no-preference", "fills the existing broth image"],
+  ["BRO002", "reduce", "skips motion when reduced-motion is enabled"],
+] as const) {
+  test(`CFX005 commits clear stock immediately and ${motion}`, async ({ page }) => {
     // Three WebGL canvas captures (each a GPU read-back, several seconds on a software-GL runner) put the flow at ~20-25 s of the 30 s default.
     test.setTimeout(60_000);
     const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
@@ -18,7 +22,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     ]);
     const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
     recipe.broth.sourceItems[0]!.techniqueId = "";
-    recipe.broth.visualAssetId = "BRO002";
+    recipe.broth.visualAssetId = visualAssetId;
     const session = new PrototypeCookingSession(
       recipe,
       {},
