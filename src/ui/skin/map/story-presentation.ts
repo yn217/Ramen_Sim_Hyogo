@@ -7,7 +7,24 @@ import presentationData from "../../../../data/story/event-presentation.json" wi
 export type PresentationMode = "portrait" | "cutin" | "fullscreen_cg";
 export type TransitionPreset = "dialogue" | "discovery" | "dramatic" | "chapter_cg" | "minigame";
 
-export interface PresentationSpec { mode: PresentationMode; preset: TransitionPreset; illustrationAssetId?: string | null }
+/**
+ * One shot of an event cinematic (Issue #94): what is shown, for how long, with which camera move, caption and sound cue.
+ * `visual` is an approved CG assetId or a `rough:` placeholder composition (anonymous layout sketch, never final art).
+ * Display only: shots never grant rewards or advance the conversation.
+ */
+export interface ShotSpec {
+  id: string;
+  phase: "anticipation" | "impact" | "hold";
+  durationMs: number;
+  visual?: string;
+  camera?: { scaleFrom?: number; scaleTo?: number; panX?: number; panY?: number };
+  /** story locale key for a short on-screen caption (onomatopoeia / beat), never baked into images. */
+  captionKey?: string;
+  /** Audio cue id (played only when the audio exists; silent otherwise). */
+  soundCueId?: string;
+}
+
+export interface PresentationSpec { mode: PresentationMode; preset: TransitionPreset; illustrationAssetId?: string | null; shots?: readonly ShotSpec[] }
 export interface PresentationEventInfo { id: string; chapter?: string | undefined; category?: string | undefined; rewards?: readonly { kind: string }[] | undefined }
 
 interface Rule { when: { chapter?: string[]; category?: string[]; rewardKind?: string }; use: Partial<PresentationSpec> }
@@ -23,8 +40,20 @@ const sanitize = (spec: Partial<PresentationSpec> | undefined, base: Presentatio
     mode: spec?.mode && MODES.includes(spec.mode) ? spec.mode : base.mode,
     preset: spec?.preset && PRESETS.includes(spec.preset) ? spec.preset : base.preset,
     ...(illustrationAssetId !== undefined ? { illustrationAssetId } : {}),
+    ...(spec?.shots !== undefined ? { shots: sanitizeShots(spec.shots) } : base.shots !== undefined ? { shots: base.shots } : {}),
   };
 };
+
+const SHOT_PHASES: readonly ShotSpec["phase"][] = ["anticipation", "impact", "hold"];
+/** Drops malformed shots instead of failing the event; durations are clamped to 100..4000 ms. */
+export function sanitizeShots(shots: readonly ShotSpec[] | undefined): readonly ShotSpec[] {
+  if (!Array.isArray(shots)) return [];
+  return shots.filter((shot) => typeof shot?.id === "string" && SHOT_PHASES.includes(shot.phase) && Number.isFinite(shot.durationMs))
+    .map((shot) => ({ ...shot, durationMs: Math.min(4000, Math.max(100, shot.durationMs)) }));
+}
+
+/** Total playback time of a shot list (0 when none). */
+export const shotListDuration = (shots: readonly ShotSpec[] | undefined): number => (shots ?? []).reduce((sum, shot) => sum + shot.durationMs, 0);
 
 /** First matching rule wins; a per-event entry overrides it. */
 export function resolveStoryPresentation(event: PresentationEventInfo, data: PresentationData = presentationData as unknown as PresentationData): PresentationSpec {

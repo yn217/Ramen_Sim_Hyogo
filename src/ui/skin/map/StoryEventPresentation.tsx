@@ -1,6 +1,7 @@
 import { useEffect, useReducer, type CSSProperties, type ReactNode } from "react";
 import { transitionReducer, type TransitionState } from "./story-transition.js";
-import { timingFor, type PresentationMode, type TransitionPreset } from "./story-presentation.js";
+import { shotListDuration, timingFor, type PresentationMode, type ShotSpec, type TransitionPreset } from "./story-presentation.js";
+import { StoryShotPlayer } from "./StoryShotPlayer.js";
 import type { StoryMapLang } from "./story-map-strings.js";
 import "./story-transition.css";
 
@@ -25,6 +26,12 @@ export interface StoryEventPresentationProps {
   reducedMotion: boolean;
   /** Art to load before the cover lifts. Failures and timeouts are ignored (the scene falls back to what is already visible). */
   preloadUrls?: readonly string[];
+  /** Optional event cinematic (Issue #94). Plays in place of the title card; absent = unchanged behavior. */
+  shots?: readonly ShotSpec[];
+  /** Resolves shot caption keys (story locale). */
+  shotText?: (key: string) => string;
+  /** Called with a shot's sound cue id (silent when no audio is wired). */
+  onSoundCue?: (cueId: string) => void;
   /** The conversation. Mounted once the cover is up, inert until the transition has finished. */
   children: ReactNode;
 }
@@ -78,8 +85,11 @@ function TitleLetters({ title }: { title: string }) {
  * Story event start transition (Issue #41) around the conversation. It only decorates the entry: the dialogue's completion and
  * the reward are untouched, and skipping lands directly on the finished conversation screen.
  */
-export function StoryEventPresentation({ lang, eventTitle, preset, mode, reducedMotion, preloadUrls = [], children }: StoryEventPresentationProps) {
-  const timing = timingFor(preset, reducedMotion);
+export function StoryEventPresentation({ lang, eventTitle, preset, mode, reducedMotion, preloadUrls = [], shots = [], shotText = (key) => key, onSoundCue, children }: StoryEventPresentationProps) {
+  const baseTiming = timingFor(preset, reducedMotion);
+  // A shot list replaces the title card and holds the scene-switch phase for its whole length (reduced motion: no shots).
+  const playShots = shots.length > 0 && !reducedMotion;
+  const timing = playShots ? { ...baseTiming, card: true, cardMs: shotListDuration(shots) } : baseTiming;
   const [state, dispatch] = useReducer(transitionReducer, undefined, (): TransitionState => ({ phase: reducedMotion ? "interactive" : "preloading", runId: 1 }));
   const runId = state.runId;
 
@@ -138,7 +148,10 @@ export function StoryEventPresentation({ lang, eventTitle, preset, mode, reduced
               <div className="story-transition__curtain story-transition__curtain--right" aria-hidden="true" />
             </>
           ) : null}
-          {timing.card ? (
+          {playShots && state.phase === "scene-switch" ? (
+            <StoryShotPlayer shots={shots} text={shotText} {...(onSoundCue ? { onCue: onSoundCue } : {})} />
+          ) : null}
+          {timing.card && !playShots ? (
             <div className="story-transition__card" data-role="story.transition.card" role="group" aria-label={eventTitle}>
               {label ? <span className="story-transition__label" aria-hidden="true">{label}</span> : null}
               <TitleLetters title={eventTitle} />

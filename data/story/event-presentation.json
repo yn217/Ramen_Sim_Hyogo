@@ -1,10 +1,110 @@
 {
   "version": "0.1.0",
-  "note": "Presentation of story events (Issues #41/#42). Data only: never a reward trigger. illustrationAssetId must be a valid asset-ledger id; no event CG exists yet, so every fullscreen_cg entry falls back to the portrait scene behind the chapter title card (provisional, not final art).",
-  "default": { "mode": "portrait", "preset": "dialogue" },
+  "note": "Presentation of story events (Issues #41/#42). Data only: never a reward trigger. illustrationAssetId must be a valid asset-ledger id; no event CG exists yet, so every fullscreen_cg entry falls back to the portrait scene behind the chapter title card (provisional, not final art). byEvent.*.shots (Issue #94): optional event cinematic. visual 'rough:*' = anonymous layout sketch placeholder (NOT final art); replace with an approved CG assetId from #93/#95. Shots follow the event's actual dialogue (data/dialogues/story-dialogues.json).",
+  "default": {
+    "mode": "portrait",
+    "preset": "dialogue"
+  },
   "rules": [
-    { "when": { "chapter": ["finale", "epilogue"] }, "use": { "mode": "fullscreen_cg", "preset": "chapter_cg", "illustrationAssetId": null } },
-    { "when": { "rewardKind": "unlockIngredient" }, "use": { "mode": "cutin", "preset": "discovery" } }
+    {
+      "when": {
+        "chapter": [
+          "finale",
+          "epilogue"
+        ]
+      },
+      "use": {
+        "mode": "fullscreen_cg",
+        "preset": "chapter_cg",
+        "illustrationAssetId": null
+      }
+    },
+    {
+      "when": {
+        "rewardKind": "unlockIngredient"
+      },
+      "use": {
+        "mode": "cutin",
+        "preset": "discovery"
+      }
+    }
   ],
-  "byEvent": {}
+  "byEvent": {
+    "PRO002": {
+      "shots": [
+        {
+          "id": "PRO002_anticipation",
+          "phase": "anticipation",
+          "durationMs": 450,
+          "visual": "rough:PRO002_stir",
+          "camera": {
+            "scaleFrom": 1.0,
+            "scaleTo": 1.04
+          }
+        },
+        {
+          "id": "PRO002_impact",
+          "phase": "impact",
+          "durationMs": 650,
+          "visual": "rough:PRO002_fly",
+          "camera": {
+            "scaleFrom": 1.12,
+            "scaleTo": 1.0,
+            "panX": -2
+          },
+          "captionKey": "story.shot.PRO002.impact"
+        },
+        {
+          "id": "PRO002_hold",
+          "phase": "hold",
+          "durationMs": 900,
+          "visual": "rough:PRO002_land",
+          "camera": {
+            "scaleFrom": 1.0,
+            "scaleTo": 1.05,
+            "panX": 2
+          },
+          "captionKey": "story.shot.PRO002.hold"
+        }
+      ]
+    },
+    "AW002": {
+      "shots": [
+        {
+          "id": "AW002_anticipation",
+          "phase": "anticipation",
+          "durationMs": 450,
+          "visual": "rough:AW002_table",
+          "camera": {
+            "scaleFrom": 1.0,
+            "scaleTo": 1.04
+          }
+        },
+        {
+          "id": "AW002_impact",
+          "phase": "impact",
+          "durationMs": 650,
+          "visual": "rough:AW002_grab",
+          "camera": {
+            "scaleFrom": 1.15,
+            "scaleTo": 1.0,
+            "panX": 3
+          },
+          "captionKey": "story.shot.AW002.impact"
+        },
+        {
+          "id": "AW002_hold",
+          "phase": "hold",
+          "durationMs": 900,
+          "visual": "rough:AW002_react",
+          "camera": {
+            "scaleFrom": 1.0,
+            "scaleTo": 1.04,
+            "panX": -2
+          },
+          "captionKey": "story.shot.AW002.hold"
+        }
+      ]
+    }
+  }
 }
