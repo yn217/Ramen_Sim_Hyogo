@@ -995,19 +995,28 @@ function startBrothFillAnimation(
   transitionRef: { current: BrothTransition | null },
   tickerRef: { current: ((ticker: Ticker) => void) | null },
 ): void {
-  let elapsedMs = 0;
+  const fittedScaleX = broth.scale.x;
+  const fittedScaleY = broth.scale.y;
+  const finalAlpha = broth.alpha;
+  let elapsedMs = Math.max(0, performance.now() - transition.startedAt);
+  const applyProgress = () => {
+    const progress = Math.min(1, elapsedMs / 600);
+    const eased = 1 - (1 - progress) ** 3;
+    const scale = 0.86 + 0.14 * eased;
+    // Preserve the independently fitted axes of the authored oblique liquid.
+    broth.scale.set(fittedScaleX * scale, fittedScaleY * scale);
+    broth.alpha = finalAlpha * (0.72 + 0.28 * eased);
+    return progress;
+  };
+  applyProgress();
   const ticker = () => {
     // Use Pixi's frame delta, not wall-clock time: virtual clocks, tab suspension,
     // and render scheduling must not instantly complete this visual-only effect.
     elapsedMs = Math.min(600, elapsedMs + app.ticker.deltaMS);
-    const progress = elapsedMs / 600;
-    const eased = 1 - (1 - progress) ** 3;
-    const scale = 0.86 + 0.14 * eased;
-    broth.scale.set(scale);
-    broth.alpha = 0.72 + 0.28 * eased;
+    const progress = applyProgress();
     if (progress < 1) return;
-    broth.scale.set(1);
-    broth.alpha = 1;
+    broth.scale.set(fittedScaleX, fittedScaleY);
+    broth.alpha = finalAlpha;
     app.ticker.remove(ticker);
     if (transitionRef.current === transition) transitionRef.current = null;
     if (tickerRef.current === ticker) tickerRef.current = null;
