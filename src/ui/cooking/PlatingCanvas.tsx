@@ -485,7 +485,6 @@ function drawDish(
   }
   delete host.dataset.vesselError;
   const vesselPlacementMask = placementMaskForVessel(vessel, props.vesselMask);
-  const hasIndependentToppingSurface = vessel.surfaceRegions?.some((region) => region.role === "toppings") ?? false;
   const toppingRenderScale = surfaceRegionRenderScaleForRole(vessel.surfaceRegions, "toppings");
   const bowlAssetUrl = resolveVesselLayerAsset(vessel.visualAssetId);
   const underlayAssetUrl = vessel.underlayAssetId ? resolveVesselLayerAsset(vessel.underlayAssetId) : undefined;
@@ -773,9 +772,9 @@ function drawDish(
     toppingVisuals.set(slot.slotId, visualArt);
     origins.set(slot.slotId, { x: slot.placement.x, y: slot.placement.y });
   }
-  // Ordinary bowls keep the near-rim occlusion above food. Divided platters may
-  // have a dedicated garnish well in front of that rim, so defer that layer.
-  if (!hasIndependentToppingSurface) app.stage.addChild(toppingLayer);
+  // Toppings are always inside a vessel surface. Keep them behind the foreground
+  // rim, including multi-surface vessels such as the large tsukemen noodle bowl.
+  app.stage.addChild(toppingLayer);
 
   let selectionGizmo: Container | null = null;
   if (props.presentationMode !== "tasting" && props.selectedSlotId !== null) {
@@ -841,9 +840,7 @@ function drawDish(
     drawFallbackBowlFront(app, bowlLeft, bowlTop, bowlWidth, bowlHeight, cx);
   }
 
-  if (hasIndependentToppingSurface) app.stage.addChild(toppingLayer);
-
-  // Dish-top steam sits above the foreground rim and any independent garnish surface,
+  // Dish-top steam sits above the foreground rim,
   // but below editing-only transform gizmos.
   const tastingSteamLayerIndex = app.stage.children.length;
 
