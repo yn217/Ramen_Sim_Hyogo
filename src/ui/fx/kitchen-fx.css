@@ -348,3 +348,6 @@
     display: none;
   }
 }
+
+/* #84 plan A: thin wood-and-brass outer rim on the kitchen stage. Inset shadow only: no layout, size or pointer impact. */
+.kitchen-screen .ks-stage { box-shadow: inset 0 0 0 calc(var(--u) * 5) #7a4a22, inset 0 0 0 calc(var(--u) * 8) #c9993f; }
