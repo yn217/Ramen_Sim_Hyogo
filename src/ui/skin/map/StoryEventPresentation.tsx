@@ -149,7 +149,11 @@ export function StoryEventPresentation({ lang, eventTitle, preset, mode, reduced
   useEffect(() => {
     if (covered) { coverRef.current?.focus({ preventScroll: true }); return undefined; }
     const frame = requestAnimationFrame(() => {
-      contentRef.current?.querySelector<HTMLElement>('[data-role="story.dialogue.next"], [role="dialog"] button:not([disabled])')?.focus({ preventScroll: true });
+      // Prefer Next explicitly: a selector list returns the first match in DOM order, which would be Log/Close (cancel).
+      const root = contentRef.current;
+      const target = root?.querySelector<HTMLElement>('[data-role="story.dialogue.next"]')
+        ?? root?.querySelector<HTMLElement>('[role="dialog"] .skin-dialogue, [role="dialog"] [tabindex="0"]');
+      target?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [covered, runId]);
