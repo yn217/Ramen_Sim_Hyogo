@@ -162,6 +162,8 @@ for (const [assetId, vesselId] of [["BWL006", "vessel.divided_platter"], ["BWL00
   test(`${assetId} tasting steam follows the primary noodle surface`, async ({ page }) => {
     test.setTimeout(90_000);
     await startFree(page, SIZES[1]);
+    // The tsukemen set is only selectable for the explicit tsukemen recipe (a ramen draft is never silently converted).
+    if (assetId === "BWL007") await page.getByRole("combobox", { name: "レシピ" }).selectOption("recipe.prototype.tsukemen_trial");
     await page.locator('[data-role="kitchen.bowl-change"]').click();
     await page.locator(`.bowl-card[data-bowl="${assetId}"]`).click();
     await expect(page.locator('[data-role="bowl-select-panel"]')).toHaveCount(0);

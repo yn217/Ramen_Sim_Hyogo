@@ -24,7 +24,12 @@ export interface TastingSteamPose {
 export type TastingRevealPhase = "intro" | "reveal" | "result";
 
 const CAMERA_DURATION_MS = 1_350;
-const CAMERA_ZOOM = 1.13;
+/**
+ * The dish is fitted to ~98% of the stage canvas, so the settled camera must not zoom beyond that fit (it cut the bowl and ran
+ * under the result window). The push-in therefore starts pulled back and ends exactly at the fitted size.
+ */
+const CAMERA_START_ZOOM = 0.86;
+const CAMERA_ZOOM = 1;
 const CAMERA_PAN_Y_RATIO = 0.028;
 const STEAM_CYCLE_MS = 1_900;
 const STEAM_RISE_PX = 42;
@@ -62,10 +67,12 @@ export function tastingCameraPoseAt(
   focus: Point2,
   zoom: number,
   pan: Point2,
+  /** Zoom at progress 0 (1 = the fitted base size). */
+  startZoom = 1,
 ): TastingRevealCameraPose {
   const rawProgress = durationMs > 0 ? elapsedMs / durationMs : 1;
   const progress = easeTastingCamera(rawProgress);
-  const currentZoom = 1 + (zoom - 1) * progress;
+  const currentZoom = startZoom + (zoom - startZoom) * progress;
   return {
     x: base.x + (focus.x - base.pivotX) * base.scaleX * (1 - currentZoom) + pan.x * progress,
     y: base.y + (focus.y - base.pivotY) * base.scaleY * (1 - currentZoom) + pan.y * progress,
@@ -155,7 +162,7 @@ export function startTastingReveal(
       if (particle.sprite && steamFrames.length) particle.sprite.texture = steamFrames[2]!;
     }
   } else if (phase === "result") {
-    const camera = tastingCameraPoseAt(CAMERA_DURATION_MS, CAMERA_DURATION_MS, base, focus, CAMERA_ZOOM, tastingCameraPanForViewport(viewport.height));
+    const camera = tastingCameraPoseAt(CAMERA_DURATION_MS, CAMERA_DURATION_MS, base, focus, CAMERA_ZOOM, tastingCameraPanForViewport(viewport.height), CAMERA_START_ZOOM);
     sceneRoot.position.set(camera.x, camera.y);
     sceneRoot.scale.set(camera.scaleX, camera.scaleY);
     for (const particle of particles) {
@@ -167,7 +174,7 @@ export function startTastingReveal(
     ticker = (frame) => {
       elapsedMs += Math.min(MAX_TICK_MS, Math.max(0, frame.deltaMS || 0));
       options.onProgress?.(elapsedMs);
-      const camera = tastingCameraPoseAt(elapsedMs, CAMERA_DURATION_MS, base, focus, CAMERA_ZOOM, tastingCameraPanForViewport(viewport.height));
+      const camera = tastingCameraPoseAt(elapsedMs, CAMERA_DURATION_MS, base, focus, CAMERA_ZOOM, tastingCameraPanForViewport(viewport.height), CAMERA_START_ZOOM);
       sceneRoot.position.set(camera.x, camera.y);
       sceneRoot.scale.set(camera.scaleX, camera.scaleY);
       for (const particle of particles) {
@@ -189,6 +196,10 @@ export function startTastingReveal(
     // flashing the unzoomed bowl until the next browser frame.
     ticker({ deltaMS: 0 } as Ticker);
   } else {
+    // Intro: the dish waits pulled back, ready for the push-in.
+    const camera = tastingCameraPoseAt(0, CAMERA_DURATION_MS, base, focus, CAMERA_ZOOM, tastingCameraPanForViewport(viewport.height), CAMERA_START_ZOOM);
+    sceneRoot.position.set(camera.x, camera.y);
+    sceneRoot.scale.set(camera.scaleX, camera.scaleY);
     for (const particle of particles) particle.node.alpha = 0;
   }
 

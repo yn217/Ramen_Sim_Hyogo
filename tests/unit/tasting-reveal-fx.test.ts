@@ -54,7 +54,9 @@ describe("tasting reveal Pixi effects", () => {
     expect(scene.children).toHaveLength(1);
     const tick = [...listeners][0]!;
     tick({ deltaMS: 50 } as Ticker);
-    expect(scene.scale.x).toBeGreaterThan(1.5);
+    // The push-in starts pulled back (0.86 of the fitted size) and has begun to close in, but never passes the fit.
+    expect(scene.scale.x).toBeGreaterThan(1.5 * 0.86);
+    expect(scene.scale.x).toBeLessThanOrEqual(1.5);
     reveal.dispose();
     reveal.dispose();
     expect(listeners.size).toBe(0);
@@ -97,7 +99,8 @@ describe("tasting reveal Pixi effects", () => {
 
     for (let frame = 0; frame < 27; frame += 1) tick({ deltaMS: 50 } as Ticker);
     expect(onRevealComplete).toHaveBeenCalledTimes(1);
-    expect(scene.scale.x).toBeCloseTo(1.13);
+    // Settles exactly at the fitted size: a larger final zoom cut the bowl at the canvas edge.
+    expect(scene.scale.x).toBeCloseTo(1);
     tick({ deltaMS: 50 } as Ticker);
     expect(onRevealComplete).toHaveBeenCalledTimes(1);
 
@@ -120,7 +123,8 @@ describe("tasting reveal Pixi effects", () => {
 
     const second = startTastingReveal(app, scene, [{ x: 0.5, y: 0.55 }], false, scene.children.length, { phase: "reveal", elapsedMs });
     expect(second.elapsedMs).toBe(elapsedMs);
-    expect(scene.scale.x).toBeGreaterThan(1);
+    // Rebuilding mid-reveal restores the pose of that exact moment, not the start and not the end.
+    expect(scene.scale.x).toBeCloseTo(0.86 + 0.14 * easeTastingCamera(500 / 1350), 5);
     [...listeners][0]!({ deltaMS: 50 } as Ticker);
     expect(second.elapsedMs).toBe(550);
     second.dispose();
@@ -136,7 +140,7 @@ describe("tasting reveal Pixi effects", () => {
     const reveal = startTastingReveal(app, scene, [{ x: 0.5, y: 0.55 }], false, 0, { phase: "result" });
 
     expect(add).not.toHaveBeenCalled();
-    expect(scene.scale.x).toBeCloseTo(1.13);
+    expect(scene.scale.x).toBeCloseTo(1);
     expect(scene.position.y).toBeLessThan(20);
     reveal.dispose();
     expect(remove).not.toHaveBeenCalled();
