@@ -274,5 +274,10 @@
   "proto.tasting.delta_label": "前回との差",
   "proto.play.taste_disabled.already": "この一杯はもう試食したよ。具材や技法を変えると、もう一度試食できるよ。",
   "proto.play.taste_disabled.empty": "具材を置くと試食できるよ。",
-  "proto.hud.story_goal": "目標: {goal}"
+  "proto.hud.story_goal": "目標: {goal}",
+  "proto.tasting.rank.SSS": "最高の一杯！ 感動しちゃった…！",
+  "proto.tasting.rank.S": "すごい！ 大成功だよ！",
+  "proto.tasting.rank.A": "いい出来！ もうひと工夫でもっと上を目指せるよ。",
+  "proto.tasting.rank.B": "おいしくできたよ。ここからもっと良くなるね。",
+  "proto.tasting.rank.C": "うーん、今回は惜しかった…。でも大丈夫、次に活かそう！"
 }

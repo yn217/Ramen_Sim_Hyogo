@@ -12,6 +12,8 @@ export interface TastingPresentationProps {
   portraitSrc: string;
   speakerName: string;
   /** Koharu lines by phase and the evaluation comment (all already localized by the caller). */
+  /** Rank badge (Issue #76); absent while the rank config is pending BAL01. */
+  rank?: { label: string; line: string; index: number };
   lines: { intro: string; reveal: string; result: string; comment: string; /** Trend against the previous tasting and the next-step hint. */ trend?: string; hint?: string };
   labels: { dialog: string; stage: string; skip: string; replay: string; back: string; commentTitle: string; deltaLabel?: string };
   /** Renders the Pixi stage (camera, steam). Receives the contract props; Codex owns what is drawn. */
@@ -23,7 +25,7 @@ export interface TastingPresentationProps {
  * Full-screen reveal scene: dims the editor, shows the stage, Koharu's reaction and the six gauges one after another.
  * Holds only view state (phase, run id, how many gauges are visible); results are inputs, never recomputed here.
  */
-export function TastingPresentation({ recipe, reducedMotion, gauges, portraitSrc, speakerName, lines, labels, renderStage, onBackToEdit }: TastingPresentationProps) {
+export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portraitSrc, speakerName, lines, labels, renderStage, onBackToEdit }: TastingPresentationProps) {
   const count = gauges.length;
   const [state, dispatch] = useReducer(
     (current: ReturnType<typeof initialTastingState>, event: Parameters<typeof tastingReducer>[1]) => tastingReducer(current, event, reducedMotion, count),
@@ -78,6 +80,7 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, portraitSrc
       <div className="tasting-koharu" aria-hidden="true"><img src={portraitSrc} alt="" draggable={false} /></div>
       <p className="tasting-bubble" role="status" aria-live="polite" data-role="tasting.bubble"><strong>{speakerName}</strong><span>{line}</span></p>
       <section className="tasting-result" data-role="tasting.result" data-visible={state.phase === "result"} aria-hidden={state.phase !== "result"}>
+        {rank ? <div className="tasting-rank" data-role="tasting.rank" data-rank={rank.label} data-rank-index={rank.index} data-visible={resultReady}><strong aria-label={rank.label}>{rank.label}</strong><span>{rank.line}</span></div> : null}
         <div className="tasting-gauges" role="group" aria-label={labels.dialog}>
           {gauges.map((gauge, index) => {
             const shown = index < state.gaugesShown;

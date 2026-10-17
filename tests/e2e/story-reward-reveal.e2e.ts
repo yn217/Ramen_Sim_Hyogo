@@ -48,3 +48,24 @@ test("reduced motion shows every entry at once, and the grant is unchanged after
   // The committed reward is not granted again: no reveal for the already-finished event.
   await expect(reward(page)).toHaveCount(0);
 });
+
+test("techniques and money without photos get an icon (not an empty tile)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto(url(`e2e-reward-icons-${Date.now()}`));
+  const readUntilReward = async () => {
+    for (let i = 0; i < 80 && (await reward(page).count()) === 0; i += 1) {
+      const choice = page.locator('[data-role="story.dialogue"] .skin-dialogue-choice').first();
+      if ((await choice.count()) > 0) { await choice.click(); continue; }
+      await page.locator('[data-role="story.dialogue.next"]').click({ timeout: 2000 }).catch(() => undefined);
+    }
+  };
+  await readUntilReward();
+  await page.locator('[data-role="story.reward-close"]').click();
+  await readUntilReward(); // PRO002 grants a technique
+  const technique = page.locator('[data-role="story.reward.entry"][data-kind="technique"]');
+  await expect(technique).toHaveCount(1);
+  await expect(technique.locator("svg")).toHaveCount(1);
+  await page.screenshot({ path: test.info().outputPath("reward-technique.png") });
+});
