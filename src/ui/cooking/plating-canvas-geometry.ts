@@ -160,8 +160,11 @@ export function tastingSteamAnchorsInCanvas(width: number, height: number, vesse
 export function bowlBrothSurfaceInCanvas(width: number, height: number, requestedScale = BROTH_SURFACE_SCALE, vessel: PrototypeVessel = prototypeVessel): BowlOpeningRect {
   if (!Number.isFinite(requestedScale) || requestedScale < 1 || requestedScale > BROTH_SURFACE_SCALE) throw new Error("invalid_broth_surface_scale");
   const liquid = bowlSurfaceRegionInCanvas(width, height, "broth", vessel);
-  const scaledWidth = liquid.width * requestedScale;
-  const scaledHeight = liquid.height * requestedScale;
+  // Separate broth wells (platter/tsukemen dipping cups) are already tightly fitted to
+  // their authored rim. Only a shared ramen bowl gets the fuller-soup expansion.
+  const scale = vessel.surfaceRegions?.some((region) => region.role === "broth") ? 1 : requestedScale;
+  const scaledWidth = liquid.width * scale;
+  const scaledHeight = liquid.height * scale;
   return {
     ...liquid,
     left: liquid.centerX - scaledWidth / 2,

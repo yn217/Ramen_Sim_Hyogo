@@ -330,10 +330,22 @@ it("keeps divided-platter broth, noodles, and topping wells on independent vesse
   expect(placementPlane.width).toBeGreaterThan(toppingWell.width * 4);
   expect(bowlBrothSurfaceInCanvas(1280, 720, 1, platter).centerX).toBeCloseTo(brothWell.centerX, 12);
   expect(bowlBrothSurfaceInCanvas(1280, 720, 1, platter).centerY).toBeCloseTo(brothWell.centerY, 12);
+  const platterBroth = bowlBrothSurfaceInCanvas(1280, 720, BROTH_SURFACE_SCALE, platter);
+  expect(platterBroth.width).toBeCloseTo(brothWell.width, 12);
+  expect(platterBroth.height).toBeCloseTo(brothWell.height, 12);
   expect(Math.abs(noodleWell.centerX - brothWell.centerX)).toBeGreaterThan(100);
   expect(Math.abs(toppingWell.centerY - brothWell.centerY)).toBeGreaterThan(70);
   expect(surfaceRegionRenderScaleForRole(platter?.surfaceRegions, "toppings")).toBe(0.3);
   expect(surfaceRegionRenderScaleForRole(prototypeVessel.surfaceRegions, "toppings")).toBe(1);
+});
+
+it("keeps an independently authored tsukemen dipping surface within its small rim", () => {
+  const tsukemen = prototypeVesselForId("vessel.tsukemen_set");
+  expect(tsukemen).toBeDefined();
+  if (!tsukemen) throw new Error("missing_tsukemen_set");
+  const dippingWell = bowlSurfaceRegionInCanvas(1600, 900, "broth", tsukemen);
+  const dippingBroth = bowlBrothSurfaceInCanvas(1600, 900, BROTH_SURFACE_SCALE, tsukemen);
+  expect(dippingBroth).toEqual(dippingWell);
 });
 
 it("does not apply vessel projection twice to an ingredient drop viewport", () => {
