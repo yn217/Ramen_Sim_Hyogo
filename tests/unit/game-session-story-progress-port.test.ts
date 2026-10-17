@@ -4,9 +4,9 @@ import { MemorySavePort, type SavePort } from "../../src/systems/save/save.js";
 import type { StoryProgress } from "../../src/ui/screens/story-map-session.js";
 
 const emptyCatalog = { offers: {}, ingredients: {}, techniques: {} };
-const progress = (money = 125): StoryProgress => ({
-  completedEventIds: ["PRO001"], unlockedIngredientIds: ["ingredient.onion"], unlockedTechniqueIds: [], flags: ["story.prologue"], money,
-  occurrenceHistory: ["PRO001:once"], ingredientUnlockGameDays: { "ingredient.onion": 1 }, techniqueUnlockGameDays: {}, visitedRegions: { "region.suishin": { firstVisitedGameDay: 1, visitIds: ["visit:region.suishin"] } },
+const progress = (money = 125, legacyOnionUnlock = false): StoryProgress => ({
+  completedEventIds: ["PRO001"], unlockedIngredientIds: legacyOnionUnlock ? ["ingredient.onion"] : [], unlockedTechniqueIds: [], flags: ["story.prologue"], money,
+  occurrenceHistory: ["PRO001:once"], ingredientUnlockGameDays: legacyOnionUnlock ? { "ingredient.onion": 1 } : {}, techniqueUnlockGameDays: {}, visitedRegions: { "region.suishin": { firstVisitedGameDay: 1, visitIds: ["visit:region.suishin"] } },
 });
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -56,10 +56,10 @@ it("replaces only the story slot on new game and preserves the free-cooking save
 it("copies a valid legacy story save into the canonical game slot without deleting the source", () => {
   const savePort = new MemorySavePort();
   const oldKey = "ramen-sim.story-map.v1:slot1";
-  const legacy = memoryStorage({ [oldKey]: JSON.stringify({ schemaVersion: 1, state: progress(77) }) });
+  const legacy = memoryStorage({ [oldKey]: JSON.stringify({ schemaVersion: 1, state: progress(77, true) }) });
   const story = adapter(savePort, legacy);
 
-  expect(story.load()).toEqual({ status: "ok", state: progress(77) });
+  expect(story.load()).toEqual({ status: "ok", state: progress(77, true) });
   expect(savePort.read(STORY_GAME_SAVE_SLOT)?.state.inventory.money).toBe(77);
   expect(legacy.getItem(oldKey)).not.toBeNull();
 });

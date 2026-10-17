@@ -60,6 +60,19 @@ it("keeps legacy events playable when their ingredient reward is already unlocke
   expect(session.snapshot.inventory.money).toBe(15);
 });
 
+it("rejects new ingredient unlocks submitted through the generic story-progress save port", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  const progress = {
+    completedEventIds: ["AW001"], unlockedIngredientIds: ["ingredient.onion"], unlockedTechniqueIds: [],
+    flags: [], money: 10, occurrenceHistory: ["AW001:once"],
+  };
+
+  expect(session.commitStoryProgress(progress, "story-slot")).toEqual({ ok: false, reason: "acquisition_required" });
+  expect(session.snapshot.storyProgress).toBeUndefined();
+  expect(port.read("story-slot")).toBeUndefined();
+});
+
 it("connects edit, purchase, save and load without losing the draft", () => {
   const port = new MemorySavePort();
   const session = new GameSession(createNewGame(catalog, 10), port);

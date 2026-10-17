@@ -86,7 +86,11 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
           return { status: "corrupt", reason: checked.reason };
         }
         const port = this.getSavePort();
-        const session = new GameSession(createNewGame(EMPTY_CATALOG, checked.state.money), port);
+        // Legacy progress may already contain legitimate ingredient unlocks from before acquisition minigames existed.
+        // Seed those as the session's starting facts so migration preserves them without granting new unlocks or stock.
+        const legacyGame = createNewGame(EMPTY_CATALOG, checked.state.money);
+        legacyGame.storyProgress = structuredClone(checked.state);
+        const session = new GameSession(legacyGame, port);
         const committed = session.commitStoryProgress(checked.state, this.slotId);
         if (!committed.ok) {
           this.corruptSource = "legacy";

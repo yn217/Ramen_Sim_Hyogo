@@ -50,6 +50,10 @@ export class GameSession {
   commitStoryProgress(progress: EventState, slotId: string): { ok: true } | { ok: false; reason: string } {
     if (!slotId.trim()) return { ok: false, reason: "save_slot_required" };
     if (!Number.isSafeInteger(progress.money) || progress.money < 0) return { ok: false, reason: "invalid_story_money" };
+    const alreadyUnlocked = new Set(this.state.storyProgress?.unlockedIngredientIds ?? []);
+    if (progress.unlockedIngredientIds.some((id) => !alreadyUnlocked.has(id))) {
+      return { ok: false, reason: "acquisition_required" };
+    }
     const { money, ...storyProgress } = structuredClone(progress);
     const next: GameState = {
       ...this.state,
