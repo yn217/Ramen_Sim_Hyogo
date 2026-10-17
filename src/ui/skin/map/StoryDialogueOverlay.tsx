@@ -38,7 +38,7 @@ const u = (n: number): string => `calc(var(--u) * ${n})`;
 const LOG_CAP = 200;
 
 export function appendLogEntry(prev: StoryBacklogEntry[], entry: StoryBacklogEntry): StoryBacklogEntry[] {
-  if (prev.length > 0 && prev[prev.length - 1]!.nodeId === entry.nodeId) return prev;
+  if (prev.length > 0 && prev[prev.length - 1]!.seq === entry.seq) return prev;
   const next = [...prev, entry];
   return next.length > LOG_CAP ? next.slice(next.length - LOG_CAP) : next;
 }
@@ -62,6 +62,11 @@ export function StoryDialogueOverlay({ dialogue, text, speakerName, hudT, onComp
   const [history, setHistory] = useState<StoryBacklogEntry[]>([]);
   const [logOpen, setLogOpen] = useState(false);
   const logButtonRef = useRef<HTMLButtonElement>(null);
+  /** Element that opened the log; focus returns there on close. */
+  const logOpenerRef = useRef<HTMLElement | null>(null);
+  /** Monotonic entry id: one per rendered view object, so strict-mode double effects dedupe but a revisited node still logs. */
+  const seqRef = useRef(0);
+  const loggedViewRef = useRef<DialogueView | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const prevSpeakerRef = useRef<string | undefined>(view?.type === "line" ? view.speakerId : undefined);
@@ -76,7 +81,9 @@ export function StoryDialogueOverlay({ dialogue, text, speakerName, hudT, onComp
   // Session log: records only the lines the overlay has actually rendered.
   useEffect(() => {
     if (!view || view.type !== "line") return;
-    const entry: StoryBacklogEntry = { nodeId: view.nodeId, speakerId: view.speakerId, textKey: view.textKey };
+    if (loggedViewRef.current === view) return;
+    loggedViewRef.current = view;
+    const entry: StoryBacklogEntry = { seq: ++seqRef.current, nodeId: view.nodeId, speakerId: view.speakerId, textKey: view.textKey };
     setHistory((prev) => appendLogEntry(prev, entry));
   }, [view]);
 
@@ -119,14 +126,22 @@ export function StoryDialogueOverlay({ dialogue, text, speakerName, hudT, onComp
     }
   };
   const advance = (): void => { if (!done && !exitingRef.current && !logOpen && view?.type === "line") sync(runner.advance()); };
+  const openLog = (): void => {
+    if (exitingRef.current) return;
+    logOpenerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setLogOpen(true);
+  };
   const closeLog = (): void => {
     setLogOpen(false);
-    logButtonRef.current?.focus();
+    const opener = logOpenerRef.current;
+    logOpenerRef.current = null;
+    // Restore after React re-enables the siblings (they are inert while the log is open).
+    window.setTimeout(() => { (opener && opener.isConnected ? opener : logButtonRef.current)?.focus(); }, 0);
   };
   const choose = (id: string): void => {
     if (exitingRef.current || logOpen) return;
     const picked = view?.type === "choice" ? view.options.find((option) => option.id === id) : undefined;
-    if (picked) setHistory((prev) => appendLogEntry(prev, { nodeId: `choice:${id}`, speakerId: "choice", textKey: picked.textKey }));
+    if (picked) setHistory((prev) => appendLogEntry(prev, { seq: ++seqRef.current, nodeId: `choice:${id}`, speakerId: "choice", textKey: picked.textKey }));
     sync(runner.choose(id));
   };
 
@@ -138,12 +153,12 @@ export function StoryDialogueOverlay({ dialogue, text, speakerName, hudT, onComp
       <div aria-hidden="true" className="story-dialogue-vignette" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
       <div aria-hidden="true" className="story-dialogue-bar story-dialogue-bar-top" style={{ position: "absolute", left: 0, right: 0, top: 0, height: "6%", background: "#000", pointerEvents: "none" }} />
       <div aria-hidden="true" className="story-dialogue-bar story-dialogue-bar-bottom" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "6%", background: "#000", pointerEvents: "none" }} />
-      <button ref={logButtonRef} type="button" data-role="story.dialogue.log" onClick={() => setLogOpen(true)} aria-haspopup="dialog" aria-expanded={logOpen}
+      <button ref={logButtonRef} type="button" data-role="story.dialogue.log" onClick={openLog} inert={logOpen} aria-haspopup="dialog" aria-expanded={logOpen}
         style={{ position: "absolute", right: u(180), top: u(24), font: "inherit", fontWeight: 700, fontSize: u(26), padding: `${u(6)} ${u(18)}`, borderRadius: u(10), border: `${u(2)} solid #c8892a`, background: "rgba(255,248,230,.9)", cursor: "pointer" }}>{hudT("dialogue.log")}</button>
-      <button type="button" onClick={() => exit(onCancel)} aria-label={labels.close}
+      <button type="button" inert={logOpen} onClick={() => { if (!logOpen) exit(onCancel); }} aria-label={labels.close}
         style={{ position: "absolute", right: u(24), top: u(24), font: "inherit", fontWeight: 700, fontSize: u(26), padding: `${u(6)} ${u(18)}`, borderRadius: u(10), border: `${u(2)} solid #c8892a`, background: "rgba(255,248,230,.9)", cursor: "pointer" }}>{labels.close}</button>
       {view ? (
-        <div ref={boxRef} style={{ position: "absolute", left: u(320), top: u(790) }}>
+        <div ref={boxRef} inert={logOpen} style={{ position: "absolute", left: u(320), top: u(790) }}>
           {view.type === "line" && view.effectId !== undefined && efxUrl(view.effectId) ? (
             <img key={view.nodeId} src={efxUrl(view.effectId)} alt="" aria-hidden="true" draggable={false} className="story-emote"
               style={{ left: u(-20), top: u(-150), width: u(150), height: u(150) }} />
@@ -160,6 +175,7 @@ export function StoryDialogueOverlay({ dialogue, text, speakerName, hudT, onComp
             autoActive={auto && !logOpen} onAdvance={advance}
             onChoose={choose}
             onSkip={advance}
+            onLog={openLog}
             onAuto={() => { if (logOpen) return; setAuto(!auto); runner.setAutoAdvance(!auto); }} />
           {view.type === "line" ? (
             <button type="button" data-role="story.dialogue.next" onClick={advance}

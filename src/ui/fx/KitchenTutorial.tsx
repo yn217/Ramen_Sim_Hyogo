@@ -313,7 +313,12 @@ export function KitchenTutorial() {
   }, [running, step]);
 
   // The card remounts per step (entry animation); move keyboard focus to the new primary button.
-  useEffect(() => { cardRef.current?.querySelector<HTMLButtonElement>(".kt-primary")?.focus(); }, [step, running]);
+  // Only when focus is not already on something the player is using (a step that advances on their own action keeps focus there).
+  useEffect(() => {
+    const active = document.activeElement;
+    if (active && active !== document.body && !cardRef.current?.contains(active)) return;
+    cardRef.current?.querySelector<HTMLButtonElement>(".kt-primary")?.focus();
+  }, [step, running]);
 
   if (!running) return null;
 

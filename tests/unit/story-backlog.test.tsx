@@ -6,10 +6,10 @@ import type { DialogueDefinition } from "../../src/systems/dialogue/DialogueRunn
 
 describe("story backlog", () => {
   it("dedupes the same node and caps at 200 entries", () => {
-    let log = appendLogEntry([], { nodeId: "a", speakerId: "koharu", textKey: "k.a" });
-    log = appendLogEntry(log, { nodeId: "a", speakerId: "koharu", textKey: "k.a" });
+    let log = appendLogEntry([], { seq: 1, nodeId: "a", speakerId: "koharu", textKey: "k.a" });
+    log = appendLogEntry(log, { seq: 1, nodeId: "a", speakerId: "koharu", textKey: "k.a" });
     expect(log).toHaveLength(1);
-    for (let i = 0; i < 250; i += 1) log = appendLogEntry(log, { nodeId: `n${i}`, speakerId: "koharu", textKey: `k.${i}` });
+    for (let i = 0; i < 250; i += 1) log = appendLogEntry(log, { seq: i + 2, nodeId: `n${i}`, speakerId: "koharu", textKey: `k.${i}` });
     expect(log).toHaveLength(200);
     expect(log[0]!.nodeId).toBe("n50");
   });

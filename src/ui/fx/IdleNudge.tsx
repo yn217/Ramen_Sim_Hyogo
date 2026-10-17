@@ -44,6 +44,8 @@ export function IdleNudge({ hintKey, targetSelector, text, reducedMotion, disabl
   useFxEvents(() => activityRef.current());
 
   useEffect(() => {
+    // A different hint since the last show re-allows that one later (A shown -> B -> A shows again).
+    if (hintKey !== lastShownRef.current) lastShownRef.current = undefined;
     if (disabled || !hintKey) {
       clearNudge();
       setVisible(false);

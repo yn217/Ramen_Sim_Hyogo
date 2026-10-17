@@ -14,11 +14,16 @@ import "./story-service.css";
 
 const SHOP_TEXT: Record<"ja" | "en", Record<string, string>> = { ja: shopJa as Record<string, string>, en: shopEn as Record<string, string> };
 const SERVICE_TEXT = {
-  ja: { serve: "営業する", served: "本日は営業済み", noRecipe: "試食したレシピがあると営業できます", title: "本日の営業結果", customers: "来店", servedCount: "提供", unserved: "提供できず", revenue: "売上", reactions: "お客さんの声", already: "本日はもう営業しました" },
-  en: { serve: "Open the shop", served: "Already open today", noRecipe: "Taste a recipe first to open the shop", title: "Today's service", customers: "Customers", servedCount: "Served", unserved: "Not served", revenue: "Sales", reactions: "Customer voices", already: "The shop has already opened today" },
+  ja: { serve: "営業する", served: "本日は営業済み", noRecipe: "試食したレシピがあると営業できます", title: "本日の営業結果", customers: "来店", servedCount: "提供", unserved: "提供できず", revenue: "売上", reactions: "お客さんの声", already: "本日はもう営業しました", stockShort: "材料が足りず、提供できないお客さんがいました。仕入れを増やしましょう。" },
+  en: { serve: "Open the shop", served: "Already open today", noRecipe: "Taste a recipe first to open the shop", title: "Today's service", customers: "Customers", servedCount: "Served", unserved: "Not served", revenue: "Sales", reactions: "Customer voices", already: "The shop has already opened today", stockShort: "Some customers could not be served for lack of ingredients. Stock up next time." },
 } as const;
 /** Reaction lines shown in the result card (display only; the counts come from the saved record). */
 const MAX_REACTIONS = 6;
+/** Player-facing text for serve / end-day failure codes; unknown codes get a generic line (the code stays in data-reason). */
+const REASON_TEXT: Record<"ja" | "en", Record<string, string>> = {
+  ja: { no_tasted_recipe: "試食したレシピがあると営業できます", service_closed: "本日の営業時間は終わりました", wrong_phase: "今は営業できません", wrong_day: "日付が変わりました。もう一度お試しください", service_simulation_unavailable: "営業の準備ができませんでした", save_write_failed: "保存できませんでした", generic: "うまくいきませんでした。もう一度お試しください" },
+  en: { no_tasted_recipe: "Taste a recipe first to open the shop", service_closed: "Today's service is over", wrong_phase: "The shop cannot open right now", wrong_day: "The day changed. Please try again", service_simulation_unavailable: "The shop could not be prepared", save_write_failed: "Could not save", generic: "Something went wrong. Please try again" },
+};
 
 /** Read-only result of today's committed service. Values are the saved record; nothing is recalculated here. */
 function StoryServiceResult({ sales, lang }: { sales: ServiceDayResult; lang: "ja" | "en" }) {
@@ -35,6 +40,7 @@ function StoryServiceResult({ sales, lang }: { sales: ServiceDayResult; lang: "j
         <div><dt>{t.unserved}</dt><dd data-role="story.service.unserved">{unserved}</dd></div>
         <div><dt>{t.revenue}</dt><dd data-role="story.service.revenue">{sales.revenue}</dd></div>
       </dl>
+      {served === 0 && unserved > 0 ? <p className="story-service-result__note" data-role="story.service.stock-short">{t.stockShort}</p> : null}
       {lines.length > 0 ? (
         <>
           <span className="story-service-result__label">{t.reactions}</span>
@@ -74,6 +80,7 @@ export function StoryKitchenPanel({ port, catalogue, rules, startingRecipe, cont
   const [error, setError] = useState<string | null>(null);
   const [tasteCount, setTasteCount] = useState(0);
   const [entryCount, setEntryCount] = useState(0);
+  const [serving, setServing] = useState(false);
   const refresh = () => { setVersion((value) => value + 1); onChanged?.(); };
 
   const opened = useMemo(() => StoryCookingSession.open({ host: port, catalogue, rules, startingRecipe, completedEventIds }), [port, catalogue, rules, startingRecipe, completedEventIds, tasteCount]);
@@ -91,23 +98,28 @@ export function StoryKitchenPanel({ port, catalogue, rules, startingRecipe, cont
   const result = kitchen.contestResult(contests[CONTEST_ID]!, "entry-1");
   const facts = kitchen.objectiveFacts();
   const nameOf = (id: string) => text(`story.item.${id}`);
+  const serviceText = SERVICE_TEXT[lang];
+  const todaySales = port.todaySales();
+  const hasMenu = port.menuRecipeId() !== undefined;
+  const canServe = !todaySales && hasMenu;
+  const reasonText = (reason: string): string => REASON_TEXT[lang][reason]
+    ?? (/^(recipe_evaluation_failed|missing_|unknown_)/.test(reason) ? REASON_TEXT[lang].service_simulation_unavailable! : REASON_TEXT[lang].generic!);
 
   return (
     <section data-role="story.kitchen" aria-label="story kitchen" style={{ display: "grid", gap: "0.6rem", padding: "1rem", maxWidth: "46rem", fontFamily: "inherit" }}>
       <header style={{ display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "baseline" }}>
         <strong data-role="story.day">{lang === "ja" ? `${day.gameDay}日目 ${SEASON_NAME.ja[day.season]} ${day.dayOfSeason}/${day.seasonLengthDays}` : `Day ${day.gameDay} ${SEASON_NAME.en[day.season]} ${day.dayOfSeason}/${day.seasonLengthDays}`}</strong>
         <span data-role="story.money">{lang === "ja" ? "所持金" : "Money"}: {port.money}</span>
-        {(() => {
-          const t = SERVICE_TEXT[lang];
-          const sales = port.todaySales();
-          const canServe = !sales && port.menuRecipeId() !== undefined;
-          return <button type="button" data-role="story.serve" disabled={!canServe} title={sales ? t.already : canServe ? undefined : t.noRecipe}
-            onClick={(event) => { event.currentTarget.disabled = true; const r = port.serveDay(port.gameDay); if (r.ok) ok(); else fail(r.reason); }}>{sales ? t.served : t.serve}</button>;
-        })()}
+        <button type="button" data-role="story.serve" disabled={!canServe || serving} title={todaySales ? serviceText.already : canServe ? undefined : serviceText.noRecipe}
+          onClick={() => {
+            if (serving) return;
+            setServing(true);
+            try { const r = port.serveDay(port.gameDay); if (r.ok) ok(); else fail(r.reason); } finally { setServing(false); }
+          }}>{todaySales ? serviceText.served : serviceText.serve}</button>
         <button type="button" data-role="story.end-day" onClick={() => { const r = port.advanceDay(port.gameDay); if (r.ok) ok(); else fail(r.reason); }}>{lang === "ja" ? "一日を終える" : "End day"}</button>
       </header>
-      {port.todaySales() ? <StoryServiceResult sales={port.todaySales()!} lang={lang} /> : null}
-      {!port.todaySales() && port.menuRecipeId() === undefined ? <p data-role="story.serve-hint" style={{ margin: 0, fontSize: "0.85em" }}>{SERVICE_TEXT[lang].noRecipe}</p> : null}
+      {todaySales ? <StoryServiceResult sales={todaySales} lang={lang} /> : null}
+      {!todaySales && !hasMenu ? <p data-role="story.serve-hint" style={{ margin: 0, fontSize: "0.85em" }}>{SERVICE_TEXT[lang].noRecipe}</p> : null}
       <p data-role="story.pack-rule" style={{ margin: 0, fontSize: "0.85em" }}>{STORY_PACK_RULE_TEXT[lang]}</p>
       <p style={{ margin: 0 }}>{lang === "ja" ? "料理" : "Dish"}: <span data-role="story.recipe">{kitchen.snapshot.recipe.id}</span></p>
       <ul data-role="story.packs" style={{ margin: 0, paddingLeft: "1.2rem" }}>
@@ -133,7 +145,7 @@ export function StoryKitchenPanel({ port, catalogue, rules, startingRecipe, cont
       <p data-role="story.contest-result" style={{ margin: 0 }}>
         {result.ok && result.value ? `${result.value.rulesVersion}: ${result.value.score} (${result.value.tier})` : lang === "ja" ? "大会: 未出品" : "Contest: not entered"}
       </p>
-      {error ? <p role="alert" data-role="story.error" style={{ margin: 0, color: "#a02020" }}>{error === "insufficient_funds" ? (lang === "ja" ? "所持金が足りません" : "Not enough money") : error.startsWith("insufficient_inventory") ? notice.insufficient : error}</p> : null}
+      {error ? <p role="alert" data-role="story.error" data-reason={error} style={{ margin: 0, color: "#a02020" }}>{error === "insufficient_funds" ? (lang === "ja" ? "所持金が足りません" : "Not enough money") : error.startsWith("insufficient_inventory") ? notice.insufficient : reasonText(error)}</p> : null}
     </section>
   );
 }

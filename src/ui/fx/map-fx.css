@@ -115,6 +115,10 @@
   animation: none !important;
   transition: none !important;
 }
+/* Same static selection glow as the OS reduced-motion path below. */
+.five-map-screen[data-reduced-motion="true"] .fx-marker.is-selected .fx-marker-art {
+  filter: drop-shadow(0 0 calc(var(--u) * 6) rgba(243, 207, 106, 0.8));
+}
 
 @media (prefers-reduced-motion: reduce) {
   .five-map-screen *,

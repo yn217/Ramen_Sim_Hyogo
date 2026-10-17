@@ -34,7 +34,7 @@
       "shots": [
         {
           "id": "PRO002_anticipation",
-          "soundCueId": "sfx.pot_bubble",
+          "soundCueId": "sfx.noodle_boil",
           "phase": "anticipation",
           "durationMs": 450,
           "visual": "rough:PRO002_stir",

@@ -101,6 +101,8 @@ function SpeechBubble({ name, children }: { name: string; children: ReactNode })
   const [typed, setTyped] = useState<{ text: string; count: number }>({ text: "", count: 0 });
   const speakCountRef = useRef(0);
   const hopTimerRef = useRef(0);
+  /** Portrait that received the hop class, so unmount can remove it (bubbleRef is already null in cleanup). */
+  const hoppedPortraitRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (text === null) return;
@@ -142,6 +144,8 @@ function SpeechBubble({ name, children }: { name: string; children: ReactNode })
     void portrait.offsetWidth;
     portrait.classList.add("ks-hop");
     window.clearTimeout(hopTimerRef.current);
+    hoppedPortraitRef.current?.classList.remove("ks-hop");
+    hoppedPortraitRef.current = portrait;
     hopTimerRef.current = window.setTimeout(() => portrait.classList.remove("ks-hop"), 420);
   }, [text]);
 

@@ -22,10 +22,12 @@ export const STORY_SERVICE_MENU_REVISION = 1;
 export const storyServiceTransactionId = (gameDay: number): string => `story-shop:commit:${gameDay}`;
 export const storyServiceSeed = (gameDay: number): string => `story-shop-${gameDay}`;
 
-/** The recipe the story shop serves: the story kitchen's current recipe, only once it has been tasted at least once. */
+/**
+ * The recipe the story shop serves: the recipe of the latest confirmed tasting (its saved snapshot), never an untasted draft.
+ * Editing the kitchen after tasting does not change the menu until the new version is tasted.
+ */
 export function storyMenuRecipe(cooking: PrototypeCookingSnapshot | undefined): PrototypeCookingSnapshot["recipe"] | undefined {
-  if (!cooking || cooking.tastingHistory.length === 0) return undefined;
-  return cooking.recipe;
+  return cooking?.tastingHistory.at(-1)?.recipe;
 }
 
 /**

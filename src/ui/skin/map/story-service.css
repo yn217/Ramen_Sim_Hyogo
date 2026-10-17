@@ -12,3 +12,4 @@
 @keyframes story-service-voice { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .story-service-result, .story-service-result__voices li { animation: none !important; } }
 [data-reduced-motion="true"] .story-service-result, [data-reduced-motion="true"] .story-service-result__voices li { animation: none !important; }
+.story-service-result__note { margin: 0; font-size: .85em; color: #8a2a12; }

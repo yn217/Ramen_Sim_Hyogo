@@ -1009,7 +1009,9 @@ export function CookingWorkbenchScreen() {
   }
 
   if (screen === "story-map") {
-    return <StoryMapController
+    // display: contents keeps layout unchanged while giving every story overlay the in-app reduced-motion attribute.
+    return <div style={{ display: "contents" }} data-reduced-motion={settings.reducedMotion ? "true" : undefined}><StoryMapController
+      {...(settings.reducedMotion ? { reducedMotion: true } : {})}
       port={storyPort}
       lang={locale}
       gameDay={storyPort.gameDay}
@@ -1025,7 +1027,7 @@ export function CookingWorkbenchScreen() {
       }}
       onSoundCue={(cueId) => { audioServiceRef.current?.play(cueId, { ownerScene: "story" }); }}
       onBack={() => { setStartNewStory(false); setScreen("title"); }}
-    />;
+    /></div>;
   }
 
   if (screen === "title") {
