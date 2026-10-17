@@ -11,8 +11,8 @@ interface Mark {
   url: string;
 }
 
-/** Maps a cooking event to the EFX expression mark Koharu shows for it. */
-function markIdFor(event: FxEvent): string {
+/** Maps a cooking event to the EFX expression mark Koharu shows for it; null when the event shows no mark. */
+function markIdFor(event: FxEvent): string | null {
   switch (event.type) {
     case "topping_added":
       if (event.ingredientId.includes("onion")) return "EFX020";
@@ -34,9 +34,17 @@ function markIdFor(event: FxEvent): string {
       if (average >= 50) return "EFX009";
       return "EFX006";
     }
+    case "vessel_changed":
+      return "EFX002";
+    case "history_navigated":
+      return event.direction === "undo" ? "EFX001" : "EFX024";
+    case "portion_changed":
+      return "EFX015";
+    case "screen_changed":
+      return null;
+    default:
+      return null;
   }
-
-  return "EFX009";
 }
 
 /**
@@ -58,8 +66,11 @@ export function KoharuReactions(props: { reducedMotion: boolean }) {
   useEffect(() => clearTimer, []);
 
   useFxEvents((event) => {
+    const markId = markIdFor(event);
+    // Events with no mark (e.g. screen_changed) leave the current mark and its timer untouched.
+    if (markId === null) return;
     clearTimer();
-    const url = efxUrl(markIdFor(event));
+    const url = efxUrl(markId);
     if (url === undefined) {
       setMark(null);
       return;

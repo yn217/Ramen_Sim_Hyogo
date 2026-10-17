@@ -190,3 +190,77 @@
 @media (prefers-reduced-motion: reduce) {
   .cfx-overlay { display: none; }
 }
+
+/* vessel_changed (CFX018): white burst over the bowl, plus a ring that scales out and settles (overlay only, canvas untouched) */
+.cfx-swap-burst {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, .5) 35%, rgba(255, 255, 255, 0) 70%);
+  animation: cfx-swap-burst .62s ease-out both;
+}
+@keyframes cfx-swap-burst {
+  0% { opacity: 0; transform: scale(.3); }
+  30% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.15); }
+}
+.cfx-swap-ring {
+  box-sizing: border-box; border-radius: 50%;
+  border: calc(var(--u) * 6) solid rgba(255, 255, 255, .9);
+  animation: cfx-swap-ring .76s cubic-bezier(.2, .8, .3, 1) both;
+}
+@keyframes cfx-swap-ring {
+  0% { opacity: .95; transform: scale(.6); }
+  60% { opacity: .6; transform: scale(1.12); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+/* history_navigated (CFX019): a conic arc sweeping around the bowl; undo turns counter-clockwise, redo clockwise */
+.cfx-history-undo,
+.cfx-history-redo {
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0deg, rgba(255, 244, 210, .85) 70deg, rgba(255, 255, 255, 0) 130deg);
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 62%, #000 74%, transparent 78%);
+  mask: radial-gradient(circle, transparent 58%, #000 62%, #000 74%, transparent 78%);
+  animation-duration: .9s;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
+}
+.cfx-history-undo { animation-name: cfx-history-undo; }
+.cfx-history-redo { animation-name: cfx-history-redo; }
+@keyframes cfx-history-undo {
+  0% { opacity: 0; transform: rotate(0deg); }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(-360deg); }
+}
+@keyframes cfx-history-redo {
+  0% { opacity: 0; transform: rotate(0deg); }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(360deg); }
+}
+
+/* portion_changed (CFX004): small pulse ring plus three tiny dots rising from the bowl centre */
+.cfx-portion-ring {
+  box-sizing: border-box; border-radius: 50%;
+  border: calc(var(--u) * 4) solid rgba(255, 200, 90, .9);
+  animation: cfx-portion-ring .6s ease-out both;
+}
+@keyframes cfx-portion-ring {
+  0% { opacity: 1; transform: scale(.5); }
+  100% { opacity: 0; transform: scale(1.2); }
+}
+.cfx-portion-dot {
+  border-radius: 50%; background: #ffd46b;
+  animation: cfx-portion-dot .7s ease-out both;
+}
+@keyframes cfx-portion-dot {
+  0% { opacity: 0; transform: translate(var(--cfx-dx), 0) scale(.4); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--cfx-dx), calc(var(--u) * -70)) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cfx-swap-burst, .cfx-swap-ring, .cfx-history-undo, .cfx-history-redo, .cfx-portion-ring, .cfx-portion-dot {
+    animation: none;
+  }
+}
