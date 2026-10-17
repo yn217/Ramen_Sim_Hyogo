@@ -37,6 +37,7 @@ export function HarvestTimingScene({ acquisition, lang, backgroundSrc, targetNam
   const transactionId = useRef<string | undefined>(undefined);
   const busy = useRef(false);
   const leaving = useRef(false);
+  const feedback = useRef<{ at: number; phase: number; success: boolean } | undefined>(undefined);
   const pointerHeld = useRef(false);
   const spaceHeld = useRef(false);
   const current = useRef(snapshot);
@@ -76,6 +77,16 @@ export function HarvestTimingScene({ acquisition, lang, backgroundSrc, targetNam
         .rect(left + span * config.successWindow.start, y - 18, span * (config.successWindow.end - config.successWindow.start), 36).fill(0x38b878)
         .poly([x - 11, y - 42, x + 11, y - 42, x, y - 23]).fill(0xffd66e)
         .moveTo(x, y - 18).lineTo(x, y + 18).stroke({ color: 0xffd66e, width: 3 });
+      const lastFeedback = feedback.current;
+      if (lastFeedback) {
+        const age = performance.now() - lastFeedback.at;
+        const duration = 420;
+        if (age < duration) {
+          const progress = Math.max(0, age / duration);
+          graphics.circle(left + span * lastFeedback.phase, y, 13 + progress * 25)
+            .stroke({ color: lastFeedback.success ? 0x9dffbf : 0xff8e79, width: 4 - progress * 2.5, alpha: 1 - progress });
+        } else feedback.current = undefined;
+      }
     };
     const graphics = new Graphics();
     setInitialized(false);
@@ -127,13 +138,18 @@ export function HarvestTimingScene({ acquisition, lang, backgroundSrc, targetNam
     if (before.phase !== "playing" || !before.session) return;
     busy.current = true;
     try {
-      clock.current.elapsed = Math.max(0, now - clock.current.started);
+      const elapsed = Math.max(0, now - clock.current.started);
+      const phase = harvestPhaseAt(Math.max(0, elapsed - before.session.state.roundStartedAtMs), config.roundTripMs);
+      clock.current.elapsed = elapsed;
       const result = acquisition.submit({ kind: "harvest", seq: before.session.inputs.length + 1, value: clock.current.elapsed });
       if (!result.ok) setError("error");
-      else if (result.value.state.failed || result.value.state.hits === config.requiredHits) {
-        const finished = acquisition.finish();
-        clock.current.running = false;
-        if (!finished.ok && acquisition.snapshot.phase !== "failed") setError("error");
+      else {
+        feedback.current = { at: performance.now(), phase, success: !result.value.state.failed };
+        if (result.value.state.failed || result.value.state.hits === config.requiredHits) {
+          const finished = acquisition.finish();
+          clock.current.running = false;
+          if (!finished.ok && acquisition.snapshot.phase !== "failed") setError("error");
+        }
       }
       refresh();
     } finally { busy.current = false; }
