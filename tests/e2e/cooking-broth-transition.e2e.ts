@@ -7,10 +7,11 @@ import { PrototypeCookingSession } from "../../src/core/application/prototype-co
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype-cooking-save.js";
 
-for (const [visualAssetId, reducedMotion, motion] of [
-  ["BRO002", "no-preference", "crossfades a changed broth image"],
-  ["BRO001", "no-preference", "fills the existing broth image"],
-  ["BRO002", "reduce", "skips motion when reduced-motion is enabled"],
+for (const [visualAssetId, reducedMotion, motion, inGameReducedMotion] of [
+  ["BRO002", "no-preference", "crossfades a changed broth image", false],
+  ["BRO001", "no-preference", "fills the existing broth image", false],
+  ["BRO002", "reduce", "skips motion when reduced-motion is enabled", false],
+  ["BRO002", "no-preference", "honors the in-game reduced-motion setting", true],
 ] as const) {
   test(`CFX005 commits clear stock immediately and ${motion}`, async ({ page }) => {
     // Three WebGL canvas captures (each a GPU read-back, several seconds on a software-GL runner) put the flow at ~20-25 s of the 30 s default.
@@ -40,7 +41,13 @@ for (const [visualAssetId, reducedMotion, motion] of [
     }, savedRecord);
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/");
+    if (inGameReducedMotion) {
+      await page.getByRole("button", { name: "設定", exact: true }).click();
+      await page.getByRole("checkbox", { name: /動きを減らす/ }).check();
+      await page.getByRole("button", { name: /戻る/ }).click();
+    }
     await page.locator(".mode-card-button.primary").click();
+    await page.getByRole("button", { name: "スキップ", exact: true }).click();
 
     const canvas = page.locator(".dish-canvas");
     await expect(canvas).toHaveAttribute("data-toppings-loaded", "true");
@@ -69,7 +76,10 @@ for (const [visualAssetId, reducedMotion, motion] of [
     await expect(clearStock).toBeEnabled();
     await clearStock.click();
     await expect(clearStock).toBeDisabled();
-    if (reducedMotion === "reduce") {
+    if (reducedMotion === "reduce" || inGameReducedMotion) {
+      await expect(canvas).toHaveAttribute("data-broth-transition-active", "false");
+      await expect(canvas).toHaveAttribute("data-toppings-loaded", "true");
+      await page.clock.runFor(100); // publish the final image on the next render frames
       await expect(canvas).toHaveAttribute("data-broth-transition-active", "false");
     } else {
       await expect(canvas).toHaveAttribute("data-broth-transition-active", "true");

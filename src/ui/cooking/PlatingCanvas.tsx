@@ -186,7 +186,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         if (origin && topping) {
           topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
           drag.selectionGizmo?.position.copyFrom(topping.position);
-          startInvalidDropFeedback(app, invalidFeedbackRef.current, drag.slotId, topping, drag.invalidMarker, origin, callbacksRef.current.recipe.vesselId);
+          startInvalidDropFeedback(app, host, invalidFeedbackRef.current, drag.slotId, topping, drag.invalidMarker, origin, callbacksRef.current.recipe.vesselId);
         }
       } else if (result.changed) {
         if (pendingSettleFrameRef.current !== null) cancelAnimationFrame(pendingSettleFrameRef.current);
@@ -343,6 +343,13 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         scheduleRedraw();
       });
       resizeObserver.observe(host);
+      // React already exposes the saved preference on its screen root. Observe
+      // that presentation boundary rather than maintaining a second settings store.
+      const motionRoot = host.closest("[data-reduced-motion]");
+      const motionObserver = new MutationObserver(scheduleRedraw);
+      if (motionRoot) motionObserver.observe(motionRoot, { attributes: true, attributeFilter: ["data-reduced-motion"] });
+      const motionMedia = window.matchMedia("(prefers-reduced-motion: reduce)");
+      motionMedia.addEventListener("change", scheduleRedraw);
       app.renderer.on("resize", cancelActiveDrag);
       app.renderer.on("resize", scheduleRedraw);
       // If the browser takes pointer capture away mid-drag (alt-tab, system gesture), cancel instead of leaving a stuck drag.
@@ -351,6 +358,8 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
 
       cleanupResize = () => {
         resizeObserver.disconnect();
+        motionObserver.disconnect();
+        motionMedia.removeEventListener("change", scheduleRedraw);
         app.renderer.off("resize", cancelActiveDrag);
         app.renderer.off("resize", scheduleRedraw);
         app.canvas.removeEventListener("lostpointercapture", cancelOnLostCapture);
@@ -547,7 +556,7 @@ function drawDish(
   const previousBroth = brothSnapshotRef.current;
   const currentBrothTechniqueId = props.recipe.broth.sourceItems[0]?.techniqueId ?? null;
   const clearStockJustApplied = previousBroth?.techniqueId !== "tech.clear_stock" && currentBrothTechniqueId === "tech.clear_stock";
-  if (previousBroth && clearStockJustApplied && brothTexture && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (previousBroth && clearStockJustApplied && brothTexture && !reducedCookingMotion(host)) {
     const startedAt = performance.now();
     brothTransitionRef.current = previousBroth.visualAssetId !== props.recipe.broth.visualAssetId && previousBroth.texture
       ? {
@@ -621,7 +630,7 @@ function drawDish(
     const transition = brothTransitionRef.current;
     if (transition?.targetVisualAssetId === props.recipe.broth.visualAssetId) {
       const elapsedMs = performance.now() - transition.startedAt;
-      if (elapsedMs < 600 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (elapsedMs < 600 && !reducedCookingMotion(host)) {
         if (transition.kind === "fill") {
           startBrothFillAnimation(app, host, broth, transition, brothTransitionRef, brothTransitionTickerRef);
         } else {
@@ -697,7 +706,7 @@ function drawDish(
       && previousVisual.variantState !== slot.variantState
       && previousVisual.visualAssetId !== slot.visualAssetId
       && previousVisual.texture && texture
-      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      && !reducedCookingMotion(host)) {
       cookingTransitionsRef.current.set(slot.slotId, {
         ingredientId: slot.ingredientId,
         variantState: slot.variantState,
@@ -747,7 +756,7 @@ function drawDish(
         && transition.variantState === slot.variantState
         && transition.visualAssetId === slot.visualAssetId) {
         const elapsedMs = performance.now() - transition.startedAt;
-        if (elapsedMs < 700 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (elapsedMs < 700 && !reducedCookingMotion(host)) {
           const previousSprite = new Sprite(transition.fromTexture);
           previousSprite.eventMode = "none";
           previousSprite.anchor.set(0.5);
@@ -830,7 +839,7 @@ function drawDish(
         selectionGizmo: props.selectedSlotId === slot.slotId ? selectionGizmo : null,
       };
       host.dataset.dragActive = "true";
-      startDragLift(app, dragRef.current);
+      startDragLift(app, dragRef.current, host);
       try { app.canvas.setPointerCapture(native.pointerId); } catch { /* stage events still handle pointer movement */ }
     });
     toppingLayer.addChild(topping);
@@ -859,7 +868,7 @@ function drawDish(
             selectionGizmo.children[0]!.rotation = toppingArt.rotation;
           }
         }, {
-          reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+          reducedMotion: reducedCookingMotion(host),
           onComplete: () => {
             completed = true;
             movingCount--;
@@ -969,7 +978,7 @@ function drawDish(
       app,
       sceneRoot,
       steamAnchors,
-      props.tastingStage?.reducedMotion ?? window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      Boolean(props.tastingStage?.reducedMotion) || reducedCookingMotion(host),
       tastingSteamLayerIndex,
       {
         phase: completion.complete ? "result" : props.tastingStage?.phase ?? "reveal",
@@ -1126,11 +1135,17 @@ function clearBrothTransitionAnimation(
   host.dataset.brothTransitionActive = "false";
 }
 
+/** Reads the existing React screen preference and the OS preference at the renderer boundary. */
+function reducedCookingMotion(host: HTMLElement): boolean {
+  return host.closest<HTMLElement>("[data-reduced-motion]")?.dataset.reducedMotion === "true"
+    || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 /** CFX001 affects only Pixi display objects; the recipe-space transform stays untouched. */
-function startDragLift(app: Application, drag: DragState): void {
+function startDragLift(app: Application, drag: DragState, host: HTMLElement): void {
   drag.liftElapsedMs = 0;
+  if (reducedCookingMotion(host)) return;
   applyDragLift(drag, 0);
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const animate = (ticker: Ticker) => {
     drag.liftElapsedMs = (drag.liftElapsedMs + ticker.deltaMS) % 120;
     applyDragLift(drag, drag.liftElapsedMs);
@@ -1166,6 +1181,7 @@ function stopDragLift(app: Application, drag: DragState): void {
 /** CFX003 is presentation-only; the invalid drop never changes normalized recipe data. */
 function startInvalidDropFeedback(
   app: Application,
+  host: HTMLDivElement,
   feedbackBySlot: Map<number, InvalidDropFeedback>,
   slotId: number,
   topping: Container,
@@ -1177,7 +1193,7 @@ function startInvalidDropFeedback(
   marker.visible = true;
   marker.alpha = 1;
   let elapsedMs = 0;
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = reducedCookingMotion(host);
   let feedback: InvalidDropFeedback;
   const animate = (ticker: Ticker) => {
     elapsedMs += ticker.deltaMS;
@@ -1217,7 +1233,7 @@ function startDropSettleAnimation(
   visual: Container,
 ): void {
   stopDropSettleAnimation(app, host, animationsBySlot, slotId);
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (reducedCookingMotion(host)) return;
   let elapsedMs = 0;
   let animation: DropSettleAnimation;
   const animate = (ticker: Ticker) => {
