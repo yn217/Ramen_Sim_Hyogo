@@ -115,6 +115,9 @@
           "y": 0.26
         }
       },
+      "surfaceRegions": [
+        { "id": "ivory-broth-surface", "role": "broth", "area": { "center": { "x": 0.5, "y": 0.37 }, "radii": { "x": 0.38, "y": 0.285 } } }
+      ],
       "frontOcclusionMaskAssetId": "BWL020",
       "note": "Draft oblique conversion of BWL002; geometry and foreground mask are initial estimates and must remain selectable only after rendered broth, noodle, topping, and pointer-alignment review. Original top-down BWL002 assets remain unchanged."
     },

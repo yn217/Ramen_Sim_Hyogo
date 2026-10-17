@@ -41,6 +41,7 @@ it("projects BWL002 broth, noodles, and placement through its own draft geometry
   expect(opening.width).toBeCloseTo(600 * 0.68, 6);
   expect(liquid.width).toBeCloseTo(600 * 0.76, 6);
   expect(broth.width / liquid.width).toBeCloseTo(1.08, 12);
+  expect(broth.height).toBeGreaterThan(liquid.height * 1.15);
   expect(broth.width).toBeLessThan(layout.scale * obliqueBowlArtBounds(ivory).width * 0.85);
   expect(recovered.x).toBeCloseTo(point.x, 12);
   expect(recovered.y).toBeCloseTo(point.y, 12);
