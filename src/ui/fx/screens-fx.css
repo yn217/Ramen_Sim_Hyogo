@@ -1,1 +1,240 @@
-/* Loading, settings and story-entry screen animations. */
+/* Loading, settings and story-entry screen animations.
+ * Only transform / opacity / filter / box-shadow / background-position are animated.
+ * Entrance animations use fill-mode "backwards" so hover transforms still work afterwards.
+ * Every rule is disabled under prefers-reduced-motion and under data-reduced-motion="true". */
+
+/* ---------- Loading: steaming ramen bowl ---------- */
+@keyframes loadingBreath {
+  0%, 100% { opacity: .62; }
+  50% { opacity: 1; }
+}
+@keyframes loadingBowlBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes loadingSteamRise {
+  from { background-position: 12% 100%, 50% 100%, 84% 100%; }
+  to { background-position: 12% 0%, 50% 0%, 84% 0%; }
+}
+@keyframes loadingSteamFade {
+  0% { opacity: 0; }
+  30% { opacity: .9; }
+  100% { opacity: 0; }
+}
+
+.loading-screen {
+  position: relative;
+  animation: loadingBreath 2.4s ease-in-out infinite;
+}
+.loading-screen::before {
+  content: "";
+  box-sizing: border-box;
+  display: block;
+  width: 112px;
+  height: 56px;
+  border-top: 6px solid #f4e6c8;
+  border-radius: 0 0 56px 56px;
+  background: radial-gradient(ellipse 48px 12px at 50% 0, #f0d59e 0 60%, transparent 62%), #1e334c;
+  box-shadow: 0 10px 14px rgba(30, 36, 44, .22);
+  animation: loadingBowlBob 2.2s ease-in-out infinite;
+}
+.loading-screen::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 36px);
+  top: calc(50% - 108px);
+  width: 72px;
+  height: 64px;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, transparent, rgba(255, 255, 255, .9) 50%, transparent) 12% 100% / 12px 100% no-repeat,
+    linear-gradient(to top, transparent, rgba(255, 255, 255, .9) 50%, transparent) 50% 100% / 12px 100% no-repeat,
+    linear-gradient(to top, transparent, rgba(255, 255, 255, .9) 50%, transparent) 84% 100% / 12px 100% no-repeat;
+  filter: blur(2px);
+  animation: loadingSteamRise 2.2s ease-in infinite, loadingSteamFade 2.2s ease-in-out infinite;
+}
+
+/* ---------- Settings ---------- */
+@keyframes settingsCardRise {
+  from { opacity: 0; transform: translateY(18px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes settingRowIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes settingTogglePop {
+  0% { transform: scale(.78); }
+  55% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+.settings-card {
+  animation: settingsCardRise .5s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+.settings-card > * {
+  animation: settingRowIn .42s ease-out backwards;
+}
+.settings-card > :nth-child(1) { animation-delay: .10s; }
+.settings-card > :nth-child(2) { animation-delay: .15s; }
+.settings-card > :nth-child(3) { animation-delay: .20s; }
+.settings-card > :nth-child(4) { animation-delay: .25s; }
+.settings-card > :nth-child(5) { animation-delay: .30s; }
+.settings-card > :nth-child(6) { animation-delay: .35s; }
+.settings-card > :nth-child(7) { animation-delay: .40s; }
+.settings-card > :nth-child(8) { animation-delay: .45s; }
+.settings-card > :nth-child(9) { animation-delay: .50s; }
+.settings-card > :nth-child(10) { animation-delay: .55s; }
+.settings-card > :nth-child(11) { animation-delay: .60s; }
+.settings-card > :nth-child(12) { animation-delay: .65s; }
+
+.setting-range,
+.setting-toggle {
+  border-radius: 10px;
+  transition: background-color .2s ease, box-shadow .2s ease;
+}
+.setting-range:hover,
+.setting-toggle:hover,
+.setting-range:focus-within,
+.setting-toggle:focus-within {
+  background-color: rgba(213, 166, 90, .10);
+  box-shadow: 0 0 0 8px rgba(213, 166, 90, .10);
+}
+
+.setting-range input {
+  transition: filter .25s ease;
+}
+.setting-range input:focus-visible {
+  filter: drop-shadow(0 0 6px rgba(213, 166, 90, .75));
+}
+
+.setting-toggle input {
+  transition: transform .18s ease;
+}
+.setting-toggle input:checked {
+  animation: settingTogglePop .32s ease-out;
+}
+.setting-toggle input:active {
+  transform: scale(.9);
+}
+
+/* ---------- Story entry ---------- */
+@keyframes storyPanelUnfold {
+  from { opacity: 0; transform: scaleY(.96) translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes storyTitleShimmer {
+  from { background-position: 130% 0; }
+  to { background-position: -30% 0; }
+}
+@keyframes storyChildIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes storyButtonIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.story-entry-panel {
+  transform-origin: 50% 0;
+  animation: storyPanelUnfold .6s cubic-bezier(.2, .7, .2, 1) backwards;
+}
+.story-entry-panel > .eyebrow,
+.story-entry-panel > p:not(.eyebrow) {
+  animation: storyChildIn .45s ease-out backwards;
+}
+.story-entry-panel > .eyebrow { animation-delay: .12s; }
+.story-entry-panel > p:not(.eyebrow) { animation-delay: .24s; }
+
+.story-entry-panel h1 {
+  background-image: linear-gradient(100deg, #49301d 40%, #d7a85f 50%, #49301d 60%);
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: storyTitleShimmer 3.2s ease-in-out infinite;
+}
+
+.story-entry-actions > button {
+  animation: storyButtonIn .45s ease-out backwards;
+  transition: transform .14s ease, background-color .14s ease, box-shadow .14s ease;
+}
+.story-entry-actions > :nth-child(1) { animation-delay: .32s; }
+.story-entry-actions > :nth-child(2) { animation-delay: .40s; }
+.story-entry-actions > :nth-child(3) { animation-delay: .48s; }
+
+.story-entry-actions > .primary-button:hover:not(:disabled),
+.story-entry-actions > .secondary-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px rgba(73, 48, 29, .22);
+}
+.story-entry-actions > .text-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.story-entry-actions > button:active:not(:disabled) {
+  transform: translateY(1px) scale(.96);
+  box-shadow: 0 2px 4px rgba(73, 48, 29, .2);
+}
+
+/* ---------- Reduced motion (OS preference) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .loading-screen,
+  .loading-screen::before,
+  .loading-screen::after,
+  .settings-card,
+  .settings-card > *,
+  .setting-toggle input:checked,
+  .story-entry-panel,
+  .story-entry-panel > .eyebrow,
+  .story-entry-panel > p:not(.eyebrow),
+  .story-entry-panel h1,
+  .story-entry-actions > button {
+    animation: none !important;
+  }
+  .setting-range, .setting-toggle, .setting-range input, .setting-toggle input,
+  .story-entry-actions > button {
+    transition: none !important;
+  }
+  .story-entry-panel h1 {
+    background: none;
+    color: #49301d;
+    -webkit-text-fill-color: currentColor;
+  }
+  .story-entry-actions > button:hover:not(:disabled),
+  .story-entry-actions > button:active:not(:disabled),
+  .setting-toggle input:active {
+    transform: none !important;
+  }
+}
+
+/* ---------- Reduced motion (in-app setting) ---------- */
+[data-reduced-motion="true"] .settings-card,
+[data-reduced-motion="true"] .settings-card > *,
+[data-reduced-motion="true"] .setting-toggle input:checked,
+[data-reduced-motion="true"] .story-entry-panel,
+[data-reduced-motion="true"] .story-entry-panel > .eyebrow,
+[data-reduced-motion="true"] .story-entry-panel > p:not(.eyebrow),
+[data-reduced-motion="true"] .story-entry-panel h1,
+[data-reduced-motion="true"] .story-entry-actions > button {
+  animation: none !important;
+}
+[data-reduced-motion="true"] .setting-range,
+[data-reduced-motion="true"] .setting-toggle,
+[data-reduced-motion="true"] .setting-range input,
+[data-reduced-motion="true"] .setting-toggle input,
+[data-reduced-motion="true"] .story-entry-actions > button {
+  transition: none !important;
+}
+[data-reduced-motion="true"] .story-entry-panel h1 {
+  background: none;
+  color: #49301d;
+  -webkit-text-fill-color: currentColor;
+}
+[data-reduced-motion="true"] .story-entry-actions > button:hover:not(:disabled),
+[data-reduced-motion="true"] .story-entry-actions > button:active:not(:disabled),
+[data-reduced-motion="true"] .setting-toggle input:active {
+  transform: none !important;
+}
