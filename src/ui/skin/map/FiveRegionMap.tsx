@@ -116,7 +116,7 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
               data-region-id={node.id} data-visited={node.visited} data-selected={selected}
               onClick={() => pick(node.id)}
               onPointerEnter={() => setHoverArea(shape.area)} onPointerLeave={() => setHoverArea((a) => (a === shape.area ? null : a))}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(node.id); } }}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(node.id); } }}
               fill={selected ? SELECTED_FILL : (TINT[shape.area] ?? TINT["tamba"]!)[node.visited ? "visited" : "base"]} fillOpacity={selected ? 0.95 : 0.82}
               stroke={selected ? "#8a5a1e" : "#6a4a35"} strokeWidth={selected ? 9 : 5} strokeLinejoin="round" style={{ cursor: "pointer", transition: "fill .35s ease, fill-opacity .35s ease, stroke .25s ease, stroke-width .25s ease" }} />
           );
