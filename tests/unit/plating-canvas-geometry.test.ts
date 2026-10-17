@@ -348,7 +348,7 @@ it("keeps divided-platter broth, noodles, and topping wells on independent vesse
   expect(bowlBrothSurfaceInCanvas(1280, 720, 1, platter).centerY).toBeCloseTo(brothWell.centerY, 12);
   expect(Math.abs(noodleWell.centerX - brothWell.centerX)).toBeGreaterThan(100);
   expect(Math.abs(toppingWell.centerY - brothWell.centerY)).toBeGreaterThan(70);
-  expect(surfaceRegionRenderScaleForRole(platter?.surfaceRegions, "toppings")).toBe(0.3);
+  expect(surfaceRegionRenderScaleForRole(platter?.surfaceRegions, "toppings")).toBe(0.42);
   expect(surfaceRegionRenderScaleForRole(prototypeVessel.surfaceRegions, "toppings")).toBe(1);
 });
 

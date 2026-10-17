@@ -88,6 +88,9 @@ for (const { assetId, vesselId } of obliqueVessels) {
     expect(Math.abs(savedPlacement.x - target.x)).toBeLessThan(0.02);
     expect(Math.abs(savedPlacement.y - target.y)).toBeLessThan(0.02);
     if (width === 1280) {
+      // Selecting the next empty slot clears the prior topping's gizmo without removing it.
+      await page.locator(".slot-tile.empty").first().click();
+      await expect.poll(readSavedPlacement).not.toBeNull();
       await host.locator("canvas").screenshot({ path: `test-results/${assetId.toLowerCase()}-oblique-vessel-with-topping-${width}x${height}.png` });
     }
 
