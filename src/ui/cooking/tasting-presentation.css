@@ -6,8 +6,9 @@
 .tasting-scene { position: absolute; inset: 0; z-index: 60; overflow: hidden; }
 .tasting-scene > * { position: absolute; min-width: 0; min-height: 0; margin: 0; }
 .tasting-dim { inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(30, 14, 4, .55), rgba(14, 6, 2, .92)); animation: tasting-dim-in .35s ease-out both; }
-.tasting-stage { left: calc(var(--u) * 400); top: 0; width: calc(var(--u) * 1080); height: calc(var(--u) * 1080); pointer-events: none; display: grid; place-items: center; animation: tasting-rise .5s ease-out both; }
-.tasting-stage .dish-canvas { width: calc(var(--u) * 960); max-width: none; pointer-events: none; }
+/* The dish gets the gap between Koharu (to x=440) and the result window (from x=1390): 900 wide, centred at x=910. */
+.tasting-stage { left: calc(var(--u) * 400); top: 0; width: calc(var(--u) * 1020); height: calc(var(--u) * 1080); pointer-events: none; display: grid; place-items: center; animation: tasting-rise .5s ease-out both; }
+.tasting-stage .dish-canvas { width: calc(var(--u) * 900); max-width: none; pointer-events: none; }
 .tasting-koharu { left: 0; top: calc(var(--u) * 150); width: calc(var(--u) * 440); height: calc(var(--u) * 806); overflow: hidden; pointer-events: none; animation: tasting-fade .5s .1s ease-out both; }
 .tasting-koharu img { position: absolute; left: calc(var(--u) * -260); top: calc(var(--u) * -30); height: calc(var(--u) * 1380); width: auto; max-width: none; filter: drop-shadow(0 calc(var(--u) * 8) calc(var(--u) * 14) rgba(0, 0, 0, .5)); }
 .tasting-scene[data-phase="reveal"] .tasting-koharu img { animation: tasting-bob 1.2s ease-in-out infinite; }
