@@ -50,7 +50,7 @@ import "./kitchen-stage.css";
 import "./tasting-presentation.css";
 import "../fx/fx.css";
 import "../fx/palette-fx.css";
-import { emitFx } from "../fx/fx-bus.js";
+import { emitFx, useFxEvents } from "../fx/fx-bus.js";
 import { CookingFxOverlay } from "../fx/CookingFxOverlay.js";
 import { KoharuReactions } from "../fx/KoharuReactions.js";
 import { TastingPresentation, type TastingGauge } from "./TastingPresentation.js";
@@ -183,6 +183,17 @@ export function CookingWorkbenchScreen() {
   // Brief per-slot reaction after an add / cook (Issue #81). View state only; cleared by a timer and ignored by the game rules.
   const [slotPulses, setSlotPulses] = useState<ReadonlyMap<number, SlotFeedback>>(new Map());
   const previousSlotsRef = useRef<PrototypeRecipe["slots"] | undefined>(undefined);
+  // Sound cues for effects that the action handlers do not already play (#81). Silent until the audio files are committed.
+  useFxEvents((event) => {
+    const cue = event.type === "vessel_changed" ? "sfx.button_confirm"
+      : event.type === "history_navigated" ? "sfx.tab_switch"
+      : event.type === "portion_changed" ? "sfx.ingredient_pick"
+      : event.type === "recipe_saved" ? "sfx.recipe_complete"
+      : event.type === "technique_applied" && event.techniqueId === "tech.clear_stock" ? "sfx.pot_bubble"
+      : event.type === "technique_applied" && event.techniqueId === "tech.salt_balance" ? "sfx.ingredient_pick"
+      : null;
+    if (cue) audioServiceRef.current?.play(cue, { ownerScene: "cooking" });
+  });
   const [presentation, setPresentation] = useState<{ key: string; recipe: PrototypeRecipe; evaluation: EvaluationResult; previous: EvaluationResult | undefined } | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
   const sessionRef = useRef<PrototypeCookingSession | null>(null);
