@@ -10,6 +10,7 @@ import { projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.j
 import { prototypeVesselForId } from "../../src/ui/cooking/prototype-data.js";
 
 const obliqueVessels = [
+  { assetId: "BWL001", vesselId: "vessel.indigo_bowl" },
   { assetId: "BWL002", vesselId: "vessel.ivory_bowl" },
   { assetId: "BWL003", vesselId: "vessel.black_glaze_bowl" },
   { assetId: "BWL004", vesselId: "vessel.french_soup_plate" },
