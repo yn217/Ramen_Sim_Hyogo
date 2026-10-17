@@ -138,7 +138,7 @@ export function StoryEventPresentation({ lang, eventTitle, preset, mode, reduced
               <div className="story-transition__curtain story-transition__curtain--right" aria-hidden="true" />
             </>
           ) : null}
-          {timing.card && state.phase !== "revealing" ? (
+          {timing.card ? (
             <div className="story-transition__card" data-role="story.transition.card" role="group" aria-label={eventTitle}>
               {label ? <span className="story-transition__label" aria-hidden="true">{label}</span> : null}
               <TitleLetters title={eventTitle} />
