@@ -284,7 +284,15 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
           <ul key={selected?.node.id ?? "none"} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: px(4), maxHeight: px(190), overflow: "auto" }}>
             {(selected?.events ?? []).map((e, i) => (
               <li key={e.id} data-status={e.status} className={e.id === nextRowId ? "fx-row-in fx-row-next" : "fx-row-in"} style={{ fontSize: px(19), fontWeight: 700, opacity: e.status === "locked" ? 0.5 : 1, animationDelay: `${i * EVENT_ROW_STAGGER_MS}ms` }}>
-                <span aria-hidden="true">{e.status === "complete" ? "✓" : e.status === "available" ? "●" : "🔒"}</span> {e.title}{e.status !== "locked" && e.objective !== "dialogue" ? <span data-role="map.objective-tag" style={{ marginLeft: px(8), fontSize: px(14), padding: `0 ${px(6)}`, borderRadius: px(6), background: "rgba(200,137,42,.35)" }}>{L.objectiveTag[e.objective]}</span> : null}
+                <span aria-hidden="true">{e.status === "complete" ? "✓" : e.status === "available" ? "●" : "🔒"}</span>{" "}
+                {e.status === "available" ? (
+                  <button type="button" data-event-id={e.id} aria-label={`${e.title}${e.objective !== "dialogue" ? ` · ${L.objectiveTag[e.objective]}` : ""}`}
+                    onClick={() => {
+                      if (e.objective !== "dialogue" && !e.objectiveMet) p.onRequestObjective?.(e);
+                      else p.onPlayEvent(e.id);
+                    }}
+                    style={{ border: 0, padding: 0, background: "transparent", color: "inherit", font: "inherit", fontWeight: "inherit", textAlign: "left", cursor: "pointer", textDecoration: "underline", textDecorationColor: "rgba(138,90,30,.45)" }}>{e.title}</button>
+                ) : e.title}{e.status !== "locked" && e.objective !== "dialogue" ? <span data-role="map.objective-tag" style={{ marginLeft: px(8), fontSize: px(14), padding: `0 ${px(6)}`, borderRadius: px(6), background: "rgba(200,137,42,.35)" }}>{L.objectiveTag[e.objective]}</span> : null}
               </li>
             ))}
           </ul>

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("Story prologue requires harvest success and saves both three-pack rewards once", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`http://127.0.0.1:${process.env["PW_DEV_PORT"] ?? 5198}/`);
   await page.getByRole("button", { name: /ストーリーを始める|ストーリーを選ぶ/ }).click();
@@ -80,6 +81,38 @@ test("Story prologue requires harvest success and saves both three-pack rewards 
     "ingredient.egg": 3, "ingredient.scallion": 3,
   });
   expect(second.state.storyProgress.completedEventIds).toContain("PRO002");
+
+  // Continue from the awarded starter packs into the shared story cooking screen through a real recipe objective.
+  await page.locator('[data-role="story.reward"]').getByRole("button").click();
+  await expect(dialogue).toBeVisible();
+  await readDialogue(); // PRO003
+  await page.locator('[data-region-id="region.aoko"]').click();
+  await page.locator('[data-role="map.detail"] button', { hasText: "訪れる" }).click();
+  await page.locator('[data-event-id="COOK005"]').click();
+  await expect(page.locator('[data-role="kitchen.sign"]')).toBeVisible();
+  await expect(page.locator('[data-role="kitchen.hud-title"]')).toContainText("1日目");
+  expect((await read()).state.inventory.quantities).toMatchObject({
+    "ingredient.chicken_bones": 3, "ingredient.noodles": 3, "ingredient.scallion": 3,
+  });
+  await page.locator(".kitchen-taste").click();
+  await expect(page.locator('[data-role="tasting.scene"]')).toBeVisible();
+  await page.locator('[data-role="tasting.skip"]').click();
+  await page.locator('[data-role="tasting.back"]').click();
+  // The minigame uses a paused Playwright clock; advance the tasting exit timer too.
+  await page.clock.runFor(1000);
+  const tutorialSkip = page.getByRole("button", { name: "スキップ", exact: true });
+  if (await tutorialSkip.isVisible().catch(() => false)) await tutorialSkip.click();
+  await expect(page.locator('[data-role="kitchen.sign"]')).toBeVisible();
+  await page.locator(".kitchen-save").click();
+  await expect.poll(async () => (await read()).state.storyCooking?.lastEvaluation).not.toBeNull();
+  const cookedRecord = await read();
+  expect(cookedRecord.state.storyCooking.tastingHistory).toHaveLength(1);
+  expect(cookedRecord.state.storyProgress.completedEventIds).toContain("PRO002");
   await page.reload();
-  expect((await read()).state.inventory.quantities).toEqual(second.state.inventory.quantities);
+  expect((await read()).state.inventory.quantities).toEqual(cookedRecord.state.inventory.quantities);
+  expect((await read()).state.storyCooking.tastingHistory).toHaveLength(1);
+  await page.getByRole("button", { name: /ストーリーを始める|ストーリーを選ぶ/ }).click();
+  await page.getByRole("button", { name: "続きから" }).click();
+  await expect(page.locator('[data-role="map.five"]')).toBeVisible();
+  expect((await read()).state.storyCooking.tastingHistory).toHaveLength(1);
 });
