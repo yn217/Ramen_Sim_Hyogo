@@ -1,4 +1,20 @@
 import { expect, test } from "@playwright/test";
+import storyEvents from "../../data/events/story-events.json" with { type: "json" };
+import acquisitionData from "../../data/minigames/story-acquisitions.json" with { type: "json" };
+
+const eventsById = new Map(storyEvents.events.map((event) => [event.id, event]));
+const acquisitionMappings = acquisitionData.events.filter(({ eventId }) => !["PRO001", "PRO002", "AW001"].includes(eventId));
+
+function completedPrerequisitesFor(eventId: string): Set<string> {
+  const completed = new Set(["PRO001", "PRO002", "PRO003"]);
+  const visit = (id: string): void => {
+    if (completed.has(id)) return;
+    completed.add(id);
+    for (const prerequisite of eventsById.get(id)?.requiresCompleted ?? []) visit(prerequisite);
+  };
+  for (const prerequisite of eventsById.get(eventId)?.requiresCompleted ?? []) visit(prerequisite);
+  return completed;
+}
 
 test("a later regional acquisition event grants its ingredient and technique only after harvest success", async ({ page }) => {
   test.setTimeout(60_000);
@@ -191,6 +207,67 @@ test("Story prologue requires harvest success and saves both three-pack rewards 
   await expect(page.locator('[data-role="map.five"]')).toBeVisible();
   expect((await read()).state.storyCooking.tastingHistory).toHaveLength(1);
 });
+
+for (const mapping of acquisitionMappings) {
+  const storyEvent = eventsById.get(mapping.eventId)!;
+  test(`${mapping.eventId} commits its three-pack harvest through the Story map`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const completedEventIds = completedPrerequisitesFor(mapping.eventId);
+    const completedEvents = [...completedEventIds].map((id) => eventsById.get(id)).filter(Boolean);
+    const priorProgress = {
+      completedEventIds: [...completedEventIds],
+      unlockedIngredientIds: [...new Set(completedEvents.flatMap((entry) => entry!.rewards.flatMap((reward) => reward.kind === "unlockIngredient" && "id" in reward ? [reward.id] : [])))],
+      unlockedTechniqueIds: [...new Set(completedEvents.flatMap((entry) => entry!.rewards.flatMap((reward) => reward.kind === "unlockTechnique" ? [reward.id] : [])))],
+      flags: [...new Set(completedEvents.flatMap((entry) => entry!.rewards.flatMap((reward) => reward.kind === "setFlag" ? [reward.id] : [])))],
+      money: 100,
+      occurrenceHistory: [...completedEventIds].map((id) => `${id}:once`),
+      ingredientUnlockGameDays: {}, techniqueUnlockGameDays: {}, visitedRegions: {},
+    };
+    const legacyKey = "ramen-sim.story-map.v1:slot1";
+    await page.addInitScript(({ key, state }) => localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, state })), { key: legacyKey, state: priorProgress });
+    await page.goto("/");
+    await page.getByRole("button", { name: /ストーリーを選ぶ/ }).click();
+    await page.getByRole("button", { name: "続きから" }).click();
+    await page.locator(`[data-region-id="${storyEvent.regionId}"]`).click();
+    await page.locator('[data-role="map.detail"] button', { hasText: "訪れる" }).click();
+
+    const read = () => page.evaluate(() => JSON.parse(localStorage.getItem("ramen-sim-hyogo:game:story-slot-1") ?? "null"));
+    const before = await read();
+    const eventCard = page.locator(`[data-event-id="${mapping.eventId}"]`);
+    await expect(eventCard).toBeVisible();
+    await eventCard.click();
+    const dialogue = page.locator('[data-role="story.dialogue"]');
+    const scene = page.locator("section", { has: page.getByRole("heading", { name: "収穫タイミング", exact: true }) });
+    for (let step = 0; step < 80 && !(await scene.count()); step++) {
+      const choice = dialogue.locator(".skin-dialogue-choice").first();
+      if (await choice.count()) await choice.click();
+      else await page.locator('[data-role="story.dialogue.next"]').click();
+    }
+    await expect(scene).toBeVisible();
+    await expect(scene.locator('[data-role="harvest.acquisition-summary"]')).toContainText("× 3");
+    expect(await read()).toEqual(before);
+
+    await page.clock.install();
+    await page.clock.pauseAt(new Date());
+    await scene.getByRole("button", { name: "開始", exact: true }).click();
+    for (let hit = 0; hit < 3; hit++) {
+      await page.clock.runFor(625);
+      await scene.getByRole("button", { name: "収穫", exact: true }).click();
+    }
+    await scene.getByRole("button", { name: "獲得を確定", exact: true }).click();
+    await expect(scene).toHaveCount(0);
+    const saved = await read();
+    expect(saved.state.storyProgress.completedEventIds).toContain(mapping.eventId);
+    for (const [ingredientId, quantity] of Object.entries(mapping.initialStock)) {
+      expect(saved.state.storyProgress.unlockedIngredientIds).toContain(ingredientId);
+      expect(saved.state.inventory.quantities[ingredientId]).toBe(quantity);
+    }
+    for (const reward of storyEvent.rewards) {
+      if (reward.kind === "unlockTechnique") expect(saved.state.storyProgress.unlockedTechniqueIds).toContain(reward.id);
+    }
+  });
+}
 
 for (const viewport of [
   { width: 1920, height: 1080 },
