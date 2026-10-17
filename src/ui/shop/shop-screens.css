@@ -186,6 +186,8 @@
 }
 
 .shop-screen__actions {
+  position: relative;
+  z-index: 1;
   margin-top: 16px;
 }
 
@@ -570,5 +572,205 @@
   .shop-fx-burst,
   .shop-fx-puff {
     display: none !important;
+  }
+}
+
+/* Customer street (decorative) is an overlay band, not a layout block.
+   Placement choice: it is absolutely positioned against the bottom edge of the
+   shop screen root and painted at z-index -1 inside the root's stacking context
+   (see .shop-screen--shop). That puts it behind the opaque panels, so it reads as
+   a background strip in the gaps, and behind the action bar (z-index 1), so the
+   buttons always stay on top. pointer-events: none keeps every click going through.
+   No measured action-bar height is needed, and the street never covers controls. */
+.shop-screen--shop {
+  position: relative;
+  isolation: isolate;
+}
+
+.shop-street {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  height: 96px;
+  container-type: inline-size;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 8px;
+  opacity: 0.9;
+  background: linear-gradient(to bottom, transparent 0 62%, rgba(120, 90, 60, 0.18) 62%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+}
+
+.shop-street__counter {
+  position: absolute;
+  left: 16cqw;
+  width: 14cqw;
+  bottom: 0;
+  height: 26px;
+  border-radius: 4px 4px 0 0;
+  background: #8a5a2b;
+}
+
+.shop-street__lane {
+  position: absolute;
+  inset: 0;
+}
+
+.shop-street__figure {
+  position: absolute;
+  left: 0;
+  bottom: 22px;
+  width: 34px;
+  height: 58px;
+  animation: shop-street-walk 8s linear infinite;
+}
+
+.shop-street__body {
+  position: absolute;
+  inset: 0;
+  animation: shop-street-bob 0.6s ease-in-out infinite alternate;
+}
+
+.shop-street__hat {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.shop-street__head {
+  position: absolute;
+  top: 14px;
+  left: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.shop-street__hair {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 9px;
+  border-radius: 50% 50% 0 0 / 70% 70% 0 0;
+}
+
+.shop-street__shirt {
+  position: absolute;
+  top: 38px;
+  left: 4px;
+  width: 26px;
+  height: 20px;
+  border-radius: 10px 10px 4px 4px;
+}
+
+.shop-street__bubble {
+  position: absolute;
+  left: 18px;
+  top: -26px;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 3px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  opacity: 0;
+  animation: shop-street-bubble 8s linear infinite;
+  animation-delay: inherit;
+}
+
+.shop-street__heart {
+  position: absolute;
+  left: 4px;
+  top: -10px;
+  color: #e5484d;
+  font-size: 15px;
+  opacity: 0;
+  animation: shop-street-heart 8s linear infinite;
+  animation-delay: inherit;
+}
+
+.shop-street__coin {
+  position: absolute;
+  bottom: 56px;
+  color: #e0a800;
+  font-size: 14px;
+  opacity: 0;
+  animation: shop-street-coin 0.9s ease-out infinite;
+}
+
+/* Rush: the lane is remounted with this class, so the cycle restarts at double speed. */
+.shop-street--rush .shop-street__figure,
+.shop-street--rush .shop-street__bubble,
+.shop-street--rush .shop-street__heart {
+  animation-duration: 4s;
+}
+
+/* Timeline (one cycle): enter from the right (3-25%), wait at the counter with
+   the order bubble (25-55%), heart pops as they leave, exit left (55-85%), then reset offstage. */
+@keyframes shop-street-walk {
+  0% { transform: translateX(104cqw); opacity: 0; }
+  3% { transform: translateX(104cqw); opacity: 1; }
+  25% { transform: translateX(var(--stop)); opacity: 1; }
+  55% { transform: translateX(var(--stop)); opacity: 1; }
+  85% { transform: translateX(-12cqw); opacity: 1; }
+  92% { transform: translateX(-12cqw); opacity: 0; }
+  100% { transform: translateX(104cqw); opacity: 0; }
+}
+
+@keyframes shop-street-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-3px); }
+}
+
+@keyframes shop-street-bubble {
+  0%, 22% { opacity: 0; transform: scale(0.6); }
+  27%, 52% { opacity: 1; transform: scale(1); }
+  57%, 100% { opacity: 0; transform: scale(0.8); }
+}
+
+@keyframes shop-street-heart {
+  0%, 52% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  56% { opacity: 1; transform: translate(0, 0) scale(1); }
+  80%, 100% { opacity: 0; transform: translate(-8px, -28px) scale(1.2); }
+}
+
+@keyframes shop-street-coin {
+  0% { opacity: 0; transform: translateY(8px) scale(0.5); }
+  30% { opacity: 1; transform: translateY(-6px) scale(1); }
+  100% { opacity: 0; transform: translateY(-30px) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-street__figure,
+  .shop-street__body,
+  .shop-street__bubble,
+  .shop-street__heart,
+  .shop-street__coin {
+    animation: none !important;
+  }
+
+  .shop-street__figure {
+    opacity: 1;
+    transform: translateX(var(--stop));
+  }
+
+  .shop-street__bubble {
+    opacity: 1;
+  }
+
+  .shop-street__heart,
+  .shop-street__coin {
+    display: none;
   }
 }
