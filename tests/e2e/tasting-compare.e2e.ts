@@ -38,6 +38,18 @@ test("first tasting has no deltas; the second shows all six changes, a trend and
   await expect(page.locator('[data-role="tasting.trend"]')).not.toContainText("最初の一杯");
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.screenshot({ path: test.info().outputPath("second-result-1280x720.png") });
+  // Issue #84: the result panel uses the kitchen's cream look; every text role stays readable (WCAG AA 4.5:1) on it.
+  const ratios = await page.evaluate(() => {
+    const channels = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+    const lum = ([r, g, b]: number[]) => { const [x, y, z] = [r!, g!, b!].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * x! + 0.7152 * y! + 0.0722 * z!; };
+    const bg = channels(getComputedStyle(document.querySelector('[data-role="tasting.result"]')!).backgroundColor);
+    return ['[data-role="tasting.hint"]', '[data-role="tasting.trend"]', '[data-role="tasting.comment"]', '[data-role="tasting.delta"]', ".flat-gauge-value"].map((selector) => {
+      const element = document.querySelector(`[data-role="tasting.result"] ${selector}`)!;
+      const [hi, lo] = [lum(channels(getComputedStyle(element).color)), lum(bg)].sort((a, b) => b - a);
+      return { selector, ratio: (hi! + 0.05) / (lo! + 0.05) };
+    });
+  });
+  for (const { selector, ratio } of ratios) expect(ratio, selector).toBeGreaterThanOrEqual(4.5);
   const secondDeltas = await page.locator('[data-role="tasting.delta"]').allTextContents();
 
   // Replaying the same tasting compares with the same predecessor.
