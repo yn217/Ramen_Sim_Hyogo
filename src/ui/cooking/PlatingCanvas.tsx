@@ -576,7 +576,7 @@ function drawDish(
       .ellipse(brothSurface.centerX, brothSurface.centerY, brothSurfaceSize.width / 2, brothSurfaceSize.height / 2)
       .fill({ color: 0xffffff });
     brothMask.eventMode = "none";
-    const brothBase = createBrothSurfaceBase(brothSurface, props.recipe.broth.visualAssetId);
+    const brothBase = createBrothSurfaceBase(brothSurface, props.recipe.broth.visualAssetId, vessel.brothSurfaceBaseOpacity);
     brothBase.mask = brothMask;
     broth.mask = brothMask;
     app.stage.addChild(brothMask, brothBase, broth);
@@ -1228,14 +1228,18 @@ function brothBaseColor(visualAssetId: string): number {
 }
 
 /** A transparent liquid body under the flavor texture prevents glossy broth art reading as a solid puck. */
-function createBrothSurfaceBase(surface: { centerX: number; centerY: number; width: number; height: number }, visualAssetId: string): Graphics {
+function createBrothSurfaceBase(
+  surface: { centerX: number; centerY: number; width: number; height: number },
+  visualAssetId: string,
+  configuredOpacity = 0.42,
+): Graphics {
   const { centerX, centerY, width, height } = surface;
   const color = brothBaseColor(visualAssetId);
   return new Graphics()
     .ellipse(centerX, centerY + height * 0.035, width * 0.47, height * 0.43)
     .fill({ color: 0x563719, alpha: 0.12 })
     .ellipse(centerX, centerY, width * 0.49, height * 0.47)
-    .fill({ color, alpha: 0.42 })
+    .fill({ color, alpha: configuredOpacity })
     .ellipse(centerX - width * 0.06, centerY - height * 0.09, width * 0.31, height * 0.17)
     .fill({ color: 0xfff4d1, alpha: 0.08 });
 }
