@@ -109,6 +109,8 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const [progress, setProgress] = useState<StoryProgress>(() => session.state());
   const [status, setStatus] = useState(() => session.status);
   const [selected, setSelected] = useState<string | null>(initialRegionId);
+  // An objective hint belongs to the region it was asked from; drop it when the player moves on.
+  useEffect(() => { setHint(undefined); }, [selected]);
   const [playing, setPlaying] = useState<string | null>(null);
   const [prologueDeclined, setPrologueDeclined] = useState(false);
   const [retryAcquisitionEventId, setRetryAcquisitionEventId] = useState<string | undefined>();
@@ -224,7 +226,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
               const summary = describeStoryRewards(before, result.state);
               if (summary.ingredientIds.length || summary.techniqueIds.length || summary.moneyDelta !== 0) setReward(summary);
             }
-            if (!result.applied && result.reason === "objective_not_met") setHint(notices.objectiveHint.other.replace("{what}", activeId));
+            if (!result.applied && result.reason === "objective_not_met") setHint(notices.objectiveHint.other.replace("{what}", dict[activeEvent?.titleKey ?? ""] ?? ""));
             sync();
             setPlaying(null);
           }} />
