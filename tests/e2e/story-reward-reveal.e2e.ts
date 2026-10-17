@@ -14,9 +14,9 @@ async function finishFirstEvent(page: Page) {
   }
 }
 
-for (const lang of ["ja", "en"] as const) {
-  test(`${lang}: entries appear progressively, a click shows all, close removes it`, async ({ page }) => {
-    await page.setViewportSize({ width: 1600, height: 900 });
+for (const [lang, width, height] of [["ja", 1920, 1080], ["en", 1920, 1080], ["ja", 1600, 900], ["en", 1600, 900], ["ja", 1280, 720], ["en", 1280, 720]] as const) {
+  test(`${lang} ${width}x${height}: entries appear progressively, a click shows all, the card stays inside the screen, close removes it`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
     await page.goto(url(`e2e-reward-${lang}-${Date.now()}`, lang));
     await finishFirstEvent(page);
     await expect(reward(page)).toBeVisible();
@@ -26,7 +26,12 @@ for (const lang of ["ja", "en"] as const) {
     await reward(page).click({ position: { x: 20, y: 20 } });
     await expect(reward(page)).toHaveAttribute("data-shown", String(total));
     await expect(page.locator('[data-role="story.reward.entry"][data-shown="true"]')).toHaveCount(total);
-    await page.screenshot({ path: test.info().outputPath(`reward-${lang}.png`) });
+    await page.screenshot({ path: test.info().outputPath(`reward-${lang}-${width}.png`) });
+    const box = (await reward(page).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
     await page.locator('[data-role="story.reward-close"]').click();
     await expect(reward(page)).toHaveCount(0);
   });
