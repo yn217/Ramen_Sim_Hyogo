@@ -18,6 +18,8 @@ const MAX_INSTANCES = 8;
 const SPARK_OFFSETS: ReadonlyArray<readonly [number, number]> = [
   [-150, -110], [140, -130], [-110, 90], [120, 100], [0, -170], [-20, 150],
 ];
+/** Three tiny dot offsets (design px, horizontal) for the portion pulse; they rise from the bowl centre. */
+const PORTION_DOT_OFFSETS: ReadonlyArray<readonly [number, number]> = [[-30, 0], [0, 0], [30, 0]];
 
 interface Item { key: number; ms: number; node: ReactNode }
 
@@ -129,8 +131,43 @@ export function CookingFxOverlay({ reducedMotion }: { reducedMotion: boolean }) 
     };
   };
 
+  /** A pulse ring plus three tiny rising dots at the bowl centre (CFX004 portion change). */
+  const portion = (): Item => {
+    const key = nextKey();
+    return {
+      key,
+      ms: 760,
+      node: (
+        <>
+          <div className="cfx-part cfx-portion-ring" style={centered(240)} />
+          {PORTION_DOT_OFFSETS.map(([dx], index) => (
+            <div
+              key={index}
+              className="cfx-part cfx-portion-dot"
+              style={{
+                ...centered(22),
+                animationDelay: `${index * 110}ms`,
+                "--cfx-dx": `calc(var(--u) * ${dx})`,
+              } as CSSProperties}
+            />
+          ))}
+        </>
+      ),
+    };
+  };
+
   const buildItems = (event: FxEvent): Array<Item | null> => {
     switch (event.type) {
+      case "vessel_changed":
+        // CFX018: white burst, FX008 selection ring, and an overlay ring scaling out around the bowl (the canvas is untouched).
+        return [layer("cfx-swap-burst", 640, 620), layer("cfx-swap-ring", 420, 760), sprite("FX008", 300, 16, 560)];
+      case "history_navigated":
+        // CFX019: undo sweeps counter-clockwise, redo clockwise.
+        return [layer(event.direction === "undo" ? "cfx-history-undo" : "cfx-history-redo", 440, 900)];
+      case "portion_changed":
+        return [portion()];
+      case "screen_changed":
+        return [];
       case "topping_added":
         return [sprite("FX003", 360, 8), sprite("FX002", 440, 12)];
       case "drop_valid":

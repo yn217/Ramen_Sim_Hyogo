@@ -125,6 +125,13 @@ export function CookingWorkbenchScreen() {
   const locale = settings.locale;
   const skinText = useMemo(() => createSkinCookingText(locale), [locale]);
   const [screen, setScreen] = useState<Screen>("title");
+  // Screen transitions (display only): announce every top-level screen switch to the transition overlay.
+  const previousScreenRef = useRef<Screen>("title");
+  useEffect(() => {
+    if (previousScreenRef.current === screen) return;
+    emitFx({ type: "screen_changed", screen, from: previousScreenRef.current });
+    previousScreenRef.current = screen;
+  }, [screen]);
   const storyPort = useMemo(() => createGameSessionStoryProgressPort(), []);
   const [storySave, setStorySave] = useState<{ exists: boolean; valid: boolean }>({ exists: false, valid: false });
   const [storyProgress, setStoryProgress] = useState<StoryProgress | null>(null);
@@ -563,6 +570,7 @@ export function CookingWorkbenchScreen() {
   /** Step tabs move the right-hand window to the matching section; they never change the recipe. */
   const jumpTo = useCallback((step: KitchenStep, sectionId: string) => {
     setKitchenStep(step);
+    emitFx({ type: "step_changed", step });
     const scroller = rightScrollRef.current;
     const section = scroller?.querySelector<HTMLElement>(`#${sectionId}`);
     if (scroller && section) scroller.scrollTo({ top: section.offsetTop, behavior: settings.reducedMotion ? "auto" : "smooth" });
@@ -701,6 +709,7 @@ export function CookingWorkbenchScreen() {
     if (!session || !Number.isFinite(quantity) || quantity <= 0) return;
     try {
       session.setToppingQuantity(slotId, quantity);
+      emitFx({ type: "portion_changed" });
       persistAndRefresh(session);
       setNotice("");
     } catch {
@@ -713,6 +722,7 @@ export function CookingWorkbenchScreen() {
     if (!session) return;
     direction === "undo" ? session.undo() : session.redo();
     persistAndRefresh(session);
+    emitFx({ type: "history_navigated", direction });
     setNotice("");
   }, [persistAndRefresh]);
 
@@ -853,12 +863,13 @@ export function CookingWorkbenchScreen() {
     try {
       session.setRecipe({ ...session.snapshot.recipe, vesselId });
       persistAndRefresh(session);
+      emitFx({ type: "vessel_changed", vesselId });
     } catch { setNotice(text("proto.play.error.generic")); }
   }, [persistAndRefresh, text]);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<ZoomLevel>(100);
   const closeZoom = useCallback(() => setZoomOpen(false), []);
-  const saveNow = useCallback(() => { persistAndRefresh(); }, [persistAndRefresh]);
+  const saveNow = useCallback(() => { if (persistAndRefresh()) emitFx({ type: "recipe_saved" }); }, [persistAndRefresh]);
   let previewEvaluation: EvaluationResult | undefined;
   if (sessionRef.current && snapshot) {
     try { previewEvaluation = sessionRef.current.preview().evaluation; } catch { previewEvaluation = snapshot.lastEvaluation; }

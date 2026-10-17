@@ -1,0 +1,7 @@
+/* Gamepad focus indicator: shown only while a gamepad is in use (html.gamepad-active). */
+.gamepad-active :focus,
+.gamepad-active :focus-visible {
+  outline: 3px solid #ffcf4a;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(255, 207, 74, 0.35), 0 0 16px 6px rgba(255, 207, 74, 0.55);
+}
