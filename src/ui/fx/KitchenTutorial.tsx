@@ -28,6 +28,7 @@ const FALLBACK_CARD: CoachSize = { width: 420, height: 160 };
 type Lang = "ja" | "en";
 type StepIndex = 0 | 1 | 2 | 3;
 type KitchenMode = "story" | "free";
+type TutorialScene = "story" | "cooking" | "map";
 
 export interface Rect {
   left: number;
@@ -255,15 +256,17 @@ export function KitchenTutorial() {
   const runningRef = useRef(false);
   const stepRef = useRef<StepIndex>(0);
   const activeModeRef = useRef<KitchenMode>("free");
+  const activeSceneRef = useRef<TutorialScene>("cooking");
   const formalStepIdRef = useRef<string | null>(null);
   const dismissedModesRef = useRef(new Set<KitchenMode>());
 
-  const begin = (mode = modeOf(kitchenElement())) => {
-    if (mode === "story") storyProgressPort.setTutorialScene("cooking");
+  const begin = (mode = modeOf(kitchenElement()), scene: TutorialScene = "cooking") => {
+    if (mode === "story") storyProgressPort.setTutorialScene(scene);
     runningRef.current = true;
     activeModeRef.current = mode;
+    activeSceneRef.current = scene;
     const formal = mode === "story" ? storyProgressPort.nextTutorialStep() : null;
-    const formalIndex = formal ? ({ TUT01_SELECT_SOUP: 0, TUT01_ADD_TOPPING: 1, TUT01_TASTE: 2 } as Record<string, StepIndex>)[formal.id] : undefined;
+    const formalIndex = formal ? ({ TUT01_PROLOGUE: 0, TUT01_SELECT_SOUP: 0, TUT01_ADD_TOPPING: 1, TUT01_TASTE: 2, TUT01_EXPLORE: 3 } as Record<string, StepIndex>)[formal.id] : undefined;
     if (mode === "story" && formalIndex === undefined) {
       formalStepIdRef.current = null;
       runningRef.current = false;
@@ -295,7 +298,7 @@ export function KitchenTutorial() {
     const result = storyProgressPort.completeTutorialStep(stepId);
     if (!result.ok) return;
     const next = storyProgressPort.nextTutorialStep();
-    const index = next ? ({ TUT01_SELECT_SOUP: 0, TUT01_ADD_TOPPING: 1, TUT01_TASTE: 2 } as Record<string, StepIndex>)[next.id] : undefined;
+    const index = next ? ({ TUT01_PROLOGUE: 0, TUT01_SELECT_SOUP: 0, TUT01_ADD_TOPPING: 1, TUT01_TASTE: 2, TUT01_EXPLORE: 3 } as Record<string, StepIndex>)[next.id] : undefined;
     if (index === undefined) {
       formalStepIdRef.current = null;
       halt();
@@ -311,7 +314,7 @@ export function KitchenTutorial() {
     const stepId = formalStepIdRef.current;
     if (!stepId || !storyProgressPort.skipTutorialStep(stepId).ok) return;
     const next = storyProgressPort.nextTutorialStep();
-    const index = next ? ({ TUT01_SELECT_SOUP: 0, TUT01_ADD_TOPPING: 1, TUT01_TASTE: 2 } as Record<string, StepIndex>)[next.id] : undefined;
+    const index = next ? ({ TUT01_PROLOGUE: 0, TUT01_SELECT_SOUP: 0, TUT01_ADD_TOPPING: 1, TUT01_TASTE: 2, TUT01_EXPLORE: 3 } as Record<string, StepIndex>)[next.id] : undefined;
     if (index === undefined) { formalStepIdRef.current = null; halt(); return; }
     formalStepIdRef.current = next!.id;
     stepRef.current = index;
@@ -328,13 +331,54 @@ export function KitchenTutorial() {
 
   const sync = () => {
     const kitchen = kitchenElement();
+    const map = document.querySelector('[data-role="map.five"]');
+    if (map) {
+      const dialogue = document.querySelector('[data-role="story.dialogue"]');
+      storyProgressPort.setTutorialScene("story");
+      let formal = storyProgressPort.nextTutorialStep();
+      let scene: TutorialScene = "story";
+      if (formal?.id === "TUT01_PROLOGUE") {
+        if (!dialogue) { if (runningRef.current) halt(); return; }
+      } else {
+        if (dialogue) { if (runningRef.current) halt(); return; }
+        scene = "map";
+        storyProgressPort.setTutorialScene(scene);
+        formal = storyProgressPort.nextTutorialStep();
+      }
+      const mapIndex = formal ? ({ TUT01_PROLOGUE: 0, TUT01_EXPLORE: 3 } as Record<string, StepIndex>)[formal.id] : undefined;
+      if (mapIndex === undefined) { if (runningRef.current) halt(); return; }
+      if (!runningRef.current || activeModeRef.current !== "story" || activeSceneRef.current !== scene) {
+        if (runningRef.current) halt();
+        begin("story", scene);
+      } else if (formalStepIdRef.current !== formal!.id || stepRef.current !== mapIndex) {
+        formalStepIdRef.current = formal!.id;
+        stepRef.current = mapIndex;
+        setStep(mapIndex);
+      }
+      return;
+    }
     if (kitchen === null || kitchen.querySelector('[data-tasting="true"], [role="dialog"]')) {
       if (runningRef.current) halt();
       return;
     }
     const mode = modeOf(kitchen);
+    if (mode === "story") {
+      storyProgressPort.setTutorialScene("cooking");
+      const formal = storyProgressPort.nextTutorialStep();
+      const index = formal ? ({ TUT01_SELECT_SOUP: 0, TUT01_ADD_TOPPING: 1, TUT01_TASTE: 2 } as Record<string, StepIndex>)[formal.id] : undefined;
+      if (index === undefined) { if (runningRef.current) halt(); return; }
+      if (!runningRef.current || activeModeRef.current !== mode || activeSceneRef.current !== "cooking") {
+        if (runningRef.current) halt();
+        begin(mode, "cooking");
+      } else if (formalStepIdRef.current !== formal!.id || stepRef.current !== index) {
+        formalStepIdRef.current = formal!.id;
+        stepRef.current = index;
+        setStep(index);
+      }
+      return;
+    }
     if (runningRef.current && activeModeRef.current !== mode) halt();
-    if (!runningRef.current && !dismissedModesRef.current.has(mode) && !isDone(mode)) begin(mode);
+    if (!runningRef.current && !dismissedModesRef.current.has(mode) && !isDone(mode)) begin(mode, "cooking");
   };
 
   useFxEvents((event) => {
@@ -368,7 +412,15 @@ export function KitchenTutorial() {
       setLayout(null);
       return;
     }
-    const target = STEPS[step].target;
+    const formalId = formalStepIdRef.current;
+    const selectedRegion = document.querySelector('[data-region-id][data-selected="true"]');
+    const target = activeModeRef.current === "story"
+      ? formalId === "TUT01_PROLOGUE" ? '[data-role="story.dialogue.next"]'
+        : formalId === "TUT01_SELECT_SOUP" ? ".ingredient-category-tabs"
+          : formalId === "TUT01_ADD_TOPPING" ? ".ingredient-card-grid"
+            : formalId === "TUT01_TASTE" ? ".kitchen-taste"
+              : formalId === "TUT01_EXPLORE" ? (selectedRegion ? '[data-role="map.detail"]' : "[data-region-id]") : null
+      : STEPS[step].target;
     const update = () => {
       const box = measure(target);
       const rect = cardRef.current?.getBoundingClientRect();
@@ -391,6 +443,7 @@ export function KitchenTutorial() {
   // The card remounts per step (entry animation); move keyboard focus to the new primary button.
   // Only when focus is not already on something the player is using (a step that advances on their own action keeps focus there).
   useEffect(() => {
+    if (activeModeRef.current === "story" && activeSceneRef.current === "story") return;
     const active = document.activeElement;
     if (active && active !== document.body && !cardRef.current?.contains(active)) return;
     cardRef.current?.querySelector<HTMLButtonElement>(".kt-primary, .kt-skip")?.focus();
@@ -400,7 +453,7 @@ export function KitchenTutorial() {
 
   const copy = COPY[lang];
   const reduced = prefersReducedMotion();
-  const isLast = step === 3;
+  const isLast = activeModeRef.current === "free" && step === 3;
   const side: CoachSide = layout?.side ?? "center";
   const box = layout?.box ?? null;
 
@@ -460,7 +513,11 @@ export function KitchenTutorial() {
       >
         <div className="kt-card" data-side={side} key={step} role="dialog" aria-label={copy.name}>
           <div className="kt-name">{copy.name}</div>
-          <p className="kt-text">{activeModeRef.current === "story" && formalStepIdRef.current === "TUT01_SELECT_SOUP"
+          <p className="kt-text">{activeModeRef.current === "story" && formalStepIdRef.current === "TUT01_PROLOGUE"
+            ? (lang === "ja" ? "会話を読み進めて、小春たちの物語を始めよう！" : "Follow the dialogue to begin Koharu's story!")
+            : activeModeRef.current === "story" && formalStepIdRef.current === "TUT01_EXPLORE"
+              ? (lang === "ja" ? "地図から好きな地域を選び、「訪れる」を押してみよう！五国は好きな順番で巡れるよ。" : "Choose any region and press Visit! Explore the five regions in any order.")
+              : activeModeRef.current === "story" && formalStepIdRef.current === "TUT01_SELECT_SOUP"
             ? (lang === "ja" ? "スープを選んで、ラーメンの土台を決めよう！" : "Choose a soup to set the foundation for your ramen!")
             : activeModeRef.current === "story" && formalStepIdRef.current === "TUT01_ADD_TOPPING"
               ? copy.texts[0]
@@ -468,7 +525,9 @@ export function KitchenTutorial() {
                 ? copy.texts[2]
                 : copy.texts[step]}</p>
           <div className="kt-footer">
-            <span className="kt-progress">{step + 1} / 4</span>
+            <span className="kt-progress">{activeModeRef.current === "story"
+              ? `${({ TUT01_PROLOGUE: 1, TUT01_SELECT_SOUP: 2, TUT01_ADD_TOPPING: 3, TUT01_TASTE: 4, TUT01_EXPLORE: 5 } as Record<string, number>)[formalStepIdRef.current ?? ""] ?? 1} / 5`
+              : `${step + 1} / 4`}</span>
             <div className="kt-actions">
               {!isLast ? (
                 <button type="button" className="kt-skip" onClick={skipCurrent}>{copy.skip}</button>

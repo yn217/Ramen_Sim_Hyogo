@@ -617,8 +617,11 @@ export function CookingWorkbenchScreen() {
     const session = sessionRef.current;
     if (!session) return;
     try {
+      const previousIngredientId = session.snapshot.recipe.broth.sourceItems[0]?.ingredientId;
       session.setBrothSourceIngredient(0, ingredientId);
-      if (persistAndRefresh(session, { type: "SET_COMPONENT", component: "soup", value: ingredientId })) emitFx({ type: "broth_changed", ingredientId });
+      const changed = previousIngredientId !== session.snapshot.recipe.broth.sourceItems[0]?.ingredientId;
+      const tutorialCommand = changed ? { type: "SET_COMPONENT", component: "soup", value: ingredientId } as const : undefined;
+      if (persistAndRefresh(session, tutorialCommand) && changed) emitFx({ type: "broth_changed", ingredientId });
       setNotice("");
     } catch { setNotice(text("proto.play.error.generic")); }
   }, [persistAndRefresh, text]);
