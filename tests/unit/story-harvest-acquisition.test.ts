@@ -152,3 +152,34 @@ it("records the event-completed tutorial fact after an acquisition is committed"
   expect(port.read("story")?.state.tutorialProgress?.observedFacts).toContain("event_completed\0PRO001");
   expect(GameSession.load(port, "story").snapshot.tutorialProgress?.observedFacts).toContain("event_completed\0PRO001");
 });
+
+it("does not advance tutorial progress when the acquisition save fails", () => {
+  const memory = new MemorySavePort();
+  let failWrites = true;
+  const port = {
+    read: (slotId: string) => memory.read(slotId),
+    write: (slotId: string, record: Parameters<typeof memory.write>[1]) => {
+      if (failWrites) throw new Error("quota_exceeded");
+      memory.write(slotId, record);
+    },
+    listSlots: () => memory.listSlots(),
+  };
+  const step = {
+    id: "tutorial.after-acquisition", version: 1, contextScene: "story-map", promptTextKey: "tutorial.test",
+    completion: { type: "event_completed" as const, key: "PRO001" }, skippable: true, prerequisites: [],
+  };
+  const tutorial = new TutorialService([step]);
+  const game = new GameSession(createNewGame({ offers: {}, ingredients: {}, techniques: {} }, 100), port, undefined, undefined, tutorial);
+  const acquisition = createStoryHarvestAcquisition(game, event, "story", { completedDialogues: ["dialogue.PRO001"] })!;
+  acquisition.start("tutorial-save-failure");
+  for (let seq = 1; seq <= 3; seq++) acquisition.submit({ seq, kind: "harvest", value: seq * 625 });
+  acquisition.finish();
+
+  expect(acquisition.commit("tutorial-failed-grant")).toEqual({ ok: false, reason: "quota_exceeded" });
+  expect(game.snapshot.storyProgress?.completedEventIds ?? []).not.toContain("PRO001");
+  expect(game.snapshot.tutorialProgress?.observedFacts ?? []).not.toContain("event_completed\0PRO001");
+  expect(tutorial.serialize().observedFacts ?? []).not.toContain("event_completed\0PRO001");
+  failWrites = false;
+  expect(acquisition.commit("tutorial-failed-grant")).toEqual({ ok: true, code: "applied" });
+  expect(tutorial.serialize().observedFacts).toContain("event_completed\0PRO001");
+});
