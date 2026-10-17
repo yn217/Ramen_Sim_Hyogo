@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import "./region-arrival.css";
 import "./map-route.css";
+import "./map-new-badge.css";
 import type { CSSProperties } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SpriteStrip } from "../../fx/SpriteStrip.js";
@@ -196,6 +197,7 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
             {url ? <img className="fx-marker-art" src={url} alt="" draggable={false} style={{ width: "100%", display: "block" }} /> : <div className="fx-marker-art" data-missing-part={`ui013-marker-${index}`} style={{ width: "100%", aspectRatio: `${mw}/${mh}`, background: "#8a5a1e" }} />}
             <span style={{ position: "absolute", left: `${(LABEL.x / mw) * 100}%`, top: `${(LABEL.y / mh) * 100}%`, width: `${(LABEL.w / mw) * 100}%`, height: `${(LABEL.h / mh) * 100}%`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "#4a2d17", fontSize: px(width * labelScale(plateText)), whiteSpace: "nowrap" }} title={node.name}><span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>{plateText}</span></span>
             {node.availableEvents > 0 ? <span className="fx-badge" aria-label={`${labels.events} ${node.availableEvents}`} style={{ position: "absolute", right: "-4%", top: "2%", minWidth: px(width * 0.2), height: px(width * 0.2), borderRadius: "50%", background: "#d8422f", color: "#fff", fontWeight: 700, fontSize: px(width * 0.12), display: "grid", placeItems: "center", border: `${px(2)} solid #fff7e8` }}>{node.availableEvents}</span> : null}
+            {node.availableEvents > 0 ? <span aria-hidden="true" className="map-new-badge">!</span> : null}
             {node.visited ? <span aria-hidden="true" className="fx-pop" style={{ position: "absolute", left: "-2%", top: "4%", fontSize: px(width * 0.2), filter: "drop-shadow(0 1px 2px rgba(0,0,0,.5))" }}>✔</span> : null}
           </div>
         );
