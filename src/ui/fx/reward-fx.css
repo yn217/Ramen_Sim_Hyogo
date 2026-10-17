@@ -11,3 +11,21 @@
 @media (prefers-reduced-motion: reduce) {
   .story-reward-fx, .story-reward-fx__p { animation: none !important; display: none; }
 }
+
+/* Reward reveal sprite effects (fx). Decorative only: pointer-events none, sprites sit below the close button (z-index 3) and
+   are not rendered under reduced motion. The FX layers are siblings of the icon, so the icon's overflow clip does not hide them. */
+.story-reward__entry { position: relative; }
+.story-reward__fx-highlight { z-index: 0; pointer-events: none; }
+.story-reward__fx-sparkle { z-index: 1; pointer-events: none; }
+.story-reward__twinkle {
+  position: absolute; top: calc(var(--u) * 4); right: calc(var(--u) * 4); z-index: 2;
+  width: calc(var(--u) * 36); height: calc(var(--u) * 36); object-fit: contain; pointer-events: none;
+  animation: reward-fx-twinkle 1.6s ease-in-out infinite; will-change: transform, opacity;
+}
+@keyframes reward-fx-twinkle {
+  0%, 100% { opacity: .45; transform: scale(.7) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.08) rotate(18deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-reward__fx-highlight, .story-reward__fx-sparkle, .story-reward__twinkle { animation: none !important; display: none !important; }
+}

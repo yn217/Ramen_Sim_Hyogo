@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { REWARD_STEP_MS, revealedCount, rewardEntries } from "./story-reward-reveal.js";
 import type { StoryRewardSummary } from "../../screens/story-map-session.js";
+import { SpriteStrip } from "../../fx/SpriteStrip.js";
+import { efxUrl } from "../../fx/fx-assets.js";
 import "./story-reward.css";
 import "../../fx/reward-fx.css";
 
@@ -13,6 +15,9 @@ function RewardGlyph({ kind }: { kind: "ingredient" | "technique" | "money" }) {
 
 const CONFETTI_COLORS = ["#f2c466", "#e8a02a", "#ff7a59", "#7fd1ae", "#9bc36a", "#fff3c4"];
 const BURST_LIFE_MS = 1200;
+/** Small sparkle image on technique tiles (EFX009 きらきら) and static glint on money tiles (EFX018 食欲きらめき). Undefined if the art is missing. */
+const TWINKLE_TECHNIQUE = efxUrl("EFX009");
+const TWINKLE_MONEY = efxUrl("EFX018");
 
 /** Pure pseudo-random in [0, 1) from integers (no Math.random, so renders are deterministic). */
 function unit(seed: number, index: number, salt: number): number {
@@ -104,12 +109,25 @@ export function StoryRewardReveal({ summary, reducedMotion, labels, itemName, te
   const entries = rewardEntries(summary);
   const [elapsed, setElapsed] = useState(0);
   const shown = revealedCount(entries.length, elapsed, reducedMotion);
+  /** Entry indexes whose one-shot ingredient highlight has finished. Purely visual; never read by game logic. */
+  const [highlightDone, setHighlightDone] = useState<ReadonlySet<number>>(() => new Set());
+  const [sparkleDone, setSparkleDone] = useState(false);
+  const allShown = entries.length > 0 && shown >= entries.length;
 
   useEffect(() => {
     if (reducedMotion || shown >= entries.length) return undefined;
     const timer = setTimeout(() => setElapsed((value) => value + REWARD_STEP_MS), REWARD_STEP_MS);
     return () => clearTimeout(timer);
   }, [reducedMotion, shown, entries.length]);
+
+  const finishHighlight = (index: number) => {
+    setHighlightDone((previous) => {
+      if (previous.has(index)) return previous;
+      const next = new Set(previous);
+      next.add(index);
+      return next;
+    });
+  };
 
   return (
     <div role="status" className="story-reward" data-role="story.reward" data-shown={shown} data-total={entries.length} onClick={() => setElapsed(entries.length * REWARD_STEP_MS)}>
@@ -119,8 +137,21 @@ export function StoryRewardReveal({ summary, reducedMotion, labels, itemName, te
           const key = entry.kind === "money" ? "money" : `${entry.kind}:${entry.id}`;
           const image = entry.kind === "ingredient" ? ingredientImage(entry.id) : undefined;
           const isShown = index < shown;
+          const playHighlight = isShown && !reducedMotion && !highlightDone.has(index);
+          const twinkle = entry.kind === "technique" ? TWINKLE_TECHNIQUE : entry.kind === "money" ? TWINKLE_MONEY : undefined;
           return (
             <li key={key} className="story-reward__entry" data-kind={entry.kind} data-shown={isShown} data-role="story.reward.entry">
+              {playHighlight ? (
+                <SpriteStrip
+                  id="FX003"
+                  size="calc(var(--u) * 130)"
+                  className="story-reward__fx-highlight"
+                  style={{ left: "50%", top: "calc(var(--u) * 55)", transform: "translate(-50%, -50%)", zIndex: 0 }}
+                  reducedMotion={reducedMotion}
+                  onDone={() => finishHighlight(index)}
+                />
+              ) : null}
+              {isShown && !reducedMotion && twinkle ? <img className="story-reward__twinkle" src={twinkle} alt="" aria-hidden="true" draggable={false} /> : null}
               <span className="story-reward__icon" aria-hidden="true">{image ? <img src={image} alt="" draggable={false} /> : <RewardGlyph kind={entry.kind} />}</span>
               <span className="story-reward__kind">{entry.kind === "ingredient" ? labels.ingredient : entry.kind === "technique" ? labels.technique : labels.money}</span>
               <span className="story-reward__name">{entry.kind === "ingredient" ? itemName(entry.id) : entry.kind === "technique" ? techniqueName(entry.id) : <MoneyAmount amount={entry.amount} active={isShown} reduced={reducedMotion} />}</span>
@@ -128,6 +159,16 @@ export function StoryRewardReveal({ summary, reducedMotion, labels, itemName, te
           );
         })}
       </ul>
+      {allShown && !sparkleDone && !reducedMotion ? (
+        <SpriteStrip
+          id="FX004"
+          size="calc(var(--u) * 200)"
+          className="story-reward__fx-sparkle"
+          style={{ left: "50%", top: "calc(var(--u) * 26)", transform: "translate(-50%, -50%)", zIndex: 1 }}
+          reducedMotion={reducedMotion}
+          onDone={() => setSparkleDone(true)}
+        />
+      ) : null}
       <button type="button" className="story-reward__close" data-role="story.reward-close" onClick={(event) => { event.stopPropagation(); onClose(); }}>{labels.dismiss}</button>
       {/* Decorative layers: keyed by reveal count so each reveal (and the card's first appearance) fires one burst. */}
       {!reducedMotion ? <RewardBurst key={`burst-${shown}`} seed={shown + 1} count={shown === 0 ? 24 : 10} spread={shown === 0 ? 1 : 0.55} /> : null}
