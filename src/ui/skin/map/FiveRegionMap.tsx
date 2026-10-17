@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import "./region-arrival.css";
+import "./map-route.css";
 import type { CSSProperties } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SpriteStrip } from "../../fx/SpriteStrip.js";
@@ -55,6 +56,16 @@ const TINT: Record<string, { base: string; visited: string }> = {
 const SELECTED_FILL = "#f3cf6a";
 /** Total on-screen time of the first-arrival banner (matches the fade keyframe in region-arrival.css). */
 const ARRIVAL_MS = 2200;
+/** Total on-screen time of the travel route (draw 600ms, then fade from 1.6s; matches map-route.css). */
+const ROUTE_MS = 2200;
+
+interface RoutePoint { x: number; y: number }
+/** Quadratic curve from A to B in the 0..100 route viewBox; the control point sits at the midpoint raised by 15% of the distance. */
+const routeD = (a: RoutePoint, b: RoutePoint): string => {
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2 - 0.15 * Math.hypot(b.x - a.x, b.y - a.y);
+  return `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`;
+};
 
 /** OS-level reduced motion, read once at mount; the FX sprites then render nothing. */
 const prefersReducedMotion = (): boolean =>
@@ -85,6 +96,30 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
     seq.current += 1;
     setClickFx({ n: seq.current, regionId });
   };
+  /** Travel route from the previously selected region to the new one (display only; selection logic is unchanged). */
+  const [route, setRoute] = useState<{ n: number; d: string } | null>(null);
+  const routeSeq = useRef(0);
+  const prevSelected = useRef<string | null>(selectedId);
+  useEffect(() => {
+    const from = prevSelected.current;
+    prevSelected.current = selectedId;
+    if (!from || !selectedId || from === selectedId) return;
+    const pointOf = (regionId: string): RoutePoint | undefined => {
+      const node = vm.nodes.find((item) => item.id === regionId);
+      const shape = node ? shapes.find((s) => s.area === node.mapArea) : undefined;
+      return shape ? { x: (shape.cx / 2048) * 100, y: (shape.cy / 2048) * 100 } : undefined;
+    };
+    const a = pointOf(from);
+    const b = pointOf(selectedId);
+    if (!a || !b) return;
+    routeSeq.current += 1;
+    setRoute({ n: routeSeq.current, d: routeD(a, b) });
+  }, [selectedId, shapes, vm]);
+  useEffect(() => {
+    if (!route) return;
+    const timer = window.setTimeout(() => setRoute((cur) => (cur?.n === route.n ? null : cur)), ROUTE_MS);
+    return () => window.clearTimeout(timer);
+  }, [route]);
   useEffect(() => {
     const now = new Map<string, boolean>(vm.nodes.map((node) => [node.id, node.visited === true]));
     const prev = visitedPrev.current;
@@ -137,6 +172,17 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
           );
         })}
       </svg>
+      {route ? (
+        <svg key={`route-${route.n}`} className="map-route" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" data-reduced-motion={reducedMotion ? "true" : undefined}>
+          <mask id={`map-route-reveal-${route.n}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+            <path className="map-route__reveal" d={route.d} pathLength={1} />
+          </mask>
+          <g mask={`url(#map-route-reveal-${route.n})`}>
+            <path className="map-route__brass" d={route.d} pathLength={1} />
+            <path className="map-route__cream" d={route.d} pathLength={1} />
+          </g>
+        </svg>
+      ) : null}
       {shapes.map((shape) => {
         const node = nodeByArea.get(shape.area);
         const index = MARKER_BY_AREA[shape.area];
