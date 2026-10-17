@@ -49,6 +49,9 @@ import { planSeasoningCount, seasoningCountLimits, seasoningCountState } from ".
 import "./kitchen-stage.css";
 import "./tasting-presentation.css";
 import "../fx/fx.css";
+import { emitFx } from "../fx/fx-bus.js";
+import { CookingFxOverlay } from "../fx/CookingFxOverlay.js";
+import { KoharuReactions } from "../fx/KoharuReactions.js";
 import { TastingPresentation, type TastingGauge } from "./TastingPresentation.js";
 import { createTasteFeedback } from "../../systems/cooking/tasting/taste-feedback.js";
 import { diffSlotFeedback, type SlotFeedback } from "./action-feedback.js";
@@ -578,6 +581,7 @@ export function CookingWorkbenchScreen() {
     try {
       session.applyTechnique(target, techniqueId);
       if (techniqueId === "tech.roast_onion") audioServiceRef.current?.play("sfx.roast", { ownerScene: "cooking" });
+      emitFx({ type: "technique_applied", techniqueId });
       persistAndRefresh(session);
       setNotice(techniqueId === "tech.roast_onion" ? text("proto.cooking.dialogue.onion") : text("proto.play.technique_applied"));
     } catch { setNotice(text("proto.play.error.locked")); }
@@ -595,6 +599,7 @@ export function CookingWorkbenchScreen() {
       };
       const next = session.addTopping(ingredientId, Number(addQuantity), placement);
       audioServiceRef.current?.play("sfx.slot_drop", { ownerScene: "cooking" });
+      emitFx({ type: "topping_added", ingredientId });
       const addedSlot = next.recipe.slots.find((slot) => slot?.ingredientId === ingredientId && slot.placement.x === placement.x && slot.placement.y === placement.y);
       setSelectedSlotId(addedSlot?.slotId ?? null);
       persistAndRefresh(session);
@@ -653,6 +658,7 @@ export function CookingWorkbenchScreen() {
       });
       if (result.templateId === null) return;
       if (!persistAndRefresh(session)) return;
+      emitFx({ type: "auto_arranged" });
       setNotice(text("proto.play.auto_arrange_draft_notice"));
     } catch {
       setNotice(text("proto.play.error.generic"));
@@ -766,6 +772,7 @@ export function CookingWorkbenchScreen() {
         audioServiceRef.current?.transitionBgm("bgm.tasting", 450, { ownerScene: "tasting" });
         const storyKey = session.tastingFeedback().diagnosticTextKey;
         setNotice(`${text("proto.play.confirmed")}${storyKey ? ` ${text(storyKey)}` : ""}`);
+        emitFx({ type: "taste_confirmed", scores: { ...(session.snapshot.lastEvaluation?.scores ?? {}) } });
         openTastingPresentation(session.snapshot);
         return;
       }
@@ -775,6 +782,7 @@ export function CookingWorkbenchScreen() {
       const persisted = persistAndRefresh(session);
       if (persisted) audioServiceRef.current?.transitionBgm("bgm.tasting", 450, { ownerScene: "tasting" });
       setNotice(persisted ? `${text("proto.play.confirmed")}${diagnosticKey ? ` ${text(diagnosticKey)}` : ""}` : text("proto.play.save_failed"));
+      if (persisted) emitFx({ type: "taste_confirmed", scores: { ...(session.snapshot.lastEvaluation?.scores ?? {}) } });
       if (persisted) openTastingPresentation(session.snapshot); // a failed save never shows the success scene
     } catch (error) {
       const code = error instanceof Error ? error.message : "tasting_failed";
@@ -804,9 +812,11 @@ export function CookingWorkbenchScreen() {
     if (result.accepted && result.changed) {
       audioServiceRef.current?.play("sfx.slot_drop", { ownerScene: "cooking" });
       persistAndRefresh();
+      emitFx({ type: "drop_valid" });
       setNotice("");
     } else if (!result.accepted && result.reason === "outside_mask") {
       audioServiceRef.current?.play("sfx.alert", { ownerScene: "cooking" });
+      emitFx({ type: "drop_invalid" });
       setNotice(text("proto.play.error.outside"));
     } else if (!result.accepted) {
       setNotice(text("proto.play.error.generic"));
@@ -1043,6 +1053,8 @@ export function CookingWorkbenchScreen() {
   return (
     <main className="kitchen-screen ks-root" data-reduced-motion={settings.reducedMotion}>
       <div className="ks-stage" data-tasting={presentation ? "true" : undefined}>
+        <CookingFxOverlay reducedMotion={settings.reducedMotion} />
+        <KoharuReactions reducedMotion={settings.reducedMotion} />
         <div className="ks-utility">
           <button className="text-button back-button" onClick={() => { if (kitchenMode === "story") { leaveStoryKitchen(); return; } audioServiceRef.current?.disposeScene("tasting"); audioServiceRef.current?.disposeScene("cooking"); returnToTitle(); }}>← {text(kitchenMode === "story" ? "proto.play.story_back_to_map" : "proto.play.back_title")}</button>
           <div className="header-actions">
