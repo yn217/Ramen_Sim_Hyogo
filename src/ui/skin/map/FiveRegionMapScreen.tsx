@@ -242,7 +242,7 @@ export function FiveRegionMapScreen(p: FiveRegionMapScreenProps) {
       <div style={at(20, 800, 430, 4)} data-role="map.koharu">
         <div style={{ position: "relative" }}>
           <SkinImage partId="ui017-r0c0" />
-          <div key={bubbleText} className="fx-bubble-pop" style={{ position: "absolute", left: "18%", top: "28%", width: "70%", fontSize: px(21), fontWeight: 700, lineHeight: 1.35, color: "#5a3517" }}>
+          <div key={bubbleText} className="fx-bubble-pop map-bubble-text" style={{ position: "absolute", left: "18%", top: "28%", width: "70%", fontSize: px(21), fontWeight: 700, lineHeight: 1.35, color: "#5a3517" }}>
             {/* typewriter copy is decorative; the full line is announced once through the live region below */}
             <span aria-hidden="true">{bubbleChars.slice(0, bubbleTyped).join("")}<span style={{ opacity: 0 }}>{bubbleChars.slice(bubbleTyped).join("")}</span></span>
             <span className="fx-sr-only" aria-live="polite">{bubbleText}</span>

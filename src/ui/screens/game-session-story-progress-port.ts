@@ -9,6 +9,8 @@ import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/s
 import type { PrototypeCatalogue } from "../../systems/cooking/prototype/index.js";
 import { buyStoryPacks, rescueStoryPacks, type PantryResult } from "./story-pantry.js";
 import { closeStoryDay } from "./story-day.js";
+import { commitStoryServiceDay, createStoryShopSimulation, storyMenuRecipe } from "./story-service-day.js";
+import type { ServiceDayResult } from "../../systems/economy/customer-service.js";
 import { checkStoredStoryState, STORY_MAP_SAVE_KEY, STORY_PROGRESS_SCHEMA_VERSION, type StoryProgress, type StoryProgressPort } from "./story-map-session.js";
 
 export const STORY_GAME_SAVE_SLOT = "story-slot-1";
@@ -143,10 +145,32 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
   advanceDay(expectedDay: number): { ok: true; gameDay: number } | { ok: false; reason: string } {
     if (this.corruptSource) return { ok: false, reason: "save_corrupt_requires_recovery" };
     if (!this.session) return { ok: false, reason: "story_session_not_loaded" };
-    const closed = closeStoryDay(this.session, this.getSavePort(), this.slotId, expectedDay);
+    const served = this.session.snapshot.shopOperations?.serviceDays[expectedDay] !== undefined;
+    let simulation;
+    try { simulation = served ? createStoryShopSimulation() : undefined; } catch (error) { return { ok: false, reason: error instanceof Error ? error.message : "service_simulation_unavailable" }; }
+    const closed = closeStoryDay(this.session, this.getSavePort(), this.slotId, expectedDay, simulation);
     if (!closed.ok) return closed;
     this.session = closed.session;
     return { ok: true, gameDay: closed.gameDay };
+  }
+
+  /** The story menu (the tasted story-kitchen recipe), or undefined when nothing has been tasted yet. */
+  menuRecipeId(): string | undefined { return storyMenuRecipe(this.session?.snapshot.storyCooking)?.id; }
+  /** Today's committed service, if any. Read-only view of the saved record. */
+  todaySales(): ServiceDayResult | undefined { const s = this.session?.snapshot; return s ? s.shopOperations?.serviceDays[s.gameDay] : undefined; }
+
+  /** Open the shop for today with the tasted story recipe (existing COMMIT_SERVICE_DAY; saved before it counts; once per day). */
+  serveDay(expectedDay: number): { ok: true; code: "applied" | "already_applied"; sales: ServiceDayResult } | { ok: false; reason: string } {
+    if (this.corruptSource) return { ok: false, reason: "save_corrupt_requires_recovery" };
+    if (!this.session) return { ok: false, reason: "story_session_not_loaded" };
+    const recipe = storyMenuRecipe(this.session.snapshot.storyCooking);
+    if (!recipe) return { ok: false, reason: "no_tasted_recipe" };
+    let simulation;
+    try { simulation = createStoryShopSimulation(recipe); } catch (error) { return { ok: false, reason: error instanceof Error ? error.message : "service_simulation_unavailable" }; }
+    const done = commitStoryServiceDay(this.session, this.getSavePort(), this.slotId, expectedDay, simulation);
+    if (!done.ok) return done;
+    this.session = done.session;
+    return { ok: true, code: done.code, sales: done.sales };
   }
 
   reset(progress: StoryProgress): { ok: true } | { ok: false; reason: string } {

@@ -36,20 +36,35 @@ export interface StoryEventPresentationProps {
   children: ReactNode;
 }
 
-/** Resolves when every url has loaded or failed, or after the timeout, whichever comes first. Never rejects. */
-export function preloadImages(urls: readonly string[], timeoutMs: number = PRELOAD_TIMEOUT_MS): Promise<void> {
-  if (urls.length === 0 || typeof Image === "undefined") return Promise.resolve();
+/**
+ * Resolves when every url has loaded or failed, after the timeout, or when `signal` aborts, whichever comes first. Never
+ * rejects. The timeout timer and the image handlers are released as soon as it settles, so nothing outlives the run; an
+ * aborted preload is simply requested again by the next event (the browser cache serves what already arrived).
+ */
+export function preloadImages(urls: readonly string[], timeoutMs: number = PRELOAD_TIMEOUT_MS, signal?: AbortSignal): Promise<void> {
+  if (urls.length === 0 || typeof Image === "undefined" || signal?.aborted) return Promise.resolve();
   return new Promise((resolve) => {
     let pending = urls.length;
-    const settle = (): void => { pending -= 1; if (pending <= 0) resolve(); };
-    const timer = setTimeout(resolve, timeoutMs);
+    let done = false;
+    const images: HTMLImageElement[] = [];
+    const finish = (): void => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", finish);
+      images.forEach((image) => { image.onload = null; image.onerror = null; });
+      resolve();
+    };
+    const settle = (): void => { pending -= 1; if (pending <= 0) finish(); };
+    const timer = setTimeout(finish, timeoutMs);
+    signal?.addEventListener("abort", finish);
     urls.forEach((url) => {
       const image = new Image();
+      images.push(image);
       image.onload = settle;
       image.onerror = settle;
       image.src = url;
     });
-    void timer;
   });
 }
 
@@ -95,9 +110,9 @@ export function StoryEventPresentation({ lang, eventTitle, preset, mode, reduced
 
   useEffect(() => {
     if (state.phase !== "preloading") return;
-    let live = true;
-    void preloadImages(preloadUrls).then(() => { if (live) dispatch({ type: "preloaded", runId }); });
-    return () => { live = false; };
+    const abort = new AbortController();
+    void preloadImages(preloadUrls, PRELOAD_TIMEOUT_MS, abort.signal).then(() => { if (!abort.signal.aborted) dispatch({ type: "preloaded", runId }); });
+    return () => abort.abort();
     // preloadUrls identity changes every render for inline arrays; the run is bound to the event, so it is read once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.phase, runId]);

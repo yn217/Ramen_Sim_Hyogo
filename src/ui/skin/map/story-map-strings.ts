@@ -19,6 +19,8 @@ export interface StoryMapNotices {
   rewardIngredients: string;
   rewardTechniques: string;
   rewardMoney: string;
+  /** Koharu's one-line reaction once every reward is shown, by the most notable reward kind. */
+  rewardKoharu: { ingredient: string; technique: string; money: string };
   /** {what} = technique / contest name */
   objectiveHint: Record<"recipe_experiment" | "contest_entry" | "other", string>;
 }
@@ -51,6 +53,7 @@ export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
     resumePrologue: "プロローグを再開",
     acquisitionUnavailable: "この食材の獲得ミニゲームは準備中です。進行や在庫は変更していません。",
     rewardTitle: "報酬を獲得しました", rewardIngredients: "食材", rewardTechniques: "技法", rewardMoney: "所持金",
+    rewardKoharu: { ingredient: "新しい食材だ！ どんな一杯にしようかな？", technique: "新しい技、さっそく試してみたい！", money: "これで仕入れができるね！" },
     objectiveHint: {
       recipe_experiment: "この出来事は料理で進みます。料理画面で「{what}」を試してみよう！",
       contest_entry: "この出来事は大会への出場で進みます。大会（{what}）に挑戦しよう！",
@@ -67,6 +70,7 @@ export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
     resumePrologue: "Resume prologue",
     acquisitionUnavailable: "This ingredient's acquisition mini-game is not available yet. Progress and stock have not changed.",
     rewardTitle: "Rewards earned", rewardIngredients: "Ingredients", rewardTechniques: "Techniques", rewardMoney: "Money",
+    rewardKoharu: { ingredient: "A new ingredient! What bowl should I make with it?", technique: "A new technique! I want to try it right away!", money: "Now I can stock up!" },
     objectiveHint: {
       recipe_experiment: "This event moves forward through cooking. Try \"{what}\" in the kitchen!",
       contest_entry: "This event moves forward by entering the contest ({what}). Give it a go!",
