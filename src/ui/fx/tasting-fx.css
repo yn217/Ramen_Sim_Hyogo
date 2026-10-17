@@ -74,3 +74,36 @@
 .tasting-fx-reaction img { display: block; width: 100%; height: 100%; object-fit: contain; animation: tasting-fx-bob 2.4s ease-in-out .5s infinite; }
 @keyframes tasting-fx-reaction-pop { 0% { opacity: 0; transform: scale(.3); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes tasting-fx-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--u) * -8)); } }
+
+/* Enter transition: the dim fades in (tasting-presentation.css) while a warm spotlight opens on the bowl (centre 910,540)
+ * and two golden cut-in bars slide in from the sides, part and fade within the first 400 ms. Decorative, pointer-events none,
+ * rendered only when not reduced motion (TastingEnterFx). */
+.tasting-spot {
+  left: calc(var(--u) * 360); top: calc(var(--u) * 90); width: calc(var(--u) * 1100); height: calc(var(--u) * 900);
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 226, 160, .42) 0, rgba(255, 214, 140, .16) 38%, rgba(255, 214, 140, 0) 70%);
+  animation: tasting-spot-open .6s ease-out both;
+}
+@keyframes tasting-spot-open { from { opacity: 0; transform: scale(.35); } to { opacity: 1; transform: scale(1); } }
+.tasting-cutin { left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.tasting-cutin-bar {
+  position: absolute; left: 0; width: 100%; height: calc(var(--u) * 6); margin: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(242, 196, 102, 0), #f2c466 25%, #fff3c4 50%, #f2c466 75%, rgba(242, 196, 102, 0));
+  box-shadow: 0 0 calc(var(--u) * 10) rgba(242, 196, 102, .8);
+  opacity: 0;
+}
+.tasting-cutin-bar-left { top: calc(var(--u) * 470); animation: tasting-cutin-left .4s ease-out both; }
+.tasting-cutin-bar-right { top: calc(var(--u) * 604); animation: tasting-cutin-right .4s ease-out both; }
+@keyframes tasting-cutin-left { 0% { opacity: 1; transform: translateX(-100%); } 45% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(-35%); } }
+@keyframes tasting-cutin-right { 0% { opacity: 1; transform: translateX(100%); } 45% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(35%); } }
+
+/* Exit transition (back button or Esc): the scene root fades and shrinks slightly and the spotlight closes, 300 ms,
+ * before onBackToEdit runs. Only the decorative overlay and the scene root are animated; the Pixi canvas is untouched. */
+.tasting-scene.is-leaving { pointer-events: none; animation: tasting-scene-exit .3s ease-in both; }
+.tasting-scene.is-leaving .tasting-spot { animation: tasting-spot-close .3s ease-in both; }
+@keyframes tasting-scene-exit { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.96); } }
+@keyframes tasting-spot-close { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.35); } }
+
+/* Replay flash: a 100 ms white flash over the stage when a new run starts (mounted by TastingPresentation per replay). */
+.tasting-flash { left: calc(var(--u) * 400); top: 0; width: calc(var(--u) * 1020); height: calc(var(--u) * 1080); background: #fff; pointer-events: none; opacity: 0; animation: tasting-flash-once .1s linear both; }
+@keyframes tasting-flash-once { 0% { opacity: .85; } 100% { opacity: 0; } }
