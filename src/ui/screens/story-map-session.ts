@@ -31,7 +31,7 @@ export interface StoryProgressPort {
   quarantine?(): void;
 }
 
-export type StoryMapCommandReason = EventResult["reason"] | RegionVisitResult["reason"] | "save_failed" | "save_corrupt" | "unknown_event" | "not_in_season";
+export type StoryMapCommandReason = EventResult["reason"] | RegionVisitResult["reason"] | "save_failed" | "save_corrupt" | "unknown_event" | "not_in_season" | "acquisition_required";
 export interface StoryMapCommandResult { applied: boolean; reason: StoryMapCommandReason; state: StoryProgress }
 
 /** Facts the game (cooking / contest systems) holds; the map never invents them. */
@@ -210,6 +210,11 @@ export class StoryMapSession {
     const before = this.engine.getState();
     const event = this.events.find((candidate) => candidate.id === eventId);
     if (!event) return { applied: false, reason: "unknown_event", state: before };
+    // Dialogue completion may never grant a new ingredient. The map controller routes these events through
+    // StoryAcquisitionSession; this guard also protects direct callers of the session API.
+    if ((event.rewards ?? []).some((reward) => reward.kind === "unlockIngredient" && !before.unlockedIngredientIds.includes(reward.id))) {
+      return { applied: false, reason: "acquisition_required", state: before };
+    }
     // Dry-run on a copy so nothing changes unless the save succeeds.
     const trial = new EventEngine(before);
     const facts = this.options.objectiveFacts?.();

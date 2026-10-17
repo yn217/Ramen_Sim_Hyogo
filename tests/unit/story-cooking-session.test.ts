@@ -198,8 +198,10 @@ describe("story event + story kitchen together", () => {
     const story: StoryMapSession = new StoryMapSession((eventFile as { events: StoryMapSessionEvent[] }).events, (regionFile as { regions: { id: string }[] }).regions,
       createLocalStoragePort({ getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => void storage.set(k, v) }),
       { gameDay: 1, objectiveFacts: () => kitchen?.objectiveFacts() ?? { completedRecipeExperiments: [], completedContestEntries: [] } });
-    story.playEvent("PRO001");
-    story.playEvent("PRO002");
+    // Seed the state as if the real acquisition transactions had already committed.
+    story.adopt({ ...story.state(), completedEventIds: PROLOGUE, unlockedIngredientIds: [
+      "ingredient.chicken_bones", "ingredient.noodles", "ingredient.egg", "ingredient.scallion",
+    ] });
     kitchen = open(deps(port, story.state().completedEventIds as string[]));
 
     expect(story.playEvent("COOK005")).toMatchObject({ applied: false, reason: "objective_not_met" });
