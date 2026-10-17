@@ -132,3 +132,6 @@
 :root[data-large-text="true"] .idle-nudge-line {
   font-size: calc(var(--u) * 28);
 }
+:root[data-large-text="true"] .story-reward__koharu {
+  font-size: calc(var(--u) * 28);
+}

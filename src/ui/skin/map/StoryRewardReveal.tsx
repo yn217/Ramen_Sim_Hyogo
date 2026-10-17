@@ -18,6 +18,8 @@ const BURST_LIFE_MS = 1200;
 /** Small sparkle image on technique tiles (EFX009 きらきら) and static glint on money tiles (EFX018 食欲きらめき). Undefined if the art is missing. */
 const TWINKLE_TECHNIQUE = efxUrl("EFX009");
 const TWINKLE_MONEY = efxUrl("EFX018");
+/** Koharu's expression mark beside her reaction line (same きらきら mark as technique tiles). */
+const KOHARU_MARK = efxUrl("EFX009");
 
 /** Pure pseudo-random in [0, 1) from integers (no Math.random, so renders are deterministic). */
 function unit(seed: number, index: number, salt: number): number {
@@ -93,7 +95,7 @@ function MoneyAmount({ amount, active, reduced }: { amount: number; active: bool
 export interface StoryRewardRevealProps {
   summary: StoryRewardSummary;
   reducedMotion: boolean;
-  labels: { title: string; ingredient: string; technique: string; money: string; dismiss: string };
+  labels: { title: string; ingredient: string; technique: string; money: string; dismiss: string; koharu?: { ingredient: string; technique: string; money: string } };
   itemName: (id: string) => string;
   techniqueName: (id: string) => string;
   /** Plain image URL for an ingredient, when art exists; otherwise a glyph is shown. */
@@ -169,6 +171,15 @@ export function StoryRewardReveal({ summary, reducedMotion, labels, itemName, te
           onDone={() => setSparkleDone(true)}
         />
       ) : null}
+      {allShown && labels.koharu ? (() => {
+        const kind = entries.some((entry) => entry.kind === "ingredient") ? "ingredient" : entries.some((entry) => entry.kind === "technique") ? "technique" : "money";
+        return (
+          <p className={`story-reward__koharu${reducedMotion ? " story-reward__koharu--static" : ""}`} data-role="story.reward.koharu">
+            {KOHARU_MARK ? <img className="story-reward__koharu-mark" src={KOHARU_MARK} alt="" aria-hidden="true" draggable={false} /> : null}
+            <span>{labels.koharu[kind]}</span>
+          </p>
+        );
+      })() : null}
       <button type="button" className="story-reward__close" data-role="story.reward-close" onClick={(event) => { event.stopPropagation(); onClose(); }}>{labels.dismiss}</button>
       {/* Decorative layers: keyed by reveal count so each reveal (and the card's first appearance) fires one burst. */}
       {!reducedMotion ? <RewardBurst key={`burst-${shown}`} seed={shown + 1} count={shown === 0 ? 24 : 10} spread={shown === 0 ? 1 : 0.55} /> : null}
