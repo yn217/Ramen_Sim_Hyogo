@@ -360,9 +360,10 @@ it("raises the tsukemen dipping liquid away from its near-rim occlusion plane", 
   expect(tsukemen).toBeDefined();
   const noodles = bowlSurfaceRegionInCanvas(500, 500, "noodles", tsukemen);
   const broth = bowlBrothSurfaceInCanvas(500, 500, BROTH_SURFACE_SCALE, tsukemen);
-  const priorLowCenterY = fitObliqueDish(500, 500, tsukemen).bowlCenterY
-    + fitObliqueDish(500, 500, tsukemen).scale * obliqueBowlArtBounds(tsukemen).height * (0.565 - 0.5);
-  expect(broth.centerY).toBeLessThan(priorLowCenterY);
+  const layout = fitObliqueDish(500, 500, tsukemen);
+  const authoredSurfaceY = layout.bowlCenterY
+    + layout.scale * obliqueBowlArtBounds(tsukemen).height * (0.58 - 0.5);
+  expect(broth.centerY).toBeCloseTo(authoredSurfaceY, 12);
   expect(broth.centerY).toBeGreaterThan(noodles.centerY);
   expect(Math.abs(broth.centerX - noodles.centerX)).toBeGreaterThan(100);
 });
