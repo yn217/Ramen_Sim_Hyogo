@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { containsNormalizedMaskPoint } from "../../src/systems/plating/geometry/normalized-mask.js";
+import { addMaskDerivedRamenLayouts } from "../../src/systems/plating/auto/vessel-ring-layouts.js";
+import type { ArrangementTemplateCatalog } from "../../src/systems/plating/auto/template-catalog.js";
+
+describe("mask-derived vessel auto-layouts", () => {
+  it("provides deterministic candidates for ordinary ramen vessels, but not multi-surface sets", () => {
+    const catalog: ArrangementTemplateCatalog = {
+      schemaVersion: 1,
+      status: "prototype_layout_draft",
+      layoutVersion: "test-layout-1",
+      vessels: { "vessel.authored": [{ id: "authored", placements: {} }] },
+    };
+    const mask = { center: { x: 0.52, y: 0.46 }, radii: { x: 0.38, y: 0.31 } };
+    const generated = addMaskDerivedRamenLayouts(catalog, [
+      { id: "vessel.authored", allowedStyles: ["ramen"], placementMask: mask },
+      { id: "vessel.ivory", allowedStyles: ["ramen"], placementMask: mask },
+      { id: "vessel.tsukemen", allowedStyles: ["tsukemen"], placementMask: mask },
+      { id: "vessel.platter", allowedStyles: ["ramen"], placementMask: mask, hasIndependentToppingSurface: true },
+    ]);
+
+    expect(generated.vessels["vessel.authored"]).toEqual(catalog.vessels["vessel.authored"]);
+    const templates = generated.vessels["vessel.ivory"]!;
+    expect(templates).toHaveLength(2);
+    expect(templates.map((template) => template.id)).toEqual([
+      "vessel.ivory-mask-ring-1",
+      "vessel.ivory-mask-ring-2",
+    ]);
+    for (const template of templates) {
+      expect(Object.keys(template.placements)).toHaveLength(12);
+      for (const placement of Object.values(template.placements)) {
+        expect(containsNormalizedMaskPoint(mask, placement)).toBe(true);
+      }
+    }
+    expect(generated.vessels["vessel.tsukemen"]).toBeUndefined();
+    expect(generated.vessels["vessel.platter"]).toBeUndefined();
+    expect(catalog.vessels["vessel.ivory"]).toBeUndefined();
+  });
+});
