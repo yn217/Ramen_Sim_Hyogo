@@ -108,6 +108,24 @@ function TastingSpriteFx({ phase, average, reducedMotion }: { phase: string; ave
   );
 }
 
+/** Length of the exit transition (ms) before onBackToEdit is called; matches .tasting-scene.is-leaving in tasting-fx.css. */
+const EXIT_MS = 300;
+/** Length of the white flash on replay (ms); matches .tasting-flash in tasting-fx.css. */
+const FLASH_MS = 100;
+
+/** Decorative enter layers: warm spotlight on the bowl (x=910, y=540 of the 1920x1080 canvas) and the golden cut-in bars. Pointer-events none. */
+function TastingEnterFx() {
+  return (
+    <>
+      <div className="tasting-spot" aria-hidden="true" />
+      <div className="tasting-cutin" aria-hidden="true">
+        <span className="tasting-cutin-bar tasting-cutin-bar-left" />
+        <span className="tasting-cutin-bar tasting-cutin-bar-right" />
+      </div>
+    </>
+  );
+}
+
 /**
  * Full-screen reveal scene: dims the editor, shows the stage, Koharu's reaction and the six gauges one after another.
  * Holds only view state (phase, run id, how many gauges are visible); results are inputs, never recomputed here.
@@ -145,25 +163,54 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
   }, []);
   const resultReady = state.phase === "result" && state.gaugesShown >= count;
   useEffect(() => { if (resultReady) primaryRef.current?.focus(); }, [resultReady]);
+  // Exit: back (button or Esc) plays a short scene-out, then calls onBackToEdit once. leavingRef blocks repeat presses.
+  const [leaving, setLeaving] = useState(false);
+  const leavingRef = useRef(false);
+  const exitTimerRef = useRef<number | null>(null);
+  useEffect(() => () => { if (exitTimerRef.current !== null) window.clearTimeout(exitTimerRef.current); }, []);
   const stateRef = useRef({ resultReady, onBackToEdit });
   stateRef.current = { resultReady, onBackToEdit };
+  const requestBack = useCallback(() => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    if (reducedMotion) { stateRef.current.onBackToEdit(); return; }
+    setLeaving(true);
+    exitTimerRef.current = window.setTimeout(() => { exitTimerRef.current = null; stateRef.current.onBackToEdit(); }, EXIT_MS);
+  }, [reducedMotion]);
+  const requestBackRef = useRef(requestBack);
+  requestBackRef.current = requestBack;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.stopPropagation();
-      if (stateRef.current.resultReady) stateRef.current.onBackToEdit(); else dispatch({ type: "skip", gaugeCount: count });
+      if (leavingRef.current) return;
+      if (stateRef.current.resultReady) requestBackRef.current(); else dispatch({ type: "skip", gaugeCount: count });
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [count]);
 
+  // Replay flash: a 100 ms white flash on the stage each time the run restarts (not on the first run).
+  const [flashing, setFlashing] = useState(false);
+  const lastRunRef = useRef(state.runId);
+  useEffect(() => {
+    if (state.runId === lastRunRef.current) return undefined;
+    lastRunRef.current = state.runId;
+    if (reducedMotion) return undefined;
+    setFlashing(true);
+    const id = window.setTimeout(() => setFlashing(false), FLASH_MS);
+    return () => window.clearTimeout(id);
+  }, [state.runId, reducedMotion]);
+
   const line = state.phase === "intro" ? lines.intro : state.phase === "reveal" ? lines.reveal : lines.result;
   return (
-    <div className="tasting-scene" role="dialog" aria-modal="true" aria-label={labels.dialog} data-role="tasting.scene" data-phase={state.phase} data-run={state.runId} data-stage-failed={state.stageFailed} data-reduced-motion={reducedMotion}>
+    <div className={leaving ? "tasting-scene is-leaving" : "tasting-scene"} role="dialog" aria-modal="true" aria-label={labels.dialog} data-role="tasting.scene" data-phase={state.phase} data-run={state.runId} data-stage-failed={state.stageFailed} data-reduced-motion={reducedMotion}>
       <div className="tasting-dim" aria-hidden="true" />
+      {!reducedMotion ? <TastingEnterFx /> : null}
       <div className="tasting-stage" data-role="tasting.stage" aria-label={labels.stage}>
         {renderStage({ recipe, phase: state.phase, reducedMotion, runId: state.runId, onRevealComplete, onStageFailed })}
       </div>
+      {flashing ? <div className="tasting-flash" aria-hidden="true" /> : null}
       {state.phase === "result" && !reducedMotion ? <TastingFxBurst key={state.runId} /> : null}
       {!reducedMotion ? <TastingSpriteFx key={state.runId} phase={state.phase} average={averageOf(gauges)} reducedMotion={reducedMotion} /> : null}
       <div className="tasting-koharu" aria-hidden="true"><img src={portraitSrc} alt="" draggable={false} /></div>
@@ -185,7 +232,7 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
         {resultReady
           ? <>
               <button type="button" className="secondary-button" data-role="tasting.replay" onClick={() => dispatch({ type: "replay" })}>{labels.replay}</button>
-              <button ref={primaryRef} type="button" className="primary-button" data-role="tasting.back" onClick={onBackToEdit}>{labels.back}</button>
+              <button ref={primaryRef} type="button" className="primary-button" data-role="tasting.back" onClick={() => requestBack()}>{labels.back}</button>
             </>
           : <button ref={primaryRef} type="button" className="secondary-button" data-role="tasting.skip" onClick={() => dispatch({ type: "skip", gaugeCount: count })}>{labels.skip}</button>}
       </div>
