@@ -291,7 +291,9 @@ export function CookingFxOverlay({ reducedMotion }: { reducedMotion: boolean }) 
       case "auto_arranged":
         return [layer("cfx-sweep", 640, 1250)];
       case "taste_confirmed":
-        return [sprite("FX004", 480, 16)];
+        // The tasting scene opens at once and hides the kitchen stage, so a kitchen effect here would never be seen.
+        // The tasting scene owns its own reveal/reaction (TastingPresentation).
+        return [];
       case "recipe_saved":
         // CFX024: EFX024 (成功マル) stamp pops over the bowl with a ring shockwave, then a sparkle.
         return [

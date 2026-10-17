@@ -15,7 +15,7 @@ export interface TastingPresentationProps {
   speakerName: string;
   /** Koharu lines by phase and the evaluation comment (all already localized by the caller). */
   /** Rank badge (Issue #76); absent while the rank config is pending BAL01. */
-  rank?: { label: string; line: string; index: number };
+  rank?: { label: string; line: string; index: number; /** Development review fixture (never a real judgement). */ reviewFixture?: boolean };
   lines: { intro: string; reveal: string; result: string; comment: string; /** Trend against the previous tasting and the next-step hint. */ trend?: string; hint?: string };
   labels: { dialog: string; stage: string; skip: string; replay: string; back: string; commentTitle: string; deltaLabel?: string };
   /** Renders the Pixi stage (camera, steam). Receives the contract props; Codex owns what is drawn. */
@@ -207,9 +207,10 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
     <div className={leaving ? "tasting-scene is-leaving" : "tasting-scene"} role="dialog" aria-modal="true" aria-label={labels.dialog} data-role="tasting.scene" data-phase={state.phase} data-run={state.runId} data-stage-failed={state.stageFailed} data-reduced-motion={reducedMotion}>
       <div className="tasting-dim" aria-hidden="true" />
       {!reducedMotion ? <TastingEnterFx /> : null}
-      <div className="tasting-stage" data-role="tasting.stage" aria-label={labels.stage}>
+      <div className="tasting-stage" data-role="tasting.stage" aria-label={labels.stage} data-stage2={rank && state.phase === "result" ? "true" : undefined}>
         {renderStage({ recipe, phase: state.phase, reducedMotion, runId: state.runId, onRevealComplete, onStageFailed })}
       </div>
+      {rank && state.phase === "result" ? <TastingReactionStage rank={rank} /> : null}
       {flashing ? <div className="tasting-flash" aria-hidden="true" /> : null}
       {state.phase === "result" && !reducedMotion ? <TastingFxBurst key={state.runId} /> : null}
       {!reducedMotion ? <TastingSpriteFx key={state.runId} phase={state.phase} average={averageOf(gauges)} reducedMotion={reducedMotion} /> : null}
@@ -239,3 +240,21 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
     </div>
   );
 }
+
+/**
+ * Tasting Stage 2 (#92-C / #95): the player's dish leaves the stage and Koharu's reaction takes over with a large rank.
+ * The reaction art must contain no food; until the #95 CGs exist this renders an anonymous layout rough per tier, labelled as
+ * such. Tiers: 0 = SSS (highest emotion), 1 = S, 2 = A, 3+ = low. Display only; shown only when a rank exists.
+ */
+function TastingReactionStage({ rank }: { rank: { label: string; line: string; index: number; reviewFixture?: boolean } }) {
+  const tier = rank.index <= 0 ? "sss" : rank.index === 1 ? "s" : rank.index === 2 ? "a" : "low";
+  return (
+    <div className="tasting-stage2" data-role="tasting.stage2" data-tier={tier} aria-label={rank.label} role="img">
+      <div className="tasting-stage2__light" aria-hidden="true" />
+      <div className="tasting-stage2__rough" aria-hidden="true"><i className="t2-body" /><i className="t2-head" /><i className="t2-arm t2-arm--l" /><i className="t2-arm t2-arm--r" /><i className="t2-fx" /></div>
+      <strong className="tasting-stage2__rank" aria-hidden="true">{rank.label}</strong>
+      <span className="tasting-stage2__badge" aria-hidden="true">{rank.reviewFixture ? "REVIEW FIXTURE · " : ""}構図ラフ（仮） / layout rough</span>
+    </div>
+  );
+}
+
