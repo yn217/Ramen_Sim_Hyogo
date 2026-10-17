@@ -1,1 +1,13 @@
-/* reward effects: owned by one task; keep every animation behind prefers-reduced-motion and .ks-root[data-reduced-motion="true"] / [data-reduced-motion="true"] guards. */
+/* Reward reveal confetti (Issue #83 polish). Decorative only: pointer-events none, rendered by StoryRewardReveal and skipped under reduced motion. */
+.story-reward-fx { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.story-reward-fx__p { position: absolute; left: 50%; top: 38%; width: calc(var(--u) * var(--size, 9)); height: calc(var(--u) * var(--size, 9)); border-radius: calc(var(--u) * 2); opacity: 0; transform: translate(-50%, -50%) scale(.4); animation: story-reward-burst var(--dur, 1s) cubic-bezier(.15, .7, .3, 1) var(--delay, 0s) both; will-change: transform, opacity; }
+.story-reward-fx__p--round { border-radius: 50%; }
+.story-reward-fx__p--spark { border-radius: 0; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+@keyframes story-reward-burst {
+  0% { opacity: 1; transform: translate(-50%, -50%) rotate(0deg) scale(.4); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) rotate(var(--rot, 0deg)) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-reward-fx, .story-reward-fx__p { animation: none !important; display: none; }
+}
