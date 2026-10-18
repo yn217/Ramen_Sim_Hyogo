@@ -10,6 +10,8 @@ export interface UserSettings {
   muted: boolean;
   reducedMotion: boolean;
   showInputHelp: boolean;
+  /** Larger reading text (dialogue, speech bubbles, tasting comments). Missing in older saves = false. */
+  largeText: boolean;
 }
 
 export interface SettingsPort {
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   muted: false,
   reducedMotion: false,
   showInputHelp: true,
+  largeText: false,
 };
 
 export function validateSettings(value: unknown): UserSettings {
@@ -42,7 +45,8 @@ export function validateSettings(value: unknown): UserSettings {
   if ((candidate.schemaVersion !== 1 && candidate.schemaVersion !== 2) || (candidate.locale !== "ja" && candidate.locale !== "en") ||
     typeof candidate.bgmVolume !== "number" || !Number.isFinite(candidate.bgmVolume) || candidate.bgmVolume < 0 || candidate.bgmVolume > 1 ||
     typeof candidate.seVolume !== "number" || !Number.isFinite(candidate.seVolume) || candidate.seVolume < 0 || candidate.seVolume > 1 ||
-    typeof candidate.reducedMotion !== "boolean" || typeof candidate.showInputHelp !== "boolean") {
+    typeof candidate.reducedMotion !== "boolean" || typeof candidate.showInputHelp !== "boolean" ||
+    (candidate.largeText !== undefined && typeof candidate.largeText !== "boolean")) {
     throw new Error("invalid_settings");
   }
   const masterVolume = candidate.schemaVersion === 1 ? 1 : candidate.masterVolume;
@@ -62,6 +66,7 @@ export function validateSettings(value: unknown): UserSettings {
     muted,
     reducedMotion: candidate.reducedMotion,
     showInputHelp: candidate.showInputHelp,
+    largeText: candidate.largeText ?? false,
   };
 }
 

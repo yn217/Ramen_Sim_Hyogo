@@ -114,6 +114,9 @@ export async function validateCookingAssetLinks({ root, assets, ingredients, tec
     validateNormalizedShape(vessel?.placementArea, vessel?.id, "placement_area", add);
     validateNormalizedShape(vessel?.placementMask, vessel?.id, "placement", add);
     validateNormalizedShape(vessel?.liquidSurfaceMask, vessel?.id, "liquid_surface", add);
+    if (vessel?.brothSurfaceBaseOpacity != null && (!Number.isFinite(vessel.brothSurfaceBaseOpacity) || vessel.brothSurfaceBaseOpacity < 0 || vessel.brothSurfaceBaseOpacity > 1)) {
+      add("error", "invalid_vessel_broth_surface_base_opacity", vessel?.id, "brothSurfaceBaseOpacity must be in the 0..1 range", "data/dishes/vessels.prototype.json");
+    }
     if (vessel?.frontOcclusionMaskAssetId != null && !assetsById.has(vessel.frontOcclusionMaskAssetId)) add("error", "missing_front_occlusion_mask_asset", vessel?.id, vessel.frontOcclusionMaskAssetId, "data/dishes/vessels.prototype.json");
     else if (vessel?.frontOcclusionMaskAssetId == null) add("warning", "front_occlusion_mask_not_assigned", vessel?.id, "vessel uses no separately registered front-rim occlusion mask", "data/dishes/vessels.prototype.json");
   }

@@ -38,12 +38,20 @@ describe("bowl registry", () => {
     const actualOptions = bowlOptions(prototypeVessels, "vessel.indigo_bowl");
 
     expect(actualOptions.filter((option) => option.supported).map((option) => option.entry.assetId)).toEqual([
-      "BWL001", "BWL002", "BWL003", "BWL004", "BWL005", "BWL006", "BWL007", "BWL008", "BWL009", "BWL010",
+      "BWL001", "BWL002", "BWL003", "BWL004", "BWL005", "BWL006", "BWL008", "BWL009", "BWL010",
     ]);
-    expect(actualOptions.filter((option) => !option.supported)).toEqual([]);
+    expect(actualOptions.filter((option) => !option.supported).map((option) => option.entry.assetId)).toEqual(["BWL007"]);
     for (const assetId of ["BWL002", "BWL003", "BWL004", "BWL005", "BWL008"]) {
       expect(BOWL_REGISTRY.find((entry) => entry.assetId === assetId)!.preview).toMatch(/oblique/);
     }
+  });
+  it("keeps the tsukemen set selectable only from a recipe already using its tsukemen-only vessel", () => {
+    const options = bowlOptions(prototypeVessels, "vessel.tsukemen_set");
+    const tsukemen = options.find((option) => option.entry.assetId === "BWL007")!;
+
+    expect(tsukemen).toMatchObject({ supported: true, current: true });
+    expect(vesselIdForSelection(tsukemen)).toBe("vessel.tsukemen_set");
+    expect(options.filter((option) => option.supported).map((option) => option.entry.assetId)).toEqual(["BWL007"]);
   });
   it("never yields a vessel id for an unsupported bowl, so the recipe cannot change", () => {
     for (const option of options.filter((o) => !o.supported)) expect(vesselIdForSelection(option)).toBeNull();

@@ -3,17 +3,50 @@ import ingredientSource from "../../data/ingredients/catalog.prototype.json" wit
 import techniqueSource from "../../data/techniques/catalog.prototype.json" with { type: "json" };
 import rulesSource from "../../data/balance/cooking-prototype-rules.json" with { type: "json" };
 import recipeSource from "../../data/recipes/examples.prototype.json" with { type: "json" };
+import vesselSource from "../../data/dishes/vessels.prototype.json" with { type: "json" };
 import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype-cooking-save.js";
 import { bowlSurfaceRegionInCanvas } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVesselForId } from "../../src/ui/cooking/prototype-data.js";
 
-test("Pixi draws one integrated noodle/soup image across the divided platter and accepts topping placement", async ({ page }) => {
+test("Pixi renders registered white-bowl soup/noodle variants as one composite and never as split layers", async ({ page }) => {
+  test.setTimeout(60_000);
+  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
+  const unlocked = new Set([
+    ...catalogue.ingredients.map((item) => item.unlockEventId),
+    ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
+  ]);
+  const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
+  recipe.vesselId = "vessel.ivory_bowl";
+  recipe.broth.visualAssetId = "BRO004";
+  recipe.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
+  const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
+
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.addInitScript((savedRecord) => {
+    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
+  }, record);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "つづきから" }).click();
+  await page.getByRole("button", { name: "スキップ", exact: true }).click();
+  await expect(page.locator('[data-role="kitchen-tutorial"]')).toHaveCount(0);
+
+  const host = page.locator(".dish-canvas");
+  await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC007");
+  await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", "NSC003");
+  await expect(host).not.toHaveAttribute("data-noodle-soup-composite-status");
+  await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
+  await expect(host).not.toHaveAttribute("data-vessel-error");
+  await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl019-integrated-fish-clear-noodle-pixi-canvas.png" });
+});
+
+test("Pixi draws noodles, dipping broth, and topping well on the divided platter's separate surfaces", async ({ page }) => {
   test.setTimeout(60_000);
   page.on("pageerror", (error) => console.error("browser page error:", error));
   page.on("console", (message) => { if (message.type() === "error") console.error("browser console error:", message.text()); });
-  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
+  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
   const unlocked = new Set([
     ...catalogue.ingredients.map((item) => item.unlockEventId),
     ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
@@ -26,20 +59,16 @@ test("Pixi draws one integrated noodle/soup image across the divided platter and
 
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.addInitScript((savedRecord) => {
-    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
+    const key = "ramen-sim-hyogo:prototype-cooking:browser-prototype";
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(savedRecord));
   }, record);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "つづきから" }).click();
-  await expect.poll(() => page.evaluate(() => {
-    const stored = localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype");
-    if (!stored) return null;
-    const recipe = (JSON.parse(stored) as { state?: { recipe?: { vesselId?: string; broth?: { visualAssetId?: string }; noodles?: { visualAssetId?: string } } } }).state?.recipe;
-    return recipe ? [recipe.vesselId, recipe.broth?.visualAssetId, recipe.noodles?.visualAssetId] : null;
-  })).toEqual(["vessel.divided_platter", "BRO001", "NDL015"]);
+  await page.getByRole("button", { name: "スキップ", exact: true }).click();
+  await expect(page.locator('[data-role="kitchen-tutorial"]')).toHaveCount(0);
 
   const host = page.locator(".dish-canvas");
   await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
-  await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC004");
   await expect(host).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
   await expect(host).not.toHaveAttribute("data-vessel-error");
   const pixiCanvas = host.locator("canvas");
@@ -63,17 +92,32 @@ test("Pixi draws one integrated noodle/soup image across the divided platter and
   // scale as the garnish well (BWL006 uses a 0.3 topping render multiplier).
   await page.locator(".dish-canvas canvas").click({ position: { x: toppingWell.centerX, y: toppingWell.centerY } });
   await expect(page.locator(".slot-tile").nth(0)).toHaveAttribute("aria-pressed", "true");
-  await pixiCanvas.screenshot({ path: "docs/screenshots/bwl006-integrated-noodle-soup-pixi-canvas.png" });
+  await pixiCanvas.screenshot({ path: "docs/screenshots/bwl006-multisurface-pixi-canvas.png" });
+  // Drag the already selected garnish: its outline should follow the same
+  // projected point instead of remaining behind at the original position.
+  const start = { x: hostBounds.x + toppingWell.centerX, y: hostBounds.y + toppingWell.centerY };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 8, start.y, { steps: 4 });
+  await expect(host).toHaveAttribute("data-drag-active", "true");
+  await pixiCanvas.screenshot({ path: test.info().outputPath("bwl006-selected-garnish-drag.png") });
+  await page.mouse.up();
+  await expect(host).toHaveAttribute("data-drag-active", "false");
+  await expect.poll(() => page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype") ?? "null");
+    return saved?.state?.recipe?.slots?.[0]?.placement?.x ?? 0;
+  })).toBeGreaterThan(0.8);
 });
 
 test("Pixi renders a tsukemen set with separate noodle and dipping-broth bowls and accepts topping placement", async ({ page }) => {
   test.setTimeout(60_000);
-  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
+  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
   const unlocked = new Set([
     ...catalogue.ingredients.map((item) => item.unlockEventId),
     ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
   ]);
   const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
+  recipe.style = "tsukemen";
   recipe.vesselId = "vessel.tsukemen_set";
   recipe.slots = Array.from({ length: 12 }, () => null);
   const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
@@ -81,10 +125,13 @@ test("Pixi renders a tsukemen set with separate noodle and dipping-broth bowls a
 
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.addInitScript((savedRecord) => {
-    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
+    const key = "ramen-sim-hyogo:prototype-cooking:browser-prototype";
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(savedRecord));
   }, record);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "つづきから" }).click();
+  await page.getByRole("button", { name: "スキップ", exact: true }).click();
+  await expect(page.locator('[data-role="kitchen-tutorial"]')).toHaveCount(0);
 
   const host = page.locator(".dish-canvas");
   await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
@@ -101,109 +148,39 @@ test("Pixi renders a tsukemen set with separate noodle and dipping-broth bowls a
   const brothWell = bowlSurfaceRegionInCanvas(hostBounds.width, hostBounds.height, "broth", vessel);
   expect(noodleWell.centerX).toBeLessThan(brothWell.centerX);
   expect(noodleWell.width).toBeGreaterThan(brothWell.width);
-  await page.locator('[data-ingredient-id="ingredient.onion"]').dragTo(host, {
-    targetPosition: { x: noodleWell.centerX, y: noodleWell.centerY },
-  });
   const readSavedPlacement = () => page.evaluate(() => {
     const saved = localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype");
     if (!saved) return null;
     const record = JSON.parse(saved) as { state?: { recipe?: { slots?: Array<{ placement?: { x: number; y: number } } | null> } } };
     return record.state?.recipe?.slots?.find(Boolean)?.placement ?? null;
   });
+  await page.locator('[data-ingredient-id="ingredient.onion"]').dragTo(host, {
+    targetPosition: { x: brothWell.centerX, y: brothWell.centerY },
+  });
+  expect(await readSavedPlacement()).toBeNull();
+  await page.locator('[data-ingredient-id="ingredient.onion"]').dragTo(host, {
+    targetPosition: { x: noodleWell.centerX, y: noodleWell.centerY },
+  });
   await expect.poll(readSavedPlacement).not.toBeNull();
+  const handPlaced = await readSavedPlacement();
+  if (!handPlaced) throw new Error("tsukemen_topping_placement_not_saved");
+  await page.getByRole("button", { name: "おまかせ" }).click();
+  await expect.poll(readSavedPlacement).not.toEqual(handPlaced);
   const savedPlacement = await readSavedPlacement();
   if (!savedPlacement) throw new Error("tsukemen_topping_placement_not_saved");
-  expect(Math.abs(savedPlacement.x - 0.5)).toBeLessThan(0.02);
-  expect(Math.abs(savedPlacement.y - 0.5)).toBeLessThan(0.02);
+  expect(savedPlacement).not.toEqual(handPlaced);
+  const toppingMask = vessel.placementMask;
+  const normalizedRadius = ((savedPlacement.x - toppingMask.center.x) / toppingMask.radii.x) ** 2 +
+    ((savedPlacement.y - toppingMask.center.y) / toppingMask.radii.y) ** 2;
+  expect(normalizedRadius).toBeLessThanOrEqual(1);
+  await page.getByRole("button", { name: "ひとつ戻す" }).click();
+  await expect.poll(readSavedPlacement).toEqual(handPlaced);
+  await page.getByRole("button", { name: "やり直す" }).click();
+  await expect.poll(readSavedPlacement).toEqual(savedPlacement);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "つづきから" }).click();
+  await expect(page.locator(".dish-canvas")).toHaveAttribute("data-dish-assets-loaded", "true");
+  const resumedPlacement = await readSavedPlacement();
+  expect(resumedPlacement).toEqual(savedPlacement);
   await pixiCanvas.screenshot({ path: "docs/screenshots/bwl007-tsukemen-multisurface-pixi-canvas.png" });
-});
-
-test("Pixi resolves an integrated paitan-and-noodle composite without changing the white bowl", async ({ page }) => {
-  test.setTimeout(60_000);
-  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
-  const unlocked = new Set([
-    ...catalogue.ingredients.map((item) => item.unlockEventId),
-    ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
-  ]);
-  const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
-  recipe.vesselId = "vessel.ivory_bowl";
-  recipe.broth.visualAssetId = "BRO002";
-  recipe.slots = Array.from({ length: 12 }, () => null);
-  const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
-  const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
-
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await page.addInitScript((savedRecord) => {
-    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
-  }, record);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "つづきから" }).click();
-
-  const host = page.locator(".dish-canvas");
-  await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
-  await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC005");
-  await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", "NSC003");
-  await expect(host).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
-  await expect(host).not.toHaveAttribute("data-vessel-error");
-  await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl019-integrated-paitan-noodle-v2-pixi-canvas.png" });
-});
-
-test("Pixi resolves an integrated tonkotsu-and-noodle composite without changing the white bowl", async ({ page }) => {
-  test.setTimeout(60_000);
-  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
-  const unlocked = new Set([
-    ...catalogue.ingredients.map((item) => item.unlockEventId),
-    ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
-  ]);
-  const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
-  recipe.vesselId = "vessel.ivory_bowl";
-  recipe.broth.visualAssetId = "BRO003";
-  recipe.slots = Array.from({ length: 12 }, () => null);
-  const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
-  const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
-
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await page.addInitScript((savedRecord) => {
-    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
-  }, record);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "つづきから" }).click();
-
-  const host = page.locator(".dish-canvas");
-  await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
-  await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC006");
-  await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", "NSC003");
-  await expect(host).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
-  await expect(host).not.toHaveAttribute("data-vessel-error");
-  await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl019-integrated-tonkotsu-noodle-pixi-canvas.png" });
-});
-
-test("Pixi resolves an integrated fish-clear-broth-and-noodle composite with shared white-bowl geometry", async ({ page }) => {
-  test.setTimeout(60_000);
-  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
-  const unlocked = new Set([
-    ...catalogue.ingredients.map((item) => item.unlockEventId),
-    ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
-  ]);
-  const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
-  recipe.vesselId = "vessel.ivory_bowl";
-  recipe.broth.visualAssetId = "BRO004";
-  recipe.slots = Array.from({ length: 12 }, () => null);
-  const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
-  const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
-
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await page.addInitScript((savedRecord) => {
-    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
-  }, record);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "つづきから" }).click();
-
-  const host = page.locator(".dish-canvas");
-  await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
-  await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC007");
-  await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", "NSC003");
-  await expect(host).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
-  await expect(host).not.toHaveAttribute("data-vessel-error");
-  await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl019-integrated-fish-clear-noodle-pixi-canvas.png" });
 });

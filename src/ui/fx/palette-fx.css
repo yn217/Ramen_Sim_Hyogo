@@ -1,0 +1,103 @@
+/* Ingredient palette transitions.
+ * Cards animate on mount (they are keyed by card id), so newly shown cards slide in.
+ * data-dir on .ingredient-card-grid picks the direction: next/cat -> from right, prev -> from left.
+ * Pure visual: nothing here changes layout, state, or pointer behaviour.
+ */
+
+.ingredient-card-grid > * {
+  animation-name: palette-card-in-right;
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation-fill-mode: backwards;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+
+.ingredient-card-grid[data-dir="prev"] > * {
+  animation-name: palette-card-in-left;
+}
+
+.ingredient-card-grid > :nth-child(2) { --i: 1; }
+.ingredient-card-grid > :nth-child(3) { --i: 2; }
+.ingredient-card-grid > :nth-child(4) { --i: 3; }
+.ingredient-card-grid > :nth-child(5) { --i: 4; }
+.ingredient-card-grid > :nth-child(6) { --i: 5; }
+.ingredient-card-grid > :nth-child(7) { --i: 6; }
+.ingredient-card-grid > :nth-child(8) { --i: 7; }
+.ingredient-card-grid > :nth-child(9) { --i: 8; }
+
+@keyframes palette-card-in-right {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes palette-card-in-left {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Category tabs: press squish and a soft ink underline on the active tab. */
+.ingredient-category-tabs [role="tab"] {
+  position: relative;
+  transition: transform 120ms ease-out;
+}
+
+.ingredient-category-tabs [role="tab"]:active:not([aria-disabled="true"]) {
+  transform: scale(0.92);
+}
+
+.ingredient-category-tabs [role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -3px;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  transform-origin: left center;
+  pointer-events: none;
+  animation: palette-ink-grow 280ms ease-out both;
+}
+
+@keyframes palette-ink-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Page indicator: flip when the page changes (class re-added by PlayableApp). */
+.palette-page-indicator.is-flipping {
+  display: inline-block;
+  transform-origin: 50% 50%;
+  animation: palette-page-flip 300ms ease-out;
+}
+
+@keyframes palette-page-flip {
+  0% { opacity: 0; transform: rotateX(-90deg); }
+  100% { opacity: 1; transform: rotateX(0); }
+}
+
+/* Reduced motion: OS preference or the in-app setting turns all of the above off. */
+@media (prefers-reduced-motion: reduce) {
+  .ingredient-card-grid > *,
+  .ingredient-category-tabs [role="tab"],
+  .ingredient-category-tabs [role="tab"][aria-selected="true"]::after,
+  .palette-page-indicator.is-flipping {
+    animation: none;
+    transition: none;
+  }
+  .ingredient-category-tabs [role="tab"]:active:not([aria-disabled="true"]) {
+    transform: none;
+  }
+}
+
+.ks-root[data-reduced-motion="true"] .ingredient-card-grid > *,
+.ks-root[data-reduced-motion="true"] .ingredient-category-tabs [role="tab"],
+.ks-root[data-reduced-motion="true"] .ingredient-category-tabs [role="tab"][aria-selected="true"]::after,
+.ks-root[data-reduced-motion="true"] .palette-page-indicator.is-flipping {
+  animation: none;
+  transition: none;
+}
+
+.ks-root[data-reduced-motion="true"] .ingredient-category-tabs [role="tab"]:active:not([aria-disabled="true"]) {
+  transform: none;
+}

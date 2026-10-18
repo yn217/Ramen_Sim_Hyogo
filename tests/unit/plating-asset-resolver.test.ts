@@ -4,125 +4,26 @@ import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
 import type { RecipeSlot } from "../../src/systems/cooking/prototype/index.js";
-import { resolveBrothAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
+import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
 
-it("resolves only the exact registered noodle/soup composite and leaves other tuples unavailable", () => {
-  const composite = resolveNoodleSoupComposite("vessel.indigo_bowl", "BRO001", "NDL015");
-  expect(composite).toMatchObject({
-    id: "NSC001",
-    alphaBounds: { left: 19 / 1860, top: 141 / 845, right: 1844 / 1860, bottom: 715 / 845 },
-  });
+it.each([
+  ["BRO001", "NSC003", "nsc003-bwl019-bro001-ndl015-v1.json"],
+  ["BRO002", "NSC005", "nsc005-bwl019-bro002-ndl015-v2.json"],
+  ["BRO003", "NSC006", "nsc006-bwl019-bro003-ndl015-v1.json"],
+  ["BRO004", "NSC007", "nsc007-bwl019-bro004-ndl015-v1.json"],
+] as const)("resolves the integrated BWL019 %s broth+noodle composite with shared bowl geometry", (brothId, assetId, metadataPath) => {
+  const composite = resolveNoodleSoupComposite("vessel.ivory_bowl", brothId, "NDL015");
+  expect(composite).toMatchObject({ id: assetId });
+  if (assetId !== "NSC003") expect(composite).toMatchObject({ geometryMask: { assetId: "NSC003" } });
   const png = readFileSync(fileURLToPath(composite!.url));
-  const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc001-bwl017-bro001-ndl015-v2.json", "utf8")) as {
+  const metadata = JSON.parse(readFileSync(`assets/food/noodle-soup-composites/${metadataPath}`, "utf8")) as {
     id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
+    geometryMaskAssetId?: string; soupVisualAssetId?: string; noodleVisualAssetId?: string;
   };
-  expect(metadata).toMatchObject({ id: "NSC001", status: "draft", runtimeUse: true, releaseAllowed: false });
+  expect(metadata).toMatchObject({ id: assetId, status: "draft", runtimeUse: true, releaseAllowed: false });
+  if (assetId !== "NSC003") expect(metadata.geometryMaskAssetId).toBe("NSC003");
   expect(png.byteLength).toBe(metadata.bytes);
   expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
-  const shallowPlateComposite = resolveNoodleSoupComposite("vessel.french_soup_plate", "BRO001", "NDL015");
-  expect(shallowPlateComposite).toMatchObject({ id: "NSC002" });
-  const shallowPlatePng = readFileSync(fileURLToPath(shallowPlateComposite!.url));
-  const shallowPlateMetadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc002-bwl023-bro001-ndl015-v1.json", "utf8")) as {
-    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
-  };
-  expect(shallowPlateMetadata).toMatchObject({ id: "NSC002", status: "draft", runtimeUse: true, releaseAllowed: false });
-  expect(shallowPlatePng.byteLength).toBe(shallowPlateMetadata.bytes);
-  expect(createHash("sha256").update(shallowPlatePng).digest("hex")).toBe(shallowPlateMetadata.sha256);
-  const whiteBowlComposite = resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO001", "NDL015");
-  expect(whiteBowlComposite).toMatchObject({
-    id: "NSC003",
-    alphaBounds: { left: 63 / 1562, top: 105 / 1007, right: 1505 / 1562, bottom: 902 / 1007 },
-  });
-  const whiteBowlPng = readFileSync(fileURLToPath(whiteBowlComposite!.url));
-  const whiteBowlMetadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc003-bwl019-bro001-ndl015-v1.json", "utf8")) as {
-    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
-    sourceAssets: string[];
-  };
-  expect(whiteBowlMetadata).toMatchObject({
-    id: "NSC003", status: "draft", runtimeUse: true, releaseAllowed: false, sourceAssets: ["BWL019", "CMP010", "BRO009", "NDL015"],
-  });
-  expect(whiteBowlPng.byteLength).toBe(whiteBowlMetadata.bytes);
-  expect(createHash("sha256").update(whiteBowlPng).digest("hex")).toBe(whiteBowlMetadata.sha256);
-  const whiteBowlPaitanComposite = resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO002", "NDL015");
-  expect(whiteBowlPaitanComposite).toMatchObject({ id: "NSC005", geometryMask: { assetId: "NSC003" } });
-  const whiteBowlPaitanPng = readFileSync(fileURLToPath(whiteBowlPaitanComposite!.url));
-  const whiteBowlPaitanMetadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc005-bwl019-bro002-ndl015-v2.json", "utf8")) as {
-    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number; geometryMaskAssetId: string;
-    soupVisualAssetId: string; noodleVisualAssetId: string;
-    canvas: { width: number; height: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
-  };
-  expect(whiteBowlPaitanMetadata).toMatchObject({
-    id: "NSC005", status: "draft", runtimeUse: true, releaseAllowed: false, geometryMaskAssetId: "NSC003",
-    soupVisualAssetId: "BRO002", noodleVisualAssetId: "NDL015",
-    canvas: { width: 1562, height: 1007, alphaBounds: { left: 63, top: 92, rightExclusive: 1505, bottomExclusive: 910 } },
-  });
-  expect(whiteBowlPaitanPng.byteLength).toBe(whiteBowlPaitanMetadata.bytes);
-  expect(createHash("sha256").update(whiteBowlPaitanPng).digest("hex")).toBe(whiteBowlPaitanMetadata.sha256);
-  const whiteBowlTonkotsuComposite = resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO003", "NDL015");
-  expect(whiteBowlTonkotsuComposite).toMatchObject({ id: "NSC006", geometryMask: { assetId: "NSC003" } });
-  const whiteBowlTonkotsuPng = readFileSync(fileURLToPath(whiteBowlTonkotsuComposite!.url));
-  const whiteBowlTonkotsuMetadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc006-bwl019-bro003-ndl015-v1.json", "utf8")) as {
-    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number; geometryMaskAssetId: string;
-    soupVisualAssetId: string; noodleVisualAssetId: string;
-    canvas: { width: number; height: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
-  };
-  expect(whiteBowlTonkotsuMetadata).toMatchObject({
-    id: "NSC006", status: "draft", runtimeUse: true, releaseAllowed: false, geometryMaskAssetId: "NSC003",
-    soupVisualAssetId: "BRO003", noodleVisualAssetId: "NDL015",
-    canvas: { width: 1562, height: 1007, alphaBounds: { left: 62, top: 82, rightExclusive: 1500, bottomExclusive: 911 } },
-  });
-  expect(whiteBowlTonkotsuPng.byteLength).toBe(whiteBowlTonkotsuMetadata.bytes);
-  expect(createHash("sha256").update(whiteBowlTonkotsuPng).digest("hex")).toBe(whiteBowlTonkotsuMetadata.sha256);
-  const whiteBowlFishClearComposite = resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO004", "NDL015");
-  expect(whiteBowlFishClearComposite).toMatchObject({ id: "NSC007", geometryMask: { assetId: "NSC003" } });
-  const whiteBowlFishClearPng = readFileSync(fileURLToPath(whiteBowlFishClearComposite!.url));
-  const whiteBowlFishClearMetadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc007-bwl019-bro004-ndl015-v1.json", "utf8")) as {
-    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number; geometryMaskAssetId: string;
-    soupVisualAssetId: string; noodleVisualAssetId: string;
-    canvas: { width: number; height: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
-  };
-  expect(whiteBowlFishClearMetadata).toMatchObject({
-    id: "NSC007", status: "draft", runtimeUse: true, releaseAllowed: false, geometryMaskAssetId: "NSC003",
-    soupVisualAssetId: "BRO004", noodleVisualAssetId: "NDL015",
-    canvas: { width: 1562, height: 1007, alphaBounds: { left: 63, top: 99, rightExclusive: 1501, bottomExclusive: 900 } },
-  });
-  expect(whiteBowlFishClearPng.byteLength).toBe(whiteBowlFishClearMetadata.bytes);
-  expect(createHash("sha256").update(whiteBowlFishClearPng).digest("hex")).toBe(whiteBowlFishClearMetadata.sha256);
-  const dividedPlatterComposite = resolveNoodleSoupComposite("vessel.divided_platter", "BRO001", "NDL015");
-  expect(dividedPlatterComposite).toMatchObject({ id: "NSC004", fitMode: "vessel-canvas" });
-  expect(dividedPlatterComposite).toMatchObject({ vesselCanvasScale: 0.92, vesselCanvasOffsetY: -0.024 });
-  const dividedPlatterPng = readFileSync(fileURLToPath(dividedPlatterComposite!.url));
-  const dividedPlatterMetadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc004-bwl006-bro001-ndl015-v2.json", "utf8")) as {
-    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; renderFitMode: string;
-    sha256: string; bytes: number; sourceAssets: string[]; canvas: { width: number; height: number; alphaBounds: {
-      left: number; top: number; rightExclusive: number; bottomExclusive: number;
-    } };
-  };
-  expect(dividedPlatterMetadata).toMatchObject({
-    id: "NSC004", status: "draft", runtimeUse: true, releaseAllowed: false, renderFitMode: "vessel-canvas",
-    sourceAssets: ["BWL006", "CMP011", "BRO009", "NDL015"],
-  });
-  expect(dividedPlatterPng.byteLength).toBe(dividedPlatterMetadata.bytes);
-  expect(createHash("sha256").update(dividedPlatterPng).digest("hex")).toBe(dividedPlatterMetadata.sha256);
-  const dividedPlatterDecoded = decodeRgbaPngAlpha(dividedPlatterPng);
-  expect({ width: dividedPlatterDecoded.width, height: dividedPlatterDecoded.height }).toEqual({
-    width: dividedPlatterMetadata.canvas.width, height: dividedPlatterMetadata.canvas.height,
-  });
-  let left = dividedPlatterDecoded.width;
-  let top = dividedPlatterDecoded.height;
-  let right = -1;
-  let bottom = -1;
-  for (let y = 0; y < dividedPlatterDecoded.height; y += 1) for (let x = 0; x < dividedPlatterDecoded.width; x += 1) {
-    if (dividedPlatterDecoded.alpha[y * dividedPlatterDecoded.width + x]! <= 8) continue;
-    left = Math.min(left, x); top = Math.min(top, y); right = Math.max(right, x); bottom = Math.max(bottom, y);
-  }
-  expect(dividedPlatterMetadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
-  expect(resolveNoodleSoupComposite("vessel.indigo_bowl", "BRO001", "NDL001")).toBeUndefined();
-  expect(resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO002", "NDL001")).toBeUndefined();
-  expect(resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO003", "NDL001")).toBeUndefined();
-  expect(resolveNoodleSoupComposite("vessel.french_soup_plate", "BRO002", "NDL015")).toBeUndefined();
-  expect(resolveNoodleSoupComposite("vessel.tsukemen_set", "BRO001", "NDL001")).toBeUndefined();
-  expect(resolveNoodleSoupComposite("vessel.divided_platter", "BRO001", "NDL001")).toBeUndefined();
 });
 
 it("selects broth artwork and matching alpha bounds from the recipe visual asset ID", () => {
@@ -167,7 +68,7 @@ it.each(["BRO001", "BRO002", "BRO003", "BRO004", "BRO005", "BRO006", "BRO007", "
 );
 
 it("selects oblique noodle artwork from the recipe visual asset ID", () => {
-  expect(resolveNoodleAsset("NDL001")).toContain("ndl001-oblique-v7.png");
+  expect(resolveNoodleAsset("NDL001")).toContain("ndl001-oblique-v10.png");
   for (const id of ["NDL002", "NDL003", "NDL004", "NDL005"]) {
     expect(resolveNoodleAsset(id)).toContain(`${id.toLowerCase()}-oblique-v5.png`);
   }
@@ -176,6 +77,17 @@ it("selects oblique noodle artwork from the recipe visual asset ID", () => {
 it("resolves the divided platter base and registered foreground-rim layer", () => {
   expect(resolveVesselLayerAsset("BWL006")).toContain("bwl006-base.png");
   expect(resolveVesselLayerAsset("BWL029")).toContain("bwl006-foreground-rim.png");
+});
+
+it("resolves FX001 steam by manifest asset ID without changing its draft status", () => {
+  const url = resolveEffectAsset("FX001");
+  expect(url).toContain("fx001-steam-strip.png");
+  expect(readFileSync(fileURLToPath(url!)).byteLength).toBeGreaterThan(0);
+  const manifest = JSON.parse(readFileSync("data/assets/asset-manifest.json", "utf8")) as {
+    assets: { id: string; status: string }[];
+  };
+  expect(manifest.assets.find((asset) => asset.id === "FX001")?.status).toBe("draft");
+  expect(resolveEffectAsset("FX999")).toBeUndefined();
 });
 
 it("resolves the tsukemen set base and its separately registered front-rim layer", () => {

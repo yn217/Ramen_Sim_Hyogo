@@ -1,0 +1,169 @@
+/* Dialogue box effects (decorative only, no pointer interaction). Every animation is disabled under
+   prefers-reduced-motion and under .ks-root / any [data-reduced-motion="true"] ancestor. */
+
+.skin-dialogue.skin-fx-pop {
+  animation: skin-dialogue-pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+.skin-dialogue-name {
+  pointer-events: none;
+}
+
+.skin-dialogue-name.skin-fx-plate {
+  animation: skin-dialogue-plate-in 360ms ease-out both;
+}
+
+@keyframes skin-dialogue-pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes skin-dialogue-plate-in {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skin-dialogue.skin-fx-pop,
+  .skin-dialogue-name.skin-fx-plate {
+    animation: none;
+  }
+}
+
+.ks-root [data-reduced-motion="true"] .skin-dialogue.skin-fx-pop,
+.ks-root [data-reduced-motion="true"] .skin-dialogue-name.skin-fx-plate,
+[data-reduced-motion="true"] .skin-dialogue.skin-fx-pop,
+[data-reduced-motion="true"] .skin-dialogue-name.skin-fx-plate {
+  animation: none;
+}
+
+/* ---- Story conversation overlay staging (StoryDialogueOverlay). Decorative: pointer-events none, aria-hidden. ---- */
+
+.story-dialogue-dim {
+  animation: story-dialogue-dim-in 250ms ease-out both;
+}
+
+.story-dialogue-vignette {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%);
+  animation: story-dialogue-vignette-pulse 4200ms ease-in-out infinite alternate;
+}
+
+.story-dialogue-bar-top {
+  animation: story-dialogue-bar-top-in 400ms ease-out both;
+}
+
+.story-dialogue-bar-bottom {
+  animation: story-dialogue-bar-bottom-in 400ms ease-out both;
+}
+
+.story-dialogue-spot {
+  background: radial-gradient(ellipse at center, rgba(255, 214, 140, 0.5) 0%, rgba(255, 214, 140, 0) 70%);
+  animation: story-dialogue-spot-flash 600ms ease-out both;
+}
+
+.story-dialogue-root[data-leaving="true"] {
+  animation: story-dialogue-out 200ms ease-in both;
+  pointer-events: none;
+}
+
+[data-role="story.dialogue"] .skin-dialogue-choices > .skin-dialogue-choice {
+  position: relative;
+  animation: story-dialogue-choice-rise 260ms ease-out both;
+}
+
+[data-role="story.dialogue"] .skin-dialogue-choices > .skin-dialogue-choice:nth-child(1) { animation-delay: 0ms; }
+[data-role="story.dialogue"] .skin-dialogue-choices > .skin-dialogue-choice:nth-child(2) { animation-delay: 80ms; }
+[data-role="story.dialogue"] .skin-dialogue-choices > .skin-dialogue-choice:nth-child(3) { animation-delay: 160ms; }
+[data-role="story.dialogue"] .skin-dialogue-choices > .skin-dialogue-choice:nth-child(4) { animation-delay: 240ms; }
+[data-role="story.dialogue"] .skin-dialogue-choices > .skin-dialogue-choice:nth-child(5) { animation-delay: 320ms; }
+[data-role="story.dialogue"] .skin-dialogue-choices > .skin-dialogue-choice:nth-child(6) { animation-delay: 400ms; }
+
+[data-role="story.dialogue"] .skin-dialogue-choice::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 12%;
+  bottom: 12%;
+  width: 4px;
+  border-radius: 2px;
+  background: #ffd27a;
+  box-shadow: 0 0 10px 2px rgba(255, 210, 122, 0.8);
+  opacity: 0;
+  transform: scaleY(0.4);
+  transition: opacity 140ms ease-out, transform 140ms ease-out;
+  pointer-events: none;
+}
+
+[data-role="story.dialogue"] .skin-dialogue-choice:hover::before,
+[data-role="story.dialogue"] .skin-dialogue-choice:focus-visible::before {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes story-dialogue-dim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes story-dialogue-vignette-pulse {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+
+@keyframes story-dialogue-bar-top-in {
+  from { transform: translateY(-100%); }
+  to { transform: none; }
+}
+
+@keyframes story-dialogue-bar-bottom-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes story-dialogue-spot-flash {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes story-dialogue-choice-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes story-dialogue-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-dialogue-dim,
+  .story-dialogue-vignette,
+  .story-dialogue-bar-top,
+  .story-dialogue-bar-bottom,
+  .story-dialogue-spot,
+  .story-dialogue-root[data-leaving="true"],
+  [data-role="story.dialogue"] .skin-dialogue-choices > .skin-dialogue-choice {
+    animation: none;
+  }
+  [data-role="story.dialogue"] .skin-dialogue-choice::before {
+    transition: none;
+  }
+}
+
+.ks-root [data-reduced-motion="true"] .story-dialogue-dim,
+.ks-root [data-reduced-motion="true"] .story-dialogue-vignette,
+.ks-root [data-reduced-motion="true"] .story-dialogue-bar-top,
+.ks-root [data-reduced-motion="true"] .story-dialogue-bar-bottom,
+.ks-root [data-reduced-motion="true"] .story-dialogue-spot,
+.ks-root [data-reduced-motion="true"] .story-dialogue-root[data-leaving="true"],
+.ks-root [data-reduced-motion="true"] .skin-dialogue-choices > .skin-dialogue-choice,
+[data-reduced-motion="true"] .story-dialogue-dim,
+[data-reduced-motion="true"] .story-dialogue-vignette,
+[data-reduced-motion="true"] .story-dialogue-bar-top,
+[data-reduced-motion="true"] .story-dialogue-bar-bottom,
+[data-reduced-motion="true"] .story-dialogue-spot,
+[data-reduced-motion="true"] .story-dialogue-root[data-leaving="true"],
+[data-reduced-motion="true"] .skin-dialogue-choices > .skin-dialogue-choice {
+  animation: none;
+}

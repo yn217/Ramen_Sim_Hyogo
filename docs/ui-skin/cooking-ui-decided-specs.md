@@ -1,4 +1,18 @@
-# Cooking UI: decided specs (palette, taste memo, HUD, zoom, reset, bowl panel, step tabs)
+# Cooking UI: decided specs (palette, HUD, zoom, reset, bowl panel, step tabs)
+
+**2026-10-14改定：** [最新モックアップによる現行仕様](../game-design/cooking-mockup-2026-10-14.md)を優先。自由入力メモ廃止／具材はマウスドラッグのみ／調味料は使用回数／小春は上半身の料理案内ポーズ／器・具材は共通の斜め視点。以下の既存実装メモはそのまま完成仕様とみなさない。
+
+## 2026-10-15 追加決定：Freeは食材・器を全部出す（Issue #40）
+
+**実装者は[最新確定仕様の§2.5](../game-design/cooking-mockup-2026-10-14.md#25-自由制作モード食材器を全部表示利用する2026-10-15-確定追加)を優先。** 以前の「Freeはプロトタイプ6食材」「BWL001以外はずっと選択不可」「香味油はdisabled」が完成状態ではない。
+
+- **食材パレット**：Freeは料理用マスタ全件＋調理未対応の名前付き種データを、カテゴリ→3×3→ページ送りですべて一覧へ。現在6種の料理マスタと13種の名前付き種データに差があり、少なくとも7種の数値・技法・加工画像・料理カテゴリ・評価契約を補完する。未完成分は一覧から消さず「調理データ準備中」、Storyロックと混同しない。画像IDは調理食材の数ではない。
+- **器**：BWL001–BWL010を一覧に示し、Freeでは最終的に全10種を有効な器変更として実装。現在は1種のみPixi/マスク対応、残りは「画像調整中」で表示しつつ理由付きdisabled。BWL011以降の画像/マスク/試作パーツを別器として二重計上しない。
+- **油/タレ**：区分をdisabledのまま放置しない。正式データと独立料理成分を追加後は選択操作を有効化、12具材枠から除外。食材カード選択だけで勝手に調味料追加をしない（#39）。
+- **モード分離**：Free全件・在庫∞・全解放、Storyは既存の仕入れ/資金/地域/イベントによる制限。保存・スコア・Story進捗を混ぜない。
+- **受入**：マスタの食材ID集合とカード全ページのID集合を比較し欠落0。器10件の表示と10件を最終的に交換できることを別カウントで検証。1920×1080／1600×900／1280×720、日英でUIと料理/Undo/Redo/保存再開を検証。
+
+追跡：[Issue #40](https://github.com/yn217/Ramen_Sim_Hyogo/issues/40)。未対応を対応済みと記さない。
 
 Branch `claude/cooking-ui-spec2`. Screenshots (real browser, Playwright, 1920x1080 / 1600x900 / 1280x720, no page scroll):
 `docs/ui-skin/screenshots/cooking-ui2/`. Tests: `tests/e2e/cooking-{palette,memo,hud,zoom,reset,bowl-panel,step-tabs}.e2e.ts`.
@@ -6,7 +20,7 @@ Branch `claude/cooking-ui-spec2`. Screenshots (real browser, Playwright, 1920x10
 | # | Feature | Where | Notes |
 | --- | --- | --- | --- |
 | 2 | Category chips + 3x3 paging | `palette-view-model.ts`, `IngredientPalette.tsx`, `CategoryChips.tsx` | Classified by catalogue `category` only. Aroma oil chip is "準備中" and disabled (no cooking data). Soup/noodle cards edit the base, never a topping slot. |
-| 3 | Taste memo | removed | Removed on request: it was not in the original mockup and a dish cannot actually be eaten, so there is nothing to write about. The code, save field and locale keys were deleted (old saves are unaffected). |
+| 3 | Free-form taste memo | removed | **No free-text player memo**. The recipe evaluation-derived cooking hint remains display-only. Old saves must be readable without recreating the memo field. |
 | 4 | Mode HUD | `kitchen-hud-view-model.ts` | Free: "自由制作" / "食材無制限", no coin art, never a date or "0 G". Story variant reads `GameSession.gameDay` + `money` (+ calendar season); it is unit-tested and ready, Now wired: the story map opens the shared cooking screen (`PlayableApp` `openStoryKitchen`). Edits commit through the story port (never the free-cooking slot), tasting consumes packs once, and the nav "shop" button opens the pack / contest / end-day panel. |
 | 5 | Zoom | `BowlZoomModal.tsx` | 100/125/150 %, view-only. Reuses `PlatingCanvas` (no-op edit handlers, canvas `pointer-events: none`). `PlatingCanvas` does not resize its Pixi canvas when only the host element changes, so the modal remounts it with `key={zoomLevel}`; if Codex adds host-resize handling that `key` can go. |
 | 6 | Reset to initial arrangement | `systems/cooking/prototype/initial-arrangement.ts` | Not auto-arrange: no scoring. Each unlocked topping returns to the recipe's own placement for that slot (same ingredient) or the add-order spiral; locked toppings untouched; one `setRecipe` = one Undo; confirm dialog first. Button disabled when nothing would move. |
@@ -46,3 +60,9 @@ The kitchen screen was re-laid out from the latest cooking mockup (regions place
 - Standing art: a waist-up pose for the cooking screen (one hand on the ladle / presenting), transparent PNG, same canvas size as `CH001_base_standing.png` or a new asset id; no doubled hands. Until then the existing full-body art is cropped.
 - Bowl set: bowl + soup + noodles must share one oblique angle before any bowl other than BWL001 can be enabled in `BOWL_REGISTRY`.
 - Icons for nav / steps / tools are provisional inline SVG / emoji glyphs; final icon art is an asset task.
+
+## 2026-10-14 pending implementation (as specified; the UI items are implemented above, the asset/Pixi items remain open)
+
+- **Claude / UI:** remove any remaining grams/ml edit fields (keep internal units); add count-based seasoning control with versioned dose mapping; remove any nudge pad or keyboard position-move binding; change Koharu to a correctly posed and cropped half-body image once available.
+- **Codex / assets & Pixi:** align all cooking bowl/broth/noodle/topping sprites to one shared oblique camera, start from an approved-looking composite reference and then split it into registered parts; retain overhead images as legacy references; avoid excess broth covering bowl interior.
+- Do not mark PNG/SVG mocks `approved` without visual, interaction and licensing review.

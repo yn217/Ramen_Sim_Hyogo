@@ -1,0 +1,218 @@
+/* Title screen effects (fx).
+   Decorative only: pointer-events none, no layout changes, transform/opacity/filter animations (plus the logo sweep background-position).
+   Every animation is gated by prefers-reduced-motion: no-preference AND main.title-screen[data-reduced-motion="true"]. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---- Ambient layer: lantern glow + drifting dust motes (markup: TitleBackground > .title-fx-layer) ---- */
+  .title-background { position: relative; isolation: isolate; }
+  .title-fx-layer { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .title-fx-layer::before {
+    content: ""; position: absolute; left: 50%; top: 38%; width: 92vmin; height: 92vmin;
+    margin: -46vmin 0 0 -46vmin; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 186, 96, .30), rgba(255, 150, 70, .10) 45%, transparent 70%);
+    animation: fx-lantern 6s ease-in-out infinite;
+    will-change: opacity, transform;
+  }
+  .title-fx-layer .fx-mote {
+    position: absolute; bottom: -12px; width: var(--s, 5px); height: var(--s, 5px); border-radius: 50%;
+    background: radial-gradient(circle, #fff3c8 0%, rgba(255, 214, 140, .8) 40%, transparent 72%);
+    opacity: 0; animation: fx-mote var(--t, 14s) linear infinite; animation-delay: var(--d, 0s);
+    will-change: transform, opacity;
+  }
+  .title-fx-layer .fx-mote:nth-child(1)  { left: 6%;  --s: 5px; --t: 16s; --d: -2s;  --x: 18px; }
+  .title-fx-layer .fx-mote:nth-child(2)  { left: 14%; --s: 4px; --t: 13s; --d: -7s;  --x: -14px; }
+  .title-fx-layer .fx-mote:nth-child(3)  { left: 23%; --s: 7px; --t: 19s; --d: -11s; --x: 10px; }
+  .title-fx-layer .fx-mote:nth-child(4)  { left: 33%; --s: 4px; --t: 12s; --d: -4s;  --x: -22px; }
+  .title-fx-layer .fx-mote:nth-child(5)  { left: 42%; --s: 5px; --t: 15s; --d: -9s;  --x: 16px; }
+  .title-fx-layer .fx-mote:nth-child(6)  { left: 51%; --s: 3px; --t: 11s; --d: -1s;  --x: -8px; }
+  .title-fx-layer .fx-mote:nth-child(7)  { left: 60%; --s: 6px; --t: 17s; --d: -13s; --x: 20px; }
+  .title-fx-layer .fx-mote:nth-child(8)  { left: 68%; --s: 4px; --t: 14s; --d: -6s;  --x: -16px; }
+  .title-fx-layer .fx-mote:nth-child(9)  { left: 77%; --s: 5px; --t: 18s; --d: -3s;  --x: 12px; }
+  .title-fx-layer .fx-mote:nth-child(10) { left: 85%; --s: 3px; --t: 12s; --d: -10s; --x: -12px; }
+  .title-fx-layer .fx-mote:nth-child(11) { left: 92%; --s: 6px; --t: 15s; --d: -5s;  --x: 14px; }
+  .title-fx-layer .fx-mote:nth-child(12) { left: 47%; --s: 4px; --t: 21s; --d: -15s; --x: -10px; }
+
+  /* ---- Koharu: idle bob + breathing; glow pulse; caption float ---- */
+  .title-screen:not([data-reduced-motion="true"]) .title-hero-character img {
+    animation: fx-hero-bob 5.2s ease-in-out infinite;
+    transform-origin: 50% 100%;
+    will-change: transform;
+  }
+  .title-screen:not([data-reduced-motion="true"]) .hero-glow {
+    animation: fx-glow-pulse 4.4s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+  .title-screen:not([data-reduced-motion="true"]) .hero-caption {
+    animation: fx-caption-float 5.2s ease-in-out infinite;
+  }
+
+  /* ---- Logo: light sweep clipped to the letters, plus staggered entrance ----
+     A highlight gradient is layered over the solid fill and clipped to the glyphs with background-clip: text.
+     text-shadow is dropped on these spans because it paints over clipped backgrounds; a filter stands in for it. */
+  .title-screen:not([data-reduced-motion="true"]) .title-logo-block h1 span,
+  .title-screen:not([data-reduced-motion="true"]) .title-logo-block h1 strong {
+    color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    background-repeat: no-repeat;
+    text-shadow: none;
+    animation: fx-logo-sweep 5.5s ease-in-out infinite, fx-rise .8s cubic-bezier(.2, .8, .2, 1) backwards;
+  }
+  .title-screen:not([data-reduced-motion="true"]) .title-logo-block h1 span {
+    background-image: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .95) 50%, transparent 62%), linear-gradient(#fff4dd, #fff4dd);
+    background-size: 260% 100%, 100% 100%;
+    filter: drop-shadow(0 3px 0 rgba(113, 51, 30, .55));
+    animation-delay: 0s, .3s;
+  }
+  .title-screen:not([data-reduced-motion="true"]) .title-logo-block h1 strong {
+    background-image: linear-gradient(105deg, transparent 38%, rgba(255, 245, 220, .95) 50%, transparent 62%), linear-gradient(#d94932, #d94932);
+    background-size: 260% 100%, 100% 100%;
+    filter: drop-shadow(0 4px 0 #71331e);
+    animation-delay: 0s, .45s;
+  }
+
+  /* entrance: kicker, paper label, mode cards, footer. fill-mode backwards keeps the final state the normal style so hover transforms still work */
+  .title-screen:not([data-reduced-motion="true"]) .title-logo-kicker { animation: fx-rise .7s cubic-bezier(.2, .8, .2, 1) .15s backwards; }
+  .title-screen:not([data-reduced-motion="true"]) .paper-label { animation: fx-rise .7s cubic-bezier(.2, .8, .2, 1) .6s backwards; }
+  .title-screen:not([data-reduced-motion="true"]) .story-mode-card { animation: fx-rise .8s cubic-bezier(.2, .8, .2, 1) .8s backwards; }
+  .title-screen:not([data-reduced-motion="true"]) .free-mode-card { animation: fx-rise .8s cubic-bezier(.2, .8, .2, 1) .95s backwards; }
+  .title-screen:not([data-reduced-motion="true"]) .title-footer-menu { animation: fx-fade .7s ease-out 1.2s backwards; }
+  .title-screen:not([data-reduced-motion="true"]) .title-footer { animation: fx-fade .7s ease-out 1.35s backwards; }
+
+  /* ---- Mode cards: hover lift + glow, press squish, art wobble ---- */
+  .title-screen:not([data-reduced-motion="true"]) .mode-card { transition: transform .28s cubic-bezier(.2, .8, .2, 1), filter .28s ease; }
+  .title-screen:not([data-reduced-motion="true"]) .mode-card:hover {
+    transform: translateY(-5px);
+    filter: drop-shadow(0 0 14px rgba(255, 196, 110, .55));
+  }
+  .title-screen:not([data-reduced-motion="true"]) .mode-card:active {
+    transform: translateY(1px) scale(.975);
+    transition-duration: .08s;
+  }
+  .title-screen:not([data-reduced-motion="true"]) .mode-card:hover .mode-card-art { animation: fx-wobble 1.4s ease-in-out infinite; }
+
+  /* ---- Mode and footer buttons: sheen sweep on hover ---- */
+  .title-screen:not([data-reduced-motion="true"]) .mode-card-button,
+  .title-screen:not([data-reduced-motion="true"]) .title-footer-button { position: relative; overflow: hidden; }
+  .title-screen:not([data-reduced-motion="true"]) .mode-card-button::after,
+  .title-screen:not([data-reduced-motion="true"]) .title-footer-button::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+    background: linear-gradient(100deg, transparent, rgba(255, 245, 220, .38), transparent);
+    transform: translateX(-130%); pointer-events: none;
+  }
+  .title-screen:not([data-reduced-motion="true"]) .mode-card-button:hover:not(:disabled)::after,
+  .title-screen:not([data-reduced-motion="true"]) .title-footer-button:hover:not(:disabled)::after {
+    animation: fx-button-sweep .85s ease-out;
+  }
+}
+
+/* Reduced motion (OS setting): the ambient layer is decorative, so hide it. */
+@media (prefers-reduced-motion: reduce) {
+  .title-fx-layer { display: none; }
+}
+/* In-app reduced-motion setting: the layer's parent is the title background, so match it with :has. */
+.title-background:has(.title-screen[data-reduced-motion="true"]) > .title-fx-layer { display: none; }
+
+/* ---- Keyframes (transform / opacity / filter; logo sweep moves background-position) ---- */
+@keyframes fx-lantern {
+  0%, 100% { opacity: .75; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+@keyframes fx-mote {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  12% { opacity: .9; }
+  50% { transform: translate3d(calc(var(--x, 0px) * .6), -50vh, 0); }
+  88% { opacity: .6; }
+  100% { opacity: 0; transform: translate3d(var(--x, 0px), -105vh, 0); }
+}
+@keyframes fx-hero-bob {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -6px, 0) scale(1.012, 1.018); }
+}
+@keyframes fx-glow-pulse {
+  0%, 100% { opacity: .75; transform: scale(.97); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@keyframes fx-caption-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -3px, 0); }
+}
+@keyframes fx-logo-sweep {
+  0%, 35% { background-position: 100% 0, 0 0; }
+  75%, 100% { background-position: 0% 0, 0 0; }
+}
+@keyframes fx-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fx-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fx-wobble {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-6deg) scale(1.04); }
+  75% { transform: rotate(6deg) scale(1.04); }
+}
+@keyframes fx-button-sweep {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(330%); }
+}
+
+/* ---- Petal drift (FX007 strips, TitleBackground > .title-fx-layer): slow translate across the upper scene.
+   Inside the ambient layer, so it is hidden with it (OS reduced motion and the in-app setting). */
+@media (prefers-reduced-motion: no-preference) {
+  .title-fx-layer .fx-petal { will-change: translate; }
+  .title-fx-layer .fx-petal-a { animation: fx-petal-drift 24s ease-in-out infinite alternate; }
+  .title-fx-layer .fx-petal-b { animation: fx-petal-drift 31s ease-in-out infinite alternate; animation-delay: -10s; }
+  .title-fx-layer .fx-petal-c { animation: fx-petal-drift 38s ease-in-out infinite alternate; animation-delay: -21s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-fx-layer .fx-petal { display: none; }
+}
+@keyframes fx-petal-drift {
+  from { translate: -5vw 0; }
+  to { translate: 9vw 4vh; }
+}
+
+/* ---- Pointer parallax (TitleBackground sets --px/--py in -1..1; JS writes 0 when motion is reduced, so var fallbacks keep layers still).
+   Uses the individual `translate` property so it composes with the existing transform animations on these elements. */
+.title-background > .title-fx-layer,
+.title-hero-character,
+.title-logo-block { transition: translate .25s ease-out; }
+.title-background > .title-fx-layer { translate: calc(var(--px, 0) * 14px) calc(var(--py, 0) * 14px); }
+.title-hero-character { translate: calc(var(--px, 0) * -8px) calc(var(--py, 0) * -8px); }
+.title-logo-block { translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 5px); }
+@media (prefers-reduced-motion: reduce) {
+  .title-background > .title-fx-layer, .title-hero-character, .title-logo-block { transition: none; translate: none; }
+}
+
+/* ---- Koharu tap: only the image takes pointer events; the jump is a Web Animation, the heart is this span. ---- */
+.title-hero-character img { cursor: pointer; }
+.title-hero-character .hero-glow,
+.title-hero-character .hero-caption,
+.title-hero-heart { pointer-events: none; }
+.title-hero-heart {
+  position: absolute; z-index: 3; left: 50%; top: 2%; width: 56px; height: 56px; margin-left: -28px;
+  opacity: 0; animation: fx-heart-pop .9s ease-out both;
+}
+.title-hero-heart img { display: block; width: 100%; height: 100%; object-fit: contain; }
+@keyframes fx-heart-pop {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(.4); }
+  20% { opacity: 1; transform: translate3d(0, -6px, 0) scale(1.1); }
+  100% { opacity: 0; transform: translate3d(14px, -70px, 0) scale(.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-hero-heart { display: none; }
+}
+
+/* ---- Logo hover: the two lines lift and skew in opposite directions with an offset (spans are display:block, so transform applies). ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .title-screen:not([data-reduced-motion="true"]) .title-logo-block h1 span,
+  .title-screen:not([data-reduced-motion="true"]) .title-logo-block h1 strong {
+    transition: transform .35s cubic-bezier(.3, .9, .3, 1.2);
+  }
+  .title-screen:not([data-reduced-motion="true"]) .title-logo-block h1 strong { transition-delay: .09s; }
+  .title-screen:not([data-reduced-motion="true"]) .title-logo-block:hover h1 span { transform: translateY(-4px) skewX(-5deg); }
+  .title-screen:not([data-reduced-motion="true"]) .title-logo-block:hover h1 strong { transform: translateY(-4px) skewX(5deg); }
+}

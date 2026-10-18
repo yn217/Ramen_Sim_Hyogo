@@ -1,0 +1,64 @@
+/* Event shot player (Issue #94). The frame fills the transition cover; captions sit above the bottom 25% dialogue-safe area. */
+.story-shot { position: absolute; inset: 0; overflow: hidden; z-index: 2; pointer-events: none; background: #120a05; }
+.story-shot__frame { position: absolute; inset: 0; transform-origin: 50% 50%; animation: story-shot-camera var(--shot-ms, 600ms) cubic-bezier(.2,.7,.3,1) both, story-shot-cut 140ms ease-out both; }
+@keyframes story-shot-camera {
+  from { transform: translate(0, 0) scale(var(--scale-from, 1)); }
+  to { transform: translate(var(--pan-x, 0%), var(--pan-y, 0%)) scale(var(--scale-to, 1)); }
+}
+@keyframes story-shot-cut { from { opacity: 0; filter: brightness(1.6); } to { opacity: 1; filter: none; } }
+.story-shot__cg { width: 100%; height: 100%; object-fit: cover; }
+.story-shot__empty { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, #3a2416, #120a05 70%); }
+.story-shot__caption { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); margin: 0; padding: .2em .9em; font-weight: 900; font-size: clamp(28px, 4.2vw, 76px); letter-spacing: .06em; color: #fff4dc; text-shadow: 0 3px 0 #8a2a12, 0 0 18px rgba(255, 200, 120, .6); white-space: nowrap; animation: story-shot-caption 360ms cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes story-shot-caption { from { opacity: 0; transform: translateX(-50%) scale(1.6) rotate(-4deg); } to { opacity: 1; transform: translateX(-50%) scale(1) rotate(-4deg); } }
+.story-shot__badge { position: absolute; right: 12px; top: 10px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #3a2410; background: rgba(251, 241, 217, .85); border: 1px dashed #8a5a2d; }
+
+/* ---- Anonymous layout roughs: flat shapes only. Percent units keep them proportional to the frame. ---- */
+.rough { position: absolute; inset: 0; }
+.rough i { position: absolute; display: block; }
+.rough--kitchen { background: linear-gradient(180deg, #6a3f22 0 42%, #8a5a2d 42% 60%, #4a2a16 60%); }
+.rough--harbor { background: linear-gradient(180deg, #8fb6d4 0 38%, #4f7fa3 38% 52%, #7a5a3a 52%); }
+.rough--tilt { transform: rotate(-3deg) scale(1.06); }
+.rough-person { width: 12%; height: 46%; bottom: 26%; border-radius: 40% 40% 12% 12%; background: #d9c4a8; }
+.rough-person::before { content: ""; position: absolute; left: 22%; top: -26%; width: 56%; aspect-ratio: 1; border-radius: 50%; background: #e8d6bd; }
+.rough-person--a { left: 30%; }
+.rough-person--b { left: 66%; background: #b8c9d9; }
+.rough-person--b::before { background: #cfdbe6; }
+.rough-person--recoil { transform: rotate(-12deg) translateX(-6%); }
+.rough-person--lean { transform: rotate(10deg); }
+.rough-person--pulled { transform: rotate(16deg) translateX(10%); }
+.rough-person--reach { transform: rotate(-10deg) translateX(-8%); }
+.rough-pot { left: 40%; bottom: 30%; width: 16%; height: 14%; border-radius: 0 0 40% 40%; background: #3a3a40; }
+.rough-steam { left: 43%; bottom: 46%; width: 10%; height: 24%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255,255,255,.35), transparent 70%); animation: rough-steam 1.2s ease-in-out infinite alternate; }
+.rough-ladle { width: 16%; height: 3%; border-radius: 999px; background: #c9ccd2; }
+.rough-ladle::after { content: ""; position: absolute; right: -10%; top: -120%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: #dfe2e8; border: 3px solid #9aa0aa; }
+.rough-ladle--in-hand { left: 38%; bottom: 58%; transform: rotate(-20deg); }
+.rough-ladle--flying { left: 20%; top: 14%; width: 26%; height: 5%; transform: rotate(-35deg); animation: rough-fly 600ms ease-out both; }
+.rough-ladle--landing { left: 60%; bottom: 36%; transform: rotate(160deg); animation: rough-spin 900ms ease-out both; }
+.rough-bowl { left: 58%; bottom: 30%; width: 18%; height: 9%; border-radius: 0 0 50% 50%; background: #f1ead8; border: 3px solid #2b4f8a; }
+.rough-sparkle { left: 64%; bottom: 46%; width: 6%; aspect-ratio: 1; background: radial-gradient(circle, #fff 0 20%, transparent 60%); animation: rough-twinkle 500ms ease-out 300ms both; }
+.rough-motion { height: 2px; background: rgba(255, 244, 220, .8); box-shadow: 0 14px 0 rgba(255,244,220,.6), 0 -14px 0 rgba(255,244,220,.6); }
+.rough-motion--ladle { left: 42%; top: 30%; width: 22%; transform: rotate(-35deg); }
+.rough-motion--pull { left: 46%; top: 50%; width: 18%; transform: rotate(10deg); }
+.rough-table { left: 22%; right: 22%; bottom: 22%; height: 8%; background: #5a3c22; }
+.rough-octopus { left: 44%; bottom: 30%; width: 12%; height: 14%; border-radius: 50% 50% 40% 40%; background: #c8503a; }
+.rough-tentacle { left: 52%; bottom: 40%; width: 14%; height: 3%; border-radius: 999px; background: #c8503a; transform: rotate(-18deg); transform-origin: left center; animation: rough-grab 600ms ease-out both; }
+.rough-glove { left: 64%; bottom: 46%; width: 5%; height: 7%; border-radius: 30% 30% 20% 20%; background: #f2d36b; }
+.rough-glove--held { left: 54%; bottom: 40%; }
+@keyframes rough-steam { from { transform: translateY(0) scaleX(1); opacity: .6; } to { transform: translateY(-12%) scaleX(1.2); opacity: 1; } }
+@keyframes rough-fly { from { transform: translate(60%, 120%) rotate(10deg); } to { transform: rotate(-35deg); } }
+@keyframes rough-spin { from { transform: translate(-40%, -160%) rotate(-200deg); } to { transform: rotate(160deg); } }
+@keyframes rough-twinkle { from { transform: scale(0); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes rough-grab { from { transform: rotate(-18deg) scaleX(.4); } to { transform: rotate(-18deg) scaleX(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .story-shot__frame, .story-shot__caption, .rough i { animation: none !important; }
+}
+
+/* Impact shots: brief screen shake plus a white flash (display only). */
+.story-shot[data-phase="impact"] { animation: story-shot-shake 320ms cubic-bezier(.36,.07,.19,.97) both; }
+.story-shot[data-phase="impact"]::after { content: ""; position: absolute; inset: 0; background: #fff; pointer-events: none; animation: story-shot-flash 260ms ease-out both; }
+@keyframes story-shot-shake { 10%, 90% { transform: translate(-1%, 0); } 20%, 80% { transform: translate(1.4%, .4%); } 30%, 50%, 70% { transform: translate(-2%, -.6%); } 40%, 60% { transform: translate(2%, .6%); } }
+@keyframes story-shot-flash { from { opacity: .7; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .story-shot[data-phase="impact"], .story-shot[data-phase="impact"]::after { animation: none !important; } .story-shot[data-phase="impact"]::after { opacity: 0; } }
+[data-reduced-motion="true"] .story-shot[data-phase="impact"], [data-reduced-motion="true"] .story-shot[data-phase="impact"]::after { animation: none !important; }
+[data-reduced-motion="true"] .story-shot[data-phase="impact"]::after { opacity: 0; }

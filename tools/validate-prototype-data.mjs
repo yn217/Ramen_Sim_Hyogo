@@ -36,7 +36,7 @@ export function validatePrototypeData(data = defaultData()) {
   const axes = data.rules?.axes ?? [];
   let catalogue;
   try {
-    catalogue = createPrototypeCatalog(data.ingredients, data.techniques);
+    catalogue = createPrototypeCatalog(data.ingredients, data.techniques, data.vessels);
   } catch (error) {
     fail("catalogue", error instanceof Error ? error.message : String(error));
   }
@@ -82,6 +82,10 @@ export function validatePrototypeData(data = defaultData()) {
     const path = `recipes[${i}]`;
     if (recipe.slots?.length !== data.rules?.limits?.toppingSlots) fail(`${path}.slots`, `must contain exactly ${data.rules?.limits?.toppingSlots} entries`);
     checkRef(recipe.vesselId, vesselIds, `${path}.vesselId`, "vessel");
+    const vessel = vesselList.find((entry) => entry.id === recipe.vesselId);
+    if (vessel && (!Array.isArray(vessel.allowedStyles) || !vessel.allowedStyles.includes(recipe.style))) {
+      fail(`${path}.style`, `is not allowed by vessel '${recipe.vesselId}'`);
+    }
     checkRef(recipe.brothId, brothIds, `${path}.brothId`, "broth");
     checkRef(recipe.noodles?.ingredientId, ingredientIds, `${path}.noodles.ingredientId`, "ingredient");
     checkAsset(recipe.broth?.visualAssetId, `${path}.broth.visualAssetId`);

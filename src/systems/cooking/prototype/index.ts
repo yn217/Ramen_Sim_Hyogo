@@ -2,16 +2,17 @@ export type FlavorAxis = "sweet" | "salty" | "sour" | "bitter" | "umami" | "arom
 export type Flavor = Record<FlavorAxis, number>;
 export interface PrototypeIngredient { id: string; category: string; referenceQuantityGrams: number; costCoinsPerReference: number; baseFlavor: Flavor; visualAssetId: string; unlockEventId: string; tags?: string[]; }
 export interface TechniqueRule { id: string; allowedIngredientIds: string[]; flavorDeltaPerReference: Flavor; resultState: string; visualAssetId: string | null; unlockEventId?: string; interactionMode: "single_press"; }
-export interface PrototypeRecipe { id: string; rulesVersion?: string; seasoningDoseMasterVersion?: string; style: "ramen"; broth: { sourceItems: Array<{ ingredientId: string; quantityGrams: number; techniqueId: string }>; volumeMl: number; visualAssetId: string }; noodles: { ingredientId: string; quantityGrams: number; visualAssetId: string }; seasonings: Array<{ ingredientId: string; quantityGrams: number; techniqueId: string; doseMasterVersion?: string }>; slots: Array<RecipeSlot | null>; vesselId: string; }
+export type RecipeStyle = "ramen" | "tsukemen";
+export interface PrototypeRecipe { id: string; rulesVersion?: string; seasoningDoseMasterVersion?: string; style: RecipeStyle; broth: { sourceItems: Array<{ ingredientId: string; quantityGrams: number; techniqueId: string }>; volumeMl: number; visualAssetId: string }; noodles: { ingredientId: string; quantityGrams: number; visualAssetId: string }; seasonings: Array<{ ingredientId: string; quantityGrams: number; techniqueId: string; doseMasterVersion?: string }>; slots: Array<RecipeSlot | null>; vesselId: string; }
 export interface RecipeSlot { slotId: number; ingredientId: string; quantityGrams: number; portion: number; techniqueId: string | null; variantState: string; visualAssetId: string | null; placement: { x: number; y: number; rotationDeg: number; scale: number; locked: boolean }; }
-export interface PrototypeCatalogue { ingredients: PrototypeIngredient[]; techniques: TechniqueRule[]; }
+export interface PrototypeCatalogue { ingredients: PrototypeIngredient[]; techniques: TechniqueRule[]; vesselStyles?: Readonly<Record<string, readonly RecipeStyle[]>>; }
 export interface PrototypeRules { rulesVersion: string; limits: { toppingSlots: number; scoreMin: number; scoreMax: number }; axes: FlavorAxis[]; baseTaste: number; idealFlavor: Flavor; distanceWeights: Flavor; excessPenalty: Array<{ axis: FlavorAxis; above: number; rate: number }>; toppingOverQuantityPenalty: { thresholdMultipleOfReference: number; pointsPerExtraMultiple: number }; tasteSoftFloor?: { startDistance: number; decayDistance: number }; }
 export interface EvaluationResult { rulesVersion: string; flavor: Flavor; scores: { taste: number; texture: number; visual: number; novelty: number; regionalIdentity: number; costEfficiency: number }; totalIngredientCostCoins: number; topDiagnostic: { axis: string; direction: "high" | "low" }; }
 
 const flavorAxes: FlavorAxis[] = ["sweet", "salty", "sour", "bitter", "umami", "aroma", "fat"];
 
 /** Builds a browser-safe prototype catalogue from already-loaded JSON values. */
-export function createPrototypeCatalog(ingredientsSource: unknown, techniquesSource: unknown): PrototypeCatalogue {
+export function createPrototypeCatalog(ingredientsSource: unknown, techniquesSource: unknown, vesselsSource?: unknown): PrototypeCatalogue {
   const ingredientsDoc = record(ingredientsSource, "invalid_ingredient_catalog");
   const techniquesDoc = record(techniquesSource, "invalid_technique_catalog");
   assertPrototypeDocument(ingredientsDoc, "ingredients");
@@ -32,7 +33,22 @@ export function createPrototypeCatalog(ingredientsSource: unknown, techniquesSou
     techniqueIds.add(item.id);
     for (const ingredientId of item.allowedIngredientIds) if (!ingredientIds.has(ingredientId)) throw new Error(`unknown_ingredient:${ingredientId}`);
   }
-  return structuredClone({ ingredients, techniques });
+  return structuredClone({ ingredients, techniques, ...(vesselsSource === undefined ? {} : { vesselStyles: validateVesselStyles(vesselsSource) }) });
+}
+
+function validateVesselStyles(source: unknown): Record<string, RecipeStyle[]> {
+  const document = record(source, "invalid_vessel_catalog");
+  if (document.schemaVersion !== 1 || !Array.isArray(document.vessels)) throw new Error("invalid_vessel_catalog");
+  const result: Record<string, RecipeStyle[]> = {};
+  for (const value of document.vessels) {
+    const vessel = record(value, "invalid_vessel_catalog_entry");
+    if (typeof vessel.id !== "string" || !vessel.id.trim() || Object.hasOwn(result, vessel.id) ||
+      !Array.isArray(vessel.allowedStyles) || vessel.allowedStyles.length === 0 ||
+      vessel.allowedStyles.some((style) => style !== "ramen" && style !== "tsukemen") ||
+      new Set(vessel.allowedStyles).size !== vessel.allowedStyles.length) throw new Error("invalid_vessel_catalog_entry");
+    result[vessel.id] = [...vessel.allowedStyles] as RecipeStyle[];
+  }
+  return result;
 }
 
 function record(value: unknown, errorCode: string): Record<string, unknown> {
@@ -100,8 +116,14 @@ function technique(c: PrototypeCatalogue, id: string) { const found = c.techniqu
 function validateQuantity(q: number, max?: number) { if (!Number.isFinite(q) || q <= 0 || (max !== undefined && q > max)) throw new Error("invalid_quantity"); }
 function addLine(flavor: Flavor, item: PrototypeIngredient, quantity: number, tech: TechniqueRule | undefined) { const scale = quantity / item.referenceQuantityGrams; for (const axis of Object.keys(flavor) as FlavorAxis[]) flavor[axis] += (item.baseFlavor[axis] + (tech?.flavorDeltaPerReference[axis] ?? 0)) * scale; }
 export function validateRecipe(recipe: PrototypeRecipe, catalogue: PrototypeCatalogue, rules: PrototypeRules): void {
-  if (recipe.style !== "ramen" || recipe.slots.length !== rules.limits.toppingSlots) throw new Error("topping_slots_must_be_exactly_12");
+  if (recipe.style !== "ramen" && recipe.style !== "tsukemen") throw new Error("invalid_recipe_style");
+  if (recipe.slots.length !== rules.limits.toppingSlots) throw new Error("topping_slots_must_be_exactly_12");
   if (typeof recipe.vesselId !== "string" || !recipe.vesselId.trim()) throw new Error("invalid_vessel_id");
+  if (catalogue.vesselStyles) {
+    const allowedStyles = Object.hasOwn(catalogue.vesselStyles, recipe.vesselId) ? catalogue.vesselStyles[recipe.vesselId] : undefined;
+    if (!allowedStyles) throw new Error("invalid_vessel_id");
+    if (!allowedStyles.includes(recipe.style)) throw new Error("vessel_style_mismatch");
+  }
   if (recipe.seasoningDoseMasterVersion !== undefined && (typeof recipe.seasoningDoseMasterVersion !== "string" || !recipe.seasoningDoseMasterVersion.trim())) throw new Error("invalid_seasoning_dose_master_version");
   validateQuantity(recipe.broth.volumeMl);
   for (const line of recipe.broth.sourceItems) validateRecipeLine(line, "broth_source", catalogue);

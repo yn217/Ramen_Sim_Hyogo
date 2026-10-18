@@ -34,7 +34,7 @@ function runOnTrial(session: GameSession, savePort: SavePort, slotId: string, ca
   let offers: Record<string, IngredientOffer>;
   try { offers = buildStoryOffers(catalogue, session.snapshot.storyProgress?.completedEventIds ?? []); } catch (error) { return { ok: false, reason: error instanceof Error ? error.message : "invalid_catalogue" }; }
   const before = session.snapshot;
-  const trial = new GameSession({ ...before, catalog: { ...before.catalog, offers } }, savePort, undefined, restock);
+  const trial = session.fork({ ...before, catalog: { ...before.catalog, offers } }, savePort, restock);
   const result = trial.dispatch(command);
   if (!result.ok) return { ok: false, reason: result.code };
   if (result.code === "already_applied") return { ok: true, session, code: "already_applied" };

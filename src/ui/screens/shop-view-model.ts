@@ -34,9 +34,9 @@ export const SHOP_VIEW_MODEL_KEYS = [
  * name keys follow these shapes and must exist in the dictionaries.
  */
 export const SHOP_VIEW_MODEL_KEY_PATTERNS = [
-  /^recipe\.[^.]+\.name$/,
-  /^ingredient\.[^.]+\.name$/,
-  /^customer\.archetype\.[^.]+\.name$/,
+  /^recipe\..+\.name$/,
+  /^ingredient\..+\.name$/,
+  /^customer\.archetype\..+\.name$/,
 ] as const;
 
 export type ShopViewModelStaticKey = (typeof SHOP_VIEW_MODEL_KEYS)[number];
@@ -146,7 +146,7 @@ function buildForecast(forecast: ServiceDayPlan | null | undefined, gameDay: num
   const archetypeCounts = new Map<string, number>();
   const recipeCounts = new Map<string, number>();
   for (const order of forecast.orders) {
-    const quantity = Math.max(0, Math.floor(order.quantity));
+    const quantity = Number.isFinite(order.quantity) ? Math.max(0, Math.floor(order.quantity)) : 0;
     totalCustomers += quantity;
     archetypeCounts.set(order.customerTypeId, (archetypeCounts.get(order.customerTypeId) ?? 0) + quantity);
     recipeCounts.set(order.recipeId, (recipeCounts.get(order.recipeId) ?? 0) + quantity);

@@ -16,7 +16,10 @@ test("selecting a seasoning is read-only; legacy grams change only by explicit c
   await page.evaluate((key) => {
     const record = JSON.parse(localStorage.getItem(key) ?? "null");
     if (!record?.state?.recipe) throw new Error("prototype_save_missing");
-    record.state.recipe.seasonings = [{ ingredientId: "ingredient.salt", quantityGrams: 0.9, techniqueId: "" }];
+    record.state.recipe.seasonings = [
+      { ingredientId: "ingredient.salt", quantityGrams: 0.4, techniqueId: "" },
+      { ingredientId: "ingredient.salt", quantityGrams: 0.5, techniqueId: "" },
+    ];
     delete record.state.recipe.seasoningDoseMasterVersion;
     localStorage.setItem(key, JSON.stringify(record));
   }, SAVE_KEY);
@@ -30,6 +33,14 @@ test("selecting a seasoning is read-only; legacy grams change only by explicit c
   await page.locator(".ingredient-panel").getByRole("button", { name: /白塩の海塩/ }).click();
   await expect(legacyStatus).toHaveText("旧レシピの量：0.9 g（互換表示・マスタ: 未記録）");
   expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null")?.state, SAVE_KEY)).toEqual(savedBeforeLegacySelection);
+
+  // A legacy amount split over duplicate lines is still one ingredient count: zero removes both lines atomically.
+  await page.locator('.ks-count-chip[data-count="0"]').click();
+  await expect(page.locator('.ks-count-chip[data-count="0"]')).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null")?.state.recipe.seasonings, SAVE_KEY)).toEqual([]);
+  await page.getByRole("button", { name: "ひとつ戻す" }).click();
+  await expect(legacyStatus).toHaveText("旧レシピの量：0.9 g（互換表示・マスタ: 未記録）");
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null")?.state.recipe.seasonings, SAVE_KEY)).toEqual(savedBeforeLegacySelection.recipe.seasonings);
 
   const oneUse = page.locator('.ks-count-chip[data-count="1"]');
   await oneUse.click();

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { Application, Assets, Container, Ellipse, Graphics, Sprite, Text, type FederatedPointerEvent, type Texture, type Ticker } from "pixi.js";
+import { Application, Assets, Container, Ellipse, Graphics, Sprite, type FederatedPointerEvent, type Texture, type Ticker } from "pixi.js";
 import type { PrototypeRecipe, RecipeSlot } from "../../systems/cooking/prototype/index.js";
 import type { DragPlacement } from "../../systems/plating/interaction/pointer-drag.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
@@ -7,17 +7,25 @@ import type { EllipseMask, Point2 } from "../../systems/plating/geometry/ellipse
 import type { ViewportRect } from "../../systems/plating/geometry/coordinate-transform.js";
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
-import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "./plating-canvas-geometry.js";
-import { resolveBrothAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
-import { surfaceRegionRenderScaleForRole } from "./multi-surface-vessel.js";
+import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint, tastingSteamAnchorsInCanvas } from "./plating-canvas-geometry.js";
+import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
+import { surfaceRegionRendersAboveFrontRim } from "./multi-surface-vessel.js";
+import { startTastingReveal } from "./tasting-reveal-fx.js";
+import { startPlatingMotion, type PlatingMotionPose } from "./plating-motion.js";
+import type { TastingStageProps } from "./tasting-presentation.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel, prototypeVesselForId } from "./prototype-data.js";
+
+const tastingSteamAssetUrl = resolveEffectAsset("FX001")!;
+import { createAsyncResourceCache } from "./async-resource-cache.js";
 
 export interface PlatingCanvasProps {
   recipe: PrototypeRecipe;
+  /** Read-only cinematic presentation after a tasting has already committed. */
+  presentationMode?: "editing" | "tasting";
+  tastingStage?: TastingStageProps;
   selectedSlotId: number | null;
   vesselMask: EllipseMask;
   vesselLabel: string;
-  noodleSoupCompositeMissingLabel: string;
   onDragStart: (slotId: number, point: Point2, viewport: ViewportRect) => boolean;
   onDragMove: (point: Point2) => DragPlacement;
   onDragEnd: () => PlatingDragRelease;
@@ -35,16 +43,47 @@ type DragState = {
   liftParts: DragLiftParts | null;
   liftTicker: ((ticker: Ticker) => void) | null;
   liftElapsedMs: number;
+  selectionGizmo: Container | null;
 };
 
 type DragLiftParts = { art: Container; shadow: Graphics; offsetY: number };
 type InvalidDropFeedback = { topping: Container; marker: Graphics; origin: Point2; vesselId: string; ticker: (ticker: Ticker) => void };
 type DropSettleAnimation = { visual: Container; ticker: (ticker: Ticker) => void };
-type ToppingVisualSnapshot = { ingredientId: string; variantState: string; visualAssetId: string | null; texture: Texture | null };
+type ToppingVisualSnapshot = {
+  ingredientId: string; variantState: string; visualAssetId: string | null; texture: Texture | null;
+  pose: PlatingMotionPose; targetPose: PlatingMotionPose;
+  recipeId: string; vesselId: string; width: number; height: number;
+  cancelMotion?: () => void;
+};
 type CookingTransition = { ingredientId: string; variantState: string; visualAssetId: string | null; fromTexture: Texture; startedAt: number };
 type CookingTransitionAnimation = { ticker: (ticker: Ticker) => void };
+type TastingRevealHandle = { dispose: () => void; runId: number; readonly completed: boolean; readonly elapsedMs: number };
 type BrothVisualSnapshot = { visualAssetId: string; techniqueId: string | null; texture: Texture | null };
-type BrothTransition = { fromVisualAssetId: string; targetVisualAssetId: string; fromTexture: Texture; startedAt: number };
+type BrothTransition =
+  | { kind: "crossfade"; fromVisualAssetId: string; targetVisualAssetId: string; fromTexture: Texture; startedAt: number }
+  | { kind: "fill"; targetVisualAssetId: string; startedAt: number };
+
+const loadDishTexture = createAsyncResourceCache<Texture>((url) => Assets.load<Texture>(url));
+let reusablePixiApplication: Application | null = null;
+let reusablePixiApplicationExpiry: number | null = null;
+const PIXI_APPLICATION_IDLE_TTL_MS = 120_000;
+
+function recyclePixiApplication(app: Application): void {
+  app.ticker.stop();
+  // Pixi's resize plugin accepts null to detach its global resize listener; its 8.22 typings omit null.
+  Reflect.set(app, "resizeTo", null);
+  app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
+  app.canvas.remove();
+  if (reusablePixiApplicationExpiry !== null) window.clearTimeout(reusablePixiApplicationExpiry);
+  reusablePixiApplication?.destroy({ removeView: true }, { children: true });
+  reusablePixiApplication = app;
+  reusablePixiApplicationExpiry = window.setTimeout(() => {
+    if (reusablePixiApplication !== app) return;
+    reusablePixiApplication = null;
+    reusablePixiApplicationExpiry = null;
+    app.destroy({ removeView: true }, { children: true });
+  }, PIXI_APPLICATION_IDLE_TTL_MS);
+}
 
 /** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
 export function PlatingCanvas(props: PlatingCanvasProps) {
@@ -64,6 +103,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   const brothSnapshotRef = useRef<BrothVisualSnapshot | null>(null);
   const brothTransitionRef = useRef<BrothTransition | null>(null);
   const brothTransitionTickerRef = useRef<((ticker: Ticker) => void) | null>(null);
+  const tastingRevealRef = useRef<TastingRevealHandle | null>(null);
   const toppingsRef = useRef(new Map<number, Container>());
   const toppingVisualsRef = useRef(new Map<number, Container>());
   const originRef = useRef(new Map<number, Point2>());
@@ -74,10 +114,15 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
   const recipeId = props.recipe.id;
   const brothVisualAssetId = props.recipe.broth.visualAssetId;
   const noodleVisualAssetId = props.recipe.noodles.visualAssetId;
-  const textureRevision = dishTextureRevision(props.recipe);
+  const textureRevision = dishTextureRevision(props.recipe, props.presentationMode === "tasting");
   const renderRevision = JSON.stringify({
     recipeId,
+    presentationMode: props.presentationMode ?? "editing",
+    tastingPhase: props.tastingStage?.phase,
+    tastingRunId: props.tastingStage?.runId,
+    tastingReducedMotion: props.tastingStage?.reducedMotion,
     brothVisualAssetId,
+    brothTechniqueIds: props.recipe.broth.sourceItems.map((item) => item.techniqueId),
     noodleVisualAssetId,
     vesselId: props.recipe.vesselId,
     vesselMask: props.vesselMask,
@@ -95,7 +140,13 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     if (!host) return;
     let cancelled = false;
     let initialized = false;
-    const app = new Application();
+    let released = false;
+    let cleanupResize = () => {};
+    const reusedApplication = reusablePixiApplication !== null;
+    const app = reusablePixiApplication ?? new Application();
+    reusablePixiApplication = null;
+    if (reusablePixiApplicationExpiry !== null) window.clearTimeout(reusablePixiApplicationExpiry);
+    reusablePixiApplicationExpiry = null;
 
     const onMove = (event: FederatedPointerEvent) => {
       const drag = dragRef.current;
@@ -104,8 +155,13 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       const point = { x: native.clientX, y: native.clientY };
       const placement = callbacksRef.current.onDragMove(point);
       drag.lastPlacement = placement;
+      const snapshot = toppingSnapshotsRef.current.get(drag.slotId);
+      if (snapshot) snapshot.pose = { ...placement };
       const topping = toppingsRef.current.get(drag.slotId);
-      if (topping) topping.position.set(...projectCanvasPoint(placement, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+      if (topping) {
+        topping.position.set(...projectCanvasPoint(placement, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+        drag.selectionGizmo?.position.copyFrom(topping.position);
+      }
       drag.invalidMarker.visible = !drag.containsPlacement(placement);
     };
 
@@ -118,15 +174,19 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       stopDragLift(app, drag);
       // Pointer-up can arrive without a final move event; use its coordinates as the last preview.
       drag.lastPlacement = callbacksRef.current.onDragMove({ x: native.clientX, y: native.clientY });
+      const displayed = toppingSnapshotsRef.current.get(drag.slotId);
+      if (displayed) displayed.pose = { ...drag.lastPlacement };
       const withinVessel = drag.containsPlacement(drag.lastPlacement);
       drag.invalidMarker.visible = !withinVessel;
       const result = callbacksRef.current.onDragEnd();
       if (!result.accepted) {
+        if (displayed) displayed.pose = { ...displayed.targetPose };
         const origin = originRef.current.get(drag.slotId);
         const topping = toppingsRef.current.get(drag.slotId);
         if (origin && topping) {
           topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
-          startInvalidDropFeedback(app, invalidFeedbackRef.current, drag.slotId, topping, drag.invalidMarker, origin, callbacksRef.current.recipe.vesselId);
+          drag.selectionGizmo?.position.copyFrom(topping.position);
+          startInvalidDropFeedback(app, host, invalidFeedbackRef.current, drag.slotId, topping, drag.invalidMarker, origin, callbacksRef.current.recipe.vesselId);
         }
       } else if (result.changed) {
         if (pendingSettleFrameRef.current !== null) cancelAnimationFrame(pendingSettleFrameRef.current);
@@ -161,21 +221,46 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       host.dataset.dragActive = "false";
       stopDragLift(app, drag);
       callbacksRef.current.onDragCancel();
+      const snapshot = toppingSnapshotsRef.current.get(drag.slotId);
+      if (snapshot) snapshot.pose = { ...snapshot.targetPose };
       drag.invalidMarker.visible = false;
       const origin = originRef.current.get(drag.slotId);
       const topping = toppingsRef.current.get(drag.slotId);
-      if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+      if (origin && topping) {
+        topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+        drag.selectionGizmo?.position.copyFrom(topping.position);
+      }
     };
 
-    void app.init({
+    const releaseApplication = (reuse: boolean) => {
+      if (released) return;
+      released = true;
+      cleanupResize();
+      if (initialized) {
+        app.stage.off("globalpointermove", onMove);
+        app.stage.off("pointerup", finishDrag);
+        app.stage.off("pointerupoutside", finishDrag);
+        app.stage.off("pointercancel", cancelDrag);
+      }
+      if (appRef.current === app) appRef.current = null;
+      if ((initialized || reusedApplication) && reuse) {
+        recyclePixiApplication(app);
+      } else {
+        // Application.init can reject before its renderer/stage become usable.
+        try { app.destroy({ removeView: true }, { children: true }); } catch { /* partial init has nothing further to release */ }
+      }
+    };
+
+    const applicationReady = reusedApplication ? Promise.resolve() : app.init({
       backgroundAlpha: 0,
       antialias: true,
       autoDensity: true,
       resolution: Math.min(window.devicePixelRatio || 1, 2),
       resizeTo: host,
-    }).then(async () => {
+    });
+    void applicationReady.then(async () => {
       if (cancelled) {
-        app.destroy({ removeView: true }, { children: true });
+        releaseApplication(reusedApplication);
         return;
       }
       initialized = true;
@@ -189,17 +274,22 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       appRef.current = app;
       host.dataset.dragActive = "false";
       host.dataset.settleActive = "false";
+      if (reusedApplication) {
+        app.resizeTo = host;
+        app.ticker.start();
+      }
       host.dataset.toppingsLoaded = "false";
       const textureLoadRevision = ++textureLoadRevisionRef.current;
-      const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe);
+      const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting");
       if (cancelled) return;
       if (textureLoadRevision !== textureLoadRevisionRef.current) {
         recordDiscardedTextureLoad(host);
         return;
       }
       dishTexturesRef.current = textureByUrl;
-      settledTextureRevisionRef.current = dishTextureRevision(renderPropsRef.current.recipe);
+      settledTextureRevisionRef.current = dishTextureRevision(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting");
       updateTextureStatus(host, renderPropsRef.current.recipe, textureByUrl);
+      reportTastingStageFailure(host, renderPropsRef.current, textureByUrl);
       const vessel = prototypeVesselForId(renderPropsRef.current.recipe.vesselId);
       const bowlAssetUrl = vessel ? resolveVesselLayerAsset(vessel.visualAssetId) : undefined;
       const hasBowlTexture = bowlAssetUrl !== undefined && textureByUrl.has(bowlAssetUrl);
@@ -210,7 +300,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       host.dataset.ready = "true";
       host.dataset.toppingsLoaded = "true";
       host.dataset.dishAssetsLoaded = "true";
-      drawDish(app, host, renderPropsRef.current, textureByUrl, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef);
+      drawDish(app, host, renderPropsRef.current, textureByUrl, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef, tastingRevealRef);
 
       // resizeTo updates the renderer's screen, not the dimensions baked into Graphics.
       // Observe the host (including layout-only changes) and redraw in the new coordinate
@@ -224,10 +314,15 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         host.dataset.dragActive = "false";
         stopDragLift(app, drag);
         callbacksRef.current.onDragCancel();
+        const snapshot = toppingSnapshotsRef.current.get(drag.slotId);
+        if (snapshot) snapshot.pose = { ...snapshot.targetPose };
         drag.invalidMarker.visible = false;
         const origin = originRef.current.get(drag.slotId);
         const topping = toppingsRef.current.get(drag.slotId);
-        if (origin && topping) topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+        if (origin && topping) {
+          topping.position.set(...projectCanvasPoint(origin, app.screen.width, app.screen.height, callbacksRef.current.recipe.vesselId));
+          drag.selectionGizmo?.position.copyFrom(topping.position);
+        }
         try { app.canvas.releasePointerCapture(drag.pointerId); } catch { /* capture may already be released */ }
       };
       const scheduleRedraw = () => {
@@ -236,7 +331,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
           resizeFrame = 0;
           if (!cancelled && appRef.current === app) {
             const latestTextures = dishTexturesRef.current;
-            if (latestTextures) drawDish(app, host, renderPropsRef.current, latestTextures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef);
+            if (latestTextures) drawDish(app, host, renderPropsRef.current, latestTextures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef, tastingRevealRef);
           }
         });
       };
@@ -248,6 +343,13 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
         scheduleRedraw();
       });
       resizeObserver.observe(host);
+      // React already exposes the saved preference on its screen root. Observe
+      // that presentation boundary rather than maintaining a second settings store.
+      const motionRoot = host.closest("[data-reduced-motion]");
+      const motionObserver = new MutationObserver(scheduleRedraw);
+      if (motionRoot) motionObserver.observe(motionRoot, { attributes: true, attributeFilter: ["data-reduced-motion"] });
+      const motionMedia = window.matchMedia("(prefers-reduced-motion: reduce)");
+      motionMedia.addEventListener("change", scheduleRedraw);
       app.renderer.on("resize", cancelActiveDrag);
       app.renderer.on("resize", scheduleRedraw);
       // If the browser takes pointer capture away mid-drag (alt-tab, system gesture), cancel instead of leaving a stuck drag.
@@ -256,19 +358,24 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
 
       cleanupResize = () => {
         resizeObserver.disconnect();
+        motionObserver.disconnect();
+        motionMedia.removeEventListener("change", scheduleRedraw);
         app.renderer.off("resize", cancelActiveDrag);
         app.renderer.off("resize", scheduleRedraw);
         app.canvas.removeEventListener("lostpointercapture", cancelOnLostCapture);
         if (resizeFrame) cancelAnimationFrame(resizeFrame);
       };
     }).catch((error: unknown) => {
-      if (!cancelled) host.dataset.error = error instanceof Error ? error.message : "renderer_init_failed";
+      releaseApplication(false);
+      if (!cancelled) {
+        host.dataset.error = error instanceof Error ? error.message : "renderer_init_failed";
+        renderPropsRef.current.tastingStage?.onStageFailed?.();
+      }
     });
 
-    let cleanupResize = () => {};
     return () => {
       cancelled = true;
-      cleanupResize();
+      for (const snapshot of toppingSnapshotsRef.current.values()) snapshot.cancelMotion?.();
       const drag = dragRef.current;
       if (drag) {
           callbacksRef.current.onDragCancel();
@@ -283,14 +390,11 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       clearDropSettleAnimations(app, host, settleAnimationsRef.current);
       clearCookingTransitionAnimations(app, host, cookingTransitionAnimationsRef.current);
       clearBrothTransitionAnimation(app, host, brothTransitionTickerRef);
+      tastingRevealRef.current?.dispose();
+      tastingRevealRef.current = null;
       if (pendingSettleFrameRef.current !== null) cancelAnimationFrame(pendingSettleFrameRef.current);
       dragRef.current = null;
-      app.stage.off("globalpointermove", onMove);
-      app.stage.off("pointerup", finishDrag);
-      app.stage.off("pointerupoutside", finishDrag);
-      app.stage.off("pointercancel", cancelDrag);
-      if (appRef.current === app) appRef.current = null;
-      if (initialized) app.destroy({ removeView: true }, { children: true });
+      if (initialized) releaseApplication(true);
     };
   }, []);
 
@@ -301,7 +405,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     const host = hostRef.current;
     if (host) host.dataset.toppingsLoaded = "false";
     const textureLoadRevision = ++textureLoadRevisionRef.current;
-    void loadDishTextures(renderPropsRef.current.recipe).then((textures) => {
+    void loadDishTextures(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting").then((textures) => {
       if (cancelled || appRef.current !== app) return;
       if (textureLoadRevision !== textureLoadRevisionRef.current) {
         if (host) recordDiscardedTextureLoad(host);
@@ -311,11 +415,15 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       settledTextureRevisionRef.current = textureRevision;
       if (host) {
         updateTextureStatus(host, renderPropsRef.current.recipe, textures);
+        reportTastingStageFailure(host, renderPropsRef.current, textures);
         host.setAttribute("data-toppings-loaded", "true");
       }
-      if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef);
+      if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef, tastingRevealRef);
     }).catch(() => {
-      if (!cancelled && hostRef.current) hostRef.current.dataset.textureError = "ingredient_asset_load_failed";
+      if (!cancelled && hostRef.current) {
+        hostRef.current.dataset.textureError = "ingredient_asset_load_failed";
+        renderPropsRef.current.tastingStage?.onStageFailed?.();
+      }
     });
     return () => { cancelled = true; };
     // Reload image data only when the rendered asset set changes.
@@ -326,16 +434,18 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     const textures = dishTexturesRef.current;
     if (!app?.renderer || !textures || settledTextureRevisionRef.current !== textureRevision) return;
     const host = hostRef.current;
-    if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef);
+    if (host) drawDish(app, host, renderPropsRef.current, textures, toppingsRef, toppingVisualsRef, originRef, dragRef, invalidFeedbackRef, settleAnimationsRef, toppingSnapshotsRef, cookingTransitionsRef, cookingTransitionAnimationsRef, brothSnapshotRef, brothTransitionRef, brothTransitionTickerRef, tastingRevealRef);
   }, [renderRevision, props.selectedSlotId, textureRevision]);
 
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (props.presentationMode === "tasting") return;
     if (!event.dataTransfer.types.includes("application/x-ramen-ingredient")) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
     setDropActive(true);
   };
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
+    if (props.presentationMode === "tasting") return;
     if (!event.dataTransfer.types.includes("application/x-ramen-ingredient")) return;
     event.preventDefault();
     setDropActive(false);
@@ -373,7 +483,22 @@ function drawDish(
   brothSnapshotRef: { current: BrothVisualSnapshot | null },
   brothTransitionRef: { current: BrothTransition | null },
   brothTransitionTickerRef: { current: ((ticker: Ticker) => void) | null },
+  tastingRevealRef: { current: TastingRevealHandle | null },
 ): void {
+  // Preserve the displayed interpolation point before old scene objects are destroyed.
+  const previousDisplays = new Map([...toppingSnapshotsRef.current].map(([id, snapshot]) =>
+    [id, { ...snapshot, pose: { ...snapshot.pose } }] as const));
+  const wasDragging = dragRef.current !== null;
+  for (const snapshot of toppingSnapshotsRef.current.values()) snapshot.cancelMotion?.();
+  for (const id of toppingSnapshotsRef.current.keys()) {
+    if (!props.recipe.slots[id]) toppingSnapshotsRef.current.delete(id);
+  }
+  host.dataset.platingMotionActive = "false";
+  const priorTastingReveal = tastingRevealRef.current;
+  const tastingRunId = props.tastingStage?.runId ?? 0;
+  const completedRunId = priorTastingReveal?.completed ? priorTastingReveal.runId : null;
+  const preservedTastingElapsedMs = priorTastingReveal?.runId === tastingRunId ? priorTastingReveal.elapsedMs : 0;
+  const tastingStaticFallback = reportTastingStageFailure(host, props, dishTextures);
     // Rebuilding the Pixi scene destroys the display objects held by an active drag.
     // Cancel the matching domain gesture first, then restore its visual origin.
     const activeDrag = dragRef.current;
@@ -391,6 +516,8 @@ function drawDish(
   clearDropSettleAnimations(app, host, settleAnimationsRef.current);
   clearCookingTransitionAnimations(app, host, cookingTransitionAnimationsRef.current);
   clearBrothTransitionAnimation(app, host, brothTransitionTickerRef);
+  tastingRevealRef.current?.dispose();
+  tastingRevealRef.current = null;
   app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
   const width = app.screen.width;
   const height = app.screen.height;
@@ -398,6 +525,7 @@ function drawDish(
   const vessel = prototypeVesselForId(props.recipe.vesselId);
   if (!vessel) {
     host.dataset.vesselError = "unsupported_vessel";
+    props.tastingStage?.onStageFailed?.();
     toppingsRef.current = new Map();
     toppingVisualsRef.current = new Map();
     originRef.current = new Map();
@@ -405,8 +533,7 @@ function drawDish(
   }
   delete host.dataset.vesselError;
   const vesselPlacementMask = placementMaskForVessel(vessel, props.vesselMask);
-  const hasIndependentToppingSurface = vessel.surfaceRegions?.some((region) => region.role === "toppings") ?? false;
-  const toppingRenderScale = surfaceRegionRenderScaleForRole(vessel.surfaceRegions, "toppings");
+  const toppingsAboveFrontRim = surfaceRegionRendersAboveFrontRim(vessel.surfaceRegions, "toppings");
   const bowlAssetUrl = resolveVesselLayerAsset(vessel.visualAssetId);
   const underlayAssetUrl = vessel.underlayAssetId ? resolveVesselLayerAsset(vessel.underlayAssetId) : undefined;
   const bowlFrontAssetUrl = vessel.frontOcclusionMaskAssetId ? resolveVesselLayerAsset(vessel.frontOcclusionMaskAssetId) : undefined;
@@ -421,11 +548,12 @@ function drawDish(
   const brothSurface = bowlBrothSurfaceInCanvas(width, height, BROTH_SURFACE_SCALE, vessel);
   const brothSurfaceSize = { width: brothSurface.width, height: brothSurface.height };
   const foodY = dishLayout.foodCenterY;
-  // Only the dedicated tsukemen set has separate noodle and dipping-broth surfaces.
-  // Ordinary ramen must resolve to one authored, vessel-specific composite image.
+  // Ordinary ramen uses exactly one authored soup+noodle image. Only the
+  // dedicated tsukemen set has physically separate noodle and dipping bowls.
   const isTsukemenSet = vessel.id === "vessel.tsukemen_set";
-  if (isTsukemenSet) delete host.dataset.noodleSoupCompositeStatus;
   if (isTsukemenSet) {
+    delete host.dataset.noodleSoupCompositeAsset;
+    delete host.dataset.noodleSoupCompositeStatus;
     delete host.dataset.noodleSoupGeometryMask;
     delete host.dataset.noodleSoupGeometryMaskStatus;
   }
@@ -434,26 +562,29 @@ function drawDish(
   const compositeAsset = isTsukemenSet ? undefined : resolveNoodleSoupComposite(vessel.id, props.recipe.broth.visualAssetId, props.recipe.noodles.visualAssetId);
   const compositeTexture = compositeAsset ? dishTextures.get(compositeAsset.url) : undefined;
   const compositeGeometryMaskTexture = compositeAsset?.geometryMask ? dishTextures.get(compositeAsset.geometryMask.url) : undefined;
+  if (props.presentationMode === "tasting") host.dataset.tastingSteamLoaded = String(dishTextures.has(tastingSteamAssetUrl));
+  else delete host.dataset.tastingSteamLoaded;
   const brothTexture = isTsukemenSet ? dishTextures.get(brothAsset.url) : undefined;
   const previousBroth = brothSnapshotRef.current;
   const currentBrothTechniqueId = props.recipe.broth.sourceItems[0]?.techniqueId ?? null;
-  if (previousBroth && previousBroth.techniqueId !== "tech.clear_stock"
-    && currentBrothTechniqueId === "tech.clear_stock"
-    && previousBroth.visualAssetId !== props.recipe.broth.visualAssetId
-    && previousBroth.texture && brothTexture
-    && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    brothTransitionRef.current = {
-      fromVisualAssetId: previousBroth.visualAssetId,
-      targetVisualAssetId: props.recipe.broth.visualAssetId,
-      fromTexture: previousBroth.texture,
-      startedAt: performance.now(),
-    };
+  const clearStockJustApplied = previousBroth?.techniqueId !== "tech.clear_stock" && currentBrothTechniqueId === "tech.clear_stock";
+  if (isTsukemenSet && previousBroth && clearStockJustApplied && brothTexture && !reducedCookingMotion(host)) {
+    const startedAt = performance.now();
+    brothTransitionRef.current = previousBroth.visualAssetId !== props.recipe.broth.visualAssetId && previousBroth.texture
+      ? {
+        kind: "crossfade",
+        fromVisualAssetId: previousBroth.visualAssetId,
+        targetVisualAssetId: props.recipe.broth.visualAssetId,
+        fromTexture: previousBroth.texture,
+        startedAt,
+      }
+      : { kind: "fill", targetVisualAssetId: props.recipe.broth.visualAssetId, startedAt };
   }
-  brothSnapshotRef.current = {
+  brothSnapshotRef.current = isTsukemenSet ? {
     visualAssetId: props.recipe.broth.visualAssetId,
     techniqueId: currentBrothTechniqueId,
     texture: brothTexture ?? null,
-  };
+  } : null;
   const noodleTexture = isTsukemenSet ? dishTextures.get(noodleAssetUrl) : undefined;
   const toppingGraphics = new Map<number, Container>();
   const toppingVisuals = new Map<number, Container>();
@@ -487,18 +618,21 @@ function drawDish(
     drawFallbackBowlBack(app, cx, dishLayout.bowlCenterY, size * artBounds.width, size * artBounds.height);
   }
 
-  if (!isTsukemenSet && compositeAsset && compositeTexture) {
+  if (!isTsukemenSet && compositeTexture && compositeAsset
+    && (!compositeAsset.geometryMask || compositeGeometryMaskTexture)) {
     const composite = new Sprite(compositeTexture);
     composite.eventMode = "none";
     composite.anchor.set(0.5);
-    let compositeMask: Sprite | undefined;
     if (compositeAsset.fitMode === "vessel-canvas") {
-      // Multi-compartment non-tsukemen vessels use one authored canvas image for
-      // every broth/noodle region, aligned to the complete vessel rather than
-      // incorrectly squeezing all food into the small broth well.
-      composite.width = size * artBounds.width * (compositeAsset.vesselCanvasScale ?? 1);
-      composite.height = composite.width * compositeTexture.height / compositeTexture.width;
-      composite.position.set(cx, dishLayout.bowlCenterY + size * (compositeAsset.vesselCanvasOffsetY ?? 0));
+      const fit = fitAlphaContentToRect({
+        centerX: cx,
+        centerY: dishLayout.bowlCenterY,
+        width: size * (compositeAsset.vesselCanvasScale ?? 1),
+        height: size * (compositeAsset.vesselCanvasScale ?? 1) * compositeTexture.height / compositeTexture.width,
+      }, compositeAsset.alphaBounds);
+      composite.width = fit.width;
+      composite.height = fit.height;
+      composite.position.set(fit.centerX, fit.centerY + size * (compositeAsset.vesselCanvasOffsetY ?? 0));
     } else {
       const fit = fitAlphaContentToRect({
         centerX: brothSurface.centerX,
@@ -509,38 +643,38 @@ function drawDish(
       composite.width = fit.width;
       composite.height = fit.height;
       composite.position.set(fit.centerX, fit.centerY);
-      if (compositeAsset.geometryMask && compositeGeometryMaskTexture) {
-        const geometryMask = new Sprite(compositeGeometryMaskTexture);
-        geometryMask.eventMode = "none";
-        geometryMask.anchor.set(0.5);
-        const maskFit = fitAlphaContentToRect({
-          centerX: brothSurface.centerX,
-          centerY: brothSurface.centerY,
-          width: brothSurfaceSize.width,
-          height: brothSurfaceSize.height,
-        }, compositeAsset.geometryMask.alphaBounds);
-        geometryMask.width = maskFit.width;
-        geometryMask.height = maskFit.height;
-        geometryMask.position.set(maskFit.centerX, maskFit.centerY);
-        composite.mask = geometryMask;
-        compositeMask = geometryMask;
-        host.dataset.noodleSoupGeometryMask = compositeAsset.geometryMask.assetId;
-      } else {
-        delete host.dataset.noodleSoupGeometryMask;
-        if (compositeAsset.geometryMask) host.dataset.noodleSoupGeometryMaskStatus = "missing";
-        else delete host.dataset.noodleSoupGeometryMaskStatus;
-      }
+    }
+    if (compositeAsset.geometryMask && compositeGeometryMaskTexture) {
+      const geometryMask = new Sprite(compositeGeometryMaskTexture);
+      geometryMask.eventMode = "none";
+      geometryMask.anchor.set(0.5);
+      const maskFit = fitAlphaContentToRect({
+        centerX: brothSurface.centerX,
+        centerY: brothSurface.centerY,
+        width: brothSurfaceSize.width,
+        height: brothSurfaceSize.height,
+      }, compositeAsset.geometryMask.alphaBounds);
+      geometryMask.width = maskFit.width;
+      geometryMask.height = maskFit.height;
+      geometryMask.position.set(maskFit.centerX, maskFit.centerY);
+      composite.mask = geometryMask;
+      app.stage.addChild(geometryMask, composite);
+      host.dataset.noodleSoupGeometryMask = compositeAsset.geometryMask.assetId;
+      delete host.dataset.noodleSoupGeometryMaskStatus;
+    } else {
+      delete host.dataset.noodleSoupGeometryMask;
+      delete host.dataset.noodleSoupGeometryMaskStatus;
+      app.stage.addChild(composite);
     }
     host.dataset.noodleSoupCompositeAsset = compositeAsset.id;
-    if (compositeMask) app.stage.addChild(compositeMask, composite);
-    else app.stage.addChild(composite);
     delete host.dataset.noodleSoupCompositeStatus;
   } else if (!isTsukemenSet) {
     delete host.dataset.noodleSoupCompositeAsset;
     delete host.dataset.noodleSoupGeometryMask;
     delete host.dataset.noodleSoupGeometryMaskStatus;
-    host.dataset.noodleSoupCompositeStatus = "missing";
-    drawMissingNoodleSoupNotice(app, cx, brothSurface.centerY, Math.min(brothSurfaceSize.width, width * 0.54), props.noodleSoupCompositeMissingLabel);
+    host.dataset.noodleSoupCompositeStatus = compositeAsset?.geometryMask && !compositeGeometryMaskTexture
+      ? "geometry-mask-missing"
+      : "missing";
   } else if (brothTexture) {
     const broth = new Sprite(brothTexture);
     broth.eventMode = "none";
@@ -554,40 +688,49 @@ function drawDish(
     broth.width = fit.width;
     broth.height = fit.height;
     broth.position.set(fit.centerX, fit.centerY);
+    broth.alpha = 0.38;
     // Some catalog broth textures have square opaque bounds; clip every broth to
     // the same oblique liquid opening so alternate recipes cannot cover the rim.
     const brothMask = new Graphics()
       .ellipse(brothSurface.centerX, brothSurface.centerY, brothSurfaceSize.width / 2, brothSurfaceSize.height / 2)
       .fill({ color: 0xffffff });
     brothMask.eventMode = "none";
+    const brothBase = createBrothSurfaceBase(brothSurface, props.recipe.broth.visualAssetId, vessel.brothSurfaceBaseOpacity);
+    brothBase.mask = brothMask;
     broth.mask = brothMask;
-    app.stage.addChild(brothMask, broth);
+    app.stage.addChild(brothMask, brothBase, broth);
     const transition = brothTransitionRef.current;
-    if (transition && transition.targetVisualAssetId === props.recipe.broth.visualAssetId) {
+    if (transition?.targetVisualAssetId === props.recipe.broth.visualAssetId) {
       const elapsedMs = performance.now() - transition.startedAt;
-      if (elapsedMs < 600 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const fromBounds = resolveBrothAsset(transition.fromVisualAssetId).alphaBounds;
-        const previousFit = fitAlphaContentToRect({
-          centerX: brothSurface.centerX,
-          centerY: brothSurface.centerY,
-          width: brothSurfaceSize.width,
-          height: brothSurfaceSize.height,
-        }, fromBounds);
-        const previousBrothSprite = new Sprite(transition.fromTexture);
-        previousBrothSprite.eventMode = "none";
-        previousBrothSprite.anchor.set(0.5);
-        previousBrothSprite.width = previousFit.width;
-        previousBrothSprite.height = previousFit.height;
-        previousBrothSprite.position.set(previousFit.centerX, previousFit.centerY);
-        previousBrothSprite.alpha = 1 - elapsedMs / 600;
-        previousBrothSprite.mask = brothMask;
-        app.stage.addChild(previousBrothSprite);
-        startBrothTransitionAnimation(app, host, previousBrothSprite, transition, brothTransitionRef, brothTransitionTickerRef);
+      if (elapsedMs < 600 && !reducedCookingMotion(host)) {
+        if (transition.kind === "fill") {
+          startBrothFillAnimation(app, host, broth, transition, brothTransitionRef, brothTransitionTickerRef);
+        } else {
+          const fromBounds = resolveBrothAsset(transition.fromVisualAssetId).alphaBounds;
+          const previousFit = fitAlphaContentToRect({
+            centerX: brothSurface.centerX,
+            centerY: brothSurface.centerY,
+            width: brothSurfaceSize.width,
+            height: brothSurfaceSize.height,
+          }, fromBounds);
+          const previousBrothSprite = new Sprite(transition.fromTexture);
+          previousBrothSprite.eventMode = "none";
+          previousBrothSprite.anchor.set(0.5);
+          previousBrothSprite.width = previousFit.width;
+          previousBrothSprite.height = previousFit.height;
+          previousBrothSprite.position.set(previousFit.centerX, previousFit.centerY);
+          previousBrothSprite.alpha = 0.34 * (1 - elapsedMs / 600);
+          previousBrothSprite.mask = brothMask;
+          app.stage.addChild(previousBrothSprite);
+          startBrothTransitionAnimation(app, host, previousBrothSprite, transition, brothTransitionRef, brothTransitionTickerRef);
+        }
       } else {
         brothTransitionRef.current = null;
       }
+    } else if (transition) {
+      brothTransitionRef.current = null;
     }
-  } else {
+  } else if (isTsukemenSet) {
     brothTransitionRef.current = null;
     drawFallbackBroth(app, brothSurface.centerX, brothSurface.centerY, brothSurfaceSize.width, brothSurfaceSize.height, props.recipe.broth.visualAssetId);
   }
@@ -614,6 +757,8 @@ function drawDish(
 
   const toppingLayer = new Container();
   toppingLayer.eventMode = "passive";
+  const pendingMotions: Array<() => void> = [];
+  let movingCount = 0;
   const occupied = props.recipe.slots.filter((slot): slot is RecipeSlot => slot !== null)
     .sort((a, b) => a.placement.y - b.placement.y || a.slotId - b.slotId);
   for (const slot of occupied) {
@@ -633,7 +778,7 @@ function drawDish(
       && previousVisual.variantState !== slot.variantState
       && previousVisual.visualAssetId !== slot.visualAssetId
       && previousVisual.texture && texture
-      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      && !reducedCookingMotion(host)) {
       cookingTransitionsRef.current.set(slot.slotId, {
         ingredientId: slot.ingredientId,
         variantState: slot.variantState,
@@ -642,12 +787,15 @@ function drawDish(
         startedAt: performance.now(),
       });
     }
-    toppingSnapshotsRef.current.set(slot.slotId, {
+    const visualSnapshot: ToppingVisualSnapshot = {
       ingredientId: slot.ingredientId,
       variantState: slot.variantState,
       visualAssetId: slot.visualAssetId,
       texture: texture ?? null,
-    });
+      pose: { ...slot.placement }, targetPose: { ...slot.placement },
+      recipeId: props.recipe.id, vesselId: props.recipe.vesselId, width, height,
+    };
+    toppingSnapshotsRef.current.set(slot.slotId, visualSnapshot);
     // Keep the recipe transform in normalized bowl space: rotate the sprite first,
     // then project that local rotation through the bowl's non-uniform screen scale.
     // Rotating this outer container instead would produce a different footprint
@@ -680,7 +828,7 @@ function drawDish(
         && transition.variantState === slot.variantState
         && transition.visualAssetId === slot.visualAssetId) {
         const elapsedMs = performance.now() - transition.startedAt;
-        if (elapsedMs < 700 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (elapsedMs < 700 && !reducedCookingMotion(host)) {
           const previousSprite = new Sprite(transition.fromTexture);
           previousSprite.eventMode = "none";
           previousSprite.anchor.set(0.5);
@@ -717,10 +865,15 @@ function drawDish(
       .ellipse(0, 0, footprintWidth * 0.25, footprintHeight * 0.12).fill({ color: 0x241b12, alpha: 0.09 })
       .ellipse(0, 0, footprintWidth * 0.16, footprintHeight * 0.075).fill({ color: 0x241b12, alpha: 0.08 });
     liftShadow.eventMode = "none";
-    liftShadow.visible = false;
+    // Keep a faint contact shadow at rest so pale ingredients remain legible on
+    // light ceramic surfaces; dragging raises the same shadow without changing food state.
+    liftShadow.alpha = 0.55;
+    liftShadow.visible = true;
     topping.addChild(liftShadow, toppingArt);
     topping.position.set(...projectCanvasPoint(slot.placement, width, height, props.recipe.vesselId));
-    const renderedToppingScale = slot.placement.scale * toppingRenderScale;
+    // prototypePlatingFootprintFor already applies this vessel's toppings scale
+    // to footprintWidth/Height; apply only the player transform here.
+    const renderedToppingScale = slot.placement.scale;
     topping.scale.set(openingSize.width * renderedToppingScale, openingSize.height * renderedToppingScale);
     // The topping container is scaled in bowl space; convert the desired screen lift
     // back into its local coordinates so it remains only a few pixels at any zoom.
@@ -730,37 +883,84 @@ function drawDish(
       applyDragLift(dragRef.current, dragRef.current.liftElapsedMs);
     }
     toppingArt.on("pointerdown", (event: FederatedPointerEvent) => {
+      if (props.presentationMode === "tasting") return;
       if (dragRef.current) return;
       const native = event.nativeEvent as PointerEvent;
       const rect = app.canvas.getBoundingClientRect();
       const point = { x: native.clientX, y: native.clientY };
-      if (!props.onDragStart(slot.slotId, point, bowlOpeningViewport({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }, vessel))) return;
+      const displayedPoint = { x: topping.x, y: topping.y };
+      // A new gesture takes over from the current displayed position. Other
+      // ingredients finish their display-only motion at their committed positions.
+      for (const snapshot of toppingSnapshotsRef.current.values()) snapshot.cancelMotion?.();
+      const grabPoint = {
+        x: point.x + (topping.x - displayedPoint.x) * rect.width / width,
+        y: point.y + (topping.y - displayedPoint.y) * rect.height / height,
+      };
+      if (!props.onDragStart(slot.slotId, grabPoint, bowlOpeningViewport({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }, vessel))) return;
+      const preview = props.onDragMove(point);
+      visualSnapshot.pose = { ...preview };
+      topping.position.set(...projectCanvasPoint(preview, width, height, props.recipe.vesselId));
+      if (props.selectedSlotId === slot.slotId) selectionGizmo?.position.copyFrom(topping.position);
       stopInvalidDropFeedback(app, invalidFeedbackRef.current, slot.slotId);
       dragRef.current = {
         slotId: slot.slotId,
         pointerId: native.pointerId,
-        lastPlacement: slot.placement,
+        lastPlacement: preview,
         containsPlacement,
         invalidMarker,
         liftParts,
         liftTicker: null,
         liftElapsedMs: 0,
+        selectionGizmo: props.selectedSlotId === slot.slotId ? selectionGizmo : null,
       };
       host.dataset.dragActive = "true";
-      startDragLift(app, dragRef.current);
+      startDragLift(app, dragRef.current, host);
       try { app.canvas.setPointerCapture(native.pointerId); } catch { /* stage events still handle pointer movement */ }
     });
     toppingLayer.addChild(topping);
     toppingGraphics.set(slot.slotId, topping);
     toppingVisuals.set(slot.slotId, visualArt);
     origins.set(slot.slotId, { x: slot.placement.x, y: slot.placement.y });
+    const old = previousDisplays.get(slot.slotId);
+    if (!wasDragging && props.presentationMode !== "tasting" && !slot.placement.locked && old
+      && old.recipeId === props.recipe.id && old.vesselId === props.recipe.vesselId
+      && old.width === width && old.height === height
+      && old.ingredientId === slot.ingredientId && old.visualAssetId === slot.visualAssetId
+      && (old.pose.x !== slot.placement.x || old.pose.y !== slot.placement.y
+        || old.pose.rotationDeg !== slot.placement.rotationDeg || old.pose.scale !== slot.placement.scale)) {
+      pendingMotions.push(() => {
+        movingCount++;
+        host.dataset.platingMotionActive = "true";
+        let completed = false;
+        const cancelMotion = startPlatingMotion(app, old.pose, slot.placement, (pose) => {
+          visualSnapshot.pose = { ...pose };
+          topping.position.set(...projectCanvasPoint(pose, width, height, props.recipe.vesselId));
+          topping.scale.set(openingSize.width * pose.scale, openingSize.height * pose.scale);
+          toppingArt.rotation = pose.rotationDeg * Math.PI / 180;
+          if (props.selectedSlotId === slot.slotId && selectionGizmo) {
+            selectionGizmo.position.copyFrom(topping.position);
+            selectionGizmo.scale.copyFrom(topping.scale);
+            selectionGizmo.children[0]!.rotation = toppingArt.rotation;
+          }
+        }, {
+          reducedMotion: reducedCookingMotion(host),
+          onComplete: () => {
+            completed = true;
+            movingCount--;
+            delete visualSnapshot.cancelMotion;
+            host.dataset.platingMotionActive = String(movingCount > 0);
+          },
+        });
+        if (!completed) visualSnapshot.cancelMotion = cancelMotion;
+      });
+    }
   }
-  // Ordinary bowls keep the near-rim occlusion above food. Divided platters may
-  // have a dedicated garnish well in front of that rim, so defer that layer.
-  if (!hasIndependentToppingSurface) app.stage.addChild(toppingLayer);
+  // Most toppings sit inside the bowl and are occluded by its near rim. A surface
+  // such as the divided platter's front garnish well opts into the opposite order.
+  if (!toppingsAboveFrontRim) app.stage.addChild(toppingLayer);
 
   let selectionGizmo: Container | null = null;
-  if (props.selectedSlotId !== null) {
+  if (props.presentationMode !== "tasting" && props.selectedSlotId !== null) {
     const selected = occupied.find((slot) => slot.slotId === props.selectedSlotId);
     if (selected) {
       const selectedFootprint = prototypePlatingFootprintFor(selected, props.recipe.vesselId);
@@ -768,11 +968,9 @@ function drawDish(
       const footprintHeight = selectedFootprint?.height ?? prototypeFootprintCatalog.prototypeRenderBounds.height;
       const ringTransform = new Container();
       ringTransform.position.set(...projectCanvasPoint(selected.placement, width, height, props.recipe.vesselId));
-      // Keep the selection affordance aligned with the topping sprite, including
-      // vessels whose garnish well uses an authored render-scale multiplier.
       ringTransform.scale.set(
-        openingSize.width * selected.placement.scale * toppingRenderScale,
-        openingSize.height * selected.placement.scale * toppingRenderScale,
+        openingSize.width * selected.placement.scale,
+        openingSize.height * selected.placement.scale,
       );
       const ring = new Graphics()
         .ellipse(0, 0, footprintWidth * 0.56, footprintHeight * 0.56)
@@ -828,11 +1026,68 @@ function drawDish(
     drawFallbackBowlFront(app, bowlLeft, bowlTop, bowlWidth, bowlHeight, cx);
   }
 
-  if (hasIndependentToppingSurface) app.stage.addChild(toppingLayer);
+  if (toppingsAboveFrontRim) app.stage.addChild(toppingLayer);
+
+  // Dish-top steam sits above the foreground rim,
+  // but below editing-only transform gizmos.
+  const tastingSteamLayerIndex = app.stage.children.length;
 
   // Match the cooking scene-graph contract: food is occluded by the near rim,
   // while the selected-only transform gizmo remains visible above the vessel.
   if (selectionGizmo) app.stage.addChild(selectionGizmo);
+  for (const startMotion of pendingMotions) startMotion();
+
+  // Keep all food and mask nodes under their original stage. Reparenting mask
+  // sources and their sprites into a nested container can detach Pixi's mask
+  // render relationships, making the entire dish appear empty.
+  const sceneRoot = app.stage;
+  sceneRoot.pivot.set(width / 2, height / 2);
+  sceneRoot.position.set(width / 2, height / 2);
+  // The vessel art is fit to the canvas width. Reserve a safe inset in the
+  // presentation-only tasting scene so the reveal zoom cannot crop either rim.
+  if (props.presentationMode === "tasting") sceneRoot.scale.set(0.82);
+  host.dataset.presentationMode = props.presentationMode ?? "editing";
+  host.dataset.tastingRevealActive = String(props.presentationMode === "tasting");
+  if (props.presentationMode === "tasting" && !tastingStaticFallback) {
+    const steamAnchors = tastingSteamAnchorsInCanvas(width, height, vessel);
+    const steamSize = Math.min(250, liquidSurface.width * 0.5);
+    host.dataset.tastingSteamAnchors = JSON.stringify(steamAnchors);
+    host.dataset.tastingSteamSize = String(steamSize);
+    const runId = props.tastingStage?.runId ?? 0;
+    const completion = { complete: completedRunId === runId };
+    const reveal = startTastingReveal(
+      app,
+      sceneRoot,
+      steamAnchors,
+      Boolean(props.tastingStage?.reducedMotion) || reducedCookingMotion(host),
+      tastingSteamLayerIndex,
+      {
+        phase: completion.complete ? "result" : props.tastingStage?.phase ?? "reveal",
+        elapsedMs: preservedTastingElapsedMs,
+        steamSize,
+        onProgress: (elapsedMs) => { host.dataset.tastingRevealProgressMs = String(elapsedMs); },
+        ...(dishTextures.has(tastingSteamAssetUrl) ? { steamTexture: dishTextures.get(tastingSteamAssetUrl)! } : {}),
+        onRevealComplete: () => {
+          if (completion.complete) return;
+          completion.complete = true;
+          props.tastingStage?.onRevealComplete();
+        },
+      },
+    );
+    tastingRevealRef.current = {
+      runId,
+      get completed() { return completion.complete; },
+      get elapsedMs() { return reveal.elapsedMs; },
+      dispose: reveal.dispose,
+    };
+  } else if (props.presentationMode === "tasting") {
+    host.dataset.tastingRevealActive = "false";
+    delete host.dataset.tastingSteamAnchors;
+    delete host.dataset.tastingSteamSize;
+  } else {
+    delete host.dataset.tastingSteamAnchors;
+    delete host.dataset.tastingSteamSize;
+  }
 
   // Give global pointer handlers the current render maps/callbacks after a recipe change.
   toppingsRef.current = toppingGraphics;
@@ -884,12 +1139,12 @@ function clearCookingTransitionAnimations(
   host.dataset.cookingTransitionActive = "false";
 }
 
-/** CFX005 uses the documented image crossfade fallback; recipe state is already committed. */
+/** CFX005 crossfades an authored visual change; recipe state is already committed. */
 function startBrothTransitionAnimation(
   app: Application,
   host: HTMLDivElement,
   previousBroth: Sprite,
-  transition: BrothTransition,
+  transition: Extract<BrothTransition, { kind: "crossfade" }>,
   transitionRef: { current: BrothTransition | null },
   tickerRef: { current: ((ticker: Ticker) => void) | null },
 ): void {
@@ -910,6 +1165,47 @@ function startBrothTransitionAnimation(
   app.ticker.add(ticker);
 }
 
+/** CFX005 fills an unchanged broth sprite into its final surface; this is display-only. */
+function startBrothFillAnimation(
+  app: Application,
+  host: HTMLDivElement,
+  broth: Sprite,
+  transition: Extract<BrothTransition, { kind: "fill" }>,
+  transitionRef: { current: BrothTransition | null },
+  tickerRef: { current: ((ticker: Ticker) => void) | null },
+): void {
+  const fittedScaleX = broth.scale.x;
+  const fittedScaleY = broth.scale.y;
+  const finalAlpha = broth.alpha;
+  let elapsedMs = Math.max(0, performance.now() - transition.startedAt);
+  const applyProgress = () => {
+    const progress = Math.min(1, elapsedMs / 600);
+    const eased = 1 - (1 - progress) ** 3;
+    const scale = 0.86 + 0.14 * eased;
+    // Preserve the independently fitted axes of the authored oblique liquid.
+    broth.scale.set(fittedScaleX * scale, fittedScaleY * scale);
+    broth.alpha = finalAlpha * (0.72 + 0.28 * eased);
+    return progress;
+  };
+  applyProgress();
+  const ticker = () => {
+    // Use Pixi's frame delta, not wall-clock time: virtual clocks, tab suspension,
+    // and render scheduling must not instantly complete this visual-only effect.
+    elapsedMs = Math.min(600, elapsedMs + app.ticker.deltaMS);
+    const progress = applyProgress();
+    if (progress < 1) return;
+    broth.scale.set(fittedScaleX, fittedScaleY);
+    broth.alpha = finalAlpha;
+    app.ticker.remove(ticker);
+    if (transitionRef.current === transition) transitionRef.current = null;
+    if (tickerRef.current === ticker) tickerRef.current = null;
+    host.dataset.brothTransitionActive = "false";
+  };
+  tickerRef.current = ticker;
+  host.dataset.brothTransitionActive = "true";
+  app.ticker.add(ticker);
+}
+
 function clearBrothTransitionAnimation(
   app: Application,
   host: HTMLDivElement,
@@ -920,11 +1216,18 @@ function clearBrothTransitionAnimation(
   host.dataset.brothTransitionActive = "false";
 }
 
+/** Reads the existing React screen preference and the OS preference at the renderer boundary. */
+function reducedCookingMotion(host: HTMLElement): boolean {
+  return host.closest<HTMLElement>("[data-reduced-motion]")?.dataset.reducedMotion === "true"
+    || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 /** CFX001 affects only Pixi display objects; the recipe-space transform stays untouched. */
-function startDragLift(app: Application, drag: DragState): void {
+function startDragLift(app: Application, drag: DragState, host: HTMLElement): void {
   drag.liftElapsedMs = 0;
+  // The static lift pose applies with reduced motion too; only the looping wobble is skipped.
   applyDragLift(drag, 0);
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (reducedCookingMotion(host)) return;
   const animate = (ticker: Ticker) => {
     drag.liftElapsedMs = (drag.liftElapsedMs + ticker.deltaMS) % 120;
     applyDragLift(drag, drag.liftElapsedMs);
@@ -952,14 +1255,15 @@ function stopDragLift(app: Application, drag: DragState): void {
   parts.art.position.set(0, 0);
   parts.shadow.position.set(0, 0);
   parts.shadow.scale.set(1, 1);
-  parts.shadow.alpha = 1;
-  parts.shadow.visible = false;
+  parts.shadow.alpha = 0.55;
+  parts.shadow.visible = true;
   drag.liftParts = null;
 }
 
 /** CFX003 is presentation-only; the invalid drop never changes normalized recipe data. */
 function startInvalidDropFeedback(
   app: Application,
+  host: HTMLDivElement,
   feedbackBySlot: Map<number, InvalidDropFeedback>,
   slotId: number,
   topping: Container,
@@ -971,7 +1275,7 @@ function startInvalidDropFeedback(
   marker.visible = true;
   marker.alpha = 1;
   let elapsedMs = 0;
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = reducedCookingMotion(host);
   let feedback: InvalidDropFeedback;
   const animate = (ticker: Ticker) => {
     elapsedMs += ticker.deltaMS;
@@ -1011,7 +1315,7 @@ function startDropSettleAnimation(
   visual: Container,
 ): void {
   stopDropSettleAnimation(app, host, animationsBySlot, slotId);
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (reducedCookingMotion(host)) return;
   let elapsedMs = 0;
   let animation: DropSettleAnimation;
   const animate = (ticker: Ticker) => {
@@ -1052,12 +1356,12 @@ function clearDropSettleAnimations(
   for (const slotId of animationsBySlot.keys()) stopDropSettleAnimation(app, host, animationsBySlot, slotId);
 }
 
-async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<string, Texture>> {
-  const urls = dishAssetUrls(recipe);
+async function loadDishTextures(recipe: PrototypeRecipe, includeTastingFx = false): Promise<ReadonlyMap<string, Texture>> {
+  const urls = dishAssetUrls(recipe, includeTastingFx);
   const textures = new Map<string, Texture>();
   await Promise.all([...urls].map(async (url) => {
     try {
-      textures.set(url, await Assets.load<Texture>(url));
+      textures.set(url, await loadDishTexture(url));
     } catch {
       // Missing art uses deterministic Pixi shapes so recipe editing remains available.
     }
@@ -1065,7 +1369,7 @@ async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<st
   return textures;
 }
 
-function dishAssetUrls(recipe: PrototypeRecipe): Set<string> {
+function dishAssetUrls(recipe: PrototypeRecipe, includeTastingFx = false): Set<string> {
   const vessel = prototypeVesselForId(recipe.vesselId);
   const isTsukemenSet = vessel?.id === "vessel.tsukemen_set";
   const compositeAsset = vessel && !isTsukemenSet
@@ -1090,11 +1394,12 @@ function dishAssetUrls(recipe: PrototypeRecipe): Set<string> {
     const url = resolveToppingAsset(slot);
     if (url) urls.add(url);
   }
+  if (includeTastingFx) urls.add(tastingSteamAssetUrl);
   return urls;
 }
 
-function dishTextureRevision(recipe: PrototypeRecipe): string {
-  return JSON.stringify([...dishAssetUrls(recipe)].sort());
+function dishTextureRevision(recipe: PrototypeRecipe, includeTastingFx = false): string {
+  return JSON.stringify([...dishAssetUrls(recipe, includeTastingFx)].sort());
 }
 
 function updateTextureStatus(host: HTMLElement, recipe: PrototypeRecipe, textures: ReadonlyMap<string, Texture>): void {
@@ -1106,6 +1411,30 @@ function updateTextureStatus(host: HTMLElement, recipe: PrototypeRecipe, texture
     delete host.dataset.textureError;
     delete host.dataset.assetFallbackCount;
   }
+}
+
+function reportTastingStageFailure(
+  host: HTMLElement,
+  props: PlatingCanvasProps,
+  textures?: ReadonlyMap<string, Texture>,
+): boolean {
+  if (props.presentationMode !== "tasting") {
+    delete host.dataset.tastingStaticFallback;
+    delete host.dataset.tastingFailureRun;
+    return false;
+  }
+  const steamLoaded = textures?.has(tastingSteamAssetUrl) ?? host.dataset.tastingSteamLoaded === "true";
+  host.dataset.tastingSteamLoaded = String(steamLoaded);
+  const failed = Boolean(host.dataset.textureError) || !steamLoaded;
+  host.dataset.tastingStaticFallback = String(failed);
+  if (failed) {
+    const runId = String(props.tastingStage?.runId ?? 0);
+    if (host.dataset.tastingFailureRun !== runId) {
+      host.dataset.tastingFailureRun = runId;
+      props.tastingStage?.onStageFailed?.();
+    }
+  }
+  return failed;
 }
 
 function recordDiscardedTextureLoad(host: HTMLElement): void {
@@ -1121,35 +1450,38 @@ function drawFallbackBowlBack(app: Application, centerX: number, centerY: number
   app.stage.addChild(art);
 }
 
-function drawMissingNoodleSoupNotice(app: Application, centerX: number, centerY: number, width: number, labelText: string): void {
-  const noticeWidth = Math.max(150, width * 0.72);
-  const noticeHeight = Math.max(34, Math.min(48, width * 0.16));
-  const frame = new Graphics()
-    .roundRect(centerX - noticeWidth / 2, centerY - noticeHeight / 2, noticeWidth, noticeHeight, noticeHeight * 0.22)
-    .fill({ color: 0x292016, alpha: 0.78 })
-    .stroke({ color: 0xe9c991, alpha: 0.9, width: 1.5 });
-  frame.eventMode = "none";
-  const label = new Text({
-    text: labelText,
-    style: { fontFamily: "sans-serif", fontSize: Math.max(12, Math.min(18, noticeHeight * 0.34)), fill: "#fff3d8", align: "center" },
-  });
-  label.anchor.set(0.5);
-  label.position.set(centerX, centerY);
-  label.eventMode = "none";
-  app.stage.addChild(frame, label);
-}
-
 function drawFallbackBroth(app: Application, centerX: number, centerY: number, width: number, height: number, visualAssetId: string): void {
-  const colors: Readonly<Record<string, number>> = {
-    BRO001: 0xd9a84e, BRO002: 0xf0dfb7, BRO003: 0xe8d8ac, BRO004: 0xd8bd78,
-    BRO005: 0xc89448, BRO006: 0xb7783f, BRO007: 0xdcc987, BRO008: 0x99613a,
-  };
-  const color = colors[visualAssetId] ?? colors.BRO001!;
+  const color = brothBaseColor(visualAssetId);
   const soup = new Graphics()
     .ellipse(centerX, centerY, width * 0.5, height * 0.5).fill({ color })
     .ellipse(centerX - width * 0.08, centerY - height * 0.12, width * 0.29, height * 0.12)
     .fill({ color: 0xfff4d1, alpha: 0.12 });
   app.stage.addChild(soup);
+}
+
+function brothBaseColor(visualAssetId: string): number {
+  const colors: Readonly<Record<string, number>> = {
+    BRO001: 0xd9a84e, BRO002: 0xf0dfb7, BRO003: 0xe8d8ac, BRO004: 0xd8bd78,
+    BRO005: 0xc89448, BRO006: 0xb7783f, BRO007: 0xdcc987, BRO008: 0x99613a,
+  };
+  return colors[visualAssetId] ?? colors.BRO001!;
+}
+
+/** A transparent liquid body under the flavor texture prevents glossy broth art reading as a solid puck. */
+function createBrothSurfaceBase(
+  surface: { centerX: number; centerY: number; width: number; height: number },
+  visualAssetId: string,
+  configuredOpacity = 0.42,
+): Graphics {
+  const { centerX, centerY, width, height } = surface;
+  const color = brothBaseColor(visualAssetId);
+  return new Graphics()
+    .ellipse(centerX, centerY + height * 0.035, width * 0.47, height * 0.43)
+    .fill({ color: 0x563719, alpha: 0.12 })
+    .ellipse(centerX, centerY, width * 0.49, height * 0.47)
+    .fill({ color, alpha: configuredOpacity })
+    .ellipse(centerX - width * 0.06, centerY - height * 0.09, width * 0.31, height * 0.17)
+    .fill({ color: 0xfff4d1, alpha: 0.08 });
 }
 
 function drawFallbackNoodles(app: Application, centerX: number, centerY: number, size: number): void {

@@ -89,4 +89,12 @@ describe("cooking and world asset cross-references", () => {
       "invalid_vessel_canvas_size",
     ]));
   });
+
+  it("rejects per-vessel broth base opacity outside the normalized alpha range", async () => {
+    const data = validData();
+    const vessel = data.vessels.vessels[0]! as unknown as Record<string, unknown>;
+    vessel.brothSurfaceBaseOpacity = 1.01;
+    const result = await validateCookingAssetLinks({ ...data, root: process.cwd() });
+    expect(result.findings.map(({ code }) => code)).toContain("invalid_vessel_broth_surface_base_opacity");
+  });
 });

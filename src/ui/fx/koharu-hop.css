@@ -1,0 +1,13 @@
+/* Koharu speech hop: replays on .ks-portrait when her bubble text changes (CookingScreenParts SpeechBubble).
+   Animates only `translate` and `scale`, which compose with any existing transform on the portrait. */
+.ks-portrait[data-speak].ks-hop { transform-origin: 50% 100%; animation: koharu-hop 380ms ease-out both; }
+@keyframes koharu-hop {
+  0% { translate: 0 0; scale: 1 1; }
+  45% { translate: 0 calc(var(--u) * -10); scale: 1 1; }
+  80% { translate: 0 0; scale: 1 .97; }
+  100% { translate: 0 0; scale: 1 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks-portrait[data-speak].ks-hop { animation: none; }
+}
+[data-reduced-motion="true"] .ks-portrait[data-speak].ks-hop { animation: none; }
