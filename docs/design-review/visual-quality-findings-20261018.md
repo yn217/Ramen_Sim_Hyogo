@@ -24,6 +24,7 @@
 - 器選択パネル実画面: [`bowl-selector-1600x900.png`](screenshots/cooking-runtime/bowl-selector-1600x900.png)
 - 白磁選択後の実画面: [`bowl-白磁ラーメン鉢-1600x900.png`](screenshots/cooking-runtime/bowl-白磁ラーメン鉢-1600x900.png)
 - フレンチ浅皿選択後の実画面: [`bowl-フレンチ風浅皿-1600x900.png`](screenshots/cooking-runtime/bowl-フレンチ風浅皿-1600x900.png)
+- BWL007つけ麺完成見本ドラフト: [`bwl007-tsukemen-set-hero-draft-v1.png`](food-heroes/bwl007-tsukemen-set-hero-draft-v1.png)
 - ストーリーマップ実画面（チュートリアル表示中）: [`story-map-1600x900.png`](screenshots/story-runtime/story-map-1600x900.png)
 
 ## 所見と優先度
@@ -56,6 +57,8 @@ BWL004は `/?reviewComposite=NSC014` で自由制作画面から「フレンチ�
 「器を変える」パネルでは、使用中・通常選択・画像調整中の状態を実画面で確認した。カード構成は木・真鍮・クリーム紙の画面トークンと整合しており、器選択を一つのモーダルにまとめている点は良い。一方、器ごとの完成見本と麺＋スープ一体画像の対応はカードだけでは確認できないため、#99/#112のアセット検収では選択後の液面・前縁・麺束をセットで比較する必要がある。画像は [bowl-selector-1600x900.png](screenshots/cooking-runtime/bowl-selector-1600x900.png) で、生成モックアップではない。
 
 代表形状の選択後も、白磁ラーメン鉢とフレンチ風浅皿では `data-dish-assets-loaded=true` を確認した。つけ麺セットはカードに「画像調整中」と表示され、ボタンが無効化されているため、実画面での切替検証は未実施とした。この状態は未完成アセットを本番表示しない安全側の挙動だが、#112の完了条件にはつけ麺用の器・麺＋スープ一体画像・前縁の登録が残る。
+
+BWL007について、麺皿とつけ汁皿を一枚で確認できる完成見本ドラフトを生成した。画像は [bwl007-tsukemen-set-hero-draft-v1.png](food-heroes/bwl007-tsukemen-set-hero-draft-v1.png)、生成条件は [bwl007-tsukemen-set-hero-draft-v1.md](../assets/prompts/bwl007-tsukemen-set-hero-draft-v1.md) に記録した。これはBWL007の実器素材との一致をまだ検収していないため、レビュー専用・権利確認待ち・本番未統合である。
 
 ストーリーマップは本番導線から表示でき、5地域ノードと右側の地域パネルを確認した。ただし、初回チュートリアルの会話オーバーレイが残った状態であり、[story-map-1600x900.png](screenshots/story-runtime/story-map-1600x900.png) はsettled画面の比較には使用しない。スキップ後のマップ単体撮影を未完了項目として残す。
 
