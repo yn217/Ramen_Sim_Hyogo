@@ -142,6 +142,7 @@ test("Pixi resolves an integrated paitan-and-noodle composite without changing t
   const host = page.locator(".dish-canvas");
   await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
   await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC005");
+  await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", "NSC003");
   await expect(host).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
   await expect(host).not.toHaveAttribute("data-vessel-error");
   await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl019-integrated-paitan-noodle-v2-pixi-canvas.png" });
@@ -171,6 +172,7 @@ test("Pixi resolves an integrated tonkotsu-and-noodle composite without changing
   const host = page.locator(".dish-canvas");
   await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
   await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC006");
+  await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", "NSC003");
   await expect(host).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
   await expect(host).not.toHaveAttribute("data-vessel-error");
   await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl019-integrated-tonkotsu-noodle-pixi-canvas.png" });

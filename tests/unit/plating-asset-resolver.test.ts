@@ -44,30 +44,30 @@ it("resolves only the exact registered noodle/soup composite and leaves other tu
   expect(whiteBowlPng.byteLength).toBe(whiteBowlMetadata.bytes);
   expect(createHash("sha256").update(whiteBowlPng).digest("hex")).toBe(whiteBowlMetadata.sha256);
   const whiteBowlPaitanComposite = resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO002", "NDL015");
-  expect(whiteBowlPaitanComposite).toMatchObject({ id: "NSC005" });
+  expect(whiteBowlPaitanComposite).toMatchObject({ id: "NSC005", geometryMask: { assetId: "NSC003" } });
   const whiteBowlPaitanPng = readFileSync(fileURLToPath(whiteBowlPaitanComposite!.url));
   const whiteBowlPaitanMetadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc005-bwl019-bro002-ndl015-v2.json", "utf8")) as {
-    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
+    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number; geometryMaskAssetId: string;
     soupVisualAssetId: string; noodleVisualAssetId: string;
     canvas: { width: number; height: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
   };
   expect(whiteBowlPaitanMetadata).toMatchObject({
-    id: "NSC005", status: "draft", runtimeUse: true, releaseAllowed: false,
+    id: "NSC005", status: "draft", runtimeUse: true, releaseAllowed: false, geometryMaskAssetId: "NSC003",
     soupVisualAssetId: "BRO002", noodleVisualAssetId: "NDL015",
     canvas: { width: 1562, height: 1007, alphaBounds: { left: 63, top: 92, rightExclusive: 1505, bottomExclusive: 910 } },
   });
   expect(whiteBowlPaitanPng.byteLength).toBe(whiteBowlPaitanMetadata.bytes);
   expect(createHash("sha256").update(whiteBowlPaitanPng).digest("hex")).toBe(whiteBowlPaitanMetadata.sha256);
   const whiteBowlTonkotsuComposite = resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO003", "NDL015");
-  expect(whiteBowlTonkotsuComposite).toMatchObject({ id: "NSC006" });
+  expect(whiteBowlTonkotsuComposite).toMatchObject({ id: "NSC006", geometryMask: { assetId: "NSC003" } });
   const whiteBowlTonkotsuPng = readFileSync(fileURLToPath(whiteBowlTonkotsuComposite!.url));
   const whiteBowlTonkotsuMetadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc006-bwl019-bro003-ndl015-v1.json", "utf8")) as {
-    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
+    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number; geometryMaskAssetId: string;
     soupVisualAssetId: string; noodleVisualAssetId: string;
     canvas: { width: number; height: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
   };
   expect(whiteBowlTonkotsuMetadata).toMatchObject({
-    id: "NSC006", status: "draft", runtimeUse: true, releaseAllowed: false,
+    id: "NSC006", status: "draft", runtimeUse: true, releaseAllowed: false, geometryMaskAssetId: "NSC003",
     soupVisualAssetId: "BRO003", noodleVisualAssetId: "NDL015",
     canvas: { width: 1562, height: 1007, alphaBounds: { left: 62, top: 82, rightExclusive: 1500, bottomExclusive: 911 } },
   });

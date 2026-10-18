@@ -425,10 +425,15 @@ function drawDish(
   // Ordinary ramen must resolve to one authored, vessel-specific composite image.
   const isTsukemenSet = vessel.id === "vessel.tsukemen_set";
   if (isTsukemenSet) delete host.dataset.noodleSoupCompositeStatus;
+  if (isTsukemenSet) {
+    delete host.dataset.noodleSoupGeometryMask;
+    delete host.dataset.noodleSoupGeometryMaskStatus;
+  }
   const brothAsset = resolveBrothAsset(props.recipe.broth.visualAssetId);
   const noodleAssetUrl = resolveNoodleAsset(props.recipe.noodles.visualAssetId);
   const compositeAsset = isTsukemenSet ? undefined : resolveNoodleSoupComposite(vessel.id, props.recipe.broth.visualAssetId, props.recipe.noodles.visualAssetId);
   const compositeTexture = compositeAsset ? dishTextures.get(compositeAsset.url) : undefined;
+  const compositeGeometryMaskTexture = compositeAsset?.geometryMask ? dishTextures.get(compositeAsset.geometryMask.url) : undefined;
   const brothTexture = isTsukemenSet ? dishTextures.get(brothAsset.url) : undefined;
   const previousBroth = brothSnapshotRef.current;
   const currentBrothTechniqueId = props.recipe.broth.sourceItems[0]?.techniqueId ?? null;
@@ -486,6 +491,7 @@ function drawDish(
     const composite = new Sprite(compositeTexture);
     composite.eventMode = "none";
     composite.anchor.set(0.5);
+    let compositeMask: Sprite | undefined;
     if (compositeAsset.fitMode === "vessel-canvas") {
       // Multi-compartment non-tsukemen vessels use one authored canvas image for
       // every broth/noodle region, aligned to the complete vessel rather than
@@ -503,12 +509,36 @@ function drawDish(
       composite.width = fit.width;
       composite.height = fit.height;
       composite.position.set(fit.centerX, fit.centerY);
+      if (compositeAsset.geometryMask && compositeGeometryMaskTexture) {
+        const geometryMask = new Sprite(compositeGeometryMaskTexture);
+        geometryMask.eventMode = "none";
+        geometryMask.anchor.set(0.5);
+        const maskFit = fitAlphaContentToRect({
+          centerX: brothSurface.centerX,
+          centerY: brothSurface.centerY,
+          width: brothSurfaceSize.width,
+          height: brothSurfaceSize.height,
+        }, compositeAsset.geometryMask.alphaBounds);
+        geometryMask.width = maskFit.width;
+        geometryMask.height = maskFit.height;
+        geometryMask.position.set(maskFit.centerX, maskFit.centerY);
+        composite.mask = geometryMask;
+        compositeMask = geometryMask;
+        host.dataset.noodleSoupGeometryMask = compositeAsset.geometryMask.assetId;
+      } else {
+        delete host.dataset.noodleSoupGeometryMask;
+        if (compositeAsset.geometryMask) host.dataset.noodleSoupGeometryMaskStatus = "missing";
+        else delete host.dataset.noodleSoupGeometryMaskStatus;
+      }
     }
     host.dataset.noodleSoupCompositeAsset = compositeAsset.id;
-    app.stage.addChild(composite);
+    if (compositeMask) app.stage.addChild(compositeMask, composite);
+    else app.stage.addChild(composite);
     delete host.dataset.noodleSoupCompositeStatus;
   } else if (!isTsukemenSet) {
     delete host.dataset.noodleSoupCompositeAsset;
+    delete host.dataset.noodleSoupGeometryMask;
+    delete host.dataset.noodleSoupGeometryMaskStatus;
     host.dataset.noodleSoupCompositeStatus = "missing";
     drawMissingNoodleSoupNotice(app, cx, brothSurface.centerY, Math.min(brothSurfaceSize.width, width * 0.54), props.noodleSoupCompositeMissingLabel);
   } else if (brothTexture) {
@@ -1047,6 +1077,7 @@ function dishAssetUrls(recipe: PrototypeRecipe): Set<string> {
     urls.add(resolveNoodleAsset(recipe.noodles.visualAssetId));
   } else if (compositeAsset) {
     urls.add(compositeAsset.url);
+    if (compositeAsset.geometryMask) urls.add(compositeAsset.geometryMask.url);
   }
   const bowlAssetUrl = vessel ? resolveVesselLayerAsset(vessel.visualAssetId) : undefined;
   const underlayAssetUrl = vessel?.underlayAssetId ? resolveVesselLayerAsset(vessel.underlayAssetId) : undefined;

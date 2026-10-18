@@ -14,6 +14,7 @@
   "noodleVisualAssetId": "NDL015",
   "cameraVersion": "oblique-3q-v1",
   "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC003",
   "supersedes": "NSC005 v1",
   "seed": null,
   "canvas": {
@@ -28,6 +29,7 @@
   "reviewNotes": [
     "Broth remains milky ivory chicken paitan and the noodles remain part of the same inseparable image.",
     "Center noodle strands were revised to read as long straight parallel lines; dish curvature is expressed only by the broth pool contour.",
-    "Draft runtime art. Compared with v1, alpha bounds differ by a few pixels; exact geometry, release, and rights approval remain pending."
+    "Pixi clips this integrated soup/noodle image to NSC003's shared BWL019 liquid silhouette; internal soup and noodle pixels remain one inseparable asset.",
+    "Draft runtime art. Release and rights approval remain pending."
   ]
 }

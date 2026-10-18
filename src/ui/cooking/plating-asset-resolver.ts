@@ -13,7 +13,18 @@ export interface ResolvedNoodleSoupComposite {
   fitMode?: "liquid-surface" | "vessel-canvas";
   vesselCanvasScale?: number;
   vesselCanvasOffsetY?: number;
+  geometryMask?: {
+    assetId: string;
+    url: string;
+    alphaBounds: NormalizedAlphaBounds;
+  };
 }
+
+const ivoryBowlLiquidGeometry = {
+  assetId: "NSC003",
+  url: new URL("../../../assets/food/noodle-soup-composites/nsc003-bwl019-bro001-ndl015-v1.png", import.meta.url).href,
+  alphaBounds: { left: 63 / 1562, top: 105 / 1007, right: 1505 / 1562, bottom: 902 / 1007 },
+} as const;
 
 const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>> = {
   "vessel.indigo_bowl|BRO001|NDL015": {
@@ -35,11 +46,13 @@ const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>
     id: "NSC005",
     url: new URL("../../../assets/food/noodle-soup-composites/nsc005-bwl019-bro002-ndl015-v2.png", import.meta.url).href,
     alphaBounds: { left: 63 / 1562, top: 92 / 1007, right: 1505 / 1562, bottom: 910 / 1007 },
+    geometryMask: ivoryBowlLiquidGeometry,
   },
   "vessel.ivory_bowl|BRO003|NDL015": {
     id: "NSC006",
     url: new URL("../../../assets/food/noodle-soup-composites/nsc006-bwl019-bro003-ndl015-v1.png", import.meta.url).href,
     alphaBounds: { left: 62 / 1562, top: 82 / 1007, right: 1500 / 1562, bottom: 911 / 1007 },
+    geometryMask: ivoryBowlLiquidGeometry,
   },
   "vessel.divided_platter|BRO001|NDL015": {
     id: "NSC004",
