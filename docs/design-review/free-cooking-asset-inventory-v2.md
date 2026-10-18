@@ -1,0 +1,34 @@
+# Free Cooking ビジュアル改善アセット一覧 v2
+
+この一覧は、[`free-cooking-target-v2-koharu-draft.png`](mockups/free-cooking-target-v2-koharu-draft.png) を実装候補へ分解したもの。すべての新規画像は `draft` から開始し、ユーザー確認・権利確認・実ブラウザ検収前に `approved` や `integrated` へ進めない。
+
+## 優先アセット
+
+| ID | 区分 | 使用画面 | 既存/新規 | 仕様 | 状態 | 完了条件 |
+|---|---|---|---|---|---|---|
+| `MOCK-FREE-COOKING-V2-KOHA-001` | UI/構成 | 自由制作 | 新規モックアップ | 1672×941、比較資料のみ | draft | 画面構成の採用判断を得る |
+| `CH001-BASE` | キャラクター | 全画面 | 既存 | 正式小春立ち絵を維持 | existing / rights review | 顔・髪・衣装の一貫性を確認 |
+| `CH001-TASTE-DELIGHT-V1` | キャラクター | 試食結果 | 新規 | 透過RGBA、1024×1536、正式立ち絵を参照 | draft | 表情・ポーズをユーザー確認 |
+| `NSC013-BWL017-BRO001-NDL015` | 料理 | 自由制作/試食 | 既存候補 | BWL017×BRO001×NDL015の麺＋スープ一体PNG | draft/runtime review | 器内の水位・接地・前縁遮蔽を実画面で確認 |
+| `BWL017-PACK` | 器 | 自由制作 | 既存候補 | `vessel_back`、`liquid_geometry`、一体画像、`vessel_front`、mask | draft | 同一カメラ/水位を維持し、器選択時にセット切替 |
+| `TOPPING-RGBA-SET` | 具材 | 自由制作 | 既存候補/追加 | 斜め俯瞰RGBA、12スロット、接地影・アンカー付き | draft | ドラッグ、Undo/Redo、保存復元、試食で一致 |
+| `UI-FRAME-WASHI-BRASS-V2` | UI | 全画面 | 新規候補 | 和紙・木・真鍮の共通フレーム/状態差分 | planned | 既存UIを壊さず、採用範囲を決定 |
+| `FX-TASTING-RANK-V1` | 演出 | 試食結果 | 新規候補 | S〜Fの色・光・粒子をDOM/Pixiレイヤーで分離 | draft | 文字・評価値を画像に焼き込まず、ランク変化が読める |
+
+## 代表3器の制作順
+
+器ワークフローに従い、形状の異なる次の3例を先に検証する。BWL007はつけ麺の例外であり、通常の麺＋スープ分離ルールには流用しない。
+
+1. `BWL001 / vessel.indigo_bowl` — 深い丸丼。通常ラーメンの基準。
+2. `BWL004 / vessel.french_soup_plate` — 浅い広口器。液面と前縁遮蔽の差を検証。
+3. `BWL007 / vessel.tsukemen_set` — つけ麺セット。surfaceRegionごとの例外を検証。
+
+各器で、代表スープ×代表麺の完成形を先に作り、その後に器背面、麺＋スープ一体画像、独立具材、器前縁へ分ける。麺とスープを別PNGとして重ねる実装は採用しない。
+
+## 生成・保存仕様
+
+- 生成プロンプト: [`free-cooking-target-v2-koharu-draft.md`](../assets/prompts/free-cooking-target-v2-koharu-draft.md)
+- 料理ルール: [`ramen-vessel-asset-workflow.md`](../assets/ramen-vessel-asset-workflow.md)
+- manifest: [`data/assets/asset-manifest.json`](../../data/assets/asset-manifest.json)
+- 参照画像とゲーム用素材は別ディレクトリで管理する。
+- 生成モデル、参照画像、seed（取得可能な場合）、サイズ、透過、権利、statusを各アセットの仕様書に残す。
