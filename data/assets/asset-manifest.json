@@ -5797,6 +5797,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC027",
       "depends_on": ["BWL017", "BRO007", "NDL015", "NSC027"]
+    },
+    {
+      "id": "NSC034",
+      "group": "broths-noodles-oils",
+      "name_ja": "浅皿・野菜ポタージュ・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc034-bwl023-bro007-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL023 vegetable-potage and straight-center noodle composite",
+      "production_method": "openai_image_generation_reference_edit_from_nsc002",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc034",
+      "prompt_en": "Edit NSC002 only. Change the clear golden broth to silky pale-gold BRO007 vegetable potage with subtle fine vegetable texture. Preserve exact BWL023 liquid geometry, waterline, placement, camera and straight parallel center noodles. Keep soup and noodles as one image.",
+      "source_assets": ["NSC002", "BWL023", "BRO007", "NDL015"],
+      "vesselId": "vessel.french_soup_plate",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO007",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v2",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 77, "top": 144, "rightExclusive": 1488, "bottomExclusive": 898 } },
+      "sha256": "a105da5ce44cf5591d9e3bb938d91e5d43cce069a6767acde9c2f37c1cab5498",
+      "bytes": 1427111,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC002",
+      "depends_on": ["BWL023", "BRO007", "NDL015", "NSC002"]
     }
   ]
 }

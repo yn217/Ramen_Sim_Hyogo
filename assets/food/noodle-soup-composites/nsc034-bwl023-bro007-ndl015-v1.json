@@ -1,0 +1,33 @@
+{
+  "id": "NSC034",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc002",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc034",
+  "sourceAssets": ["NSC002", "BWL023", "BRO007", "NDL015"],
+  "vesselId": "vessel.french_soup_plate",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO007",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v2",
+  "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC002",
+  "seed": null,
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 77, "top": 144, "rightExclusive": 1488, "bottomExclusive": 898 }
+  },
+  "bytes": 1427111,
+  "sha256": "a105da5ce44cf5591d9e3bb938d91e5d43cce069a6767acde9c2f37c1cab5498",
+  "reviewNotes": [
+    "One inseparable RGBA image contains pale-gold BRO007 potage and straight parallel NDL015 center noodles.",
+    "Derived from NSC002; Pixi clips it to NSC002's BWL023 shallow-plate liquid geometry mask.",
+    "Draft only; shallow-plate fit, human visual acceptance, distribution, and rights approval remain pending."
+  ]
+}
