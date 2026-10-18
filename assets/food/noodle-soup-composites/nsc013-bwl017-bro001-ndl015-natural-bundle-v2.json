@@ -3,7 +3,7 @@
   "assetId": "NSC013",
   "status": "draft",
   "releaseAllowed": false,
-  "runtimeUse": false,
+  "runtimeUse": true,
   "vesselId": "vessel.indigo_bowl",
   "vesselAssetId": "BWL017",
   "soupVisualAssetId": "BRO001",
