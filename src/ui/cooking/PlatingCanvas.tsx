@@ -486,15 +486,24 @@ function drawDish(
     const composite = new Sprite(compositeTexture);
     composite.eventMode = "none";
     composite.anchor.set(0.5);
-    const fit = fitAlphaContentToRect({
-      centerX: brothSurface.centerX,
-      centerY: brothSurface.centerY,
-      width: brothSurfaceSize.width,
-      height: brothSurfaceSize.height,
-    }, compositeAsset.alphaBounds);
-    composite.width = fit.width;
-    composite.height = fit.height;
-    composite.position.set(fit.centerX, fit.centerY);
+    if (compositeAsset.fitMode === "vessel-canvas") {
+      // Multi-compartment non-tsukemen vessels use one authored canvas image for
+      // every broth/noodle region, aligned to the complete vessel rather than
+      // incorrectly squeezing all food into the small broth well.
+      composite.width = size * artBounds.width * (compositeAsset.vesselCanvasScale ?? 1);
+      composite.height = composite.width * compositeTexture.height / compositeTexture.width;
+      composite.position.set(cx, dishLayout.bowlCenterY + size * (compositeAsset.vesselCanvasOffsetY ?? 0));
+    } else {
+      const fit = fitAlphaContentToRect({
+        centerX: brothSurface.centerX,
+        centerY: brothSurface.centerY,
+        width: brothSurfaceSize.width,
+        height: brothSurfaceSize.height,
+      }, compositeAsset.alphaBounds);
+      composite.width = fit.width;
+      composite.height = fit.height;
+      composite.position.set(fit.centerX, fit.centerY);
+    }
     host.dataset.noodleSoupCompositeAsset = compositeAsset.id;
     app.stage.addChild(composite);
     delete host.dataset.noodleSoupCompositeStatus;

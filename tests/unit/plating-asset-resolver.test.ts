@@ -43,9 +43,39 @@ it("resolves only the exact registered noodle/soup composite and leaves other tu
   });
   expect(whiteBowlPng.byteLength).toBe(whiteBowlMetadata.bytes);
   expect(createHash("sha256").update(whiteBowlPng).digest("hex")).toBe(whiteBowlMetadata.sha256);
+  const dividedPlatterComposite = resolveNoodleSoupComposite("vessel.divided_platter", "BRO001", "NDL015");
+  expect(dividedPlatterComposite).toMatchObject({ id: "NSC004", fitMode: "vessel-canvas" });
+  expect(dividedPlatterComposite).toMatchObject({ vesselCanvasScale: 0.92, vesselCanvasOffsetY: -0.024 });
+  const dividedPlatterPng = readFileSync(fileURLToPath(dividedPlatterComposite!.url));
+  const dividedPlatterMetadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc004-bwl006-bro001-ndl015-v2.json", "utf8")) as {
+    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; renderFitMode: string;
+    sha256: string; bytes: number; sourceAssets: string[]; canvas: { width: number; height: number; alphaBounds: {
+      left: number; top: number; rightExclusive: number; bottomExclusive: number;
+    } };
+  };
+  expect(dividedPlatterMetadata).toMatchObject({
+    id: "NSC004", status: "draft", runtimeUse: true, releaseAllowed: false, renderFitMode: "vessel-canvas",
+    sourceAssets: ["BWL006", "CMP011", "BRO009", "NDL015"],
+  });
+  expect(dividedPlatterPng.byteLength).toBe(dividedPlatterMetadata.bytes);
+  expect(createHash("sha256").update(dividedPlatterPng).digest("hex")).toBe(dividedPlatterMetadata.sha256);
+  const dividedPlatterDecoded = decodeRgbaPngAlpha(dividedPlatterPng);
+  expect({ width: dividedPlatterDecoded.width, height: dividedPlatterDecoded.height }).toEqual({
+    width: dividedPlatterMetadata.canvas.width, height: dividedPlatterMetadata.canvas.height,
+  });
+  let left = dividedPlatterDecoded.width;
+  let top = dividedPlatterDecoded.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < dividedPlatterDecoded.height; y += 1) for (let x = 0; x < dividedPlatterDecoded.width; x += 1) {
+    if (dividedPlatterDecoded.alpha[y * dividedPlatterDecoded.width + x]! <= 8) continue;
+    left = Math.min(left, x); top = Math.min(top, y); right = Math.max(right, x); bottom = Math.max(bottom, y);
+  }
+  expect(dividedPlatterMetadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
   expect(resolveNoodleSoupComposite("vessel.indigo_bowl", "BRO001", "NDL001")).toBeUndefined();
   expect(resolveNoodleSoupComposite("vessel.french_soup_plate", "BRO002", "NDL015")).toBeUndefined();
   expect(resolveNoodleSoupComposite("vessel.tsukemen_set", "BRO001", "NDL001")).toBeUndefined();
+  expect(resolveNoodleSoupComposite("vessel.divided_platter", "BRO001", "NDL001")).toBeUndefined();
 });
 
 it("selects broth artwork and matching alpha bounds from the recipe visual asset ID", () => {

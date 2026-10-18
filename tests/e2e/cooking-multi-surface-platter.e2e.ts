@@ -9,7 +9,7 @@ import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype
 import { bowlSurfaceRegionInCanvas } from "../../src/ui/cooking/plating-canvas-geometry.js";
 import { prototypeVesselForId } from "../../src/ui/cooking/prototype-data.js";
 
-test("Pixi draws noodles, dipping broth, and topping well on the divided platter's separate surfaces", async ({ page }) => {
+test("Pixi draws one integrated noodle/soup image across the divided platter and accepts topping placement", async ({ page }) => {
   test.setTimeout(60_000);
   page.on("pageerror", (error) => console.error("browser page error:", error));
   page.on("console", (message) => { if (message.type() === "error") console.error("browser console error:", message.text()); });
@@ -30,9 +30,16 @@ test("Pixi draws noodles, dipping broth, and topping well on the divided platter
   }, record);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "つづきから" }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const stored = localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype");
+    if (!stored) return null;
+    const recipe = (JSON.parse(stored) as { state?: { recipe?: { vesselId?: string; broth?: { visualAssetId?: string }; noodles?: { visualAssetId?: string } } } }).state?.recipe;
+    return recipe ? [recipe.vesselId, recipe.broth?.visualAssetId, recipe.noodles?.visualAssetId] : null;
+  })).toEqual(["vessel.divided_platter", "BRO001", "NDL015"]);
 
   const host = page.locator(".dish-canvas");
   await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
+  await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC004");
   await expect(host).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
   await expect(host).not.toHaveAttribute("data-vessel-error");
   const pixiCanvas = host.locator("canvas");
@@ -56,7 +63,7 @@ test("Pixi draws noodles, dipping broth, and topping well on the divided platter
   // scale as the garnish well (BWL006 uses a 0.3 topping render multiplier).
   await page.locator(".dish-canvas canvas").click({ position: { x: toppingWell.centerX, y: toppingWell.centerY } });
   await expect(page.locator(".slot-tile").nth(0)).toHaveAttribute("aria-pressed", "true");
-  await pixiCanvas.screenshot({ path: "docs/screenshots/bwl006-multisurface-pixi-canvas.png" });
+  await pixiCanvas.screenshot({ path: "docs/screenshots/bwl006-integrated-noodle-soup-pixi-canvas.png" });
 });
 
 test("Pixi renders a tsukemen set with separate noodle and dipping-broth bowls and accepts topping placement", async ({ page }) => {

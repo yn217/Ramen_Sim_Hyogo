@@ -4531,6 +4531,24 @@
       "depends_on": ["BWL019", "BRO009"]
     },
     {
+      "id": "CMP011",
+      "group": "lookdev-composites",
+      "name_ja": "BWL006仕切り皿・直線整列細麺の完成見本",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/lookdev/vessel-hero-masters-20261018/cmp011-bwl006-straight-noodle-master.png",
+      "format": "PNG RGBA 1254x1254; flattened BWL006 hero master for look-development only",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/ramen-vessel-hero-masters-20261018.md#cmp011",
+      "prompt_en": "BWL006 exact divided platter hero master; golden broth and straight parallel noodles in the large left basin, broth-only small upper-right well, lower-right well empty. Preserve all compartments and camera. Fixed toppings are reference-only; this flattened image is not runtime art.",
+      "source_assets": ["BWL006", "BRO009", "NDL015"],
+      "sha256": "9ab496d87fd3df1e2b8a9c5332b052a677f796c0192cafe61147708ee0bfa323",
+      "bytes": 1339494,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["BWL006", "BRO009", "NDL015"]
+    },
+    {
       "id": "TOP025",
       "group": "toppings",
       "name_ja": "玉ねぎ・v5基準斜め上視点",
@@ -5016,6 +5034,35 @@
       "licenseStatus": "pending",
       "seed": null,
       "depends_on": ["BWL019", "CMP010", "BRO009", "NDL015"]
+    },
+    {
+      "id": "NSC004",
+      "group": "broths-noodles-oils",
+      "name_ja": "仕切り皿・鶏清湯・直線整列細麺 一体ベース v2（内側マージン調整）",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc004-bwl006-bro001-ndl015-v2.png",
+      "format": "PNG RGBA 1254x1254; inseparable BWL006 multi-compartment broth/noodle composition on the exact vessel canvas",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc004",
+      "prompt_en": "One PNG derived from BWL006 hero master CMP011, preserving straight parallel noodles and clear golden broth in the main well plus the broth-only upper-right well. Remove the platter and fixed toppings. Fit to the vessel canvas, never as separate soup/noodle layers.",
+      "source_assets": ["BWL006", "CMP011", "BRO009", "NDL015"],
+      "vesselId": "vessel.divided_platter",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO001",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-platter-v1",
+      "renderFitMode": "vessel-canvas",
+      "canvas": { "width": 1254, "height": 1254, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 56, "top": 326, "rightExclusive": 1228, "bottomExclusive": 1044 } },
+      "sha256": "3332e5f4d88cc5975d647b704c1ec8868886b9f2bb685559ef48a4a51effba82",
+      "bytes": 1167765,
+      "renderScale": 0.92,
+      "renderOffsetY": -0.024,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "depends_on": ["BWL006", "CMP011", "BRO009", "NDL015"]
     }
   ]
 }

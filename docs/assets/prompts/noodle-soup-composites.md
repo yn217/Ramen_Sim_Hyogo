@@ -45,3 +45,23 @@ Produce one inseparable transparent food-surface illustration for the shallow go
 ### Derivation prompt
 
 Derive from CMP010, the exact completed-dish master for BWL019. Keep only its clear golden chicken broth and fine noodles as one inseparable surface; remove the porcelain bowl and all toppings (pork and green shoots). Preserve CMP010's exact 1562×1007 canvas, camera, perspective, food placement, liquid boundary, waterline, lighting, colors, and noodle/liquid contact. Keep the center noodles straight, dense and parallel as in the master; the bowl perspective creates the curved outer boundary, not curved strands. Do not resize, rotate, shift, or redesign. Transparent everywhere outside the single broth-and-noodle composite. No bowl/rim, topping fragments, tabletop, background, props, text, or watermark. Draft runtime art only; not distribution-approved.
+
+## NSC004 — 仕切り皿・鶏清湯・直線整列細麺（完成見本CMP011から派生）
+
+- 用途：`vessel.divided_platter × BRO001 × NDL015` の一体ベース。単一surface fitではなく、**BWL006の全キャンバスに合わせて描画**する
+- 完成見本：CMP011。大きな左区画に麺＋スープ、小さな右上区画にスープのみ、右下区画は空。麺の中心線は直線・平行
+- 派生方法：CMP011から器と固定具材（豚肉・ねぎ）だけを除去。全区画の位置と液面輪郭を保持し、麺と全スープ領域は一枚の透過PNGにする
+- 出力：透過PNG 1254×1254。BWL006と同じ正方形全体キャンバス。ゲーム側は画像全体を器キャンバスへフィットする
+- 状態：draft。画面表示用に限りruntime使用可。release不可・ライセンス/品質承認待ち
+- 現行ファイル：`assets/food/noodle-soup-composites/nsc004-bwl006-bro001-ndl015-v2.png`（v1も履歴として保持）
+
+### Derivation prompt
+
+Derive from completed BWL006 hero master CMP011. Remove the entire porcelain platter and all fixed toppings. Preserve only the golden broth and straight, dense, parallel noodles from the large left compartment, plus the separate small golden broth pool from the upper-right round well. Keep each food region registered to its original compartment and maintain the same 1254×1254 full-vessel canvas. Keep a clearly visible transparent clearance inside each compartment wall, especially along the front edge. Do not merge the pools, curve the straight center strands, or introduce separate noodle/soup files. Transparent everywhere outside these food regions. Interactive toppings remain independent. Draft runtime composite only, not distribution-approved.
+
+### NSC004 v2 inset revision
+
+- ファイル：`assets/food/noodle-soup-composites/nsc004-bwl006-bro001-ndl015-v2.png`
+- v1の食材外周を内側へ寄せ、Pixi表示もキャンバス比0.92・上方向0.024で調整。実画面で前縁に見えた液体のはみ出しを抑えつつ、手前側の空きを詰めるdraft修正
+- 麺中心は直線平行を維持し、曲線は器の区画形状のみで表現。麺とスープは引き続き一枚の一体画像
+- v1は履歴として保持。v2も品質・権利の承認前であり、完成扱いにしない
