@@ -8,6 +8,7 @@ import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveNoodl
 
 it.each([
   ["vessel.french_soup_plate", "BRO001", "NSC002", "nsc002-bwl023-bro001-ndl015-v2.json", "NSC002"],
+  ["vessel.indigo_bowl", "BRO001", "NSC012", "nsc012-bwl017-bro001-ndl015-natural-v1.json", null],
   ["vessel.ivory_bowl", "BRO001", "NSC003", "nsc003-bwl019-bro001-ndl015-v2.json", "NSC003"],
   ["vessel.ivory_bowl", "BRO002", "NSC005", "nsc005-bwl019-bro002-ndl015-v2.json", "NSC003"],
   ["vessel.ivory_bowl", "BRO003", "NSC006", "nsc006-bwl019-bro003-ndl015-v1.json", "NSC003"],

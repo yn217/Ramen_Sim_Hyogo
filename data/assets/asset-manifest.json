@@ -5300,7 +5300,7 @@
       "canvas": { "width": 1254, "height": 1254, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 46, "top": 320, "rightExclusive": 1211, "bottomExclusive": 953 } },
       "sha256": "34dc6f4c28f358ef0adb8654bb00464e621c92463362c49138f8e703fe2240b6",
       "bytes": 1212355,
-      "runtimeUse": false,
+      "runtimeUse": true,
       "releaseAllowed": false,
       "licenseStatus": "pending",
       "seed": null,
