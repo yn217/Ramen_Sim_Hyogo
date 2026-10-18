@@ -1,0 +1,33 @@
+{
+  "id": "NSC005",
+  "version": 2,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc005_v1",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc005",
+  "sourceAssets": ["BWL019", "CMP010", "BRO009", "NDL015", "NSC003", "BRO002"],
+  "vesselId": "vessel.ivory_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO002",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "supersedes": "NSC005 v1",
+  "seed": null,
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 63, "top": 92, "rightExclusive": 1505, "bottomExclusive": 910 }
+  },
+  "bytes": 1588591,
+  "sha256": "e752b3e42b17c21a763bc5c6312eb8c712104c8efb2b24c43c23f79f8b8f11af",
+  "reviewNotes": [
+    "Broth remains milky ivory chicken paitan and the noodles remain part of the same inseparable image.",
+    "Center noodle strands were revised to read as long straight parallel lines; dish curvature is expressed only by the broth pool contour.",
+    "Draft runtime art. Compared with v1, alpha bounds differ by a few pixels; exact geometry, release, and rights approval remain pending."
+  ]
+}

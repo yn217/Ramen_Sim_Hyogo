@@ -65,3 +65,23 @@ Derive from completed BWL006 hero master CMP011. Remove the entire porcelain pla
 - v1の食材外周を内側へ寄せ、Pixi表示もキャンバス比0.92・上方向0.024で調整。実画面で前縁に見えた液体のはみ出しを抑えつつ、手前側の空きを詰めるdraft修正
 - 麺中心は直線平行を維持し、曲線は器の区画形状のみで表現。麺とスープは引き続き一枚の一体画像
 - v1は履歴として保持。v2も品質・権利の承認前であり、完成扱いにしない
+
+## NSC005 — 白磁鉢・鶏白湯・直線整列細麺（NSC003から同形状派生）
+
+- 用途：`vessel.ivory_bowl × BRO002 × NDL015`。鶏清湯NSC003と同じ器・同じ液面輪郭・同じカメラを保つ
+- 生成元：`assets/food/noodle-soup-composites/nsc003-bwl019-bro001-ndl015-v1.png`
+- 変更点：鶏清湯の透明な琥珀色から、乳化したアイボリー色の鶏白湯へ。麺との接触、沈み、反射を含め、スープと麺は一枚のまま
+- 麺は中央で直線・平行。器の透視による外周カーブだけを維持し、麺筋は曲げない
+- 出力：透過PNG 1562×1007。v1から麺をさらに直線・平行に調整したv2ドラフト（ピクセル単位の差分は検収待ち）
+- 状態：runtime表示候補。release不可、品質・権利承認待ち
+- 現行ファイル：`assets/food/noodle-soup-composites/nsc005-bwl019-bro002-ndl015-v2.png`（v1も履歴として保持）
+
+### Derivation prompt
+
+Edit NSC003 only: change its clear golden broth to milky ivory-white chicken paitan with fine emulsified texture and restrained highlights. Keep BWL019's liquid contour, waterline, camera, alpha silhouette, placement, and lighting fixed. Preserve all NDL015 noodle strands as straight parallel lines in the center, with the same count impression and contact/submersion relationship. Broth and noodles remain one inseparable transparent PNG; no bowl, toppings, background, or text. Draft only, not distribution-approved.
+
+### NSC005 v2 straight-strand revision
+
+- ファイル：`assets/food/noodle-soup-composites/nsc005-bwl019-bro002-ndl015-v2.png`
+- v1の鶏白湯色・液面を維持し、中央の麺筋をより長い直線平行に調整した版。Pixi実画面での確認対象
+- 透過アルファ外周には数ピクセルの版差があるため、BWL019との厳密な輪郭一致は引き続き検収待ち。v1は履歴
