@@ -15,6 +15,12 @@
 | `UI-FRAME-WASHI-BRASS-V2` | UI | 全画面 | 新規候補 | 和紙・木・真鍮の共通フレーム/状態差分 | planned | 既存UIを壊さず、採用範囲を決定 |
 | `FX-TASTING-RANK-V1` | 演出 | 試食結果 | 新規候補 | S〜Fの色・光・粒子をDOM/Pixiレイヤーで分離 | draft | 文字・評価値を画像に焼き込まず、ランク変化が読める |
 
+### BWL004 hero master
+
+- 完成形ドラフト: [`bwl004-shallow-plate-shoyu-hero-master-draft-v1.png`](food-heroes/bwl004-shallow-plate-shoyu-hero-master-draft-v1.png)
+- 生成条件: [`bwl004-shallow-plate-shoyu-hero-master-draft-v1.md`](../assets/prompts/bwl004-shallow-plate-shoyu-hero-master-draft-v1.md)
+- 状態: draft / 分離・実ブラウザ検収前
+
 ## 代表3器の制作順
 
 器ワークフローに従い、形状の異なる次の3例を先に検証する。BWL007はつけ麺の例外であり、通常の麺＋スープ分離ルールには流用しない。
