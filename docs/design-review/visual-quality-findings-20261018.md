@@ -25,6 +25,7 @@
 - 白磁選択後の実画面: [`bowl-白磁ラーメン鉢-1600x900.png`](screenshots/cooking-runtime/bowl-白磁ラーメン鉢-1600x900.png)
 - フレンチ浅皿選択後の実画面: [`bowl-フレンチ風浅皿-1600x900.png`](screenshots/cooking-runtime/bowl-フレンチ風浅皿-1600x900.png)
 - BWL007つけ麺完成見本ドラフト: [`bwl007-tsukemen-set-hero-draft-v1.png`](food-heroes/bwl007-tsukemen-set-hero-draft-v1.png)
+- 店舗導線の実画面確認: 制作画面上の「お店」は `disabled` のため、店舗画面の実キャプチャは未取得
 - ストーリーマップ実画面（チュートリアル表示中）: [`story-map-1600x900.png`](screenshots/story-runtime/story-map-1600x900.png)
 
 ## 所見と優先度
@@ -61,6 +62,8 @@ BWL004は `/?reviewComposite=NSC014` で自由制作画面から「フレンチ�
 BWL007について、麺皿とつけ汁皿を一枚で確認できる完成見本ドラフトを生成した。画像は [bwl007-tsukemen-set-hero-draft-v1.png](food-heroes/bwl007-tsukemen-set-hero-draft-v1.png)、生成条件は [bwl007-tsukemen-set-hero-draft-v1.md](../assets/prompts/bwl007-tsukemen-set-hero-draft-v1.md) に記録した。これはBWL007の実器素材との一致をまだ検収していないため、レビュー専用・権利確認待ち・本番未統合である。
 
 フレンチ風浅皿を同条件で比較すると、通常表示の [bowl-フレンチ風浅皿-1600x900.png](screenshots/cooking-runtime/bowl-フレンチ風浅皿-1600x900.png) は麺が均一な平行列に見え、束の奥行きとスープとの接触が弱い。一方、開発専用NSC014レビューの [bwl004-nsc014-1600x900.png](screenshots/bwl004-review/bwl004-nsc014-1600x900.png) は不規則な束感と液面との接触が改善している。NSC014を通常resolverへ昇格するには、具材・前縁・通常導線・権利確認を別ゲートで検収する必要がある。
+
+店舗導線は制作画面のDOMに存在するが、`button[data-id="shop"]` がdisabledであることを実ブラウザで確認した。したがって店舗・営業結果は本番ゲームから到達できる画面としては未検証であり、既存Issue #96の「プレビュー専用／製品経路未到達」という判定を維持する。
 
 ストーリーマップは本番導線から表示でき、5地域ノードと右側の地域パネルを確認した。ただし、初回チュートリアルの会話オーバーレイが残った状態であり、[story-map-1600x900.png](screenshots/story-runtime/story-map-1600x900.png) はsettled画面の比較には使用しない。スキップ後のマップ単体撮影を未完了項目として残す。
 
