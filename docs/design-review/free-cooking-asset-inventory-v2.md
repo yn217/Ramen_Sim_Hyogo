@@ -21,6 +21,13 @@
 - 生成条件: [`bwl004-shallow-plate-shoyu-hero-master-draft-v1.md`](../assets/prompts/bwl004-shallow-plate-shoyu-hero-master-draft-v1.md)
 - 状態: draft / 分離・実ブラウザ検収前
 
+### NSC014 noodle+soup composite draft
+
+- 一体画像: [`nsc014-bwl004-bro001-ndl015-shoyu-draft-v1.png`](../../assets/food/noodle-soup-composites/nsc014-bwl004-bro001-ndl015-shoyu-draft-v1.png)
+- メタデータ: [`nsc014-bwl004-bro001-ndl015-shoyu-draft-v1.json`](../../assets/food/noodle-soup-composites/nsc014-bwl004-bro001-ndl015-shoyu-draft-v1.json)
+- 生成条件: [`nsc014-bwl004-bro001-ndl015-shoyu-draft-v1.md`](../assets/prompts/nsc014-bwl004-bro001-ndl015-shoyu-draft-v1.md)
+- 状態: draft / runtime disabled / alpha・Pixi配置検証前
+
 ## 代表3器の制作順
 
 器ワークフローに従い、形状の異なる次の3例を先に検証する。BWL007はつけ麺の例外であり、通常の麺＋スープ分離ルールには流用しない。

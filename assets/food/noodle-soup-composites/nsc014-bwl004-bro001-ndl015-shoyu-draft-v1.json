@@ -1,0 +1,20 @@
+{
+  "id": "NSC014",
+  "assetId": "NSC014",
+  "status": "draft",
+  "runtimeUse": false,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "vesselId": "vessel.french_soup_plate",
+  "vesselAssetId": "BWL004",
+  "surfaceRegion": "main",
+  "soupType": "BRO001",
+  "noodleType": "NDL015",
+  "cameraVersion": "oblique-bwl004-v2",
+  "sourceHeroMaster": "docs/design-review/food-heroes/bwl004-shallow-plate-shoyu-hero-master-draft-v1.png",
+  "file": "nsc014-bwl004-bro001-ndl015-shoyu-draft-v1.png",
+  "dimensions": { "width": 1562, "height": 1007 },
+  "content": "integrated noodle+soup surface only; toppings and vessel layers are separate",
+  "prompt": "docs/assets/prompts/nsc014-bwl004-bro001-ndl015-shoyu-draft-v1.md",
+  "notes": "Draft generated from the BWL004 hero master. Requires alpha-boundary, liquid-geometry, Pixi alignment, and human visual review before runtime registration."
+}
