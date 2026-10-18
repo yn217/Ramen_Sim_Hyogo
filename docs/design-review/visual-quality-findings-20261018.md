@@ -11,6 +11,7 @@
 - 地図目標リファレンス: [`hyogo-routes-illustrated-draft-v1.png`](../../assets/maps/reference/hyogo-routes-illustrated-draft-v1.png)
 - 制作画面目標モックアップ（小春参照）: [`free-cooking-target-v2-koharu-draft.png`](mockups/free-cooking-target-v2-koharu-draft.png)
 - 生成条件: [`free-cooking-target-v2-koharu-draft.md`](../assets/prompts/free-cooking-target-v2-koharu-draft.md)
+- BWL004/NSC014実画面: [`bwl004-nsc014-1600x900.png`](screenshots/bwl004-review/bwl004-nsc014-1600x900.png)
 
 ## 所見と優先度
 
@@ -26,6 +27,8 @@
 ## 今回の実ブラウザ確認
 
 地図は `ui-preview.html?screen=fivemap&mapRef=hyogo-v1` をVite開発サーバーで起動し、1920×1080で確認した。小春、五地域ノード、右側の地域パネル、会話UIが同時に描画されることを確認済み。`mapRef` は開発専用で、本番採用の証拠ではない。
+
+BWL004は `/?reviewComposite=NSC014` で自由制作画面から「フレンチ風浅皿」を選択し、1600×900で確認した。NSC014の麺＋スープ一体画像が器の内側に収まり、液面境界と前縁が表示され、`data-dish-assets-loaded=true` かつエラーなしだった。これは開発専用レビューであり、通常resolverのNSC002や保存データは変更していない。
 
 ## 未完了の検証
 
