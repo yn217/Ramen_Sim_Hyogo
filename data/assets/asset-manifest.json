@@ -6077,6 +6077,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC012",
       "depends_on": ["BWL027", "BRO003", "NDL015", "NSC012"]
+    },
+    {
+      "id": "NSC044",
+      "group": "broths-noodles-oils",
+      "name_ja": "黒釉丼・野菜ポタージュ・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc044-bwl021-bro007-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL021 vegetable-potage and straight-center noodle composite",
+      "production_method": "openai_image_generation_reference_edit_from_nsc011_with_bro007_reference",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc044",
+      "prompt_en": "Use NSC011 as the exact black-glaze bowl composition and BRO007 only as the vegetable-potage color/texture reference. Change clear amber broth to smooth pale-golden creamy vegetable potage. Preserve the liquid ellipse and every straight parallel center noodle; keep noodles and broth inseparable.",
+      "source_assets": ["NSC011", "BWL021", "BRO007", "NDL015"],
+      "vesselId": "vessel.black_glaze_bowl",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO007",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v1",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 65, "top": 170, "rightExclusive": 1496, "bottomExclusive": 856 } },
+      "sha256": "5872177f0bc2c2b35b94795915226ba92edeeaf1ec5c651f74163a521bb14a12",
+      "bytes": 1181281,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC011",
+      "depends_on": ["BWL021", "BRO007", "NDL015", "NSC011"]
     }
   ]
 }
