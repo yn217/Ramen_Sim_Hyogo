@@ -47,3 +47,24 @@
 - 目標：本資料の参考画像
 - 優先度：P1（評価結果の達成感と料理の訴求に直結）
 - 実装前提：S判定そのもののドメインロジックは変更せず、既存の評価結果を受けた表示演出として設計する
+
+## 生成プロンプト案
+
+### Sランク達成エフェクト（透過）
+
+Use case: stylized-concept  
+Asset type: transparent game VFX overlay for the tasting result screen  
+Primary request: a restrained premium S-rank celebration effect for a Japanese anime ramen game  
+Composition: centered gold and crimson brushstroke halo, small star sparks, subtle steam-like glow, clear empty center for DOM-rendered rank text  
+Style/medium: polished 2D game UI effect, ink-brush and lacquer-gold motif, crisp edges  
+Constraints: transparent background, no text, no logo, no character, no bowl, no food, no watermark; the center must remain readable; effect must not block pointer interaction  
+Status: prompt proposal only; rights and visual approval pending
+
+### 小春・実食成功表情（正式素材の派生候補）
+
+Use case: identity-preserve  
+Asset type: Koharu tasting-success expression/pose reference  
+Primary request: preserve the official Koharu hairstyle, hair color, eyes, face proportions, sailor-style outfit and apron; add a joyful eyes-closed tasting reaction with a lifted noodle gesture  
+Composition: three-quarter upper-body pose beside the completed ramen, expression clearly readable at 1280×720  
+Constraints: use the approved project character source as identity reference; no redesign, no new costume, no other character, no text, no background; draft/reference only until rights and art direction are approved  
+Status: prompt proposal only; do not replace the current Koharu asset yet
