@@ -18,6 +18,7 @@
 - 透明リアクション開発専用実画面: [`s-rank-transparent-draft-1600x900.png`](screenshots/s-rank-transparent-draft-1600x900.png)
 - タイトル実画面（settled）: [`title-settled-1600x900.png`](screenshots/title-runtime/title-settled-1600x900.png)
 - 設定実画面: [`settings-1600x900.png`](screenshots/settings-runtime/settings-1600x900.png)
+- 制作画面・チュートリアル後の実画面: [`save-notice-1600x900.png`](screenshots/save-runtime/save-notice-1600x900.png)
 - ストーリーマップ実画面（チュートリアル表示中）: [`story-map-1600x900.png`](screenshots/story-runtime/story-map-1600x900.png)
 
 ## 所見と優先度
@@ -44,6 +45,8 @@ BWL004は `/?reviewComposite=NSC014` で自由制作画面から「フレンチ�
 タイトルは実ゲームの `/` からローカルストレージを初期化して起動し、フェード完了後の1600×900を取得した。ストーリーモードとラーメン制作モードの2択、設定、クレジット、日本語選択が同時に表示されることを確認した。フェード途中の初回画像は過渡状態であり、品質比較には [title-settled-1600x900.png](screenshots/title-runtime/title-settled-1600x900.png) を使用する。
 
 設定は同じ実ゲームの `/` から「設定」を選択し、設定画面の表示言語、音量スライダー、ミュート、動きを減らす、文字を大きくする、操作ヒントを実ブラウザで確認した。画像は [settings-1600x900.png](screenshots/settings-runtime/settings-1600x900.png) で、生成モックアップではない。
+
+チュートリアルをスキップした後の自由制作画面も1600×900で確認した。保存操作後も制作画面に留まり、保存完了通知はDOM上で確認できたが、通知の画像表示は未確認とした。画面中央の大きな緑色リング状表示は料理の完成表現として不自然で、仮素材または状態表示が料理領域を覆っているため、P1の視覚品質課題として扱う。画像は [save-notice-1600x900.png](screenshots/save-runtime/save-notice-1600x900.png) で、生成モックアップではない。
 
 ストーリーマップは本番導線から表示でき、5地域ノードと右側の地域パネルを確認した。ただし、初回チュートリアルの会話オーバーレイが残った状態であり、[story-map-1600x900.png](screenshots/story-runtime/story-map-1600x900.png) はsettled画面の比較には使用しない。スキップ後のマップ単体撮影を未完了項目として残す。
 
