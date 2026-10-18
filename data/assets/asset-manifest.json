@@ -5937,6 +5937,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC011",
       "depends_on": ["BWL021", "BRO004", "NDL015", "NSC011"]
+    },
+    {
+      "id": "NSC039",
+      "group": "broths-noodles-oils",
+      "name_ja": "丹波焼モチーフ器・魚介清湯・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc039-bwl027-bro004-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL027 seafood-dashi and straight-center noodle composite",
+      "production_method": "openai_image_generation_reference_edit_from_nsc012",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc039",
+      "prompt_en": "Edit NSC012 only. Change only the broth to pale straw-amber clear BRO004 seafood dashi with sparse tiny iridescent oil highlights. Preserve exact BWL027 liquid geometry, camera, waterline and straight parallel center noodles. Keep soup and noodles inseparable.",
+      "source_assets": ["NSC012", "BWL027", "BRO004", "NDL015"],
+      "vesselId": "vessel.tamba_ware_bowl",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO004",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v1",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 112, "top": 141, "rightExclusive": 1468, "bottomExclusive": 858 } },
+      "sha256": "fa642cc54a3fa247753e4b58e840617709025fda2fb6f670905be4858f94832c",
+      "bytes": 1234597,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC012",
+      "depends_on": ["BWL027", "BRO004", "NDL015", "NSC012"]
     }
   ]
 }
