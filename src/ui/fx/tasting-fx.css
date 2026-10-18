@@ -111,7 +111,7 @@
 .tasting-stage[data-stage2="true"] { opacity: 0; transition: opacity .45s ease; }
 .tasting-stage2 { position: absolute; left: calc(var(--u) * 400); top: 0; width: calc(var(--u) * 1020); height: calc(var(--u) * 1080); overflow: hidden; pointer-events: none; animation: tasting-fade-in .55s ease-out both; }
 .tasting-stage2__draft-fx { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 3; mix-blend-mode: screen; opacity: .82; }
-.tasting-stage2__koharu-draft { position: absolute; left: 50%; bottom: calc(var(--u) * -40); width: calc(var(--u) * 540); height: auto; max-height: calc(var(--u) * 1040); object-fit: contain; object-position: bottom center; transform: translateX(-50%); z-index: 4; pointer-events: none; filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 18) rgba(0, 0, 0, .55)); }
+.tasting-stage2__koharu-draft { position: absolute; left: 50%; bottom: calc(var(--u) * -40); width: calc(var(--u) * 640); height: auto; max-height: calc(var(--u) * 1040); object-fit: contain; object-position: bottom center; transform: translateX(-50%); z-index: 4; pointer-events: none; filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 18) rgba(0, 0, 0, .55)); }
 .tasting-stage2__light { position: absolute; inset: 0; }
 .tasting-stage2__rough { position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * 420); height: calc(var(--u) * 640); transform: translateX(-50%); }
 .tasting-stage2__rough i { position: absolute; display: block; }
@@ -143,6 +143,8 @@
 .tasting-stage2[data-tier="low"] .t2-arm--r { transform: rotate(-60deg); }
 .tasting-stage2[data-tier="low"] .t2-fx { left: 64%; top: -6%; width: 20%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(200, 210, 230, .5), transparent 70%); animation: t2-cloud 2.4s ease-in-out infinite alternate; }
 .tasting-stage2[data-tier="low"] .tasting-stage2__rank { color: #9fb2c8; text-shadow: 0 calc(var(--u) * 4) 0 #2a3444; animation-duration: 1.1s; }
+.tasting-scene[data-phase="result"] .tasting-koharu { opacity: 0 !important; visibility: hidden; animation: none; }
+.tasting-scene[data-phase="result"] .tasting-bubble { opacity: 0; visibility: hidden; }
 @keyframes t2-rank { from { opacity: 0; transform: scale(2.2) rotate(-8deg); } to { opacity: 1; transform: none; } }
 @keyframes t2-bloom { from { filter: brightness(1); } to { filter: brightness(1.18); } }
 @keyframes t2-sparkle { from { background-position: 0 0; } to { background-position: 0 -40%; } }

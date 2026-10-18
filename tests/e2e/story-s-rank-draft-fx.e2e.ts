@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("draft S-rank celebration overlay is opt-in and renders in tasting stage", async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/?sRankFx=draft&reviewRank=SSS");
+  await page.goto("/?sRankFx=draft&reviewRank=SSS", { waitUntil: "domcontentloaded" });
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
