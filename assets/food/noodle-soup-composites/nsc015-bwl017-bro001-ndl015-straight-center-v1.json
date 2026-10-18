@@ -1,0 +1,19 @@
+{
+  "id": "NSC015",
+  "assetId": "NSC015",
+  "status": "draft",
+  "releaseAllowed": false,
+  "runtimeUse": true,
+  "vesselId": "vessel.indigo_bowl",
+  "vesselAssetId": "BWL017",
+  "soupVisualAssetId": "BRO001",
+  "noodleVisualAssetId": "NDL015",
+  "deliverable": "nsc015-bwl017-bro001-ndl015-straight-center-v1.png",
+  "canvas": { "width": 1254, "height": 1254, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 45, "top": 315, "rightExclusive": 1213, "bottomExclusive": 957 } },
+  "sourceAsset": "NSC013",
+  "geometryMaskAssetId": "NSC013",
+  "compositionRule": "One inseparable straight-center noodle-and-soup layer; only outermost strand ends may follow the vessel perspective; no bowl, toppings, background, text, or watermark.",
+  "licenseStatus": "pending",
+  "sha256": "177c34628372fa8288353263eff862db09f4a9b6ab78f230510a4a69d55d894d",
+  "bytes": 1234549
+}

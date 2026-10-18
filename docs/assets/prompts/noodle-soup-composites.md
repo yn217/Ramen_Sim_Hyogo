@@ -198,3 +198,16 @@ Create ONLY one transparent integrated food layer for BWL017: clear golden BRO00
 - 状態：ドラフト、権利確認待ち、`releaseAllowed=false`。NSC012との実画面比較後に採否を判断する
 
 Edit NSC012 only. Keep the exact transparent 1254x1254 canvas, BWL017 liquid-surface silhouette, clear golden BRO001 broth, waterline, lighting, alpha placement and camera unchanged. Replace the all-over mechanically tangled pattern with one compact appetizing natural noodle bundle centered in the broth: readable grouped strands, a loose fan/coil with slight irregular spacing, gentle bends, and a clear central flow. Avoid a rectangular grid, a perfect spiral, or noodles filling the entire liquid surface uniformly. Keep noodles physically immersed and inseparable from the soup. No bowl, toppings, garnish, background, text, logo or watermark. Draft only, not distribution-approved.
+
+## NSC015 — BWL017・鶏清湯・中央直線整列細麺
+
+- 用途：`vessel.indigo_bowl × BRO001 × NDL015` の直線中心版、一体型スープ・麺アセット
+- 生成元：NSC013を構図・スープ・液面形状・視点の基準として編集。中央は細く長い直線平行麺、外周の最小限のみ器の楕円遠近に沿わせる
+- 出力：透過PNG 1254×1254。スープと麺は分離せず一枚。器・具材は含めない
+- PixiではNSC013の幾何マスクを適用し、BWL017の液面形状へ登録
+- 状態：draft、runtime表示候補。見た目の最終確認、権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc015-bwl017-bro001-ndl015-straight-center-v1.png`
+
+### Derivation prompt
+
+Edit NSC013 only. Preserve its transparent 1254×1254 canvas, exact BWL017 broth silhouette, clear golden BRO001 broth, camera, position, lighting, and waterline. Replace the tangled noodle bundle with fine, thin, dense, straight, evenly spaced parallel strands across the dominant central area. The strands run diagonally along the bowl's long axis and must not wave, curl, cross, or bundle in the center. Only a few outermost strand ends may gently follow the oval perspective; the arc is caused by the vessel, not curved central noodles. Keep noodles immersed in the broth with natural contact and reflections. Noodles and soup remain one inseparable transparent PNG. No bowl, rim, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.
