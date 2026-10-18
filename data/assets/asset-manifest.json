@@ -5452,6 +5452,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC002",
       "depends_on": ["BWL023", "BRO006", "NDL015", "NSC002"]
+    },
+    {
+      "id": "NSC022",
+      "group": "broths-noodles-oils",
+      "name_ja": "浅皿・豚骨スープ・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc022-bwl023-bro003-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL023 pork-bone broth and straight-center-noodle composition",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc022",
+      "prompt_en": "Edit NSC002 for BWL023. Change only the clear golden broth to creamy warm ivory-beige BRO003 pork-bone broth. Preserve the shallow oblique camera, liquid silhouette, placement, and long straight parallel NDL015 strands through the center. Noodles and soup stay one inseparable image; no vessel or toppings.",
+      "source_assets": ["NSC002", "BWL023", "BRO003", "NDL015"],
+      "vesselId": "vessel.french_soup_plate",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO003",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v2",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 70, "top": 126, "rightExclusive": 1490, "bottomExclusive": 887 } },
+      "sha256": "394bc5e959d29f74b9bd6ddad04ba602aa2985054bd6ba56cf8e69408f462e24",
+      "bytes": 1486609,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC002",
+      "depends_on": ["BWL023", "BRO003", "NDL015", "NSC002"]
     }
   ]
 }
