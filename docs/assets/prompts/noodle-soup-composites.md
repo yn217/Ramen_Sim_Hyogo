@@ -98,3 +98,15 @@ Edit NSC003 only: change its clear golden broth to milky ivory-white chicken pai
 ### Derivation prompt
 
 Edit NSC005 to the BRO003 tonkotsu visual. Change only broth appearance to rich pale-cream tonkotsu with subtle fine oil rings and delicate small foam, slightly warmer than paitan. Keep the straight, long, parallel center NDL015 strands unchanged. Preserve BWL019's liquid silhouette, camera, waterline, placement, lighting and transparent canvas. Broth and noodles remain one inseparable image; no bowl, toppings, background, or text. Draft only, not distribution-approved.
+
+## NSC007 — 白磁鉢・魚介清湯・直線整列細麺
+
+- 用途：`vessel.ivory_bowl × BRO004 × NDL015` のランタイム用一体ベース
+- 生成元：NSC003。BWL019の液面形状・カメラ・直線平行の麺中心を共通化し、魚介清湯の淡い琥珀色と控えめな魚介油滴へ派生
+- 出力：透過PNG 1562×1007。PixiではNSC003の共通幾何マスクで液面輪郭を固定
+- 状態：draft。色/質感の人間確認、権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc007-bwl019-bro004-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit the NSC003 integrated noodle-and-broth image into a delicate pale amber fish/seafood clear dashi. Preserve the same 1562×1007 canvas, BWL019 liquid silhouette, oblique camera, placement, lighting, transparent background, and straight parallel fine NDL015 noodle strands. Change only the soup appearance to a clearer, lighter amber seafood broth with very restrained tiny iridescent oil droplets. The noodles and soup remain one inseparable image. No bowl, rim, toppings, garnish, props, text, logo, watermark, or background. Draft only, not distribution-approved.

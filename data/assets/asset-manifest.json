@@ -5119,6 +5119,34 @@
       "licenseStatus": "pending",
       "seed": null,
       "depends_on": ["BWL019", "CMP010", "NSC005", "BRO003", "NDL015"]
+    },
+    {
+      "id": "NSC007",
+      "group": "broths-noodles-oils",
+      "name_ja": "白磁鉢・魚介清湯・直線整列細麺 一体ベース v1",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc007-bwl019-bro004-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; integrated BWL019 fish-clear-broth and straight-center-noodle composition",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc007",
+      "prompt_en": "Edit NSC003 into pale clear fish/seafood dashi. Keep BWL019 liquid geometry and camera fixed; retain long straight parallel NDL015 center strands. Broth and noodles remain one inseparable image.",
+      "source_assets": ["BWL019", "CMP010", "BRO004", "NDL015", "NSC003"],
+      "vesselId": "vessel.ivory_bowl",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO004",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v1",
+      "renderFitMode": "liquid-surface",
+      "geometryMaskAssetId": "NSC003",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 63, "top": 99, "rightExclusive": 1501, "bottomExclusive": 900 } },
+      "sha256": "67b07d4380f02604c55c4a42977457c2c3b69d59846e29affecb05c74b8b1896",
+      "bytes": 1602687,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "depends_on": ["BWL019", "CMP010", "NSC003", "BRO004", "NDL015"]
     }
   ]
 }
