@@ -7,18 +7,19 @@ import type { RecipeSlot } from "../../src/systems/cooking/prototype/index.js";
 import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
 
 it.each([
-  ["vessel.french_soup_plate", "BRO001", "NSC002", "nsc002-bwl023-bro001-ndl015-v2.json"],
-  ["vessel.ivory_bowl", "BRO001", "NSC003", "nsc003-bwl019-bro001-ndl015-v2.json"],
-  ["vessel.ivory_bowl", "BRO002", "NSC005", "nsc005-bwl019-bro002-ndl015-v2.json"],
-  ["vessel.ivory_bowl", "BRO003", "NSC006", "nsc006-bwl019-bro003-ndl015-v1.json"],
-  ["vessel.ivory_bowl", "BRO004", "NSC007", "nsc007-bwl019-bro004-ndl015-v1.json"],
-  ["vessel.ivory_bowl", "BRO005", "NSC008", "nsc008-bwl019-bro005-ndl015-v1.json"],
-  ["vessel.ivory_bowl", "BRO006", "NSC009", "nsc009-bwl019-bro006-ndl015-v1.json"],
-  ["vessel.ivory_bowl", "BRO007", "NSC010", "nsc010-bwl019-bro007-ndl015-v1.json"],
-] as const)("resolves %s %s broth+noodle as a single masked composite", (vesselId, brothId, assetId, metadataPath) => {
+  ["vessel.french_soup_plate", "BRO001", "NSC002", "nsc002-bwl023-bro001-ndl015-v2.json", "NSC002"],
+  ["vessel.ivory_bowl", "BRO001", "NSC003", "nsc003-bwl019-bro001-ndl015-v2.json", "NSC003"],
+  ["vessel.ivory_bowl", "BRO002", "NSC005", "nsc005-bwl019-bro002-ndl015-v2.json", "NSC003"],
+  ["vessel.ivory_bowl", "BRO003", "NSC006", "nsc006-bwl019-bro003-ndl015-v1.json", "NSC003"],
+  ["vessel.ivory_bowl", "BRO004", "NSC007", "nsc007-bwl019-bro004-ndl015-v1.json", "NSC003"],
+  ["vessel.ivory_bowl", "BRO005", "NSC008", "nsc008-bwl019-bro005-ndl015-v1.json", "NSC003"],
+  ["vessel.ivory_bowl", "BRO006", "NSC009", "nsc009-bwl019-bro006-ndl015-v1.json", "NSC003"],
+  ["vessel.ivory_bowl", "BRO007", "NSC010", "nsc010-bwl019-bro007-ndl015-v1.json", "NSC003"],
+  ["vessel.black_glaze_bowl", "BRO001", "NSC011", "nsc011-bwl021-bro001-ndl015-v1.json", null],
+] as const)("resolves %s %s broth+noodle as a single composite", (vesselId, brothId, assetId, metadataPath, geometryMaskId) => {
   const composite = resolveNoodleSoupComposite(vesselId, brothId, "NDL015");
   expect(composite).toMatchObject({ id: assetId });
-  expect(composite?.geometryMask).toBeDefined();
+  expect(composite?.geometryMask?.assetId).toBe(geometryMaskId ?? undefined);
   const png = readFileSync(fileURLToPath(composite!.url));
   const metadata = JSON.parse(readFileSync(`assets/food/noodle-soup-composites/${metadataPath}`, "utf8")) as {
     id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;

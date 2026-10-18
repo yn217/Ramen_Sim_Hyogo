@@ -86,6 +86,11 @@ const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>
     alphaBounds: { left: 64 / 1562, top: 101 / 1007, right: 1502 / 1562, bottom: 906 / 1007 },
     geometryMask: ivoryBowlLiquidGeometry,
   },
+  "vessel.black_glaze_bowl|BRO001|NDL015": {
+    id: "NSC011",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc011-bwl021-bro001-ndl015-v1.png", import.meta.url).href,
+    alphaBounds: { left: 65 / 1562, top: 184 / 1007, right: 1498 / 1562, bottom: 856 / 1007 },
+  },
   "vessel.divided_platter|BRO001|NDL015": {
     id: "NSC004",
     url: new URL("../../../assets/food/noodle-soup-composites/nsc004-bwl006-bro001-ndl015-v2.png", import.meta.url).href,
