@@ -58,6 +58,21 @@ it("resolves only the exact registered noodle/soup composite and leaves other tu
   });
   expect(whiteBowlPaitanPng.byteLength).toBe(whiteBowlPaitanMetadata.bytes);
   expect(createHash("sha256").update(whiteBowlPaitanPng).digest("hex")).toBe(whiteBowlPaitanMetadata.sha256);
+  const whiteBowlTonkotsuComposite = resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO003", "NDL015");
+  expect(whiteBowlTonkotsuComposite).toMatchObject({ id: "NSC006" });
+  const whiteBowlTonkotsuPng = readFileSync(fileURLToPath(whiteBowlTonkotsuComposite!.url));
+  const whiteBowlTonkotsuMetadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc006-bwl019-bro003-ndl015-v1.json", "utf8")) as {
+    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
+    soupVisualAssetId: string; noodleVisualAssetId: string;
+    canvas: { width: number; height: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
+  };
+  expect(whiteBowlTonkotsuMetadata).toMatchObject({
+    id: "NSC006", status: "draft", runtimeUse: true, releaseAllowed: false,
+    soupVisualAssetId: "BRO003", noodleVisualAssetId: "NDL015",
+    canvas: { width: 1562, height: 1007, alphaBounds: { left: 62, top: 82, rightExclusive: 1500, bottomExclusive: 911 } },
+  });
+  expect(whiteBowlTonkotsuPng.byteLength).toBe(whiteBowlTonkotsuMetadata.bytes);
+  expect(createHash("sha256").update(whiteBowlTonkotsuPng).digest("hex")).toBe(whiteBowlTonkotsuMetadata.sha256);
   const dividedPlatterComposite = resolveNoodleSoupComposite("vessel.divided_platter", "BRO001", "NDL015");
   expect(dividedPlatterComposite).toMatchObject({ id: "NSC004", fitMode: "vessel-canvas" });
   expect(dividedPlatterComposite).toMatchObject({ vesselCanvasScale: 0.92, vesselCanvasOffsetY: -0.024 });
@@ -89,6 +104,7 @@ it("resolves only the exact registered noodle/soup composite and leaves other tu
   expect(dividedPlatterMetadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
   expect(resolveNoodleSoupComposite("vessel.indigo_bowl", "BRO001", "NDL001")).toBeUndefined();
   expect(resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO002", "NDL001")).toBeUndefined();
+  expect(resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO003", "NDL001")).toBeUndefined();
   expect(resolveNoodleSoupComposite("vessel.french_soup_plate", "BRO002", "NDL015")).toBeUndefined();
   expect(resolveNoodleSoupComposite("vessel.tsukemen_set", "BRO001", "NDL001")).toBeUndefined();
   expect(resolveNoodleSoupComposite("vessel.divided_platter", "BRO001", "NDL001")).toBeUndefined();

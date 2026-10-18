@@ -85,3 +85,16 @@ Edit NSC003 only: change its clear golden broth to milky ivory-white chicken pai
 - ファイル：`assets/food/noodle-soup-composites/nsc005-bwl019-bro002-ndl015-v2.png`
 - v1の鶏白湯色・液面を維持し、中央の麺筋をより長い直線平行に調整した版。Pixi実画面での確認対象
 - 透過アルファ外周には数ピクセルの版差があるため、BWL019との厳密な輪郭一致は引き続き検収待ち。v1は履歴
+
+## NSC006 — 白磁鉢・豚骨・直線整列細麺（NSC005からスープ派生）
+
+- 用途：`vessel.ivory_bowl × BRO003 × NDL015`。NSC005と同じBWL019用の一体画像
+- 生成元：`assets/food/noodle-soup-composites/nsc005-bwl019-bro002-ndl015-v2.png`
+- 変更点：BRO003仕様の、鶏白湯よりやや暖色で濃厚な淡いクリーム色の豚骨スープ。細かな乳化泡・控えめな油膜を付ける
+- 中央の麺は長い直線・平行を維持。器、液面、接地、カメラ、透過外周を動かさない
+- 麺とスープを一体化した透過PNG。出力1562×1007
+- 状態：draft、画面表示候補のみ。形状一致・権利・release承認待ち
+
+### Derivation prompt
+
+Edit NSC005 to the BRO003 tonkotsu visual. Change only broth appearance to rich pale-cream tonkotsu with subtle fine oil rings and delicate small foam, slightly warmer than paitan. Keep the straight, long, parallel center NDL015 strands unchanged. Preserve BWL019's liquid silhouette, camera, waterline, placement, lighting and transparent canvas. Broth and noodles remain one inseparable image; no bowl, toppings, background, or text. Draft only, not distribution-approved.
