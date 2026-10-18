@@ -5396,6 +5396,34 @@
       "licenseStatus": "pending",
       "seed": null,
       "depends_on": ["BWL027", "BRO006", "NDL015", "NSC012"]
+    },
+    {
+      "id": "NSC020",
+      "group": "broths-noodles-oils",
+      "name_ja": "浅皿・鶏白湯・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc020-bwl023-bro002-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL023 chicken paitan and straight-center-noodle composition",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc020",
+      "prompt_en": "Edit NSC002 for BWL023. Change only the clear golden broth to silky creamy BRO002 chicken paitan. Preserve the shallow oblique camera, exact liquid silhouette, placement, and long straight parallel NDL015 strands through the center. Noodles and soup stay one inseparable image; no vessel or toppings.",
+      "source_assets": ["NSC002", "BWL023", "BRO002", "NDL015"],
+      "vesselId": "vessel.french_soup_plate",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO002",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v2",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 79, "top": 141, "rightExclusive": 1485, "bottomExclusive": 902 } },
+      "sha256": "6fbdab7da71a39009e1f313eb56f88ed553c8befb395c87aa3c6d549b47a3919",
+      "bytes": 1432524,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC002",
+      "depends_on": ["BWL023", "BRO002", "NDL015", "NSC002"]
     }
   ]
 }
