@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
 import type { RecipeSlot } from "../../src/systems/cooking/prototype/index.js";
-import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
+import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveReviewNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
 
 it.each([
   ["vessel.french_soup_plate", "BRO001", "NSC002", "nsc002-bwl023-bro001-ndl015-v2.json", "NSC002"],
@@ -34,6 +34,13 @@ it.each([
 
 it("does not split-render an ordinary ramen tuple without a registered noodle-soup composite", () => {
   expect(resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO001", "NDL014")).toBeUndefined();
+});
+
+it("keeps NSC014 available only through the explicit development review hook", () => {
+  const review = resolveReviewNoodleSoupComposite("NSC014");
+  expect(review).toMatchObject({ id: "NSC014", alphaBounds: { left: 100 / 1562, top: 132 / 1007, right: 1460 / 1562, bottom: 876 / 1007 } });
+  expect(readFileSync(fileURLToPath(review!.url)).byteLength).toBeGreaterThan(0);
+  expect(resolveNoodleSoupComposite("vessel.french_soup_plate", "BRO001", "NDL015")?.id).toBe("NSC002");
 });
 
 it("selects broth artwork and matching alpha bounds from the recipe visual asset ID", () => {

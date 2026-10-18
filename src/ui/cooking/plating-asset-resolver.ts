@@ -101,9 +101,22 @@ const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>
   },
 };
 
+const reviewNoodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>> = {
+  NSC014: {
+    id: "NSC014",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc014-bwl004-bro001-ndl015-shoyu-draft-v1.png", import.meta.url).href,
+    alphaBounds: { left: 100 / 1562, top: 132 / 1007, right: 1460 / 1562, bottom: 876 / 1007 },
+  },
+};
+
 /** Resolves only exact, produced combinations; unknown tuples never fall back to split artwork. */
 export function resolveNoodleSoupComposite(vesselId: string, brothVisualAssetId: string, noodleVisualAssetId: string): ResolvedNoodleSoupComposite | undefined {
   return noodleSoupComposites[`${vesselId}|${brothVisualAssetId}|${noodleVisualAssetId}`];
+}
+
+/** Development-only look-development hook; draft assets never enter normal resolution. */
+export function resolveReviewNoodleSoupComposite(assetId: string): ResolvedNoodleSoupComposite | undefined {
+  return reviewNoodleSoupComposites[assetId];
 }
 
 const vesselLayerAssets: Readonly<Record<string, string>> = {

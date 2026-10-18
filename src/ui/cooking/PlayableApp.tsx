@@ -113,6 +113,10 @@ function reviewRankFixture(): { label: string; index: number; line: string; revi
   const index = label ? (tastingRankData.ranks as string[]).indexOf(label) : -1;
   return label && index >= 0 ? { label, index, line: "", reviewFixture: true } : null;
 }
+function reviewCompositeFixture(vesselId: string): string | undefined {
+  if (!import.meta.env.DEV || typeof window === "undefined" || vesselId !== "vessel.french_soup_plate") return undefined;
+  return new URLSearchParams(window.location.search).get("reviewComposite") === "NSC014" ? "NSC014" : undefined;
+}
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
 const TastingPixiStageBoundary = lazy(() => import("./TastingPixiStage.js").then((module) => ({ default: module.TastingPixiStage })));
@@ -1211,6 +1215,7 @@ export function CookingWorkbenchScreen() {
           <BowlStage><Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
             <PlatingCanvasBoundary
               recipe={activeRecipe}
+              reviewCompositeAssetId={reviewCompositeFixture(activeRecipe.vesselId)}
               selectedSlotId={selectedSlotId}
               vesselMask={prototypeVesselMask}
               vesselLabel={text("proto.play.bowl")}
@@ -1249,7 +1254,7 @@ export function CookingWorkbenchScreen() {
           onSelect={selectBowl} onClose={closeBowlPanel} /> : null}
         {zoomOpen && activeRecipe ? <BowlZoomModal title={text("proto.zoom.title")} closeLabel={text("proto.zoom.close")} zoomLabel={text("proto.zoom.levels")} zoom={zoomLevel} onZoom={setZoomLevel} onClose={closeZoom}>
           <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
-            <PlatingCanvasBoundary key={zoomLevel} recipe={activeRecipe} selectedSlotId={null} vesselMask={prototypeVesselMask} vesselLabel={text("proto.zoom.title")}
+            <PlatingCanvasBoundary key={zoomLevel} recipe={activeRecipe} reviewCompositeAssetId={reviewCompositeFixture(activeRecipe.vesselId)} selectedSlotId={null} vesselMask={prototypeVesselMask} vesselLabel={text("proto.zoom.title")}
               compositePendingLabel={text("proto.play.noodle_soup_composite_pending")}
               onDragStart={() => false} onDragMove={() => { throw new Error("zoom_view_only"); }} onDragEnd={() => { throw new Error("zoom_view_only"); }} onDragCancel={() => undefined} onSelectSlot={() => undefined} />
           </Suspense>
