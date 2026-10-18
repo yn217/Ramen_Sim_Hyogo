@@ -45,5 +45,7 @@ NSC013を同じレシピの試食リビールと結果画面へ進め、麺・�
 
 - [試食リビール 1600×900](screenshots/ns013/tasting-reveal-1600x900.png)
 - [試食結果 1600×900](screenshots/ns013/tasting-result-1600x900.png)
+- [試食リビール 1920×1080](screenshots/ns013/tasting-reveal-1920x1080.png)
+- [試食結果 1920×1080](screenshots/ns013/tasting-result-1920x1080.png)
 
 確認できたこと：湯気エフェクト、小春の立ち絵、評価パネル、編集へ戻る操作が同一画面内で成立する。未確認の項目は他解像度、具材を複数配置した完成形、正式な権利承認である。
