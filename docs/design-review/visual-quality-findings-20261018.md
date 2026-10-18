@@ -26,6 +26,7 @@
 - フレンチ浅皿選択後の実画面: [`bowl-フレンチ風浅皿-1600x900.png`](screenshots/cooking-runtime/bowl-フレンチ風浅皿-1600x900.png)
 - BWL007つけ麺完成見本ドラフト: [`bwl007-tsukemen-set-hero-draft-v1.png`](food-heroes/bwl007-tsukemen-set-hero-draft-v1.png)
 - 店舗導線の実画面確認: 制作画面上の「お店」は `disabled` のため、店舗画面の実キャプチャは未取得
+- 調理工程の実画面: [`cook-step-1600x900.png`](screenshots/cooking-runtime/cook-step-1600x900.png)
 - ストーリーマップ実画面（チュートリアル表示中）: [`story-map-1600x900.png`](screenshots/story-runtime/story-map-1600x900.png)
 
 ## 所見と優先度
@@ -64,6 +65,8 @@ BWL007について、麺皿とつけ汁皿を一枚で確認できる完成見�
 フレンチ風浅皿を同条件で比較すると、通常表示の [bowl-フレンチ風浅皿-1600x900.png](screenshots/cooking-runtime/bowl-フレンチ風浅皿-1600x900.png) は麺が均一な平行列に見え、束の奥行きとスープとの接触が弱い。一方、開発専用NSC014レビューの [bwl004-nsc014-1600x900.png](screenshots/bwl004-review/bwl004-nsc014-1600x900.png) は不規則な束感と液面との接触が改善している。NSC014を通常resolverへ昇格するには、具材・前縁・通常導線・権利確認を別ゲートで検収する必要がある。
 
 店舗導線は制作画面のDOMに存在するが、`button[data-id="shop"]` がdisabledであることを実ブラウザで確認した。したがって店舗・営業結果は本番ゲームから到達できる画面としては未検証であり、既存Issue #96の「プレビュー専用／製品経路未到達」という判定を維持する。
+
+調理タブは実ゲームで選択状態になるが、1600×900のsettled画面では調理専用の技法ボタン、対象食材の調理状態、調理結果の明確な操作領域が表示されず、レシピ工程と食材選択UIがほぼ残る。調理工程を選べることと、調理機能が視覚的・操作的に完成していることは別であり、#81/#111の調理導線検収が未完了である。画像は [cook-step-1600x900.png](screenshots/cooking-runtime/cook-step-1600x900.png)。
 
 ストーリーマップは本番導線から表示でき、5地域ノードと右側の地域パネルを確認した。ただし、初回チュートリアルの会話オーバーレイが残った状態であり、[story-map-1600x900.png](screenshots/story-runtime/story-map-1600x900.png) はsettled画面の比較には使用しない。スキップ後のマップ単体撮影を未完了項目として残す。
 
