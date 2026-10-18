@@ -21,6 +21,7 @@
 - 制作画面・チュートリアル後の実画面: [`save-notice-1600x900.png`](screenshots/save-runtime/save-notice-1600x900.png)
 - 制作画面（settled）: [`free-cooking-settled-1600x900.png`](screenshots/save-runtime/free-cooking-settled-1600x900.png)
 - 制作画面（settled・1280×720）: [`free-cooking-settled-1280x720.png`](screenshots/cooking-runtime/free-cooking-settled-1280x720.png)
+- 器選択パネル実画面: [`bowl-selector-1600x900.png`](screenshots/cooking-runtime/bowl-selector-1600x900.png)
 - ストーリーマップ実画面（チュートリアル表示中）: [`story-map-1600x900.png`](screenshots/story-runtime/story-map-1600x900.png)
 
 ## 所見と優先度
@@ -49,6 +50,8 @@ BWL004は `/?reviewComposite=NSC014` で自由制作画面から「フレンチ�
 設定は同じ実ゲームの `/` から「設定」を選択し、設定画面の表示言語、音量スライダー、ミュート、動きを減らす、文字を大きくする、操作ヒントを実ブラウザで確認した。画像は [settings-1600x900.png](screenshots/settings-runtime/settings-1600x900.png) で、生成モックアップではない。
 
 チュートリアルをスキップした直後の自由制作画面も1600×900で確認した。保存操作後も制作画面に留まり、保存完了通知はDOM上で確認できたが、通知の画像表示は未確認とした。直後の [save-notice-1600x900.png](screenshots/save-runtime/save-notice-1600x900.png) に見える緑色リングは、チュートリアル終了に伴う一時的な操作演出であり、3.5秒待機した [free-cooking-settled-1600x900.png](screenshots/save-runtime/free-cooking-settled-1600x900.png) では消える。したがって常時表示のP1不具合とは判定しない。
+
+「器を変える」パネルでは、使用中・通常選択・画像調整中の状態を実画面で確認した。カード構成は木・真鍮・クリーム紙の画面トークンと整合しており、器選択を一つのモーダルにまとめている点は良い。一方、器ごとの完成見本と麺＋スープ一体画像の対応はカードだけでは確認できないため、#99/#112のアセット検収では選択後の液面・前縁・麺束をセットで比較する必要がある。画像は [bowl-selector-1600x900.png](screenshots/cooking-runtime/bowl-selector-1600x900.png) で、生成モックアップではない。
 
 ストーリーマップは本番導線から表示でき、5地域ノードと右側の地域パネルを確認した。ただし、初回チュートリアルの会話オーバーレイが残った状態であり、[story-map-1600x900.png](screenshots/story-runtime/story-map-1600x900.png) はsettled画面の比較には使用しない。スキップ後のマップ単体撮影を未完了項目として残す。
 
