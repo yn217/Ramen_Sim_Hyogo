@@ -9,6 +9,8 @@
 - 試食結果: [`tasting-result-1600x900.png`](screenshots/nsc013/tasting-result-1600x900.png)
 - 地図実画面: [`hyogo-map-reference-preview-1920x1080.png`](screenshots/map-reference/hyogo-map-reference-preview-1920x1080.png)
 - 地図目標リファレンス: [`hyogo-routes-illustrated-draft-v1.png`](../../assets/maps/reference/hyogo-routes-illustrated-draft-v1.png)
+- 制作画面目標モックアップ（小春参照）: [`free-cooking-target-v2-koharu-draft.png`](mockups/free-cooking-target-v2-koharu-draft.png)
+- 生成条件: [`free-cooking-target-v2-koharu-draft.md`](../assets/prompts/free-cooking-target-v2-koharu-draft.md)
 
 ## 所見と優先度
 
