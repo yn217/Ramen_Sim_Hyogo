@@ -4,7 +4,7 @@ This inventory separates screenshots captured from the playable browser route fr
 
 | Area | Evidence | Classification | Current confidence | Remaining check |
 |---|---|---|---|---|
-| Title / mode selection | `docs/ui-skin/screenshots/screenshots/title-*.png` | skin preview capture | reference only | capture from `/` and record the title button transition |
+| Title / mode selection | [`title-settled-1600x900.png`](screenshots/title-runtime/title-settled-1600x900.png), `docs/ui-skin/screenshots/screenshots/title-*.png` | playable browser capture + skin preview reference | runtime capture verified | add 1280×720 / 1920×1080 if needed for final comparison |
 | Free Cooking layout | `docs/ui-skin/screenshots/integration/free-start-*`, `docs/ui-skin/screenshots/cooking-layout/*` | browser integration/E2E evidence | verified for listed test paths | refresh 1280/1600/1920 after final visual changes |
 | BWL004 + NSC014 | `docs/design-review/screenshots/bwl004-review/bwl004-nsc014-1600x900.png` | DEV-only runtime review | verified | normal resolver adoption remains pending review |
 | Tasting result | `docs/design-review/screenshots/tasting-runtime/tasting-result-final-1600x900.png` | real browser result state | verified | capture 1280×720 and 1920×1080 without overwriting existing user files |

@@ -16,6 +16,7 @@
 - 試食リアクション構図ドラフト: [`koharu-tasting-delight-s-rank-draft-v1.png`](reaction-drafts/koharu-tasting-delight-s-rank-draft-v1.png)
 - 試食リアクション透明ドラフト: [`koharu-tasting-delight-s-rank-draft-v2-transparent.png`](reaction-drafts/koharu-tasting-delight-s-rank-draft-v2-transparent.png)
 - 透明リアクション開発専用実画面: [`s-rank-transparent-draft-1600x900.png`](screenshots/s-rank-transparent-draft-1600x900.png)
+- タイトル実画面（settled）: [`title-settled-1600x900.png`](screenshots/title-runtime/title-settled-1600x900.png)
 
 ## 所見と優先度
 
@@ -37,6 +38,8 @@ BWL004は `/?reviewComposite=NSC014` で自由制作画面から「フレンチ�
 試食結果は自由制作導線から実ブラウザで試食を実行し、評価6項目と小春のコメントが表示された `result` 状態を1600×900で取得した。評価パネルは右側、完成した器と麺＋スープ一体画像は中央、背景は暗転して操作ボタンを下部へ整理している。画像は [tasting-result-final-1600x900.png](screenshots/tasting-runtime/tasting-result-final-1600x900.png) で、生成モックアップではない。
 
 透明リアクションドラフトは `?sRankFx=transparent-draft&reviewRank=SSS` の開発専用URLでStage 2へ接続し、画像要素1件・naturalWidth 1024・tier `sss` を確認した。通常URLと本番ビルドではこのレビュー素材を選択しない。スクリーンショットは [s-rank-transparent-draft-1600x900.png](screenshots/s-rank-transparent-draft-1600x900.png) である。
+
+タイトルは実ゲームの `/` からローカルストレージを初期化して起動し、フェード完了後の1600×900を取得した。ストーリーモードとラーメン制作モードの2択、設定、クレジット、日本語選択が同時に表示されることを確認した。フェード途中の初回画像は過渡状態であり、品質比較には [title-settled-1600x900.png](screenshots/title-runtime/title-settled-1600x900.png) を使用する。
 
 ## 未完了の検証
 
