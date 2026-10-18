@@ -164,6 +164,7 @@ for (const variant of [
   { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: null, brothId: "BRO001", compositeId: "NSC012", name: "Tamba bowl straight-center chicken broth", screenshot: "bwl027-bro001-integrated-noodle-soup.png" },
   { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: "NSC012", brothId: "BRO006", compositeId: "NSC015", name: "Tamba bowl straight-center miso broth", screenshot: "bwl027-bro006-integrated-noodle-soup-v2.png" },
   { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: "NSC012", brothId: "BRO002", compositeId: "NSC014", name: "Tamba bowl straight-center chicken paitan", screenshot: "bwl027-bro002-integrated-noodle-soup.png" },
+  { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: "NSC012", brothId: "BRO007", compositeId: "NSC037", name: "Tamba bowl straight-center vegetable potage", screenshot: "bwl027-bro007-integrated-noodle-soup.png" },
   { vesselId: "vessel.divided_platter", geometryMaskId: "NSC004", brothId: "BRO002", compositeId: "NSC023", name: "divided platter integrated chicken paitan", screenshot: "bwl006-bro002-integrated-noodle-soup.png" },
   { vesselId: "vessel.divided_platter", geometryMaskId: "NSC004", brothId: "BRO006", compositeId: "NSC024", name: "divided platter integrated miso", screenshot: "bwl006-bro006-integrated-noodle-soup.png" },
   { vesselId: "vessel.divided_platter", geometryMaskId: "NSC004", brothId: "BRO003", compositeId: "NSC025", name: "divided platter integrated pork-bone", screenshot: "bwl006-bro003-integrated-noodle-soup.png" },

@@ -436,3 +436,15 @@ Edit NSC004 only. Change only broth appearance in both existing liquid areas to 
 ### Derivation prompt
 
 Edit NSC012 only. Change only clear chicken broth to silky ivory BRO002 paitan with subtle fine emulsified bubbles and soft natural reflections. Preserve the BWL027 liquid silhouette and level, camera, placement, long straight dense parallel NDL015 center strands, and transparent 1562×1007 canvas. Noodles and broth remain inseparable. No bowl, toppings, garnish, utensils, text, logo, or background. Draft only, not distribution-approved.
+
+## NSC037 — 丹波焼モチーフ器・野菜ポタージュ・中央直線整列細麺
+
+- 用途：`vessel.tamba_ware_bowl × BRO007 × NDL015` の麺＋スープ一体画像
+- 生成元：NSC012の器固有液面・カメラ・麺配置を参照。BRO007の淡い金色で滑らかな野菜ポタージュへ変更
+- 出力：透過PNG 1562×1007、alphaBounds `{left:114, top:143, rightExclusive:1469, bottomExclusive:859}`。PixiでNSC012をgeometry maskとして使用
+- 状態：draft、runtime表示候補。見た目・器との合成・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc037-bwl027-bro007-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC012 only. Change only the broth appearance from clear golden chicken broth to BRO007 vegetable potage: silky pale gold, gently creamy and lightly opaque, with restrained fine vegetable texture. Preserve the exact BWL027 liquid oval, camera, transparency, canvas, waterline, scale, and noodle layout. Keep the existing noodles straight and parallel through the center; soup and noodles remain one inseparable image. No toppings, garnish, bowl, rim, table, props, background, external shadows, text, logo, or watermark. Draft only, not distribution-approved.
