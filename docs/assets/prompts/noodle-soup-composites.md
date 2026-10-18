@@ -28,6 +28,16 @@ Preserve the noodle-and-soup composite's parallel noodles, clear golden broth, p
 - 生成：組み込みImageGen。BWL023の中央窪みに合わせた専用液面として生成。seedはツールから提供されていないため未記録
 - ファイル：`assets/food/noodle-soup-composites/nsc002-bwl023-bro001-ndl015-v1.png`
 
+### NSC002 v2 — 中央直線麺
+
+- ファイル：`assets/food/noodle-soup-composites/nsc002-bwl023-bro001-ndl015-v2.png`
+- 浅皿向けの一体スープ・麺画像。中央を直線平行にし、v1の液面形状をマスクとして維持
+- draft。Pixi上の見た目、権利、配布承認は未完了
+
+### v2 edit prompt
+
+Revise the supplied NSC002 image only. Preserve the transparent 1562×1007 canvas, shallow oval food-surface silhouette, camera, placement, clear golden chicken broth and lighting. Make the central noodle mass long, straight, dense, orderly, close parallel strands with consistent direction. Only the outermost strands may subtly follow the shallow oval perspective. Keep noodles and broth as one inseparable image. No vessel, rim, toppings, garnish, background, text, logo, or watermark. Draft only.
+
 ### Generation prompt
 
 Produce one inseparable transparent food-surface illustration for the shallow gold-rimmed ivory soup plate BWL023. Use its elevated oblique camera and central recessed basin shape. Use the finished BWL023 hero concept only to understand where food sits in the recessed center; do not reproduce its plate or toppings. Use the clear golden broth reference for color/texture and the fine parallel noodle reference for arrangement. Create a shallow wide oblique ellipse of clear golden chicken broth with tidy thin noodles running diagonally across the basin, immersed and touching the liquid with subtle submerged strands and refraction. Leave the decorative plate rim outside the food. Polished semi-painterly 2D game food art with soft warm highlights. Transparent outside the food. No vessel, plate, rim, toppings, meat, egg, scallion, props, table, background, text, logo, or watermark.

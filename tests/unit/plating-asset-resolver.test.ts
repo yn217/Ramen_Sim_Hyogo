@@ -7,21 +7,22 @@ import type { RecipeSlot } from "../../src/systems/cooking/prototype/index.js";
 import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
 
 it.each([
-  ["BRO001", "NSC003", "nsc003-bwl019-bro001-ndl015-v2.json"],
-  ["BRO002", "NSC005", "nsc005-bwl019-bro002-ndl015-v2.json"],
-  ["BRO003", "NSC006", "nsc006-bwl019-bro003-ndl015-v1.json"],
-  ["BRO004", "NSC007", "nsc007-bwl019-bro004-ndl015-v1.json"],
-] as const)("resolves the integrated BWL019 %s broth+noodle composite with shared bowl geometry", (brothId, assetId, metadataPath) => {
-  const composite = resolveNoodleSoupComposite("vessel.ivory_bowl", brothId, "NDL015");
+  ["vessel.french_soup_plate", "BRO001", "NSC002", "nsc002-bwl023-bro001-ndl015-v2.json"],
+  ["vessel.ivory_bowl", "BRO001", "NSC003", "nsc003-bwl019-bro001-ndl015-v2.json"],
+  ["vessel.ivory_bowl", "BRO002", "NSC005", "nsc005-bwl019-bro002-ndl015-v2.json"],
+  ["vessel.ivory_bowl", "BRO003", "NSC006", "nsc006-bwl019-bro003-ndl015-v1.json"],
+  ["vessel.ivory_bowl", "BRO004", "NSC007", "nsc007-bwl019-bro004-ndl015-v1.json"],
+] as const)("resolves %s %s broth+noodle as a single masked composite", (vesselId, brothId, assetId, metadataPath) => {
+  const composite = resolveNoodleSoupComposite(vesselId, brothId, "NDL015");
   expect(composite).toMatchObject({ id: assetId });
-  expect(composite).toMatchObject({ geometryMask: { assetId: "NSC003" } });
+  expect(composite?.geometryMask).toBeDefined();
   const png = readFileSync(fileURLToPath(composite!.url));
   const metadata = JSON.parse(readFileSync(`assets/food/noodle-soup-composites/${metadataPath}`, "utf8")) as {
     id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
     geometryMaskAssetId?: string; soupVisualAssetId?: string; noodleVisualAssetId?: string;
   };
   expect(metadata).toMatchObject({ id: assetId, status: "draft", runtimeUse: true, releaseAllowed: false });
-  expect(metadata.geometryMaskAssetId).toBe("NSC003");
+  expect(metadata.geometryMaskAssetId).toBe(composite?.geometryMask?.assetId);
   expect(png.byteLength).toBe(metadata.bytes);
   expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
 });
