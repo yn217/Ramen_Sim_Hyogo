@@ -5205,6 +5205,34 @@
       "licenseStatus": "pending",
       "seed": null,
       "depends_on": ["BWL019", "NSC003", "BRO006", "NDL015"]
+    },
+    {
+      "id": "NSC010",
+      "group": "broths-noodles-oils",
+      "name_ja": "白磁鉢・野菜ポタージュ・直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc010-bwl019-bro007-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; integrated BWL019 vegetable-potage and straight-center-noodle composition",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc010",
+      "prompt_en": "Edit NSC003 only: change the broth to silky pale-gold BRO007 vegetable potage while preserving BWL019 liquid silhouette, transparent canvas, camera, and straight parallel NDL015 center strands. Keep broth and noodles inseparable in one image.",
+      "source_assets": ["BWL019", "NSC003", "BRO007", "NDL015"],
+      "vesselId": "vessel.ivory_bowl",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO007",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v1",
+      "renderFitMode": "liquid-surface",
+      "geometryMaskAssetId": "NSC003",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 64, "top": 101, "rightExclusive": 1502, "bottomExclusive": 906 } },
+      "sha256": "6ec9132aa5e730d14f25419fd881e2c5685f919c20e13f557d94b6db57a0ece6",
+      "bytes": 1634215,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "depends_on": ["BWL019", "NSC003", "BRO007", "NDL015"]
     }
   ]
 }

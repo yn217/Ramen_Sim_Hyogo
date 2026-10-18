@@ -85,8 +85,8 @@ test("ordinary ramen without a registered composite shows the localized pending 
   ]);
   const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
   recipe.vesselId = "vessel.ivory_bowl";
-  recipe.broth.visualAssetId = "BRO006";
-  recipe.noodles.visualAssetId = "NDL015";
+  recipe.broth.visualAssetId = "BRO001";
+  recipe.noodles.visualAssetId = "NDL014";
   recipe.slots = Array.from({ length: 12 }, () => null);
   const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
   const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
@@ -144,6 +144,7 @@ test("Pixi renders registered white-bowl soup/noodle variants as one composite a
 for (const variant of [
   { brothId: "BRO005", compositeId: "NSC008", name: "beef consommé", screenshot: "bwl019-bro005-integrated-noodle-soup.png" },
   { brothId: "BRO006", compositeId: "NSC009", name: "miso", screenshot: "bwl019-bro006-integrated-noodle-soup.png" },
+  { brothId: "BRO007", compositeId: "NSC010", name: "vegetable potage", screenshot: "bwl019-bro007-integrated-noodle-soup.png" },
 ]) {
   test(`Pixi renders the ${variant.name} noodles as the ${variant.compositeId} inseparable composite`, async ({ page }) => {
     test.setTimeout(60_000);
