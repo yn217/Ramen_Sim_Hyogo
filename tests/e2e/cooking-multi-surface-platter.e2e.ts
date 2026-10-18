@@ -153,6 +153,7 @@ for (const variant of [
   { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: null, brothId: "BRO001", compositeId: "NSC012", name: "Tamba bowl straight-center chicken broth", screenshot: "bwl027-bro001-integrated-noodle-soup.png" },
   { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: null, brothId: "BRO006", compositeId: "NSC015", name: "Tamba bowl straight-center miso broth", screenshot: "bwl027-bro006-integrated-noodle-soup-v2.png" },
   { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: null, brothId: "BRO002", compositeId: "NSC014", name: "Tamba bowl straight-center chicken paitan", screenshot: "bwl027-bro002-integrated-noodle-soup.png" },
+  { vesselId: "vessel.divided_platter", geometryMaskId: "NSC004", brothId: "BRO002", compositeId: "NSC023", name: "divided platter integrated chicken paitan", screenshot: "bwl006-bro002-integrated-noodle-soup.png" },
 ]) {
   test(`Pixi renders the ${variant.name} noodles as the ${variant.compositeId} inseparable composite`, async ({ page }) => {
     test.setTimeout(60_000);
@@ -180,6 +181,7 @@ for (const variant of [
 
     const host = page.locator(".dish-canvas");
     await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", variant.compositeId);
+    if (variant.compositeId === "NSC023") await expect(host).toHaveAttribute("data-vessel-occlusion-source", "normalized-vector-path");
     if (variant.geometryMaskId) await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", variant.geometryMaskId);
     else await expect(host).not.toHaveAttribute("data-noodle-soup-geometry-mask");
     await expect(host).not.toHaveAttribute("data-noodle-soup-composite-status");
@@ -216,7 +218,7 @@ test("Pixi draws noodles, dipping broth, and topping well on the divided platter
 
   const host = page.locator(".dish-canvas");
   await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
-  await expect(host).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
+  await expect(host).toHaveAttribute("data-vessel-occlusion-source", "normalized-vector-path");
   await expect(host).not.toHaveAttribute("data-vessel-error");
   const pixiCanvas = host.locator("canvas");
   await expect(pixiCanvas).toBeVisible();

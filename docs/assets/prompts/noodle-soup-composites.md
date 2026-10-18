@@ -273,6 +273,19 @@ Edit NSC002 only. Change only the clear golden BRO001 broth to rich savory cloud
 
 Edit NSC002 only. Change only the clear golden BRO001 broth to creamy warm ivory-beige BRO003 pork-bone broth with subtle emulsified body and restrained oil sheen. Preserve the exact shallow BWL023 oblique camera, transparent canvas, liquid silhouette and placement, and long straight dense parallel NDL015 center strands. Only the far outermost strands may follow the shallow oval perspective. Noodles and broth remain one inseparable image. No bowl, rim, toppings, garnish, utensils, text, logo, or background. Draft only, not distribution-approved.
 
+## NSC023 — 仕切り皿・鶏白湯・中央直線整列細麺
+
+- 用途：`vessel.divided_platter × BRO002 × NDL015`。主区画の麺＋スープと上右のスープ小区画を同一画像に含める
+- 参照：NSC004 v2の区画シルエット、位置、麺方向、器キャンバスfitを維持。下右区画は空のまま
+- 麺とスープ：通常ラーメンの仕様どおり分離せず、一枚の画像。主区画では中央直線平行麺、上右区画はスープのみ
+- 出力：透過PNG 1254×1254。NSC004を全キャンバス形状マスクとして使用し、生成時の区画外ノイズをクリップ
+- Pixi表示：2026-10-18に器内への収まり、主区画の麺・スープ、上右のスープ小区画、下右の空区画を確認。スクリーンショットは`docs/screenshots/bwl006-bro002-integrated-noodle-soup.png`。前縁は旧BWL029マスクでは料理を隠しすぎたため、正規化カーブを使用。draft、権利/配布承認待ち
+- ファイル：`assets/food/noodle-soup-composites/nsc023-bwl006-bro002-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC004 v2 only. Change only the broth appearance in both existing liquid zones to silky warm ivory BRO002 chicken paitan with subtle emulsified texture. Preserve the exact BWL006 divided-platter canvas and surface contours, scale, placement, camera, straight parallel NDL015 noodles in the large main compartment, broth-only upper-right well, and empty lower-right compartment. Keep all noodles and broth in one inseparable PNG. No plate, rim, toppings, garnish, utensils, text, logos, or background. Draft only, not distribution-approved.
+
 ## NSC014 — 丹波焼モチーフ器・鶏白湯・中央直線整列細麺
 
 - 用途：`vessel.tamba_ware_bowl × BRO002 × NDL015`。NSC012と同じ器・麺構成の鶏白湯一体画像

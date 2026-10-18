@@ -5480,6 +5480,36 @@
       "seed": null,
       "geometryMaskAssetId": "NSC002",
       "depends_on": ["BWL023", "BRO003", "NDL015", "NSC002"]
+    },
+    {
+      "id": "NSC023",
+      "group": "broths-noodles-oils",
+      "name_ja": "仕切り皿・鶏白湯・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc023-bwl006-bro002-ndl015-v1.png",
+      "format": "PNG RGBA 1254x1254; inseparable BWL006 paitan+noodle main basin and paitan-only dipping well",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc023",
+      "prompt_en": "Edit NSC004 for BWL006. Change only the broth in both existing liquid zones to silky ivory BRO002 paitan. Keep the main-basin straight parallel noodles and the upper-right broth-only well together as one inseparable image; lower-right compartment stays empty. Preserve all silhouettes, camera, placement, and scale.",
+      "source_assets": ["NSC004", "BWL006", "BRO002", "NDL015"],
+      "vesselId": "vessel.divided_platter",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO002",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-platter-v1",
+      "renderFitMode": "vessel-canvas",
+      "renderScale": 0.92,
+      "renderOffsetY": -0.024,
+      "canvas": { "width": 1254, "height": 1254, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 56, "top": 323, "rightExclusive": 1229, "bottomExclusive": 1045 } },
+      "sha256": "1737b8f383e12a8b91308260336cba53ed2c5b451f3b0956dd441c48dadfa3f2",
+      "bytes": 1108661,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC004",
+      "depends_on": ["BWL006", "BRO002", "NDL015", "NSC004"]
     }
   ]
 }

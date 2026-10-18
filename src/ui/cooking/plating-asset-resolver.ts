@@ -17,6 +17,7 @@ export interface ResolvedNoodleSoupComposite {
     assetId: string;
     url: string;
     alphaBounds: NormalizedAlphaBounds;
+    fitMode?: "liquid-surface" | "vessel-canvas";
   };
 }
 
@@ -136,6 +137,20 @@ const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>
     fitMode: "vessel-canvas",
     vesselCanvasScale: 0.92,
     vesselCanvasOffsetY: -0.024,
+  },
+  "vessel.divided_platter|BRO002|NDL015": {
+    id: "NSC023",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc023-bwl006-bro002-ndl015-v1.png", import.meta.url).href,
+    alphaBounds: { left: 56 / 1254, top: 323 / 1254, right: 1229 / 1254, bottom: 1045 / 1254 },
+    fitMode: "vessel-canvas",
+    vesselCanvasScale: 0.92,
+    vesselCanvasOffsetY: -0.024,
+    geometryMask: {
+      assetId: "NSC004",
+      url: new URL("../../../assets/food/noodle-soup-composites/nsc004-bwl006-bro001-ndl015-v2.png", import.meta.url).href,
+      alphaBounds: { left: 56 / 1254, top: 326 / 1254, right: 1228 / 1254, bottom: 1044 / 1254 },
+      fitMode: "vessel-canvas",
+    },
   },
 };
 

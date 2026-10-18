@@ -23,6 +23,7 @@ it.each([
   ["vessel.tamba_ware_bowl", "BRO001", "NSC012", "nsc012-bwl027-bro001-ndl015-v1.json", null],
   ["vessel.tamba_ware_bowl", "BRO006", "NSC015", "nsc015-bwl027-bro006-ndl015-v1.json", null],
   ["vessel.tamba_ware_bowl", "BRO002", "NSC014", "nsc014-bwl027-bro002-ndl015-v1.json", null],
+  ["vessel.divided_platter", "BRO002", "NSC023", "nsc023-bwl006-bro002-ndl015-v1.json", "NSC004"],
 ] as const)("resolves %s %s broth+noodle as a single composite", (vesselId, brothId, assetId, metadataPath, geometryMaskId) => {
   const composite = resolveNoodleSoupComposite(vesselId, brothId, "NDL015");
   expect(composite).toMatchObject({ id: assetId });

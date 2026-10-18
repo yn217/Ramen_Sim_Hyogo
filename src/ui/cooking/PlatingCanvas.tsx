@@ -609,7 +609,9 @@ function drawDish(
   const bowlTexture = bowlAssetUrl ? dishTextures.get(bowlAssetUrl) : undefined;
   const underlayTexture = underlayAssetUrl ? dishTextures.get(underlayAssetUrl) : undefined;
   const bowlFrontTexture = bowlFrontAssetUrl ? dishTextures.get(bowlFrontAssetUrl) : undefined;
-  host.dataset.vesselOcclusionSource = bowlFrontTexture && bowlTexture ? "registered-mask-asset" : bowlTexture ? "same-texture-mask" : "fallback-geometry";
+  host.dataset.vesselOcclusionSource = vessel.frontOcclusionMaskPath
+    ? "normalized-vector-path"
+    : bowlFrontTexture && bowlTexture ? "registered-mask-asset" : bowlTexture ? "same-texture-mask" : "fallback-geometry";
   if (underlayTexture) {
     const underlay = new Sprite(underlayTexture);
     underlay.eventMode = "none";
@@ -659,15 +661,22 @@ function drawDish(
       const geometryMask = new Sprite(compositeGeometryMaskTexture);
       geometryMask.eventMode = "none";
       geometryMask.anchor.set(0.5);
-      const maskFit = fitAlphaContentToRect({
-        centerX: brothSurface.centerX,
-        centerY: brothSurface.centerY,
-        width: brothSurfaceSize.width,
-        height: brothSurfaceSize.height,
-      }, compositeAsset.geometryMask.alphaBounds);
-      geometryMask.width = maskFit.width;
-      geometryMask.height = maskFit.height;
-      geometryMask.position.set(maskFit.centerX, maskFit.centerY);
+      if (compositeAsset.geometryMask.fitMode === "vessel-canvas") {
+        const maskCanvasWidth = size * (compositeAsset.vesselCanvasScale ?? 1);
+        geometryMask.width = maskCanvasWidth;
+        geometryMask.height = maskCanvasWidth * compositeGeometryMaskTexture.height / compositeGeometryMaskTexture.width;
+        geometryMask.position.set(cx, dishLayout.bowlCenterY + size * (compositeAsset.vesselCanvasOffsetY ?? 0));
+      } else {
+        const maskFit = fitAlphaContentToRect({
+          centerX: brothSurface.centerX,
+          centerY: brothSurface.centerY,
+          width: brothSurfaceSize.width,
+          height: brothSurfaceSize.height,
+        }, compositeAsset.geometryMask.alphaBounds);
+        geometryMask.width = maskFit.width;
+        geometryMask.height = maskFit.height;
+        geometryMask.position.set(maskFit.centerX, maskFit.centerY);
+      }
       composite.mask = geometryMask;
       app.stage.addChild(geometryMask, composite);
       host.dataset.noodleSoupGeometryMask = compositeAsset.geometryMask.assetId;
@@ -1001,7 +1010,34 @@ function drawDish(
   const bowlHeight = size * artBounds.height;
   const bowlLeft = cx - bowlWidth / 2;
   const bowlTop = dishLayout.bowlCenterY - bowlHeight / 2;
-  if (bowlFrontTexture && bowlTexture) {
+  if (vessel.frontOcclusionMaskPath && bowlTexture) {
+    const path = vessel.frontOcclusionMaskPath;
+    const frontMask = new Graphics().moveTo(
+      bowlLeft + path.start.x * bowlWidth,
+      bowlTop + path.start.y * bowlHeight,
+    );
+    for (const curve of path.curves) {
+      frontMask.quadraticCurveTo(
+        bowlLeft + curve.control.x * bowlWidth,
+        bowlTop + curve.control.y * bowlHeight,
+        bowlLeft + curve.end.x * bowlWidth,
+        bowlTop + curve.end.y * bowlHeight,
+      );
+    }
+    frontMask.lineTo(bowlLeft + bowlWidth, bowlTop + bowlHeight)
+      .lineTo(bowlLeft, bowlTop + bowlHeight)
+      .closePath()
+      .fill({ color: 0xffffff });
+    frontMask.eventMode = "none";
+    const frontRim = new Sprite(bowlTexture);
+    frontRim.eventMode = "none";
+    frontRim.anchor.set(0.5);
+    frontRim.width = bowlWidth;
+    frontRim.height = bowlHeight;
+    frontRim.position.set(cx, dishLayout.bowlCenterY);
+    frontRim.mask = frontMask;
+    app.stage.addChild(frontMask, frontRim);
+  } else if (bowlFrontTexture && bowlTexture) {
     const frontMask = new Sprite(bowlFrontTexture);
     frontMask.eventMode = "none";
     frontMask.anchor.set(0.5);

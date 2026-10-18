@@ -60,6 +60,11 @@ export interface PrototypeVessel {
   /** Optional underlay center offset in main-vessel-width units. */
   underlayOffset?: { x: number; y: number };
   frontOcclusionMaskAssetId?: string;
+  /** Vessel-specific curved front edge in normalized canvas coordinates, used when an image mask hides too much food. */
+  frontOcclusionMaskPath?: {
+    start: { x: number; y: number };
+    curves: { control: { x: number; y: number }; end: { x: number; y: number } }[];
+  };
 }
 
 export const prototypeVessels = vesselSource.vessels as PrototypeVessel[];
