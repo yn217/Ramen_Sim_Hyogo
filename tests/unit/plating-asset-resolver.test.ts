@@ -18,6 +18,7 @@ it.each([
   ["vessel.black_glaze_bowl", "BRO001", "NSC011", "nsc011-bwl021-bro001-ndl015-v1.json", null],
   ["vessel.tamba_ware_bowl", "BRO001", "NSC012", "nsc012-bwl027-bro001-ndl015-v1.json", null],
   ["vessel.tamba_ware_bowl", "BRO006", "NSC013", "nsc013-bwl027-bro006-ndl015-v1.json", null],
+  ["vessel.tamba_ware_bowl", "BRO002", "NSC014", "nsc014-bwl027-bro002-ndl015-v1.json", null],
 ] as const)("resolves %s %s broth+noodle as a single composite", (vesselId, brothId, assetId, metadataPath, geometryMaskId) => {
   const composite = resolveNoodleSoupComposite(vesselId, brothId, "NDL015");
   expect(composite).toMatchObject({ id: assetId });
@@ -37,6 +38,32 @@ it("keeps the Tamba miso composite's measured alpha bounds and content hash in s
   const path = "assets/food/noodle-soup-composites/nsc013-bwl027-bro006-ndl015-v1.png";
   const png = readFileSync(path);
   const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc013-bwl027-bro006-ndl015-v1.json", "utf8")) as {
+    canvas: { width: number; height: number; alphaBoundsThreshold: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
+    bytes: number;
+    sha256: string;
+  };
+  const decoded = decodeRgbaPngAlpha(png);
+  let left = decoded.width;
+  let top = decoded.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < decoded.height; y += 1) for (let x = 0; x < decoded.width; x += 1) {
+    if (decoded.alpha[y * decoded.width + x]! <= metadata.canvas.alphaBoundsThreshold) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
+  expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
+  expect(png.byteLength).toBe(metadata.bytes);
+  expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+});
+
+it("keeps the Tamba paitan composite's measured alpha bounds and content hash in sync", () => {
+  const path = "assets/food/noodle-soup-composites/nsc014-bwl027-bro002-ndl015-v1.png";
+  const png = readFileSync(path);
+  const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc014-bwl027-bro002-ndl015-v1.json", "utf8")) as {
     canvas: { width: number; height: number; alphaBoundsThreshold: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
     bytes: number;
     sha256: string;

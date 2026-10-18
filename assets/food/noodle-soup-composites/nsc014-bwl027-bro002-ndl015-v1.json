@@ -1,0 +1,33 @@
+{
+  "id": "NSC014",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc012_bwl027_bro002_ndl015",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc014",
+  "sourceAssets": ["NSC012", "BWL027", "BRO002", "NDL015"],
+  "vesselId": "vessel.tamba_ware_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO002",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "seed": null,
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 114, "top": 142, "rightExclusive": 1469, "bottomExclusive": 860 }
+  },
+  "bytes": 1165956,
+  "sha256": "31f0e149523a82c42c10dfd67e2be3e889ce49838e748df97d791e3f7fee0193",
+  "reviewNotes": [
+    "One inseparable BRO002 chicken paitan broth and NDL015 noodle image; no separate broth or noodle runtime layer.",
+    "Center strands are long, straight and parallel along the bowl's long axis; only the liquid perimeter follows the oval perspective.",
+    "Derived from NSC012 for the same BWL027 geometry; measured alpha bounds differ by at most two pixels.",
+    "Draft runtime art only; visual acceptance, third-party rights, and release approval remain pending."
+  ]
+}
