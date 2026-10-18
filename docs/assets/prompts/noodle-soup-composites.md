@@ -448,3 +448,15 @@ Edit NSC012 only. Change only clear chicken broth to silky ivory BRO002 paitan w
 ### Derivation prompt
 
 Edit NSC012 only. Change only the broth appearance from clear golden chicken broth to BRO007 vegetable potage: silky pale gold, gently creamy and lightly opaque, with restrained fine vegetable texture. Preserve the exact BWL027 liquid oval, camera, transparency, canvas, waterline, scale, and noodle layout. Keep the existing noodles straight and parallel through the center; soup and noodles remain one inseparable image. No toppings, garnish, bowl, rim, table, props, background, external shadows, text, logo, or watermark. Draft only, not distribution-approved.
+
+## NSC038 — 黒釉丼・魚介清湯・中央直線整列細麺
+
+- 用途：`vessel.black_glaze_bowl × BRO004 × NDL015` の麺＋スープ一体画像
+- 生成元：NSC011を参照編集。元の濃い橙金色から、BRO004の淡い麦わら琥珀色の魚介清湯へ変更
+- 出力：透過PNG 1562×1007、alphaBounds `{left:65, top:182, rightExclusive:1498, bottomExclusive:859}`。PixiでNSC011の黒釉丼専用液面maskを使用
+- 状態：draft、runtime表示候補。Pixi合成の視覚確認・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc038-bwl021-bro004-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC011 only. Transform its saturated orange-gold chicken broth into visibly lighter, less saturated pale straw-amber clear BRO004 seafood dashi, with sparse tiny iridescent oil highlights. Preserve the exact black-glaze bowl liquid silhouette, camera, waterline, canvas, placement and every existing long straight dense parallel NDL015 center strand. Keep broth and noodles inseparable in one transparent PNG. No bowl, toppings, garnish, background, outer glow, props, text, logo or watermark. Draft only, not distribution-approved.

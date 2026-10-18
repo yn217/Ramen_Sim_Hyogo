@@ -5909,6 +5909,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC012",
       "depends_on": ["BWL027", "BRO007", "NDL015", "NSC012"]
+    },
+    {
+      "id": "NSC038",
+      "group": "broths-noodles-oils",
+      "name_ja": "黒釉丼・魚介清湯・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc038-bwl021-bro004-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL021 seafood-dashi and straight-center noodle composite",
+      "production_method": "openai_image_generation_reference_edit_from_nsc011",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc038",
+      "prompt_en": "Edit NSC011 only. Transform the saturated orange-gold chicken broth into visibly lighter, less saturated pale straw-amber clear BRO004 seafood dashi. Preserve exact liquid geometry, camera, waterline and straight parallel center noodles. Keep broth and noodles inseparable.",
+      "source_assets": ["NSC011", "BWL021", "BRO004", "NDL015"],
+      "vesselId": "vessel.black_glaze_bowl",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO004",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v1",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 65, "top": 182, "rightExclusive": 1498, "bottomExclusive": 859 } },
+      "sha256": "859db68040336ac467fa4e7a1483dfa565133c0a70c713abb4d5de22d35216b6",
+      "bytes": 1277258,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC011",
+      "depends_on": ["BWL021", "BRO004", "NDL015", "NSC011"]
     }
   ]
 }
