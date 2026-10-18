@@ -110,6 +110,7 @@
 /* ---- Tasting Stage 2 (#92-C): the dish leaves, Koharu's reaction and a large rank take the stage. Food-free by rule. ---- */
 .tasting-stage[data-stage2="true"] { opacity: 0; transition: opacity .45s ease; }
 .tasting-stage2 { position: absolute; left: calc(var(--u) * 400); top: 0; width: calc(var(--u) * 1020); height: calc(var(--u) * 1080); overflow: hidden; pointer-events: none; animation: tasting-fade-in .55s ease-out both; }
+.tasting-stage2__draft-fx { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 3; mix-blend-mode: screen; opacity: .82; }
 .tasting-stage2__light { position: absolute; inset: 0; }
 .tasting-stage2__rough { position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * 420); height: calc(var(--u) * 640); transform: translateX(-50%); }
 .tasting-stage2__rough i { position: absolute; display: block; }
