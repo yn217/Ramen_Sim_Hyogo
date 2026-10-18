@@ -4,9 +4,9 @@
 
 ユーザー提供の地図画像を、ラーメン製作ゲームの兵庫五国マップの目標リファレンスとして採用する。既存のマップ画面・地域ID・解放順・イベント進行を変更せず、背景表現とルート表現の基準として扱う。
 
-- 素材: [`hyogo-routes-illustrated-draft-v1.png`](../../assets/maps/reference/hyogo-routes-illustrated-draft-v1.png)
+- 素材: [`hyogo-routes-illustrated-selected-v2.png`](../../assets/maps/reference/hyogo-routes-illustrated-selected-v2.png)
 - サイズ: 1672×941 / 16:9
-- 状態: selected reference / opt-in review integration (DEV only) / draft
+- 状態: selected reference / opt-in review integration (DEV only) / draft; UI実装・本番統合は未実施
 - 作成元: ユーザー提供画像
 - 画像内の地名・ルート・装飾は視覚参考。ゲーム内のテキストとノードは既存データおよびDOM/SVGで管理する。
 
@@ -32,3 +32,7 @@
 - 実装時は背景、ルート、地域ノード、選択ハイライト、情報パネルを分離し、既存の地域IDと5地域自由順を維持する。
 - 既存のマップSVG・イベント進行・保存データを破壊しない。
 - この登録は画像の採用候補を確定したもので、配布権利・最終アセット承認を意味しない。
+
+## 登録履歴
+
+- v2: ユーザー指定画像を採用参照として追加。既存の v1 ドラフトは比較用に保持する。
