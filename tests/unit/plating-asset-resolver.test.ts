@@ -40,6 +40,7 @@ it.each([
   ["vessel.tamba_ware_bowl", "BRO007", "NSC037", "nsc037-bwl027-bro007-ndl015-v1.json", "NSC012"],
   ["vessel.tamba_ware_bowl", "BRO004", "NSC039", "nsc039-bwl027-bro004-ndl015-v1.json", "NSC012"],
   ["vessel.tamba_ware_bowl", "BRO005", "NSC040", "nsc040-bwl027-bro005-ndl015-v1.json", "NSC012"],
+  ["vessel.tamba_ware_bowl", "BRO003", "NSC043", "nsc043-bwl027-bro003-ndl015-v1.json", "NSC012"],
   ["vessel.divided_platter", "BRO002", "NSC023", "nsc023-bwl006-bro002-ndl015-v1.json", "NSC004"],
   ["vessel.divided_platter", "BRO006", "NSC024", "nsc024-bwl006-bro006-ndl015-v1.json", "NSC004"],
   ["vessel.divided_platter", "BRO003", "NSC025", "nsc025-bwl006-bro003-ndl015-v1.json", "NSC004"],
