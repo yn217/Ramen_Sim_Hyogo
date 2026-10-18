@@ -8,7 +8,7 @@
 - 制作画面（NSC013）: [`nsc013-runtime-audit-1600x900.png`](../ui-skin/screenshots/cooking-layout/nsc013-runtime-audit-1600x900.png)
 - 試食結果: [`tasting-result-1600x900.png`](screenshots/nsc013/tasting-result-1600x900.png)
 - 地図実画面: [`hyogo-map-reference-preview-1920x1080.png`](screenshots/map-reference/hyogo-map-reference-preview-1920x1080.png)
-- 地図目標リファレンス: [`hyogo-routes-illustrated-draft-v1.png`](../../assets/maps/reference/hyogo-routes-illustrated-draft-v1.png)
+- 地図目標リファレンス: [`hyogo-routes-illustrated-selected-v2.png`](../../assets/maps/reference/hyogo-routes-illustrated-selected-v2.png)
 - 制作画面目標モックアップ（小春参照）: [`free-cooking-target-v2-koharu-draft.png`](mockups/free-cooking-target-v2-koharu-draft.png)
 - 生成条件: [`free-cooking-target-v2-koharu-draft.md`](../assets/prompts/free-cooking-target-v2-koharu-draft.md)
 - BWL004/NSC014実画面: [`bwl004-nsc014-1600x900.png`](screenshots/bwl004-review/bwl004-nsc014-1600x900.png)

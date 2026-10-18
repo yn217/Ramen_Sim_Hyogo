@@ -124,7 +124,7 @@ const bowlPreviewUrls = import.meta.glob("../../../assets/food/bowls/*/*.png", {
 const foodImageUrls = import.meta.glob("../../../assets/food/**/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyMapImages = import.meta.glob(["../../../assets/backgrounds/harbor-kitchen-20261012.png", "../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyMapBackground = Object.entries(storyMapImages).find(([path]) => path.endsWith("harbor-kitchen-20261012.png"))?.[1];
-const mapReferenceBackground = new URL("../../../assets/maps/reference/hyogo-routes-illustrated-draft-v1.png", import.meta.url).href;
+const mapReferenceBackground = new URL("../../../assets/maps/reference/hyogo-routes-illustrated-selected-v2.png", import.meta.url).href;
 const storyMapPortrait = Object.entries(storyMapImages).find(([path]) => path.includes("CH001_base_standing.png"))?.[1];
 const manifestAudioAssets = (assetManifest.assets as { id: string; group: string; status: string; deliverable: string; releaseAllowed?: boolean; licenseStatus?: string; placeholder?: boolean }[]).filter((asset) => asset.group === "audio");
 const toppingSlotSkin = getRole("slot.topping", "stateSprite");
