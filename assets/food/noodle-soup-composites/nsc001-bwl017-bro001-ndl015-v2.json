@@ -1,7 +1,8 @@
 {
   "id": "NSC001",
   "status": "draft",
-  "runtimeUse": true,
+  "runtimeUse": false,
+  "supersededByAssetId": "NSC027",
   "releaseAllowed": false,
   "licenseStatus": "pending",
   "productionMethod": "openai_image_generation_and_edit",

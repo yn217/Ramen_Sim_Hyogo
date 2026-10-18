@@ -2,14 +2,31 @@
 
 通常ラーメンの麺とスープは同一のRGBA画像に描き、別々のPixiレイヤーへ分解しない。つけ麺だけは麺皿とつけ汁の器が別なので、それぞれの領域へ個別に描画できる。
 
-## NSC001 — 藍波丼・鶏清湯・整列細麺
+## NSC001 — 藍波丼・鶏清湯・旧候補（中央麺が波状）
 
-- 用途：`vessel.indigo_bowl × BRO001 × NDL015` のランタイム用一体ベース
+- 用途：NSC027に置き換え済みの旧候補。中央麺が波状のためランタイムでは使用しない
 - 参照：BWL017は器の斜め視点と内側液面の形状、BRO009は清湯の色・油膜、NDL015は細い平行麺の並び方
 - 出力：透過PNG 1860×845。器、手前縁、具材は含めない
-- 状態：draft。画面表示用に限りruntime使用可。release不可・ライセンス/品質承認待ち
+- 状態：draft、`runtimeUse:false`。品質不適合としてNSC027が後継。旧ファイルは履歴のため保持。release不可・ライセンス承認待ち
 - 生成：組み込みImageGen。初稿を確認後、麺・スープの一体感を保って液面を横長・浅めへ編集。生成seedはツールから提供されていないため未記録
 - ファイル：`assets/food/noodle-soup-composites/nsc001-bwl017-bro001-ndl015-v2.png`
+
+## NSC027 — 藍波丼・鶏清湯・中央直線整列細麺
+
+- 用途：`vessel.indigo_bowl × BRO001 × NDL015` の新しいランタイム一体ベース
+- 中央は長く密な直線・平行麺。器の透視による曲率は外周だけに限定し、麺とスープは一枚のRGBA画像に含める
+- 出力：透過PNG 1860×845。液面alphaBounds `{left:20,top:139,rightExclusive:1836,bottomExclusive:718}`
+- Pixi液面フィットでBWL017へ配置。器・具材・独立麺レイヤーは含めない
+- 状態：draft、runtime使用可、release不可。視覚受入・ライセンス承認待ち
+- ファイル：`assets/food/noodle-soup-composites/nsc027-bwl017-bro001-ndl015-v3.png`
+
+## NSC028 — 藍波丼・鶏白湯・中央直線整列細麺
+
+- 用途：`vessel.indigo_bowl × BRO002 × NDL015` のランタイム一体ベース
+- NSC027の液面形状をマスク基準として、白湯の見た目だけを変える。中央直線麺と配置を維持し、麺とスープは一枚のRGBA画像
+- 出力：透過PNG 1860×845。NSC027をgeometry maskとして使用
+- 状態：draft、runtime使用可、release不可。視覚受入・ライセンス承認待ち
+- ファイル：`assets/food/noodle-soup-composites/nsc028-bwl017-bro002-ndl015-v1.png`
 
 ### Generation prompt
 

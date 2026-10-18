@@ -142,6 +142,8 @@ test("Pixi renders registered white-bowl soup/noodle variants as one composite a
 });
 
 for (const variant of [
+  { vesselId: "vessel.indigo_bowl", geometryMaskId: null, brothId: "BRO001", compositeId: "NSC027", name: "indigo bowl straight-center chicken broth", screenshot: "bwl017-bro001-integrated-noodle-soup-v3.png" },
+  { vesselId: "vessel.indigo_bowl", geometryMaskId: "NSC027", brothId: "BRO002", compositeId: "NSC028", name: "indigo bowl straight-center chicken paitan", screenshot: "bwl017-bro002-integrated-noodle-soup.png" },
   { vesselId: "vessel.ivory_bowl", geometryMaskId: "NSC003", brothId: "BRO005", compositeId: "NSC008", name: "beef consommé", screenshot: "bwl019-bro005-integrated-noodle-soup.png" },
   { vesselId: "vessel.ivory_bowl", geometryMaskId: "NSC003", brothId: "BRO006", compositeId: "NSC009", name: "miso", screenshot: "bwl019-bro006-integrated-noodle-soup.png" },
   { vesselId: "vessel.ivory_bowl", geometryMaskId: "NSC003", brothId: "BRO007", compositeId: "NSC010", name: "vegetable potage", screenshot: "bwl019-bro007-integrated-noodle-soup.png" },

@@ -41,9 +41,19 @@ const blackGlazeLiquidGeometry = {
 
 const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>> = {
   "vessel.indigo_bowl|BRO001|NDL015": {
-    id: "NSC001",
-    url: new URL("../../../assets/food/noodle-soup-composites/nsc001-bwl017-bro001-ndl015-v2.png", import.meta.url).href,
-    alphaBounds: { left: 19 / 1860, top: 141 / 845, right: 1844 / 1860, bottom: 715 / 845 },
+    id: "NSC027",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc027-bwl017-bro001-ndl015-v3.png", import.meta.url).href,
+    alphaBounds: { left: 20 / 1860, top: 139 / 845, right: 1836 / 1860, bottom: 718 / 845 },
+  },
+  "vessel.indigo_bowl|BRO002|NDL015": {
+    id: "NSC028",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc028-bwl017-bro002-ndl015-v1.png", import.meta.url).href,
+    alphaBounds: { left: 23 / 1860, top: 132 / 845, right: 1831 / 1860, bottom: 723 / 845 },
+    geometryMask: {
+      assetId: "NSC027",
+      url: new URL("../../../assets/food/noodle-soup-composites/nsc027-bwl017-bro001-ndl015-v3.png", import.meta.url).href,
+      alphaBounds: { left: 20 / 1860, top: 139 / 845, right: 1836 / 1860, bottom: 718 / 845 },
+    },
   },
   "vessel.french_soup_plate|BRO001|NDL015": {
     id: "NSC002",

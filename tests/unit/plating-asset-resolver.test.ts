@@ -7,6 +7,8 @@ import type { RecipeSlot } from "../../src/systems/cooking/prototype/index.js";
 import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
 
 it.each([
+  ["vessel.indigo_bowl", "BRO001", "NSC027", "nsc027-bwl017-bro001-ndl015-v3.json", null],
+  ["vessel.indigo_bowl", "BRO002", "NSC028", "nsc028-bwl017-bro002-ndl015-v1.json", "NSC027"],
   ["vessel.french_soup_plate", "BRO001", "NSC002", "nsc002-bwl023-bro001-ndl015-v2.json", "NSC002"],
   ["vessel.french_soup_plate", "BRO002", "NSC020", "nsc020-bwl023-bro002-ndl015-v1.json", "NSC002"],
   ["vessel.french_soup_plate", "BRO006", "NSC021", "nsc021-bwl023-bro006-ndl015-v1.json", "NSC002"],
@@ -74,6 +76,14 @@ it("keeps the superseded Tamba miso candidate out of runtime selection", () => {
   expect(manifest.assets.find((asset) => asset.id === "NSC013")).toMatchObject({ status: "draft", runtimeUse: false });
   expect(metadata).toMatchObject({ id: "NSC013", runtimeUse: false, supersededByAssetId: "NSC015" });
   expect(resolveNoodleSoupComposite("vessel.tamba_ware_bowl", "BRO006", "NDL015")?.id).toBe("NSC015");
+});
+
+it("keeps the wavy-center indigo-bowl candidate out of runtime selection", () => {
+  const manifest = JSON.parse(readFileSync("data/assets/asset-manifest.json", "utf8")) as { assets: { id: string; status: string; runtimeUse: boolean; supersededByAssetId?: string }[] };
+  const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc001-bwl017-bro001-ndl015-v2.json", "utf8")) as { id: string; runtimeUse: boolean; supersededByAssetId: string };
+  expect(manifest.assets.find((asset) => asset.id === "NSC001")).toMatchObject({ status: "draft", runtimeUse: false, supersededByAssetId: "NSC027" });
+  expect(metadata).toMatchObject({ id: "NSC001", runtimeUse: false, supersededByAssetId: "NSC027" });
+  expect(resolveNoodleSoupComposite("vessel.indigo_bowl", "BRO001", "NDL015")?.id).toBe("NSC027");
 });
 
 it("keeps the Tamba paitan composite's measured alpha bounds and content hash in sync", () => {
