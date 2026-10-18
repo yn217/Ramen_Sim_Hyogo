@@ -1,0 +1,17 @@
+{
+  "assetId": "NSC012",
+  "status": "draft",
+  "releaseAllowed": false,
+  "vesselId": "vessel.indigo_bowl",
+  "vesselAssetId": "BWL017",
+  "soupVisualAssetId": "BRO001",
+  "noodleVisualAssetId": "NDL015",
+  "deliverable": "nsc012-bwl017-bro001-ndl015-natural-v1.png",
+  "canvas": { "width": 1254, "height": 1254, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 46, "top": 320, "rightExclusive": 1211, "bottomExclusive": 953 } },
+  "sourceLookdevMaster": "CMP012",
+  "compositionRule": "One inseparable noodle-and-soup layer; no bowl, toppings, background, text, or watermark.",
+  "runtimeUse": "candidate-only; do not map until BWL017 liquid-surface registration is verified in Pixi.",
+  "licenseStatus": "pending",
+  "sha256": "34dc6f4c28f358ef0adb8654bb00464e621c92463362c49138f8e703fe2240b6",
+  "bytes": 1212355
+}
