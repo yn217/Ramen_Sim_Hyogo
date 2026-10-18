@@ -96,6 +96,18 @@ Edit NSC002 only. Change the clear golden BRO001 broth to silky pale-gold BRO007
 
 Edit NSC002 only. Change the clear golden broth appearance to delicate clear BRO004 seafood dashi: pale amber, lightly translucent, with restrained tiny iridescent seafood-oil droplets. Preserve exactly the 1562×1007 transparent canvas, liquid alpha silhouette, shallow BWL023 camera and waterline, and every existing long fine straight parallel noodle strand aligned through the center. Noodles and soup remain one inseparable image. No plate, rim, toppings, garnish, utensils, props, background, text, logo, watermark, or external glow. Draft only, not distribution-approved.
 
+## NSC036 — 浅皿・牛骨コンソメ・中央直線整列細麺
+
+- 用途：`vessel.french_soup_plate × BRO005 × NDL015` の麺＋スープ一体画像
+- 生成元：NSC002を参照編集。BRO005の深い琥珀褐色で澄んだ牛骨コンソメへ変更し、液面・水位・中央直線麺を維持
+- 出力：透過PNG 1562×1007、alphaBounds `{left:75, top:143, rightExclusive:1489, bottomExclusive:899}`。PixiでNSC002の液面マスクを使用
+- 状態：draft、runtime表示候補。色味・器との合成・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc036-bwl023-bro005-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC002 only. Change only the broth into BRO005 beef-bone consommé: noticeably deeper amber-brown than the current golden liquid, still clear and translucent (not creamy), with refined small warm highlights. Preserve the exact transparent canvas, shallow-plate liquid silhouette, camera, level, and existing long straight parallel center noodles. Noodles and broth remain one inseparable image. No plate, toppings, garnish, props, background, external glow, text, logo, or watermark. Draft only, not distribution-approved.
+
 ### Generation prompt
 
 Create ONE inseparable painted image of orderly fine ramen noodles immersed in a moderately generous clear golden chicken broth. Use the empty indigo bowl reference for camera, perspective and inner basin shape only; do not include the bowl. Use the broth reference for texture/color and the fine parallel noodle reference for strand appearance. Center a shallow oblique elliptical pool with many parallel fine noodles across the center, naturally immersed with contact refraction and subtle submerged strands. Leave a small inset margin around the liquid edge. Polished semi-painterly 2D game food illustration, warm consistent light, transparent outside the food. No bowl, rim, plate, toppings, scallions, meat, egg, utensils, table, text, logo or watermark. One coherent food surface, not separable layers.
