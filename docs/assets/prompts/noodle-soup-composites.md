@@ -299,6 +299,19 @@ Edit NSC004 v2 only. Change only the broth appearance in both existing liquid zo
 
 Edit NSC004 only. Change only broth appearance in both existing liquid zones to rich savory warm-brown BRO006 miso with subtle fine miso texture and restrained oil sheen. Preserve the exact 1254×1254 transparent canvas, alpha silhouette, BWL006 compartment contours, camera, placement, scale, straight parallel NDL015 center noodles, broth-only upper-right well, and empty lower-right compartment. Keep noodles and broth as one inseparable image. No platter, toppings, garnish, utensils, background, text, logo, or watermark. Draft only, not distribution-approved.
 
+## NSC025 — 仕切り皿・豚骨・中央直線整列細麺
+
+- 用途：`vessel.divided_platter × BRO003 × NDL015`。麺＋豚骨スープと上右の豚骨スープ小区画を一枚に含める
+- 参照：NSC004 v2を基準に区画、液面形状、麺配置、カメラ、器キャンバスfitを固定。下右区画は空
+- 麺とスープ：分離しない一体画像。中心の麺は長く真っ直ぐな平行配置
+- 出力：透過PNG 1254×1254。NSC004を全キャンバス形状マスクとして使用
+- Pixi表示：BRO001/002/006と同じマスク、fit、前縁カーブで検収する。draft、権利/配布承認待ち
+- ファイル：`assets/food/noodle-soup-composites/nsc025-bwl006-bro003-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC004 only. Change only broth appearance in both existing liquid areas to creamy warm ivory-beige BRO003 pork-bone broth with subtle emulsified body and restrained oil sheen. Preserve the exact transparent 1254×1254 canvas, alpha silhouette, BWL006 compartment contours, camera, placement, scale, straight parallel NDL015 center noodles, broth-only upper-right well, and empty lower-right compartment. Keep noodles and broth inseparable in one image. No vessel, toppings, garnish, utensils, background, text, logo, or watermark. Draft only, not distribution-approved.
+
 ## NSC014 — 丹波焼モチーフ器・鶏白湯・中央直線整列細麺
 
 - 用途：`vessel.tamba_ware_bowl × BRO002 × NDL015`。NSC012と同じ器・麺構成の鶏白湯一体画像

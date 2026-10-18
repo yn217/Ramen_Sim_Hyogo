@@ -5540,6 +5540,36 @@
       "seed": null,
       "geometryMaskAssetId": "NSC004",
       "depends_on": ["BWL006", "BRO006", "NDL015", "NSC004"]
+    },
+    {
+      "id": "NSC025",
+      "group": "broths-noodles-oils",
+      "name_ja": "仕切り皿・豚骨・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc025-bwl006-bro003-ndl015-v1.png",
+      "format": "PNG RGBA 1254x1254; inseparable BWL006 pork-bone+noodle main basin and pork-bone-only dipping well",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc025",
+      "prompt_en": "Edit NSC004 only. Change broth appearance in both existing liquid zones to creamy warm ivory-beige BRO003 pork-bone broth. Preserve exact canvas, shape, placement, straight parallel noodles, upper-right broth-only well, and empty lower-right compartment. Keep noodles and broth inseparable.",
+      "source_assets": ["NSC004", "BWL006", "BRO003", "NDL015"],
+      "vesselId": "vessel.divided_platter",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO003",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-platter-v1",
+      "renderFitMode": "vessel-canvas",
+      "renderScale": 0.92,
+      "renderOffsetY": -0.024,
+      "canvas": { "width": 1254, "height": 1254, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 56, "top": 325, "rightExclusive": 1231, "bottomExclusive": 1045 } },
+      "sha256": "7d31daf1ddf73906e823a6006939b7b789ff89c2d8c2f56f02769d0813226f8a",
+      "bytes": 1132290,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC004",
+      "depends_on": ["BWL006", "BRO003", "NDL015", "NSC004"]
     }
   ]
 }

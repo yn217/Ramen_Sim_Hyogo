@@ -155,6 +155,7 @@ for (const variant of [
   { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: null, brothId: "BRO002", compositeId: "NSC014", name: "Tamba bowl straight-center chicken paitan", screenshot: "bwl027-bro002-integrated-noodle-soup.png" },
   { vesselId: "vessel.divided_platter", geometryMaskId: "NSC004", brothId: "BRO002", compositeId: "NSC023", name: "divided platter integrated chicken paitan", screenshot: "bwl006-bro002-integrated-noodle-soup.png" },
   { vesselId: "vessel.divided_platter", geometryMaskId: "NSC004", brothId: "BRO006", compositeId: "NSC024", name: "divided platter integrated miso", screenshot: "bwl006-bro006-integrated-noodle-soup.png" },
+  { vesselId: "vessel.divided_platter", geometryMaskId: "NSC004", brothId: "BRO003", compositeId: "NSC025", name: "divided platter integrated pork-bone", screenshot: "bwl006-bro003-integrated-noodle-soup.png" },
 ]) {
   test(`Pixi renders the ${variant.name} noodles as the ${variant.compositeId} inseparable composite`, async ({ page }) => {
     test.setTimeout(60_000);
