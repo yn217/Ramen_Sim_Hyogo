@@ -5260,6 +5260,33 @@
       "licenseStatus": "pending",
       "seed": null,
       "depends_on": ["BWL021", "BRO001", "NDL015"]
+    },
+    {
+      "id": "NSC012",
+      "group": "broths-noodles-oils",
+      "name_ja": "丹波焼モチーフ器・鶏清湯・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc012-bwl027-bro001-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; integrated BWL027 clear-chicken-broth and straight-center-noodle composition",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc012",
+      "prompt_en": "Create one transparent BWL027-specific liquid surface with clear golden BRO001 chicken broth and immersed NDL015 noodles. Keep the center strands straight, dense, and parallel along the bowl's long axis; only the perimeter follows the oval perspective. Exclude bowl and toppings.",
+      "source_assets": ["BWL027", "NSC003", "BRO001", "NDL015"],
+      "vesselId": "vessel.tamba_ware_bowl",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO001",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v1",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 114, "top": 144, "rightExclusive": 1468, "bottomExclusive": 858 } },
+      "sha256": "aed86aad12a3d55bce93564b06cfcd93cb196d6627572bc79ee8d5b116133ae9",
+      "bytes": 1304974,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "depends_on": ["BWL027", "BRO001", "NDL015"]
     }
   ]
 }

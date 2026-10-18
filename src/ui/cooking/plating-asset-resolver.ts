@@ -91,6 +91,11 @@ const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>
     url: new URL("../../../assets/food/noodle-soup-composites/nsc011-bwl021-bro001-ndl015-v1.png", import.meta.url).href,
     alphaBounds: { left: 65 / 1562, top: 184 / 1007, right: 1498 / 1562, bottom: 856 / 1007 },
   },
+  "vessel.tamba_ware_bowl|BRO001|NDL015": {
+    id: "NSC012",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc012-bwl027-bro001-ndl015-v1.png", import.meta.url).href,
+    alphaBounds: { left: 114 / 1562, top: 144 / 1007, right: 1468 / 1562, bottom: 858 / 1007 },
+  },
   "vessel.divided_platter|BRO001|NDL015": {
     id: "NSC004",
     url: new URL("../../../assets/food/noodle-soup-composites/nsc004-bwl006-bro001-ndl015-v2.png", import.meta.url).href,
