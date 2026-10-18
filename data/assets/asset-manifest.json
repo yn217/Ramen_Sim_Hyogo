@@ -5510,6 +5510,36 @@
       "seed": null,
       "geometryMaskAssetId": "NSC004",
       "depends_on": ["BWL006", "BRO002", "NDL015", "NSC004"]
+    },
+    {
+      "id": "NSC024",
+      "group": "broths-noodles-oils",
+      "name_ja": "仕切り皿・味噌・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc024-bwl006-bro006-ndl015-v1.png",
+      "format": "PNG RGBA 1254x1254; inseparable BWL006 miso+noodle main basin and miso-only dipping well",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc024",
+      "prompt_en": "Edit NSC004 only. Change broth appearance in both existing liquid zones to rich savory warm-brown BRO006 miso. Preserve exact canvas, shape, placement, straight parallel noodles, upper-right broth-only well, and empty lower-right compartment. Keep noodles and broth inseparable.",
+      "source_assets": ["NSC004", "BWL006", "BRO006", "NDL015"],
+      "vesselId": "vessel.divided_platter",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO006",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-platter-v1",
+      "renderFitMode": "vessel-canvas",
+      "renderScale": 0.92,
+      "renderOffsetY": -0.024,
+      "canvas": { "width": 1254, "height": 1254, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 53, "top": 324, "rightExclusive": 1229, "bottomExclusive": 1046 } },
+      "sha256": "17f0cab1070a18d9412d8d438316b6147c17f112d2bc66c301eaed12d110acd6",
+      "bytes": 1265711,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC004",
+      "depends_on": ["BWL006", "BRO006", "NDL015", "NSC004"]
     }
   ]
 }
