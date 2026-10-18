@@ -10,6 +10,7 @@ it.each([
   ["vessel.indigo_bowl", "BRO001", "NSC027", "nsc027-bwl017-bro001-ndl015-v3.json", null],
   ["vessel.indigo_bowl", "BRO002", "NSC028", "nsc028-bwl017-bro002-ndl015-v1.json", "NSC027"],
   ["vessel.indigo_bowl", "BRO003", "NSC029", "nsc029-bwl017-bro003-ndl015-v1.json", "NSC027"],
+  ["vessel.indigo_bowl", "BRO006", "NSC030", "nsc030-bwl017-bro006-ndl015-v1.json", "NSC027"],
   ["vessel.french_soup_plate", "BRO001", "NSC002", "nsc002-bwl023-bro001-ndl015-v2.json", "NSC002"],
   ["vessel.french_soup_plate", "BRO002", "NSC020", "nsc020-bwl023-bro002-ndl015-v1.json", "NSC002"],
   ["vessel.french_soup_plate", "BRO006", "NSC021", "nsc021-bwl023-bro006-ndl015-v1.json", "NSC002"],
