@@ -212,6 +212,12 @@ const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>
     alphaBounds: { left: 65 / 1562, top: 182 / 1007, right: 1498 / 1562, bottom: 859 / 1007 },
     geometryMask: blackGlazeLiquidGeometry,
   },
+  "vessel.black_glaze_bowl|BRO005|NDL015": {
+    id: "NSC041",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc041-bwl021-bro005-ndl015-v1.png", import.meta.url).href,
+    alphaBounds: { left: 65 / 1562, top: 181 / 1007, right: 1498 / 1562, bottom: 858 / 1007 },
+    geometryMask: blackGlazeLiquidGeometry,
+  },
   "vessel.tamba_ware_bowl|BRO001|NDL015": {
     id: "NSC012",
     url: new URL("../../../assets/food/noodle-soup-composites/nsc012-bwl027-bro001-ndl015-v1.png", import.meta.url).href,

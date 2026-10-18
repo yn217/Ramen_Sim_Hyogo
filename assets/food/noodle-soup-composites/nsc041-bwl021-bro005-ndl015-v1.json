@@ -1,0 +1,33 @@
+{
+  "id": "NSC041",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc011",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc041",
+  "sourceAssets": ["NSC011", "BWL021", "BRO005", "NDL015"],
+  "vesselId": "vessel.black_glaze_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO005",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC011",
+  "seed": null,
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 65, "top": 181, "rightExclusive": 1498, "bottomExclusive": 858 }
+  },
+  "bytes": 1298049,
+  "sha256": "82c5feeae28626e69a54fd8ac2e42ed471a2efd70c7e1d31e53577e864bbae3e",
+  "reviewNotes": [
+    "One inseparable image contains clear deep-amber BRO005 consommé and straight parallel NDL015 center noodles.",
+    "Derived from NSC011; Pixi clips it to the black-glaze bowl liquid geometry mask.",
+    "Draft only; composed fit, human acceptance, distribution, and rights approval remain pending."
+  ]
+}
