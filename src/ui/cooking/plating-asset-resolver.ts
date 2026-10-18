@@ -23,6 +23,11 @@ const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>
     url: new URL("../../../assets/food/noodle-soup-composites/nsc002-bwl023-bro001-ndl015-v1.png", import.meta.url).href,
     alphaBounds: { left: 77 / 1562, top: 152 / 1007, right: 1487 / 1562, bottom: 896 / 1007 },
   },
+  "vessel.ivory_bowl|BRO001|NDL015": {
+    id: "NSC003",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc003-bwl019-bro001-ndl015-v1.png", import.meta.url).href,
+    alphaBounds: { left: 63 / 1562, top: 105 / 1007, right: 1505 / 1562, bottom: 902 / 1007 },
+  },
 };
 
 /** Resolves only exact, produced combinations; unknown tuples never fall back to split artwork. */

@@ -31,3 +31,17 @@ Preserve the noodle-and-soup composite's parallel noodles, clear golden broth, p
 ### Generation prompt
 
 Produce one inseparable transparent food-surface illustration for the shallow gold-rimmed ivory soup plate BWL023. Use its elevated oblique camera and central recessed basin shape. Use the finished BWL023 hero concept only to understand where food sits in the recessed center; do not reproduce its plate or toppings. Use the clear golden broth reference for color/texture and the fine parallel noodle reference for arrangement. Create a shallow wide oblique ellipse of clear golden chicken broth with tidy thin noodles running diagonally across the basin, immersed and touching the liquid with subtle submerged strands and refraction. Leave the decorative plate rim outside the food. Polished semi-painterly 2D game food art with soft warm highlights. Transparent outside the food. No vessel, plate, rim, toppings, meat, egg, scallion, props, table, background, text, logo, or watermark.
+
+## NSC003 — 白磁鉢・鶏清湯・直線整列細麺（完成見本CMP010から派生）
+
+- 用途：`vessel.ivory_bowl × BRO001 × NDL015` のランタイム用一体ベース
+- 先行完成見本：CMP010（ユーザー写真を麺の並びだけに参照し、白磁鉢BWL019に鶏清湯・中央が直線平行の麺・代表具材を盛った flattened hero master）
+- 派生方法：CMP010を唯一の配置・水位・視点・照明の基準にし、器と具材だけを除去。中央の麺線は直線・平行のまま、麺とスープは接触・沈み・反射を含め一枚のまま保持。外側のカーブは麺でなく器の内形/遠近で表現
+- 出力：透過PNG 1562×1007。同じキャンバス上の座標を維持し、器・具材・器由来の影を含めない
+- 状態：draft。画面表示用に限りruntime使用可。release不可・ライセンス/品質承認待ち
+- 生成：組み込みImageGenでCMP010から編集。seedは提供されていないため未記録
+- ファイル：`assets/food/noodle-soup-composites/nsc003-bwl019-bro001-ndl015-v1.png`
+
+### Derivation prompt
+
+Derive from CMP010, the exact completed-dish master for BWL019. Keep only its clear golden chicken broth and fine noodles as one inseparable surface; remove the porcelain bowl and all toppings (pork and green shoots). Preserve CMP010's exact 1562×1007 canvas, camera, perspective, food placement, liquid boundary, waterline, lighting, colors, and noodle/liquid contact. Keep the center noodles straight, dense and parallel as in the master; the bowl perspective creates the curved outer boundary, not curved strands. Do not resize, rotate, shift, or redesign. Transparent everywhere outside the single broth-and-noodle composite. No bowl/rim, topping fragments, tabletop, background, props, text, or watermark. Draft runtime art only; not distribution-approved.

@@ -1,0 +1,34 @@
+{
+  "assetId": "CMP009",
+  "status": "draft",
+  "runtimeUse": false,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_then_cleanup_edit",
+  "output": "assets/food/lookdev/vessel-hero-masters-20261018/cmp009-bwl019-reference-based-v2.png",
+  "canvas": { "width": 1562, "height": 1007, "channels": "RGBA" },
+  "sha256": "aace466250e4967527ec5070e157e03790157d1886499bbb66aa0f8f313c9811",
+  "bytes": 2036829,
+  "seed": null,
+  "vesselId": "vessel.ivory_bowl",
+  "vesselAssetId": "BWL019",
+  "soupAssetId": "BRO009",
+  "noodleAssetId": "NDL015",
+  "supportingReferences": ["TOP027", "TOP006 (excluded from final dish)"],
+  "cameraVersion": "oblique-3q-v1",
+  "includedVisuals": ["clear chicken broth", "aligned fine noodles", "braised pork slices", "nori", "scallion"],
+  "sourceAssets": [
+    "assets/food/bowls/bwl002/bwl002-oblique-v1.png",
+    "assets/food/broths/bro001-oblique-v5.png",
+    "assets/food/noodles/ndl001-oblique-v10.png",
+    "assets/food/toppings/top008-oblique-v5.png",
+    "assets/food/toppings/top006-oblique-v5.png"
+  ],
+  "promptDocument": "docs/assets/prompts/ramen-vessel-hero-masters-20261018.md#cmp009",
+  "reviewNotes": [
+    "Flattened reference-only completed-dish hero master; never load as runtime artwork.",
+    "Generated bowl preserves the input's general silhouette and camera; pixel-perfect bowl identity remains to be compared and reviewed.",
+    "A few isolated alpha-edge specks remain outside the silhouette; retain draft status and clean manually if this master is selected for derivation.",
+    "The rendered dish is a visual reference only; no topping gameplay slots or interactive assets are implied."
+  ]
+}

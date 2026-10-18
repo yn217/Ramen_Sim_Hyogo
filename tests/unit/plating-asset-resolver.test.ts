@@ -28,6 +28,21 @@ it("resolves only the exact registered noodle/soup composite and leaves other tu
   expect(shallowPlateMetadata).toMatchObject({ id: "NSC002", status: "draft", runtimeUse: true, releaseAllowed: false });
   expect(shallowPlatePng.byteLength).toBe(shallowPlateMetadata.bytes);
   expect(createHash("sha256").update(shallowPlatePng).digest("hex")).toBe(shallowPlateMetadata.sha256);
+  const whiteBowlComposite = resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO001", "NDL015");
+  expect(whiteBowlComposite).toMatchObject({
+    id: "NSC003",
+    alphaBounds: { left: 63 / 1562, top: 105 / 1007, right: 1505 / 1562, bottom: 902 / 1007 },
+  });
+  const whiteBowlPng = readFileSync(fileURLToPath(whiteBowlComposite!.url));
+  const whiteBowlMetadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc003-bwl019-bro001-ndl015-v1.json", "utf8")) as {
+    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
+    sourceAssets: string[];
+  };
+  expect(whiteBowlMetadata).toMatchObject({
+    id: "NSC003", status: "draft", runtimeUse: true, releaseAllowed: false, sourceAssets: ["BWL019", "CMP010", "BRO009", "NDL015"],
+  });
+  expect(whiteBowlPng.byteLength).toBe(whiteBowlMetadata.bytes);
+  expect(createHash("sha256").update(whiteBowlPng).digest("hex")).toBe(whiteBowlMetadata.sha256);
   expect(resolveNoodleSoupComposite("vessel.indigo_bowl", "BRO001", "NDL001")).toBeUndefined();
   expect(resolveNoodleSoupComposite("vessel.french_soup_plate", "BRO002", "NDL015")).toBeUndefined();
   expect(resolveNoodleSoupComposite("vessel.tsukemen_set", "BRO001", "NDL001")).toBeUndefined();
