@@ -257,8 +257,10 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
  */
 function TastingReactionStage({ rank }: { rank: { label: string; line: string; index: number; reviewFixture?: boolean } }) {
   const tier = rank.index <= 0 ? "sss" : rank.index === 1 ? "s" : rank.index === 2 ? "a" : "low";
+  const draftCelebrationFx = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sRankFx") === "draft";
   return (
     <div className="tasting-stage2" data-role="tasting.stage2" data-tier={tier} aria-label={rank.label} role="img">
+      {draftCelebrationFx && rank.index <= 1 ? <img className="tasting-stage2__draft-fx" src="/assets/ui/effects/tasting/s-rank-celebration-effect-draft-v1.png" alt="" aria-hidden="true" draggable={false} /> : null}
       <div className="tasting-stage2__light" aria-hidden="true" />
       <div className="tasting-stage2__rough" aria-hidden="true"><i className="t2-body" /><i className="t2-head" /><i className="t2-arm t2-arm--l" /><i className="t2-arm t2-arm--r" /><i className="t2-fx" /></div>
       <strong className="tasting-stage2__rank" aria-hidden="true">{rank.label}</strong>
