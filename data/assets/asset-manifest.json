@@ -5370,6 +5370,7 @@
       "releaseAllowed": false,
       "licenseStatus": "pending",
       "seed": null,
+      "geometryMaskAssetId": "NSC012",
       "depends_on": ["BWL027", "BRO002", "NDL015", "NSC012"]
     },
     {
@@ -5397,6 +5398,7 @@
       "releaseAllowed": false,
       "licenseStatus": "pending",
       "seed": null,
+      "geometryMaskAssetId": "NSC012",
       "depends_on": ["BWL027", "BRO006", "NDL015", "NSC012"]
     },
     {

@@ -230,7 +230,7 @@ Edit NSC016 only. Change only the soup appearance to rich savory warm amber-brow
 - 参照：BWL027で器の開口形状・斜め視点を参照し、NSC003で鶏清湯と麺表現を参照。器はゲーム内で別レイヤーのため出力には含めない
 - 麺：中心部は長くまっすぐな平行線。外周だけが液面の弧に沿う
 - 出力：透過PNG 1562×1007、alphaBoundsは素材メタデータに記録
-- 状態：draftだが液面輪郭が基準NSC012と一致しなかったためruntime不使用。NSC015に置換候補を記録。権利/配布承認未完了
+- 状態：draft。現行ランタイムのBRO001基準画像で、BRO002/006派生のgeometry mask元として使用。権利/配布承認未完了
 - ファイル：`assets/food/noodle-soup-composites/nsc012-bwl027-bro001-ndl015-v1.png`
 
 ### Production prompt
@@ -259,6 +259,8 @@ Edit NSC012 only. Change only the clear chicken soup to cloudy warm-brown BRO006
 - 出力：透過PNG 1562×1007。alphaBounds `{left:113, top:143, rightExclusive:1469, bottomExclusive:859}`。NSC012の `{114,144,1468,858}` との差は境界で最大1px
 - 状態：draft、Pixi表示候補。権利/配布承認未完了
 - ファイル：`assets/food/noodle-soup-composites/nsc015-bwl027-bro006-ndl015-v1.png`
+
+NSC014とNSC015はPixiでNSC012を共通geometry maskとして適用する。各スープ＋麺は一枚の合成画像のまま、液面輪郭だけを基準へ揃える。派生画像のalpha外周差をそのまま表示に反映させず、同一器で水位・輪郭が揺れないようにする。生成素材の状態はdraftのまま。
 
 ### Derivation prompt
 
