@@ -3,6 +3,7 @@
 - Status: `draft / review-only / not-runtime`
 - Source: ImageGen generation on 2026-10-18, using the supplied Koharu tasting references
 - Output: [`koharu-tasting-delight-s-rank-draft-v1.png`](../../design-review/reaction-drafts/koharu-tasting-delight-s-rank-draft-v1.png)
+- Transparent regeneration: [`koharu-tasting-delight-s-rank-draft-v2-transparent.png`](../../design-review/reaction-drafts/koharu-tasting-delight-s-rank-draft-v2-transparent.png)
 - Intended use: composition and pose reference for Issue #72 / #76 tasting reaction art
 - Runtime approval: `false`
 - Rights approval: `pending`
@@ -17,3 +18,8 @@ Create a high-quality game asset for Ramen Sim Hyogo: the official protagonist K
 - The generated PNG retains a dark/black background instead of clean alpha transparency.
 - It must not be placed in the game, marked approved, or used as the final S-rank reaction until a clean transparent regeneration and rights review are complete.
 - Final implementation must keep the rank label and UI text in DOM/CSS, not baked into the image.
+
+## v2 alpha verification
+
+- The v2 regeneration has PNG alpha at the corners (`alpha=0`) and opaque character pixels at the center; it is a transparent draft file.
+- It remains `draft / review-only / not-runtime` because the generated likeness and art quality still require project review and rights confirmation.

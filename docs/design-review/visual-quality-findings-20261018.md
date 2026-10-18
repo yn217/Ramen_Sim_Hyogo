@@ -14,6 +14,7 @@
 - BWL004/NSC014実画面: [`bwl004-nsc014-1600x900.png`](screenshots/bwl004-review/bwl004-nsc014-1600x900.png)
 - 試食結果実画面: [`tasting-result-final-1600x900.png`](screenshots/tasting-runtime/tasting-result-final-1600x900.png)
 - 試食リアクション構図ドラフト: [`koharu-tasting-delight-s-rank-draft-v1.png`](reaction-drafts/koharu-tasting-delight-s-rank-draft-v1.png)
+- 試食リアクション透明ドラフト: [`koharu-tasting-delight-s-rank-draft-v2-transparent.png`](reaction-drafts/koharu-tasting-delight-s-rank-draft-v2-transparent.png)
 
 ## 所見と優先度
 
