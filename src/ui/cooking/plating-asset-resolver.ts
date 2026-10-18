@@ -353,6 +353,20 @@ const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>
       fitMode: "vessel-canvas",
     },
   },
+  "vessel.divided_platter|BRO004|NDL015": {
+    id: "NSC045",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc045-bwl006-bro004-ndl015-v1.png", import.meta.url).href,
+    alphaBounds: { left: 41 / 1254, top: 351 / 1254, right: 1253 / 1254, bottom: 1097 / 1254 },
+    fitMode: "vessel-canvas",
+    vesselCanvasScale: 0.92,
+    vesselCanvasOffsetY: -0.024,
+    geometryMask: {
+      assetId: "NSC004",
+      url: new URL("../../../assets/food/noodle-soup-composites/nsc004-bwl006-bro001-ndl015-v2.png", import.meta.url).href,
+      alphaBounds: { left: 56 / 1254, top: 326 / 1254, right: 1228 / 1254, bottom: 1044 / 1254 },
+      fitMode: "vessel-canvas",
+    },
+  },
 };
 
 /** Resolves only exact, produced combinations; unknown tuples never fall back to split artwork. */

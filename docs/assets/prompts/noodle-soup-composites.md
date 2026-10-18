@@ -532,3 +532,16 @@ Use NSC011 as the exact black-glaze bowl composition and BRO007 only as the vege
 ### Derivation prompt
 
 Use NSC012 as the exact target composition and BRO003 only as the pork-bone broth appearance reference. Change the clear golden soup to creamy pale ivory-beige, softly emulsified tonkotsu. Preserve the Tamba bowl liquid silhouette, oblique camera, placement, and all long straight parallel center noodles. Keep noodles and broth in one inseparable RGBA image with true transparency outside. No bowl/rim, toppings, background, text, logo, or watermark. Draft only, not distribution-approved.
+
+## NSC045 — 仕切り皿・魚介清湯・中央直線整列細麺
+
+- 用途：`vessel.divided_platter × BRO004 × NDL015` の麺＋スープ一体画像
+- 生成元：NSC004を構図・仕切り領域の基準にし、BRO004を魚介清湯の色・質感参照として編集
+- 主領域の麺とスープは単一RGBA画像。小さな別区画のつけ汁はこの一体素材に含めず、既存の器面レイヤーで描画
+- 出力：透過PNG 1254×1254、alphaBounds `{left:41, top:351, rightExclusive:1253, bottomExclusive:1097}`。PixiでNSC004の形状マスクを適用
+- 状態：draft、runtime表示候補。実画面での色味・合成、権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc045-bwl006-bro004-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC004 only. Preserve its exact transparent 1254×1254 canvas, divided-platter perspective, main-basin liquid silhouette, waterline, and the long fine straight parallel noodle strands aligned through the center. Change only the main basin broth to clear, lightly translucent pale straw-amber BRO004 seafood dashi with restrained tiny oil highlights. Noodles and main-basin broth must remain one inseparable RGBA image. Keep the small separate dipping-broth well visually separate; do not add noodles, toppings, bowl, platter, props, background, text, logo, watermark, or external glow. Draft only, not distribution-approved.
