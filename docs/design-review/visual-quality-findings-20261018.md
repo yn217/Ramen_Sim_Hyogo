@@ -20,6 +20,7 @@
 - 設定実画面: [`settings-1600x900.png`](screenshots/settings-runtime/settings-1600x900.png)
 - 制作画面・チュートリアル後の実画面: [`save-notice-1600x900.png`](screenshots/save-runtime/save-notice-1600x900.png)
 - 制作画面（settled）: [`free-cooking-settled-1600x900.png`](screenshots/save-runtime/free-cooking-settled-1600x900.png)
+- 制作画面（settled・1280×720）: [`free-cooking-settled-1280x720.png`](screenshots/cooking-runtime/free-cooking-settled-1280x720.png)
 - ストーリーマップ実画面（チュートリアル表示中）: [`story-map-1600x900.png`](screenshots/story-runtime/story-map-1600x900.png)
 
 ## 所見と優先度
