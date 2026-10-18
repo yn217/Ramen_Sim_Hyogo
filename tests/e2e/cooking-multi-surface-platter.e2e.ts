@@ -141,38 +141,43 @@ test("Pixi renders registered white-bowl soup/noodle variants as one composite a
   await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl019-integrated-fish-clear-noodle-pixi-canvas.png" });
 });
 
-test("Pixi renders the beef-consomme noodles as the NSC008 inseparable composite", async ({ page }) => {
-  test.setTimeout(60_000);
-  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
-  const unlocked = new Set([
-    ...catalogue.ingredients.map((item) => item.unlockEventId),
-    ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
-  ]);
-  const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
-  recipe.vesselId = "vessel.ivory_bowl";
-  recipe.broth.visualAssetId = "BRO005";
-  recipe.noodles.visualAssetId = "NDL015";
-  recipe.slots = Array.from({ length: 12 }, () => null);
-  const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
-  const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
+for (const variant of [
+  { brothId: "BRO005", compositeId: "NSC008", name: "beef consommé", screenshot: "bwl019-bro005-integrated-noodle-soup.png" },
+  { brothId: "BRO006", compositeId: "NSC009", name: "miso", screenshot: "bwl019-bro006-integrated-noodle-soup.png" },
+]) {
+  test(`Pixi renders the ${variant.name} noodles as the ${variant.compositeId} inseparable composite`, async ({ page }) => {
+    test.setTimeout(60_000);
+    const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
+    const unlocked = new Set([
+      ...catalogue.ingredients.map((item) => item.unlockEventId),
+      ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
+    ]);
+    const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
+    recipe.vesselId = "vessel.ivory_bowl";
+    recipe.broth.visualAssetId = variant.brothId;
+    recipe.noodles.visualAssetId = "NDL015";
+    recipe.slots = Array.from({ length: 12 }, () => null);
+    const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
+    const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
 
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await page.addInitScript((savedRecord) => {
-    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
-  }, record);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "つづきから" }).click();
-  await page.getByRole("button", { name: "スキップ", exact: true }).click();
-  await expect(page.locator('[data-role="kitchen-tutorial"]')).toHaveCount(0);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.addInitScript((savedRecord) => {
+      localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
+    }, record);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "つづきから" }).click();
+    await page.getByRole("button", { name: "スキップ", exact: true }).click();
+    await expect(page.locator('[data-role="kitchen-tutorial"]')).toHaveCount(0);
 
-  const host = page.locator(".dish-canvas");
-  await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC008");
-  await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", "NSC003");
-  await expect(host).not.toHaveAttribute("data-noodle-soup-composite-status");
-  await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
-  await expect(host).not.toHaveAttribute("data-vessel-error");
-  await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl019-bro005-integrated-noodle-soup.png" });
-});
+    const host = page.locator(".dish-canvas");
+    await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", variant.compositeId);
+    await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", "NSC003");
+    await expect(host).not.toHaveAttribute("data-noodle-soup-composite-status");
+    await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
+    await expect(host).not.toHaveAttribute("data-vessel-error");
+    await host.locator("canvas").screenshot({ path: `docs/screenshots/${variant.screenshot}` });
+  });
+}
 
 test("Pixi draws noodles, dipping broth, and topping well on the divided platter's separate surfaces", async ({ page }) => {
   test.setTimeout(60_000);

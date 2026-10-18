@@ -143,3 +143,15 @@ Edit the NSC003 integrated noodle-and-broth image into a delicate pale amber fis
 ### Derivation prompt
 
 Edit NSC003 only. Change the clear chicken broth appearance to the deep golden-brown BRO005 beef consommé, guided by the BRO005 visual reference. Preserve the exact 1562×1007 transparent canvas, BWL019 liquid silhouette, camera, placement, lighting and long, straight, dense, parallel NDL015 center strands. Noodles remain immersed and physically connected to the broth; soup and noodles are one inseparable image. No bowl, rim, topping, garnish, props, text, logo, watermark or background. Draft runtime art only, not distribution-approved.
+
+## NSC009 — 白磁鉢・味噌スープ・直線整列細麺
+
+- 用途：`vessel.ivory_bowl × BRO006 × NDL015`。NSC003のBWL019用液面形状・カメラ・直線平行麺を維持した一体画像
+- 生成元：NSC003 v2を構図/麺/液面基準、BRO006を味噌色/質感参照として組み込みImageGenで編集
+- 出力：透過PNG 1562×1007。麺とスープは一枚。器・具材は含めない
+- 状態：draft、runtime表示候補。実画面の色/位置確認、権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc009-bwl019-bro006-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC003 only. Change the clear chicken broth to warm amber-brown BRO006 miso soup, with a slightly cloudy savory appearance and restrained oil sheen. Preserve the exact 1562×1007 transparent canvas, BWL019 liquid silhouette, camera, placement, lighting and long, straight, dense, parallel NDL015 center strands. Keep noodle immersion/contact and natural reflections; broth and noodles remain one inseparable image. No bowl, rim, topping, garnish, props, text, logo, watermark or background. Draft runtime art only, not distribution-approved.
