@@ -1212,6 +1212,7 @@ export function CookingWorkbenchScreen() {
               selectedSlotId={selectedSlotId}
               vesselMask={prototypeVesselMask}
               vesselLabel={text("proto.play.bowl")}
+              compositePendingLabel={text("proto.play.noodle_soup_composite_pending")}
               onDragStart={handleDragStart}
               onDragMove={handleDragMove}
               onDragEnd={handleDragEnd}
@@ -1247,6 +1248,7 @@ export function CookingWorkbenchScreen() {
         {zoomOpen && activeRecipe ? <BowlZoomModal title={text("proto.zoom.title")} closeLabel={text("proto.zoom.close")} zoomLabel={text("proto.zoom.levels")} zoom={zoomLevel} onZoom={setZoomLevel} onClose={closeZoom}>
           <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
             <PlatingCanvasBoundary key={zoomLevel} recipe={activeRecipe} selectedSlotId={null} vesselMask={prototypeVesselMask} vesselLabel={text("proto.zoom.title")}
+              compositePendingLabel={text("proto.play.noodle_soup_composite_pending")}
               onDragStart={() => false} onDragMove={() => { throw new Error("zoom_view_only"); }} onDragEnd={() => { throw new Error("zoom_view_only"); }} onDragCancel={() => undefined} onSelectSlot={() => undefined} />
           </Suspense>
         </BowlZoomModal> : null}
@@ -1377,7 +1379,7 @@ export function CookingWorkbenchScreen() {
           labels={{ dialog: text("proto.tasting.title"), stage: text("proto.tasting.stage"), skip: text("proto.tasting.skip"), replay: text("proto.tasting.replay"), back: text("proto.tasting.back"), commentTitle: text("proto.tasting.comment_title"), deltaLabel: text("proto.tasting.delta_label"), stampImproved: text("proto.tasting.stamp.improved") }}
           renderStage={(stageProps) => (
             <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
-              <TastingPixiStageBoundary {...stageProps} vesselLabel={text("proto.tasting.stage")} />
+              <TastingPixiStageBoundary {...stageProps} vesselLabel={text("proto.tasting.stage")} compositePendingLabel={text("proto.play.noodle_soup_composite_pending")} />
             </Suspense>
           )}
           onBackToEdit={closeTastingPresentation} /> : null}

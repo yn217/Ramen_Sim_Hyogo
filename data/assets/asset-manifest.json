@@ -5149,6 +5149,34 @@
       "licenseStatus": "pending",
       "seed": null,
       "depends_on": ["BWL019", "CMP010", "NSC003", "BRO004", "NDL015"]
+    },
+    {
+      "id": "NSC008",
+      "group": "broths-noodles-oils",
+      "name_ja": "白磁鉢・牛骨コンソメ・直線整列細麺 一体ベース v1",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc008-bwl019-bro005-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; integrated BWL019 beef-consomme and straight-center-noodle composition",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc008",
+      "prompt_en": "Edit NSC003 only: change the broth to BRO005 deep golden-brown beef consommé while preserving the BWL019 liquid silhouette, transparent canvas, camera and straight parallel NDL015 center strands. Keep broth and noodles inseparable in one image.",
+      "source_assets": ["BWL019", "NSC003", "BRO005", "NDL015"],
+      "vesselId": "vessel.ivory_bowl",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO005",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v1",
+      "renderFitMode": "liquid-surface",
+      "geometryMaskAssetId": "NSC003",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 62, "top": 87, "rightExclusive": 1504, "bottomExclusive": 904 } },
+      "sha256": "684f014dc2928830459d492b6ccf8c5b2bc4598fe9f6c384c574930a22e2734a",
+      "bytes": 1821210,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "depends_on": ["BWL019", "NSC003", "BRO005", "NDL015"]
     }
   ]
 }

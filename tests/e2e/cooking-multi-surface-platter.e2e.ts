@@ -76,6 +76,39 @@ test("Pixi renders straight-center noodles in the shallow BWL023 broth composite
   await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl023-straight-center-integrated-noodles.png" });
 });
 
+test("ordinary ramen without a registered composite shows the localized pending state, not split layers", async ({ page }) => {
+  test.setTimeout(60_000);
+  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
+  const unlocked = new Set([
+    ...catalogue.ingredients.map((item) => item.unlockEventId),
+    ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
+  ]);
+  const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
+  recipe.vesselId = "vessel.ivory_bowl";
+  recipe.broth.visualAssetId = "BRO006";
+  recipe.noodles.visualAssetId = "NDL015";
+  recipe.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
+  const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
+
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.addInitScript((savedRecord) => {
+    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
+  }, record);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "つづきから" }).click();
+  await page.getByRole("button", { name: "スキップ", exact: true }).click();
+  await expect(page.locator('[data-role="kitchen-tutorial"]')).toHaveCount(0);
+
+  const host = page.locator(".dish-canvas");
+  await expect(host).toHaveAttribute("data-noodle-soup-composite-pending", "true");
+  await expect(host).toHaveAttribute("data-noodle-soup-composite-status", "missing");
+  await expect(host.locator('[data-role="noodle-soup-composite-pending"]')).toHaveText("麺・スープ一体素材 準備中");
+  await expect(host).not.toHaveAttribute("data-noodle-soup-composite-asset");
+  await expect(host).toHaveAttribute("aria-label", /麺・スープ一体素材 準備中/);
+  await host.screenshot({ path: "docs/screenshots/bwl019-unregistered-composite-pending.png" });
+});
+
 test("Pixi renders registered white-bowl soup/noodle variants as one composite and never as split layers", async ({ page }) => {
   test.setTimeout(60_000);
   const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
@@ -106,6 +139,39 @@ test("Pixi renders registered white-bowl soup/noodle variants as one composite a
   await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
   await expect(host).not.toHaveAttribute("data-vessel-error");
   await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl019-integrated-fish-clear-noodle-pixi-canvas.png" });
+});
+
+test("Pixi renders the beef-consomme noodles as the NSC008 inseparable composite", async ({ page }) => {
+  test.setTimeout(60_000);
+  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
+  const unlocked = new Set([
+    ...catalogue.ingredients.map((item) => item.unlockEventId),
+    ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
+  ]);
+  const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
+  recipe.vesselId = "vessel.ivory_bowl";
+  recipe.broth.visualAssetId = "BRO005";
+  recipe.noodles.visualAssetId = "NDL015";
+  recipe.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
+  const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
+
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.addInitScript((savedRecord) => {
+    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
+  }, record);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "つづきから" }).click();
+  await page.getByRole("button", { name: "スキップ", exact: true }).click();
+  await expect(page.locator('[data-role="kitchen-tutorial"]')).toHaveCount(0);
+
+  const host = page.locator(".dish-canvas");
+  await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC008");
+  await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", "NSC003");
+  await expect(host).not.toHaveAttribute("data-noodle-soup-composite-status");
+  await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
+  await expect(host).not.toHaveAttribute("data-vessel-error");
+  await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl019-bro005-integrated-noodle-soup.png" });
 });
 
 test("Pixi draws noodles, dipping broth, and topping well on the divided platter's separate surfaces", async ({ page }) => {

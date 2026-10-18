@@ -12,6 +12,7 @@ it.each([
   ["vessel.ivory_bowl", "BRO002", "NSC005", "nsc005-bwl019-bro002-ndl015-v2.json"],
   ["vessel.ivory_bowl", "BRO003", "NSC006", "nsc006-bwl019-bro003-ndl015-v1.json"],
   ["vessel.ivory_bowl", "BRO004", "NSC007", "nsc007-bwl019-bro004-ndl015-v1.json"],
+  ["vessel.ivory_bowl", "BRO005", "NSC008", "nsc008-bwl019-bro005-ndl015-v1.json"],
 ] as const)("resolves %s %s broth+noodle as a single masked composite", (vesselId, brothId, assetId, metadataPath) => {
   const composite = resolveNoodleSoupComposite(vesselId, brothId, "NDL015");
   expect(composite).toMatchObject({ id: assetId });
@@ -25,6 +26,10 @@ it.each([
   expect(metadata.geometryMaskAssetId).toBe(composite?.geometryMask?.assetId);
   expect(png.byteLength).toBe(metadata.bytes);
   expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+});
+
+it("does not split-render an ordinary ramen tuple without a registered noodle-soup composite", () => {
+  expect(resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO006", "NDL015")).toBeUndefined();
 });
 
 it("selects broth artwork and matching alpha bounds from the recipe visual asset ID", () => {

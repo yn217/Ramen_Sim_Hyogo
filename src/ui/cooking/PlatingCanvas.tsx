@@ -26,6 +26,7 @@ export interface PlatingCanvasProps {
   selectedSlotId: number | null;
   vesselMask: EllipseMask;
   vesselLabel: string;
+  compositePendingLabel: string;
   onDragStart: (slotId: number, point: Point2, viewport: ViewportRect) => boolean;
   onDragMove: (point: Point2) => DragPlacement;
   onDragEnd: () => PlatingDragRelease;
@@ -87,6 +88,10 @@ function recyclePixiApplication(app: Application): void {
 
 /** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
 export function PlatingCanvas(props: PlatingCanvasProps) {
+  const selectedVessel = prototypeVesselForId(props.recipe.vesselId);
+  const compositePending = Boolean(selectedVessel)
+    && selectedVessel?.id !== "vessel.tsukemen_set"
+    && !resolveNoodleSoupComposite(props.recipe.vesselId, props.recipe.broth.visualAssetId, props.recipe.noodles.visualAssetId);
   const hostRef = useRef<HTMLDivElement>(null);
   const [dropActive, setDropActive] = useState(false);
   const appRef = useRef<Application | null>(null);
@@ -462,8 +467,19 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     );
   };
 
-  return <div className={`dish-canvas ${dropActive ? "is-drop-target" : ""}`} ref={hostRef} aria-label={props.vesselLabel} role="img"
-    onDragOver={onDragOver} onDragLeave={() => setDropActive(false)} onDrop={onDrop} />;
+  return <div className={`dish-canvas ${dropActive ? "is-drop-target" : ""}`} ref={hostRef}
+    aria-label={compositePending ? `${props.vesselLabel}. ${props.compositePendingLabel}` : props.vesselLabel} role="img"
+    style={compositePending ? { position: "relative" } : undefined}
+    data-noodle-soup-composite-pending={compositePending ? "true" : undefined}
+    onDragOver={onDragOver} onDragLeave={() => setDropActive(false)} onDrop={onDrop}>
+    {compositePending && <span aria-hidden="true" data-role="noodle-soup-composite-pending" style={{
+      position: "absolute", zIndex: 1, top: "5%", left: "50%", transform: "translateX(-50%)",
+      maxWidth: "94%", padding: "0.45em 0.8em", border: "1px solid rgba(96, 58, 31, 0.68)",
+      borderRadius: "999px", background: "rgba(247, 228, 191, 0.94)", color: "#59391f",
+      font: "600 clamp(12px, 1.3vw, 18px)/1.2 sans-serif", textAlign: "center", whiteSpace: "nowrap",
+      pointerEvents: "none", boxShadow: "0 2px 8px rgba(35, 20, 11, 0.3)",
+    }}>{props.compositePendingLabel}</span>}
+  </div>;
 }
 
 function drawDish(
@@ -670,6 +686,7 @@ function drawDish(
     host.dataset.noodleSoupCompositeStatus = compositeAsset?.geometryMask && !compositeGeometryMaskTexture
       ? "geometry-mask-missing"
       : "missing";
+    props.tastingStage?.onStageFailed?.();
   } else if (brothTexture) {
     const broth = new Sprite(brothTexture);
     broth.eventMode = "none";
