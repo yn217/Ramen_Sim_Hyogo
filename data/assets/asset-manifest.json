@@ -4549,6 +4549,24 @@
       "depends_on": ["BWL006", "BRO009", "NDL015"]
     },
     {
+      "id": "CMP012",
+      "group": "lookdev-composites",
+      "name_ja": "BWL017藍色の器・自然な麺束の完成見本",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/food/lookdev/vessel-hero-masters-20261018/cmp012-bwl017-natural-noodle-bundle-draft.png",
+      "format": "PNG RGBA 1254x1254; flattened completed-dish hero master for look-development only",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/cmp012-bwl017-natural-noodle-bundle-draft.md",
+      "prompt_en": "BWL017 indigo wave-pattern bowl with integrated clear chicken broth and a natural loose bundle of thin noodles with subtle spacing variation, plus restrained pork, egg, scallion and nori reference toppings. Preserve bowl camera and liquid surface. Draft look-development master only; not runtime art.",
+      "source_assets": ["BWL017", "BRO001", "NDL001", "TOP027", "TOP026"],
+      "sha256": "6f5df06281157e53183124fcaf515bddcd8060f19c787e3d4c6f528de8d9f759",
+      "bytes": 1873763,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "depends_on": ["BWL017", "BRO001", "NDL001", "TOP027", "TOP026"]
+    },
+    {
       "id": "TOP025",
       "group": "toppings",
       "name_ja": "玉ねぎ・v5基準斜め上視点",
