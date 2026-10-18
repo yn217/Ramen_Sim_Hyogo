@@ -120,6 +120,7 @@ const bowlPreviewUrls = import.meta.glob("../../../assets/food/bowls/*/*.png", {
 const foodImageUrls = import.meta.glob("../../../assets/food/**/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyMapImages = import.meta.glob(["../../../assets/backgrounds/harbor-kitchen-20261012.png", "../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyMapBackground = Object.entries(storyMapImages).find(([path]) => path.endsWith("harbor-kitchen-20261012.png"))?.[1];
+const mapReferenceBackground = new URL("../../../assets/maps/reference/hyogo-routes-illustrated-draft-v1.png", import.meta.url).href;
 const storyMapPortrait = Object.entries(storyMapImages).find(([path]) => path.includes("CH001_base_standing.png"))?.[1];
 const manifestAudioAssets = (assetManifest.assets as { id: string; group: string; status: string; deliverable: string; releaseAllowed?: boolean; licenseStatus?: string; placeholder?: boolean }[]).filter((asset) => asset.group === "audio");
 const toppingSlotSkin = getRole("slot.topping", "stateSprite");
@@ -1064,6 +1065,7 @@ export function CookingWorkbenchScreen() {
   }
 
   if (screen === "story-map") {
+    const reviewMap = import.meta.env.DEV && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mapRef") === "hyogo-v1";
     // display: contents keeps layout unchanged while giving every story overlay the in-app reduced-motion attribute.
     return <div style={{ display: "contents" }} data-reduced-motion={settings.reducedMotion ? "true" : undefined}><StoryMapController
       {...(settings.reducedMotion ? { reducedMotion: true } : {})}
@@ -1074,7 +1076,7 @@ export function CookingWorkbenchScreen() {
       onRequestObjective={openStoryKitchen}
       money={startNewStory ? STORY_INITIAL_MONEY : storyPort.money}
       startNewStory={startNewStory}
-      {...(storyMapBackground ? { backgroundSrc: storyMapBackground } : {})}
+      {...((reviewMap ? mapReferenceBackground : storyMapBackground) ? { backgroundSrc: (reviewMap ? mapReferenceBackground : storyMapBackground) } : {})}
       {...(storyMapPortrait ? { portraitSrc: storyMapPortrait } : {})}
       onChange={(progress) => {
         setStoryProgress(progress);
