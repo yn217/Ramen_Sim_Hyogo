@@ -5965,6 +5965,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC012",
       "depends_on": ["BWL027", "BRO004", "NDL015", "NSC012"]
+    },
+    {
+      "id": "NSC040",
+      "group": "broths-noodles-oils",
+      "name_ja": "丹波焼モチーフ器・牛骨コンソメ・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc040-bwl027-bro005-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL027 beef-consomme and straight-center noodle composite",
+      "production_method": "openai_image_generation_reference_edit_from_nsc012",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc040",
+      "prompt_en": "Edit NSC012 only. Change only the broth to clear, noticeably deeper amber-brown BRO005 beef-bone consommé. Preserve exact liquid geometry, camera, waterline and straight parallel center noodles. Keep noodles and broth inseparable.",
+      "source_assets": ["NSC012", "BWL027", "BRO005", "NDL015"],
+      "vesselId": "vessel.tamba_ware_bowl",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO005",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v1",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 116, "top": 142, "rightExclusive": 1467, "bottomExclusive": 859 } },
+      "sha256": "360c8f4d6a5f65d16c67528c97c75961cad0020e32388183498b66a0bbbd4009",
+      "bytes": 1271013,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC012",
+      "depends_on": ["BWL027", "BRO005", "NDL015", "NSC012"]
     }
   ]
 }
