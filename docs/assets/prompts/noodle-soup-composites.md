@@ -247,6 +247,19 @@ Edit NSC012 only. Change only broth appearance to cloudy savory warm amber-brown
 
 Edit NSC002 only. Change only the clear golden BRO001 broth to silky creamy ivory BRO002 chicken paitan with restrained emulsified texture and oil highlights. Preserve the exact shallow BWL023 oblique camera, transparent canvas, liquid silhouette and placement, and long straight dense parallel NDL015 center strands. Only the far outermost strands may follow the shallow oval perspective. Noodles and broth remain one inseparable image. No bowl, rim, toppings, garnish, utensils, text, logo, or background. Draft only, not distribution-approved.
 
+## NSC021 — 浅皿・味噌スープ・中央直線整列細麺
+
+- 用途：`vessel.french_soup_plate × BRO006 × NDL015`。麺とスープを分離しない一体画像
+- 参照：NSC002の浅い楕円液面、斜め視点、配置、中央直線麺を維持し、BRO006の味噌へ変更
+- 麺：中央は真っ直ぐな平行麺。器の透視による弧は外周だけ
+- 出力：透過PNG 1562×1007。alphaBounds `{left:76, top:141, rightExclusive:1489, bottomExclusive:900}`。NSC002 v2の境界との差は最大3px
+- Pixi表示：2026-10-18に浅皿の内側への収まりと中央直線麺を確認。スクリーンショットは`docs/screenshots/bwl023-bro006-integrated-noodle-soup.png`。NSC002を液面形状マスクとして使用。draft、配布/権利承認待ち
+- ファイル：`assets/food/noodle-soup-composites/nsc021-bwl023-bro006-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC002 only. Change only the clear golden BRO001 broth to rich savory cloudy warm-brown BRO006 miso with subtle fine texture and restrained oil sheen. Preserve the exact shallow BWL023 oblique camera, transparent canvas, liquid silhouette and placement, and long straight dense parallel NDL015 center strands. Only the far outermost strands may follow the shallow oval perspective. Noodles and broth remain one inseparable image. No bowl, rim, toppings, garnish, utensils, text, logo, or background. Draft only, not distribution-approved.
+
 ## NSC014 — 丹波焼モチーフ器・鶏白湯・中央直線整列細麺
 
 - 用途：`vessel.tamba_ware_bowl × BRO002 × NDL015`。NSC012と同じ器・麺構成の鶏白湯一体画像
