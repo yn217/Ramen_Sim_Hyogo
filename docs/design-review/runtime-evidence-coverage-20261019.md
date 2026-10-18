@@ -12,7 +12,7 @@ This inventory separates screenshots captured from the playable browser route fr
 | Story map | [`story-map-1600x900.png`](screenshots/story-runtime/story-map-1600x900.png), `docs/design-review/screenshots/map-reference/hyogo-map-reference-preview-1920x1080.png` | playable browser capture with tutorial overlay + DEV/reference preview | route reached; settled capture pending | dismiss the tutorial and capture the real story-map route with selected map layers |
 | Story dialogue / kitchen | `docs/ui-skin/screenshots/story-journey/*`, `docs/ui-skin/screenshots/integration/story-kitchen-*` | mixed preview and integration evidence | route-specific | classify each capture by command and URL before approval |
 | Shop / daily results | existing `visual-shop`/`shop-day` E2E artifacts | integration evidence | partial | save a dedicated 1600×900 runtime screenshot and compare against target |
-| Settings / save dialogs | existing E2E assertions and journey images | interaction evidence | partial visual | capture the dialog states from the playable route |
+| Settings / save dialogs | [`settings-1600x900.png`](screenshots/settings-runtime/settings-1600x900.png) plus existing E2E assertions | playable browser capture + interaction evidence | settings runtime verified; save dialogs remain partial | capture save/load states from the playable route |
 
 ## Rules
 

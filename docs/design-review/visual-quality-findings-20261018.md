@@ -17,6 +17,7 @@
 - 試食リアクション透明ドラフト: [`koharu-tasting-delight-s-rank-draft-v2-transparent.png`](reaction-drafts/koharu-tasting-delight-s-rank-draft-v2-transparent.png)
 - 透明リアクション開発専用実画面: [`s-rank-transparent-draft-1600x900.png`](screenshots/s-rank-transparent-draft-1600x900.png)
 - タイトル実画面（settled）: [`title-settled-1600x900.png`](screenshots/title-runtime/title-settled-1600x900.png)
+- 設定実画面: [`settings-1600x900.png`](screenshots/settings-runtime/settings-1600x900.png)
 - ストーリーマップ実画面（チュートリアル表示中）: [`story-map-1600x900.png`](screenshots/story-runtime/story-map-1600x900.png)
 
 ## 所見と優先度
@@ -41,6 +42,8 @@ BWL004は `/?reviewComposite=NSC014` で自由制作画面から「フレンチ�
 透明リアクションドラフトは `?sRankFx=transparent-draft&reviewRank=SSS` の開発専用URLでStage 2へ接続し、画像要素1件・naturalWidth 1024・tier `sss` を確認した。通常URLと本番ビルドではこのレビュー素材を選択しない。スクリーンショットは [s-rank-transparent-draft-1600x900.png](screenshots/s-rank-transparent-draft-1600x900.png) である。
 
 タイトルは実ゲームの `/` からローカルストレージを初期化して起動し、フェード完了後の1600×900を取得した。ストーリーモードとラーメン制作モードの2択、設定、クレジット、日本語選択が同時に表示されることを確認した。フェード途中の初回画像は過渡状態であり、品質比較には [title-settled-1600x900.png](screenshots/title-runtime/title-settled-1600x900.png) を使用する。
+
+設定は同じ実ゲームの `/` から「設定」を選択し、設定画面の表示言語、音量スライダー、ミュート、動きを減らす、文字を大きくする、操作ヒントを実ブラウザで確認した。画像は [settings-1600x900.png](screenshots/settings-runtime/settings-1600x900.png) で、生成モックアップではない。
 
 ストーリーマップは本番導線から表示でき、5地域ノードと右側の地域パネルを確認した。ただし、初回チュートリアルの会話オーバーレイが残った状態であり、[story-map-1600x900.png](screenshots/story-runtime/story-map-1600x900.png) はsettled画面の比較には使用しない。スキップ後のマップ単体撮影を未完了項目として残す。
 
