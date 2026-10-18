@@ -43,39 +43,6 @@ test("Pixi renders the straight-center BWL019 noodle-and-broth composite as one 
   await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl019-straight-center-integrated-noodles.png" });
 });
 
-test("Pixi renders the BWL017 straight-center noodles with broth as one masked composite", async ({ page }) => {
-  test.setTimeout(60_000);
-  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
-  const unlocked = new Set([
-    ...catalogue.ingredients.map((item) => item.unlockEventId),
-    ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
-  ]);
-  const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
-  recipe.vesselId = "vessel.indigo_bowl";
-  recipe.broth.visualAssetId = "BRO001";
-  recipe.noodles.visualAssetId = "NDL015";
-  recipe.slots = Array.from({ length: 12 }, () => null);
-  const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
-  const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
-
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await page.addInitScript((savedRecord) => {
-    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
-  }, record);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "つづきから" }).click();
-  await page.getByRole("button", { name: "スキップ", exact: true }).click();
-  await expect(page.locator('[data-role="kitchen-tutorial"]')).toHaveCount(0);
-
-  const host = page.locator(".dish-canvas");
-  await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC015");
-  await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", "NSC013");
-  await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
-  await expect(host).not.toHaveAttribute("data-noodle-soup-composite-status");
-  await expect(host).not.toHaveAttribute("data-vessel-error");
-  await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl017-straight-center-integrated-noodles.png" });
-});
-
 test("Pixi renders straight-center noodles in the shallow BWL023 broth composite", async ({ page }) => {
   test.setTimeout(60_000);
   const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);

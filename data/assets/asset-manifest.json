@@ -5332,34 +5332,6 @@
       "licenseStatus": "pending",
       "seed": null,
       "depends_on": ["BWL017", "NSC012", "BRO001", "NDL015"]
-    },
-    {
-      "id": "NSC015",
-      "group": "broths-noodles-oils",
-      "name_ja": "藍色の波模様鉢・中央直線整列細麺 一体素材",
-      "priority": "P1",
-      "status": "draft",
-      "deliverable": "assets/food/noodle-soup-composites/nsc015-bwl017-bro001-ndl015-straight-center-v1.png",
-      "format": "PNG RGBA 1254x1254; integrated clear chicken broth and straight-center parallel noodles for BWL017",
-      "production_method": "openai_image_generation_reference_edit",
-      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc015",
-      "prompt_en": "Edit NSC013 only: preserve its transparent canvas, exact BWL017 broth silhouette, clear golden broth, camera, placement and lighting. Replace the tangled bundle with thin straight parallel noodles across the center; only outermost strand ends may follow the vessel's oval perspective. Keep soup and noodles inseparable in one PNG, with no bowl or toppings.",
-      "source_assets": ["BWL017", "NSC013", "BRO001", "NDL015"],
-      "vesselId": "vessel.indigo_bowl",
-      "surfaceRegion": "main",
-      "soupVisualAssetId": "BRO001",
-      "noodleVisualAssetId": "NDL015",
-      "cameraVersion": "oblique-3q-v1-cmp012-v2",
-      "renderFitMode": "liquid-surface",
-      "geometryMaskAssetId": "NSC013",
-      "canvas": { "width": 1254, "height": 1254, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 45, "top": 315, "rightExclusive": 1213, "bottomExclusive": 957 } },
-      "sha256": "177c34628372fa8288353263eff862db09f4a9b6ab78f230510a4a69d55d894d",
-      "bytes": 1234549,
-      "runtimeUse": true,
-      "releaseAllowed": false,
-      "licenseStatus": "pending",
-      "seed": null,
-      "depends_on": ["BWL017", "NSC013", "BRO001", "NDL015"]
     }
   ]
 }
