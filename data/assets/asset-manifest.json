@@ -6135,6 +6135,36 @@
       "vesselCanvasScale": 0.92,
       "vesselCanvasOffsetY": -0.024,
       "depends_on": ["BWL006", "BRO004", "NDL015", "NSC004"]
+    },
+    {
+      "id": "NSC046",
+      "group": "broths-noodles-oils",
+      "name_ja": "仕切り皿・牛骨コンソメ・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc046-bwl006-bro005-ndl015-v1.png",
+      "format": "PNG RGBA 1254x1254; inseparable divided-platter BRO005 beef consommé and straight-center noodle composite",
+      "production_method": "openai_image_generation_reference_edit_from_nsc004_with_bro005_reference",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc046",
+      "prompt_en": "Edit NSC004 only. Preserve the exact transparent canvas, divided-platter perspective, liquid silhouette, and straight parallel center noodles. Change the broth to clear translucent deep amber-brown BRO005 beef-bone consommé. Keep the upper-right well separate and noodle-free.",
+      "source_assets": ["NSC004", "BWL006", "BRO005", "NDL015"],
+      "vesselId": "vessel.divided_platter",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO005",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-platter-v1",
+      "renderFitMode": "vessel-canvas",
+      "canvas": { "width": 1254, "height": 1254, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 41, "top": 368, "rightExclusive": 1250, "bottomExclusive": 1129 } },
+      "sha256": "45b2c904b1ee6913a06f9190ff6632f0b89aa59bac9d2ea977cff94a6d1c492a",
+      "bytes": 1346950,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC004",
+      "vesselCanvasScale": 0.92,
+      "vesselCanvasOffsetY": -0.024,
+      "depends_on": ["BWL006", "BRO005", "NDL015", "NSC004"]
     }
   ]
 }

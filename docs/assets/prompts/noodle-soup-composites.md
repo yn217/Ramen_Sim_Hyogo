@@ -545,3 +545,15 @@ Use NSC012 as the exact target composition and BRO003 only as the pork-bone brot
 ### Derivation prompt
 
 Edit NSC004 only. Preserve its exact transparent 1254×1254 canvas, divided-platter perspective, main-basin liquid silhouette, waterline, and the long fine straight parallel noodle strands aligned through the center. Change only the main basin broth to clear, lightly translucent pale straw-amber BRO004 seafood dashi with restrained tiny oil highlights. Noodles and main-basin broth must remain one inseparable RGBA image. Keep the small separate dipping-broth well visually separate; do not add noodles, toppings, bowl, platter, props, background, text, logo, watermark, or external glow. Draft only, not distribution-approved.
+
+## NSC046 — 仕切り皿・牛骨コンソメ・中央直線整列細麺
+
+- 用途：`vessel.divided_platter × BRO005 × NDL015` の麺＋スープ一体画像
+- 生成元：NSC004を構図基準、BRO005を牛骨コンソメの色・質感参照として編集
+- 中央の麺線と主液面の器形状を維持し、透過PNG 1254×1254、alphaBounds `{left:41, top:368, rightExclusive:1250, bottomExclusive:1129}`。PixiでNSC004の形状マスクを適用
+- 状態：draft、runtime表示候補。実画面合成・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc046-bwl006-bro005-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC004 only. Preserve its exact 1254×1254 transparent canvas, divided-platter perspective, main liquid silhouette, waterline, and every long straight parallel noodle strand. Change only the broth appearance to clear translucent deep amber-brown BRO005 beef-bone consommé, not red or opaque, with restrained warm highlights. Keep the dense central noodles straight and aligned in the same direction; do not bend them to follow the platter edge. The main-basin noodles and soup remain one inseparable image. Preserve the small upper-right well as a separate broth region with no noodles, matching the same consommé tone. No bowl/platter, toppings, garnish, props, background, text, logo, watermark, or external glow. Draft only, not distribution-approved.

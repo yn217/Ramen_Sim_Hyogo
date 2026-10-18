@@ -1,0 +1,36 @@
+{
+  "id": "NSC046",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc004_with_bro005_reference",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc046",
+  "sourceAssets": ["NSC004", "BWL006", "BRO005", "NDL015"],
+  "vesselId": "vessel.divided_platter",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO005",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-platter-v1",
+  "renderFitMode": "vessel-canvas",
+  "geometryMaskAssetId": "NSC004",
+  "seed": null,
+  "canvas": {
+    "width": 1254,
+    "height": 1254,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 41, "top": 368, "rightExclusive": 1250, "bottomExclusive": 1129 }
+  },
+  "vesselCanvasScale": 0.92,
+  "vesselCanvasOffsetY": -0.024,
+  "bytes": 1346950,
+  "sha256": "45b2c904b1ee6913a06f9190ff6632f0b89aa59bac9d2ea977cff94a6d1c492a",
+  "reviewNotes": [
+    "One inseparable draft image contains clear deep amber-brown BRO005 beef-bone consommé and straight parallel NDL015 center noodles in the divided platter main basin.",
+    "The small upper-right broth well is retained separately without noodles.",
+    "NSC004 geometry mask constrains the asset to the divided platter basin.",
+    "Draft only; visual acceptance, composition fit, rights, and distribution approval remain pending."
+  ]
+}
