@@ -148,6 +148,7 @@ for (const variant of [
   { vesselId: "vessel.indigo_bowl", geometryMaskId: "NSC027", brothId: "BRO004", compositeId: "NSC031", name: "indigo bowl straight-center seafood dashi", screenshot: "bwl017-bro004-integrated-noodle-soup.png" },
   { vesselId: "vessel.indigo_bowl", geometryMaskId: "NSC027", brothId: "BRO005", compositeId: "NSC032", name: "indigo bowl straight-center beef consommé", screenshot: "bwl017-bro005-integrated-noodle-soup.png" },
   { vesselId: "vessel.indigo_bowl", geometryMaskId: "NSC027", brothId: "BRO006", compositeId: "NSC030", name: "indigo bowl straight-center miso", screenshot: "bwl017-bro006-integrated-noodle-soup.png" },
+  { vesselId: "vessel.indigo_bowl", geometryMaskId: "NSC027", brothId: "BRO007", compositeId: "NSC033", name: "indigo bowl straight-center vegetable potage", screenshot: "bwl017-bro007-integrated-noodle-soup.png" },
   { vesselId: "vessel.ivory_bowl", geometryMaskId: "NSC003", brothId: "BRO005", compositeId: "NSC008", name: "beef consommé", screenshot: "bwl019-bro005-integrated-noodle-soup.png" },
   { vesselId: "vessel.ivory_bowl", geometryMaskId: "NSC003", brothId: "BRO006", compositeId: "NSC009", name: "miso", screenshot: "bwl019-bro006-integrated-noodle-soup.png" },
   { vesselId: "vessel.ivory_bowl", geometryMaskId: "NSC003", brothId: "BRO007", compositeId: "NSC010", name: "vegetable potage", screenshot: "bwl019-bro007-integrated-noodle-soup.png" },

@@ -60,6 +60,18 @@
 - 状態：draft、runtime使用可、release不可。Pixi表示後も視覚/ライセンス承認待ち
 - ファイル：`assets/food/noodle-soup-composites/nsc032-bwl017-bro005-ndl015-v1.png`
 
+## NSC033 — 藍波丼・野菜ポタージュ・中央直線整列細麺
+
+- 用途：`vessel.indigo_bowl × BRO007 × NDL015` の麺＋スープ一体画像
+- 生成元：NSC027。BRO007の淡い金色で滑らかな野菜ポタージュへ変更し、NSC027の中央直線麺・液面形状・水位・カメラを維持
+- 出力：透過PNG 1860×845。PixiでNSC027をgeometry maskとして使用
+- 状態：draft、runtime表示候補。色味・見た目の人間受入、権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc033-bwl017-bro007-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC027 only. Change the clear chicken broth appearance to silky pale-gold BRO007 vegetable potage, with subtly creamy opacity, extremely restrained fine vegetable texture, and a modest sheen. Preserve the exact 1860×845 transparent canvas, BWL017 liquid contour, waterline, camera, placement, lighting, noodle shape, count, spacing, direction, thickness and immersion. Center noodles remain long, straight, dense and parallel; the oval outer contour belongs to the vessel perspective. Keep broth and noodles as one inseparable image. Pixi clips the result to NSC027's geometry mask. No bowl, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.
+
 ### Generation prompt
 
 Create ONE inseparable painted image of orderly fine ramen noodles immersed in a moderately generous clear golden chicken broth. Use the empty indigo bowl reference for camera, perspective and inner basin shape only; do not include the bowl. Use the broth reference for texture/color and the fine parallel noodle reference for strand appearance. Center a shallow oblique elliptical pool with many parallel fine noodles across the center, naturally immersed with contact refraction and subtle submerged strands. Leave a small inset margin around the liquid edge. Polished semi-painterly 2D game food illustration, warm consistent light, transparent outside the food. No bowl, rim, plate, toppings, scallions, meat, egg, utensils, table, text, logo or watermark. One coherent food surface, not separable layers.
