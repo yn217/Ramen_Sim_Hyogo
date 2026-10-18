@@ -16,6 +16,7 @@ it.each([
   ["vessel.ivory_bowl", "BRO006", "NSC009", "nsc009-bwl019-bro006-ndl015-v1.json", "NSC003"],
   ["vessel.ivory_bowl", "BRO007", "NSC010", "nsc010-bwl019-bro007-ndl015-v1.json", "NSC003"],
   ["vessel.black_glaze_bowl", "BRO001", "NSC011", "nsc011-bwl021-bro001-ndl015-v1.json", null],
+  ["vessel.black_glaze_bowl", "BRO002", "NSC016", "nsc016-bwl021-bro002-ndl015-v1.json", null],
   ["vessel.tamba_ware_bowl", "BRO001", "NSC012", "nsc012-bwl027-bro001-ndl015-v1.json", null],
   ["vessel.tamba_ware_bowl", "BRO006", "NSC015", "nsc015-bwl027-bro006-ndl015-v1.json", null],
   ["vessel.tamba_ware_bowl", "BRO002", "NSC014", "nsc014-bwl027-bro002-ndl015-v1.json", null],
@@ -72,6 +73,32 @@ it("keeps the Tamba paitan composite's measured alpha bounds and content hash in
   const path = "assets/food/noodle-soup-composites/nsc014-bwl027-bro002-ndl015-v1.png";
   const png = readFileSync(path);
   const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc014-bwl027-bro002-ndl015-v1.json", "utf8")) as {
+    canvas: { width: number; height: number; alphaBoundsThreshold: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
+    bytes: number;
+    sha256: string;
+  };
+  const decoded = decodeRgbaPngAlpha(png);
+  let left = decoded.width;
+  let top = decoded.height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < decoded.height; y += 1) for (let x = 0; x < decoded.width; x += 1) {
+    if (decoded.alpha[y * decoded.width + x]! <= metadata.canvas.alphaBoundsThreshold) continue;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  expect({ width: decoded.width, height: decoded.height }).toEqual({ width: metadata.canvas.width, height: metadata.canvas.height });
+  expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
+  expect(png.byteLength).toBe(metadata.bytes);
+  expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+});
+
+it("keeps the black-glaze paitan composite's measured alpha bounds and content hash in sync", () => {
+  const path = "assets/food/noodle-soup-composites/nsc016-bwl021-bro002-ndl015-v1.png";
+  const png = readFileSync(path);
+  const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc016-bwl021-bro002-ndl015-v1.json", "utf8")) as {
     canvas: { width: number; height: number; alphaBoundsThreshold: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
     bytes: number;
     sha256: string;

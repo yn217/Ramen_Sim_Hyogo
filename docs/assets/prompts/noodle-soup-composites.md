@@ -181,6 +181,19 @@ Edit NSC003 only. Change the clear chicken broth to silky pale-gold BRO007 veget
 
 Create ONLY one transparent food layer for BWL021: a shallow clear golden BRO001 chicken broth with fine NDL015 noodles physically immersed together in the same inseparable image. Use the black-glaze bowl reference only for camera and inner opening shape; exclude the bowl itself. Match its 1562×1007 landscape canvas and oblique three-quarter view, centered liquid surface with a modest rim margin. The dominant center noodles are long, straight, dense, evenly spaced and parallel along the bowl's long axis; only the far perimeter may gently follow the oval. Keep natural contact reflections and a modest liquid level. No bowl, rim, toppings, garnish, props, text, logo, watermark or background. Draft only, not distribution-approved.
 
+## NSC016 — 黒釉鉢・鶏白湯・中央直線整列細麺
+
+- 用途：`vessel.black_glaze_bowl × BRO002 × NDL015`。NSC011を基準にした黒釉鉢用の麺＋鶏白湯一体画像
+- 参照：NSC011でBWL021のカメラ/液面/麺構図を維持し、BRO002の色・質感へ変更
+- 麺：中心部は長く真っ直ぐな平行線。スープとの接触を含む一枚絵
+- 出力：透過PNG 1562×1007。実測alphaBounds `{left:64, top:177, rightExclusive:1499, bottomExclusive:859}`。NSC011基準との差は最大7px
+- 状態：draft。Pixi内位置確認待ち、権利/配布承認未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc016-bwl021-bro002-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC011 only. Change only broth appearance to silky creamy ivory BRO002 chicken paitan with fine emulsified bubbles and restrained highlights. Preserve the BWL021 exact canvas, transparent liquid silhouette, placement, level, camera, and long straight dense parallel NDL015 center noodles. Keep soup and noodles inseparable. No bowl, toppings, garnish, text, watermark, or background. Draft only, not distribution-approved.
+
 ## NSC012 — 丹波焼モチーフ器・鶏清湯・中央直線整列細麺
 
 - 用途：`vessel.tamba_ware_bowl × BRO001 × NDL015`。BWL027専用の麺＋スープ一体画像
