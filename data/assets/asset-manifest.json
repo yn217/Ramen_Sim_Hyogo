@@ -5309,11 +5309,12 @@
       "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 69, "top": 107, "rightExclusive": 1503, "bottomExclusive": 893 } },
       "sha256": "23a61a37a2f429a9d47ea0e76519ef18baf30024bda376eadd093e2e9e3e9413",
       "bytes": 1488165,
-      "runtimeUse": true,
+      "runtimeUse": false,
       "releaseAllowed": false,
       "licenseStatus": "pending",
       "seed": null,
-      "depends_on": ["BWL027", "BRO006", "NDL015", "NSC012"]
+      "depends_on": ["BWL027", "BRO006", "NDL015", "NSC012"],
+      "supersededByAssetId": "NSC015"
     },
     {
       "id": "NSC014",
@@ -5341,6 +5342,33 @@
       "licenseStatus": "pending",
       "seed": null,
       "depends_on": ["BWL027", "BRO002", "NDL015", "NSC012"]
+    },
+    {
+      "id": "NSC015",
+      "group": "broths-noodles-oils",
+      "name_ja": "丹波焼モチーフ器・味噌スープ・中央直線整列細麺 一体ベース v2",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc015-bwl027-bro006-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; integrated BWL027 miso broth and straight-center-noodle composition",
+      "production_method": "openai_image_generation_reference_edit",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc015",
+      "prompt_en": "Edit NSC012 for BWL027 using BRO006 as the miso color/texture reference. Change only the broth appearance; keep the exact liquid contour, placement, level, camera, and straight dense parallel noodle arrangement. Keep noodles and soup physically inseparable. Exclude bowl and toppings.",
+      "source_assets": ["NSC012", "BWL027", "BRO006", "NDL015"],
+      "vesselId": "vessel.tamba_ware_bowl",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO006",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v1",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 113, "top": 143, "rightExclusive": 1469, "bottomExclusive": 859 } },
+      "sha256": "cf77039c96ec88415a9aca0902c5110b40e9c7ffabfe15019312a891b41a6168",
+      "bytes": 1344840,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "depends_on": ["BWL027", "BRO006", "NDL015", "NSC012"]
     }
   ]
 }

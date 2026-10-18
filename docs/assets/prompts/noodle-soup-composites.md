@@ -187,7 +187,7 @@ Create ONLY one transparent food layer for BWL021: a shallow clear golden BRO001
 - 参照：BWL027で器の開口形状・斜め視点を参照し、NSC003で鶏清湯と麺表現を参照。器はゲーム内で別レイヤーのため出力には含めない
 - 麺：中心部は長くまっすぐな平行線。外周だけが液面の弧に沿う
 - 出力：透過PNG 1562×1007、alphaBoundsは素材メタデータに記録
-- 状態：draft。Pixi上の位置、前縁遮蔽、器との視覚適合、権利/配布承認は未完了
+- 状態：draftだが液面輪郭が基準NSC012と一致しなかったためruntime不使用。NSC015に置換候補を記録。権利/配布承認未完了
 - ファイル：`assets/food/noodle-soup-composites/nsc012-bwl027-bro001-ndl015-v1.png`
 
 ### Production prompt
@@ -207,6 +207,19 @@ Create ONLY one transparent food layer for BWL027: shallow clear golden BRO001 c
 ### Derivation prompt
 
 Edit NSC012 only. Change only the clear chicken soup to cloudy warm-brown BRO006 miso soup with restrained savory oil sheen and subtle fine miso texture. Preserve the BWL027 oblique camera, liquid level, silhouette, placement, center NDL015 long straight dense parallel strands, and transparent 1562×1007 canvas. Keep noodles and broth inseparable. Do not enlarge, shrink, stretch, crop, or reposition the liquid oval. No bowl, toppings, garnish, text, or background. Draft only, not distribution-approved.
+
+## NSC015 — 丹波焼モチーフ器・味噌スープ・中央直線整列細麺（形状合わせ版）
+
+- 用途：`vessel.tamba_ware_bowl × BRO006 × NDL015`。不採用候補NSC013を置き換える実行時候補
+- 参照：NSC012を形状・麺・配置の基準、BRO006を味噌の色/質感参照として再生成
+- 麺：中心は長く真っ直ぐな平行線。麺とスープは一体画像
+- 出力：透過PNG 1562×1007。alphaBounds `{left:113, top:143, rightExclusive:1469, bottomExclusive:859}`。NSC012の `{114,144,1468,858}` との差は境界で最大1px
+- 状態：draft、Pixi表示候補。権利/配布承認未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc015-bwl027-bro006-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC012 only. Change only broth appearance to cloudy savory warm amber-brown BRO006 miso with subtle fine miso texture and restrained oil sheen. Preserve exact canvas, BWL027 liquid silhouette, placement, liquid level, camera, and center NDL015 long straight dense parallel noodles. Keep soup and noodles physically inseparable. No bowl, toppings, garnish, utensils, text, logos, or background. Draft only, not distribution-approved.
 
 ## NSC014 — 丹波焼モチーフ器・鶏白湯・中央直線整列細麺
 

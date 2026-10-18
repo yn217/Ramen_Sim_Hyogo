@@ -17,7 +17,7 @@ it.each([
   ["vessel.ivory_bowl", "BRO007", "NSC010", "nsc010-bwl019-bro007-ndl015-v1.json", "NSC003"],
   ["vessel.black_glaze_bowl", "BRO001", "NSC011", "nsc011-bwl021-bro001-ndl015-v1.json", null],
   ["vessel.tamba_ware_bowl", "BRO001", "NSC012", "nsc012-bwl027-bro001-ndl015-v1.json", null],
-  ["vessel.tamba_ware_bowl", "BRO006", "NSC013", "nsc013-bwl027-bro006-ndl015-v1.json", null],
+  ["vessel.tamba_ware_bowl", "BRO006", "NSC015", "nsc015-bwl027-bro006-ndl015-v1.json", null],
   ["vessel.tamba_ware_bowl", "BRO002", "NSC014", "nsc014-bwl027-bro002-ndl015-v1.json", null],
 ] as const)("resolves %s %s broth+noodle as a single composite", (vesselId, brothId, assetId, metadataPath, geometryMaskId) => {
   const composite = resolveNoodleSoupComposite(vesselId, brothId, "NDL015");
@@ -35,9 +35,9 @@ it.each([
 });
 
 it("keeps the Tamba miso composite's measured alpha bounds and content hash in sync", () => {
-  const path = "assets/food/noodle-soup-composites/nsc013-bwl027-bro006-ndl015-v1.png";
+  const path = "assets/food/noodle-soup-composites/nsc015-bwl027-bro006-ndl015-v1.png";
   const png = readFileSync(path);
-  const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc013-bwl027-bro006-ndl015-v1.json", "utf8")) as {
+  const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc015-bwl027-bro006-ndl015-v1.json", "utf8")) as {
     canvas: { width: number; height: number; alphaBoundsThreshold: number; alphaBounds: { left: number; top: number; rightExclusive: number; bottomExclusive: number } };
     bytes: number;
     sha256: string;
@@ -58,6 +58,14 @@ it("keeps the Tamba miso composite's measured alpha bounds and content hash in s
   expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
   expect(png.byteLength).toBe(metadata.bytes);
   expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+});
+
+it("keeps the superseded Tamba miso candidate out of runtime selection", () => {
+  const manifest = JSON.parse(readFileSync("data/assets/asset-manifest.json", "utf8")) as { assets: { id: string; status: string; runtimeUse: boolean }[] };
+  const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc013-bwl027-bro006-ndl015-v1.json", "utf8")) as { id: string; runtimeUse: boolean; supersededByAssetId: string };
+  expect(manifest.assets.find((asset) => asset.id === "NSC013")).toMatchObject({ status: "draft", runtimeUse: false });
+  expect(metadata).toMatchObject({ id: "NSC013", runtimeUse: false, supersededByAssetId: "NSC015" });
+  expect(resolveNoodleSoupComposite("vessel.tamba_ware_bowl", "BRO006", "NDL015")?.id).toBe("NSC015");
 });
 
 it("keeps the Tamba paitan composite's measured alpha bounds and content hash in sync", () => {

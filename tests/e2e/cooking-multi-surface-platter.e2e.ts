@@ -147,7 +147,7 @@ for (const variant of [
   { vesselId: "vessel.ivory_bowl", geometryMaskId: "NSC003", brothId: "BRO007", compositeId: "NSC010", name: "vegetable potage", screenshot: "bwl019-bro007-integrated-noodle-soup.png" },
   { vesselId: "vessel.black_glaze_bowl", geometryMaskId: null, brothId: "BRO001", compositeId: "NSC011", name: "black bowl straight-center chicken broth", screenshot: "bwl021-bro001-integrated-noodle-soup.png" },
   { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: null, brothId: "BRO001", compositeId: "NSC012", name: "Tamba bowl straight-center chicken broth", screenshot: "bwl027-bro001-integrated-noodle-soup.png" },
-  { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: null, brothId: "BRO006", compositeId: "NSC013", name: "Tamba bowl straight-center miso broth", screenshot: "bwl027-bro006-integrated-noodle-soup.png" },
+  { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: null, brothId: "BRO006", compositeId: "NSC015", name: "Tamba bowl straight-center miso broth", screenshot: "bwl027-bro006-integrated-noodle-soup-v2.png" },
   { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: null, brothId: "BRO002", compositeId: "NSC014", name: "Tamba bowl straight-center chicken paitan", screenshot: "bwl027-bro002-integrated-noodle-soup.png" },
 ]) {
   test(`Pixi renders the ${variant.name} noodles as the ${variant.compositeId} inseparable composite`, async ({ page }) => {
