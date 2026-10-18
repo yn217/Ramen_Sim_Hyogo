@@ -624,15 +624,10 @@ function drawDish(
     composite.eventMode = "none";
     composite.anchor.set(0.5);
     if (compositeAsset.fitMode === "vessel-canvas") {
-      const fit = fitAlphaContentToRect({
-        centerX: cx,
-        centerY: dishLayout.bowlCenterY,
-        width: size * (compositeAsset.vesselCanvasScale ?? 1),
-        height: size * (compositeAsset.vesselCanvasScale ?? 1) * compositeTexture.height / compositeTexture.width,
-      }, compositeAsset.alphaBounds);
-      composite.width = fit.width;
-      composite.height = fit.height;
-      composite.position.set(fit.centerX, fit.centerY + size * (compositeAsset.vesselCanvasOffsetY ?? 0));
+      const canvasWidth = size * (compositeAsset.vesselCanvasScale ?? 1);
+      composite.width = canvasWidth;
+      composite.height = canvasWidth * compositeTexture.height / compositeTexture.width;
+      composite.position.set(cx, dishLayout.bowlCenterY + size * (compositeAsset.vesselCanvasOffsetY ?? 0));
     } else {
       const fit = fitAlphaContentToRect({
         centerX: brothSurface.centerX,
