@@ -6021,6 +6021,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC011",
       "depends_on": ["BWL021", "BRO005", "NDL015", "NSC011"]
+    },
+    {
+      "id": "NSC042",
+      "group": "broths-noodles-oils",
+      "name_ja": "黒釉丼・豚骨・中央直線整列細麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc042-bwl021-bro003-ndl015-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL021 tonkotsu and straight-center noodle composite",
+      "production_method": "openai_image_generation_reference_edit_from_nsc026_with_bro003_reference",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc042",
+      "prompt_en": "Use NSC026 as the exact target geometry and BRO003 only as the broth color/texture reference. Replace brown miso liquid with clearly pale ivory-beige creamy emulsified tonkotsu. Preserve the black-bowl liquid ellipse and all long straight parallel center noodles. Keep broth and noodles inseparable.",
+      "source_assets": ["NSC026", "NSC011", "BWL021", "BRO003", "NDL015"],
+      "vesselId": "vessel.black_glaze_bowl",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO003",
+      "noodleVisualAssetId": "NDL015",
+      "cameraVersion": "oblique-3q-v1",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 63, "top": 172, "rightExclusive": 1500, "bottomExclusive": 863 } },
+      "sha256": "0de41705c0a5f63e580a2d8b149bf256a5c3c0f63e01b8aacca31da88be5254e",
+      "bytes": 1323482,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC011",
+      "depends_on": ["BWL021", "BRO003", "NDL015", "NSC011"]
     }
   ]
 }

@@ -496,3 +496,15 @@ Edit NSC012 only. Change only the broth to clear but noticeably deeper amber-bro
 ### Derivation prompt
 
 Edit NSC011 only. Change only broth to BRO005 beef-bone consommé: distinctly deeper amber-brown, clear and translucent, richer/darker than chicken broth and seafood dashi, with warm refined highlights. Keep exact liquid ellipse, canvas, perspective, placement, waterline and every straight parallel noodle strand unchanged. Noodles remain centered, dense and orderly; broth and noodles are one inseparable image. No bowl/rim, toppings, garnish, background, external glow, props, text, logo, or watermark. Draft only, not distribution-approved.
+
+## NSC042 — 黒釉丼・豚骨・中央直線整列細麺
+
+- 用途：`vessel.black_glaze_bowl × BRO003 × NDL015` の麺＋スープ一体画像
+- 生成元：NSC026を構図基準、BRO003を豚骨の色・質感参照として編集。NSC011の黒釉丼用液面マスクで器の形状を固定
+- 出力：透過PNG 1562×1007、alphaBounds `{left:63, top:172, rightExclusive:1500, bottomExclusive:863}`
+- 状態：draft、runtime表示候補。色味・実画面合成・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc042-bwl021-bro003-ndl015-v1.png`
+
+### Derivation prompt
+
+Use NSC026 as the exact target geometry and BRO003 only as the broth color/texture reference. Replace the brown miso liquid around the noodles with clearly pale ivory-beige, creamy, softly emulsified pork-bone broth. Preserve the black-bowl liquid ellipse, camera, canvas, placement, highlight direction and long, straight, parallel NDL015 center noodles. Keep noodles and broth in one inseparable RGBA image with actual transparency outside. No bowl/rim, toppings, background, text, logo or watermark. Draft only, not distribution-approved.

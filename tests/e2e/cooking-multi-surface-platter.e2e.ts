@@ -157,6 +157,7 @@ for (const variant of [
   { vesselId: "vessel.black_glaze_bowl", geometryMaskId: "NSC011", brothId: "BRO006", compositeId: "NSC026", name: "black bowl straight-center miso", screenshot: "bwl021-bro006-integrated-noodle-soup.png" },
   { vesselId: "vessel.black_glaze_bowl", geometryMaskId: "NSC011", brothId: "BRO004", compositeId: "NSC038", name: "black bowl straight-center seafood dashi", screenshot: "bwl021-bro004-integrated-noodle-soup.png" },
   { vesselId: "vessel.black_glaze_bowl", geometryMaskId: "NSC011", brothId: "BRO005", compositeId: "NSC041", name: "black bowl straight-center beef consommé", screenshot: "bwl021-bro005-integrated-noodle-soup.png" },
+  { vesselId: "vessel.black_glaze_bowl", geometryMaskId: "NSC011", brothId: "BRO003", compositeId: "NSC042", name: "black bowl straight-center tonkotsu", screenshot: "bwl021-bro003-integrated-noodle-soup.png" },
   { vesselId: "vessel.french_soup_plate", geometryMaskId: "NSC002", brothId: "BRO002", compositeId: "NSC020", name: "shallow plate straight-center chicken paitan", screenshot: "bwl023-bro002-integrated-noodle-soup.png" },
   { vesselId: "vessel.french_soup_plate", geometryMaskId: "NSC002", brothId: "BRO006", compositeId: "NSC021", name: "shallow plate straight-center miso", screenshot: "bwl023-bro006-integrated-noodle-soup.png" },
   { vesselId: "vessel.french_soup_plate", geometryMaskId: "NSC002", brothId: "BRO003", compositeId: "NSC022", name: "shallow plate straight-center pork-bone", screenshot: "bwl023-bro003-integrated-noodle-soup.png" },
