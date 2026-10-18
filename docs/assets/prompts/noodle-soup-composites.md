@@ -28,6 +28,14 @@
 - 状態：draft、runtime使用可、release不可。視覚受入・ライセンス承認待ち
 - ファイル：`assets/food/noodle-soup-composites/nsc028-bwl017-bro002-ndl015-v1.png`
 
+## NSC029 — 藍波丼・豚骨・中央直線整列細麺
+
+- 用途：`vessel.indigo_bowl × BRO003 × NDL015` の麺＋スープ一体画像
+- NSC027を編集基準に、BRO003の淡いクリーム色・乳化した豚骨見た目へ変更。中央直線麺・液面輪郭・水位・配置を維持
+- 出力：透過PNG 1860×845。NSC027共通geometry maskで液面外周を固定
+- 状態：draft、runtime使用可、release不可。実画面確認後もユーザー視覚承認・ライセンス承認待ち
+- ファイル：`assets/food/noodle-soup-composites/nsc029-bwl017-bro003-ndl015-v1.png`
+
 ### Generation prompt
 
 Create ONE inseparable painted image of orderly fine ramen noodles immersed in a moderately generous clear golden chicken broth. Use the empty indigo bowl reference for camera, perspective and inner basin shape only; do not include the bowl. Use the broth reference for texture/color and the fine parallel noodle reference for strand appearance. Center a shallow oblique elliptical pool with many parallel fine noodles across the center, naturally immersed with contact refraction and subtle submerged strands. Leave a small inset margin around the liquid edge. Polished semi-painterly 2D game food illustration, warm consistent light, transparent outside the food. No bowl, rim, plate, toppings, scallions, meat, egg, utensils, table, text, logo or watermark. One coherent food surface, not separable layers.
