@@ -15,6 +15,7 @@
 - 試食結果実画面: [`tasting-result-final-1600x900.png`](screenshots/tasting-runtime/tasting-result-final-1600x900.png)
 - 試食リアクション構図ドラフト: [`koharu-tasting-delight-s-rank-draft-v1.png`](reaction-drafts/koharu-tasting-delight-s-rank-draft-v1.png)
 - 試食リアクション透明ドラフト: [`koharu-tasting-delight-s-rank-draft-v2-transparent.png`](reaction-drafts/koharu-tasting-delight-s-rank-draft-v2-transparent.png)
+- 透明リアクション開発専用実画面: [`s-rank-transparent-draft-1600x900.png`](screenshots/s-rank-transparent-draft-1600x900.png)
 
 ## 所見と優先度
 
@@ -34,6 +35,8 @@
 BWL004は `/?reviewComposite=NSC014` で自由制作画面から「フレンチ風浅皿」を選択し、1600×900で確認した。NSC014の麺＋スープ一体画像が器の内側に収まり、液面境界と前縁が表示され、`data-dish-assets-loaded=true` かつエラーなしだった。これは開発専用レビューであり、通常resolverのNSC002や保存データは変更していない。
 
 試食結果は自由制作導線から実ブラウザで試食を実行し、評価6項目と小春のコメントが表示された `result` 状態を1600×900で取得した。評価パネルは右側、完成した器と麺＋スープ一体画像は中央、背景は暗転して操作ボタンを下部へ整理している。画像は [tasting-result-final-1600x900.png](screenshots/tasting-runtime/tasting-result-final-1600x900.png) で、生成モックアップではない。
+
+透明リアクションドラフトは `?sRankFx=transparent-draft&reviewRank=SSS` の開発専用URLでStage 2へ接続し、画像要素1件・naturalWidth 1024・tier `sss` を確認した。通常URLと本番ビルドではこのレビュー素材を選択しない。スクリーンショットは [s-rank-transparent-draft-1600x900.png](screenshots/s-rank-transparent-draft-1600x900.png) である。
 
 ## 未完了の検証
 
