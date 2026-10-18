@@ -1,0 +1,22 @@
+# Runtime visual evidence coverage (2026-10-19)
+
+This inventory separates screenshots captured from the playable browser route from preview-only skin pages. A file existing in a screenshot directory is not, by itself, evidence of a production route.
+
+| Area | Evidence | Classification | Current confidence | Remaining check |
+|---|---|---|---|---|
+| Title / mode selection | `docs/ui-skin/screenshots/screenshots/title-*.png` | skin preview capture | reference only | capture from `/` and record the title button transition |
+| Free Cooking layout | `docs/ui-skin/screenshots/integration/free-start-*`, `docs/ui-skin/screenshots/cooking-layout/*` | browser integration/E2E evidence | verified for listed test paths | refresh 1280/1600/1920 after final visual changes |
+| BWL004 + NSC014 | `docs/design-review/screenshots/bwl004-review/bwl004-nsc014-1600x900.png` | DEV-only runtime review | verified | normal resolver adoption remains pending review |
+| Tasting result | `docs/design-review/screenshots/tasting-runtime/tasting-result-final-1600x900.png` | real browser result state | verified | capture 1280×720 and 1920×1080 without overwriting existing user files |
+| SSS reaction draft | `docs/design-review/screenshots/s-rank-transparent-draft-1600x900.png` | DEV-only review fixture | verified asset load; not production | replace layout rough and complete rights review |
+| Story map | `docs/design-review/screenshots/map-reference/hyogo-map-reference-preview-1920x1080.png` | DEV/reference preview | verified preview only | capture the real story-map route with the selected map layers |
+| Story dialogue / kitchen | `docs/ui-skin/screenshots/story-journey/*`, `docs/ui-skin/screenshots/integration/story-kitchen-*` | mixed preview and integration evidence | route-specific | classify each capture by command and URL before approval |
+| Shop / daily results | existing `visual-shop`/`shop-day` E2E artifacts | integration evidence | partial | save a dedicated 1600×900 runtime screenshot and compare against target |
+| Settings / save dialogs | existing E2E assertions and journey images | interaction evidence | partial visual | capture the dialog states from the playable route |
+
+## Rules
+
+- `ui-preview.html` and skin previews are design evidence, not proof that the playable route reaches the screen.
+- DEV-only query fixtures (`mapRef`, `reviewComposite`, `reviewRank`, `sRankFx`) are never production approval.
+- Existing modified or untracked screenshots are not overwritten during follow-up capture.
+- Draft generated character art remains separate from approved runtime assets.
