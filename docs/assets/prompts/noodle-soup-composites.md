@@ -187,12 +187,25 @@ Create ONLY one transparent food layer for BWL021: a shallow clear golden BRO001
 - 参照：NSC011でBWL021のカメラ/液面/麺構図を維持し、BRO002の色・質感へ変更
 - 麺：中心部は長く真っ直ぐな平行線。スープとの接触を含む一枚絵
 - 出力：透過PNG 1562×1007。実測alphaBounds `{left:64, top:177, rightExclusive:1499, bottomExclusive:859}`。NSC011基準との差は最大7px
-- 状態：draft。Pixi内位置確認待ち、権利/配布承認未完了
+- 状態：draft。NSC011を共通液面マスクとして使用。目視受入、権利/配布承認未完了
 - ファイル：`assets/food/noodle-soup-composites/nsc016-bwl021-bro002-ndl015-v1.png`
 
 ### Derivation prompt
 
 Edit NSC011 only. Change only broth appearance to silky creamy ivory BRO002 chicken paitan with fine emulsified bubbles and restrained highlights. Preserve the BWL021 exact canvas, transparent liquid silhouette, placement, level, camera, and long straight dense parallel NDL015 center noodles. Keep soup and noodles inseparable. No bowl, toppings, garnish, text, watermark, or background. Draft only, not distribution-approved.
+
+## NSC026 — 黒釉鉢・味噌・中央直線整列細麺
+
+- 用途：`vessel.black_glaze_bowl × BRO006 × NDL015`。黒釉鉢向けの味噌＋麺一体画像
+- 参照：NSC016の麺配置・液面・カメラを維持し、NSC011を共通形状マスクとして使用
+- 麺：中心部は長く真っ直ぐな平行線。外周のみ器の楕円遠近に沿う
+- 出力：透過PNG 1561×1008。NSC011のalphaをマスクとしてNSC016と同じ液面境界に揃える
+- 状態：draft。Pixi表示/目視受入、権利/配布承認待ち
+- ファイル：`assets/food/noodle-soup-composites/nsc026-bwl021-bro006-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC016 only. Change only the soup appearance to rich savory warm amber-brown BRO006 miso with subtle fine miso texture and restrained oil sheen. Preserve the exact BWL021 liquid silhouette, level, placement, camera, all noodle geometry, and transparent canvas; keep central strands long, straight, dense, and parallel, with only outer strands following the oval perspective. Keep soup and noodles in one inseparable image. No bowl, toppings, garnish, utensils, background, text, logo, or watermark. Draft only, not distribution-approved.
 
 ## NSC012 — 丹波焼モチーフ器・鶏清湯・中央直線整列細麺
 
