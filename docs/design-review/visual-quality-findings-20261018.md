@@ -60,6 +60,8 @@ BWL004は `/?reviewComposite=NSC014` で自由制作画面から「フレンチ�
 
 BWL007について、麺皿とつけ汁皿を一枚で確認できる完成見本ドラフトを生成した。画像は [bwl007-tsukemen-set-hero-draft-v1.png](food-heroes/bwl007-tsukemen-set-hero-draft-v1.png)、生成条件は [bwl007-tsukemen-set-hero-draft-v1.md](../assets/prompts/bwl007-tsukemen-set-hero-draft-v1.md) に記録した。これはBWL007の実器素材との一致をまだ検収していないため、レビュー専用・権利確認待ち・本番未統合である。
 
+フレンチ風浅皿を同条件で比較すると、通常表示の [bowl-フレンチ風浅皿-1600x900.png](screenshots/cooking-runtime/bowl-フレンチ風浅皿-1600x900.png) は麺が均一な平行列に見え、束の奥行きとスープとの接触が弱い。一方、開発専用NSC014レビューの [bwl004-nsc014-1600x900.png](screenshots/bwl004-review/bwl004-nsc014-1600x900.png) は不規則な束感と液面との接触が改善している。NSC014を通常resolverへ昇格するには、具材・前縁・通常導線・権利確認を別ゲートで検収する必要がある。
+
 ストーリーマップは本番導線から表示でき、5地域ノードと右側の地域パネルを確認した。ただし、初回チュートリアルの会話オーバーレイが残った状態であり、[story-map-1600x900.png](screenshots/story-runtime/story-map-1600x900.png) はsettled画面の比較には使用しない。スキップ後のマップ単体撮影を未完了項目として残す。
 
 ## 未完了の検証
