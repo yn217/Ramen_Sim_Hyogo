@@ -4,7 +4,24 @@ import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { decodeRgbaPngAlpha } from "../../tools/assets/png-alpha.mjs";
 import type { RecipeSlot } from "../../src/systems/cooking/prototype/index.js";
-import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
+import { resolveBrothAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "../../src/ui/cooking/plating-asset-resolver.js";
+
+it("resolves only the exact registered noodle/soup composite and leaves other tuples unavailable", () => {
+  const composite = resolveNoodleSoupComposite("vessel.indigo_bowl", "BRO001", "NDL015");
+  expect(composite).toMatchObject({
+    id: "NSC001",
+    alphaBounds: { left: 19 / 1860, top: 141 / 845, right: 1844 / 1860, bottom: 715 / 845 },
+  });
+  const png = readFileSync(fileURLToPath(composite!.url));
+  const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc001-bwl017-bro001-ndl015-v2.json", "utf8")) as {
+    id: string; status: string; runtimeUse: boolean; releaseAllowed: boolean; sha256: string; bytes: number;
+  };
+  expect(metadata).toMatchObject({ id: "NSC001", status: "draft", runtimeUse: true, releaseAllowed: false });
+  expect(png.byteLength).toBe(metadata.bytes);
+  expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+  expect(resolveNoodleSoupComposite("vessel.indigo_bowl", "BRO001", "NDL001")).toBeUndefined();
+  expect(resolveNoodleSoupComposite("vessel.tsukemen_set", "BRO001", "NDL001")).toBeUndefined();
+});
 
 it("selects broth artwork and matching alpha bounds from the recipe visual asset ID", () => {
   expect(resolveBrothAsset("BRO001").url).toContain("bro001-oblique-v5.png");

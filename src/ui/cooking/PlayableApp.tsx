@@ -1033,6 +1033,7 @@ export function CookingWorkbenchScreen() {
               selectedSlotId={selectedSlotId}
               vesselMask={prototypeVesselMask}
               vesselLabel={text("proto.play.bowl")}
+              noodleSoupCompositeMissingLabel={text("proto.play.noodle_soup_composite_pending")}
               onDragStart={handleDragStart}
               onDragMove={handleDragMove}
               onDragEnd={handleDragEnd}
@@ -1067,7 +1068,7 @@ export function CookingWorkbenchScreen() {
           onSelect={selectBowl} onClose={closeBowlPanel} /> : null}
         {zoomOpen && activeRecipe ? <BowlZoomModal title={text("proto.zoom.title")} closeLabel={text("proto.zoom.close")} zoomLabel={text("proto.zoom.levels")} zoom={zoomLevel} onZoom={setZoomLevel} onClose={closeZoom}>
           <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
-            <PlatingCanvasBoundary key={zoomLevel} recipe={activeRecipe} selectedSlotId={null} vesselMask={prototypeVesselMask} vesselLabel={text("proto.zoom.title")}
+            <PlatingCanvasBoundary key={zoomLevel} recipe={activeRecipe} selectedSlotId={null} vesselMask={prototypeVesselMask} vesselLabel={text("proto.zoom.title")} noodleSoupCompositeMissingLabel={text("proto.play.noodle_soup_composite_pending")}
               onDragStart={() => false} onDragMove={() => { throw new Error("zoom_view_only"); }} onDragEnd={() => { throw new Error("zoom_view_only"); }} onDragCancel={() => undefined} onSelectSlot={() => undefined} />
           </Suspense>
         </BowlZoomModal> : null}

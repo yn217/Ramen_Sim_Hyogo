@@ -6,6 +6,25 @@ export interface ResolvedBrothAsset {
   alphaBounds: NormalizedAlphaBounds;
 }
 
+export interface ResolvedNoodleSoupComposite {
+  id: string;
+  url: string;
+  alphaBounds: NormalizedAlphaBounds;
+}
+
+const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>> = {
+  "vessel.indigo_bowl|BRO001|NDL015": {
+    id: "NSC001",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc001-bwl017-bro001-ndl015-v2.png", import.meta.url).href,
+    alphaBounds: { left: 19 / 1860, top: 141 / 845, right: 1844 / 1860, bottom: 715 / 845 },
+  },
+};
+
+/** Resolves only exact, produced combinations; unknown tuples never fall back to split artwork. */
+export function resolveNoodleSoupComposite(vesselId: string, brothVisualAssetId: string, noodleVisualAssetId: string): ResolvedNoodleSoupComposite | undefined {
+  return noodleSoupComposites[`${vesselId}|${brothVisualAssetId}|${noodleVisualAssetId}`];
+}
+
 const vesselLayerAssets: Readonly<Record<string, string>> = {
   BWL006: new URL("../../../assets/food/bowls/bwl006/bwl006-base.png", import.meta.url).href,
   BWL029: new URL("../../../assets/food/bowls/bwl006/bwl006-foreground-rim.png", import.meta.url).href,

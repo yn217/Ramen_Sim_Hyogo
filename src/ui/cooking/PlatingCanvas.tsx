@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { Application, Assets, Container, Ellipse, Graphics, Sprite, type FederatedPointerEvent, type Texture, type Ticker } from "pixi.js";
+import { Application, Assets, Container, Ellipse, Graphics, Sprite, Text, type FederatedPointerEvent, type Texture, type Ticker } from "pixi.js";
 import type { PrototypeRecipe, RecipeSlot } from "../../systems/cooking/prototype/index.js";
 import type { DragPlacement } from "../../systems/plating/interaction/pointer-drag.js";
 import type { PlatingDragRelease } from "../../core/application/prototype-plating-drag.js";
@@ -8,7 +8,7 @@ import type { ViewportRect } from "../../systems/plating/geometry/coordinate-tra
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
 import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint } from "./plating-canvas-geometry.js";
-import { resolveBrothAsset, resolveNoodleAsset, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
+import { resolveBrothAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
 import { surfaceRegionRenderScaleForRole } from "./multi-surface-vessel.js";
 import { prototypeFootprintCatalog, prototypePlatingFootprintFor, prototypeVessel, prototypeVesselForId } from "./prototype-data.js";
 
@@ -17,6 +17,7 @@ export interface PlatingCanvasProps {
   selectedSlotId: number | null;
   vesselMask: EllipseMask;
   vesselLabel: string;
+  noodleSoupCompositeMissingLabel: string;
   onDragStart: (slotId: number, point: Point2, viewport: ViewportRect) => boolean;
   onDragMove: (point: Point2) => DragPlacement;
   onDragEnd: () => PlatingDragRelease;
@@ -420,9 +421,15 @@ function drawDish(
   const brothSurface = bowlBrothSurfaceInCanvas(width, height, BROTH_SURFACE_SCALE, vessel);
   const brothSurfaceSize = { width: brothSurface.width, height: brothSurface.height };
   const foodY = dishLayout.foodCenterY;
+  // Only the dedicated tsukemen set has separate noodle and dipping-broth surfaces.
+  // Ordinary ramen must resolve to one authored, vessel-specific composite image.
+  const isTsukemenSet = vessel.id === "vessel.tsukemen_set";
+  if (isTsukemenSet) delete host.dataset.noodleSoupCompositeStatus;
   const brothAsset = resolveBrothAsset(props.recipe.broth.visualAssetId);
   const noodleAssetUrl = resolveNoodleAsset(props.recipe.noodles.visualAssetId);
-  const brothTexture = dishTextures.get(brothAsset.url);
+  const compositeAsset = isTsukemenSet ? undefined : resolveNoodleSoupComposite(vessel.id, props.recipe.broth.visualAssetId, props.recipe.noodles.visualAssetId);
+  const compositeTexture = compositeAsset ? dishTextures.get(compositeAsset.url) : undefined;
+  const brothTexture = isTsukemenSet ? dishTextures.get(brothAsset.url) : undefined;
   const previousBroth = brothSnapshotRef.current;
   const currentBrothTechniqueId = props.recipe.broth.sourceItems[0]?.techniqueId ?? null;
   if (previousBroth && previousBroth.techniqueId !== "tech.clear_stock"
@@ -442,7 +449,7 @@ function drawDish(
     techniqueId: currentBrothTechniqueId,
     texture: brothTexture ?? null,
   };
-  const noodleTexture = dishTextures.get(noodleAssetUrl);
+  const noodleTexture = isTsukemenSet ? dishTextures.get(noodleAssetUrl) : undefined;
   const toppingGraphics = new Map<number, Container>();
   const toppingVisuals = new Map<number, Container>();
   const origins = new Map<number, Point2>();
@@ -475,7 +482,27 @@ function drawDish(
     drawFallbackBowlBack(app, cx, dishLayout.bowlCenterY, size * artBounds.width, size * artBounds.height);
   }
 
-  if (brothTexture) {
+  if (!isTsukemenSet && compositeAsset && compositeTexture) {
+    const composite = new Sprite(compositeTexture);
+    composite.eventMode = "none";
+    composite.anchor.set(0.5);
+    const fit = fitAlphaContentToRect({
+      centerX: brothSurface.centerX,
+      centerY: brothSurface.centerY,
+      width: brothSurfaceSize.width,
+      height: brothSurfaceSize.height,
+    }, compositeAsset.alphaBounds);
+    composite.width = fit.width;
+    composite.height = fit.height;
+    composite.position.set(fit.centerX, fit.centerY);
+    host.dataset.noodleSoupCompositeAsset = compositeAsset.id;
+    app.stage.addChild(composite);
+    delete host.dataset.noodleSoupCompositeStatus;
+  } else if (!isTsukemenSet) {
+    delete host.dataset.noodleSoupCompositeAsset;
+    host.dataset.noodleSoupCompositeStatus = "missing";
+    drawMissingNoodleSoupNotice(app, cx, brothSurface.centerY, Math.min(brothSurfaceSize.width, width * 0.54), props.noodleSoupCompositeMissingLabel);
+  } else if (brothTexture) {
     const broth = new Sprite(brothTexture);
     broth.eventMode = "none";
     broth.anchor.set(0.5);
@@ -525,7 +552,7 @@ function drawDish(
     brothTransitionRef.current = null;
     drawFallbackBroth(app, brothSurface.centerX, brothSurface.centerY, brothSurfaceSize.width, brothSurfaceSize.height, props.recipe.broth.visualAssetId);
   }
-  if (noodleTexture) {
+  if (isTsukemenSet && noodleTexture) {
     const noodles = new Sprite(noodleTexture);
     noodles.eventMode = "none";
     noodles.anchor.set(0.5);
@@ -542,7 +569,7 @@ function drawDish(
     noodleMask.eventMode = "none";
     noodles.mask = noodleMask;
     app.stage.addChild(noodleMask, noodles);
-  } else {
+  } else if (isTsukemenSet) {
     drawFallbackNoodles(app, cx, foodY, size);
   }
 
@@ -1000,8 +1027,18 @@ async function loadDishTextures(recipe: PrototypeRecipe): Promise<ReadonlyMap<st
 }
 
 function dishAssetUrls(recipe: PrototypeRecipe): Set<string> {
-  const urls = new Set([resolveBrothAsset(recipe.broth.visualAssetId).url, resolveNoodleAsset(recipe.noodles.visualAssetId)]);
   const vessel = prototypeVesselForId(recipe.vesselId);
+  const isTsukemenSet = vessel?.id === "vessel.tsukemen_set";
+  const compositeAsset = vessel && !isTsukemenSet
+    ? resolveNoodleSoupComposite(vessel.id, recipe.broth.visualAssetId, recipe.noodles.visualAssetId)
+    : undefined;
+  const urls = new Set<string>();
+  if (isTsukemenSet) {
+    urls.add(resolveBrothAsset(recipe.broth.visualAssetId).url);
+    urls.add(resolveNoodleAsset(recipe.noodles.visualAssetId));
+  } else if (compositeAsset) {
+    urls.add(compositeAsset.url);
+  }
   const bowlAssetUrl = vessel ? resolveVesselLayerAsset(vessel.visualAssetId) : undefined;
   const underlayAssetUrl = vessel?.underlayAssetId ? resolveVesselLayerAsset(vessel.underlayAssetId) : undefined;
   const bowlFrontAssetUrl = vessel?.frontOcclusionMaskAssetId ? resolveVesselLayerAsset(vessel.frontOcclusionMaskAssetId) : undefined;
@@ -1042,6 +1079,24 @@ function drawFallbackBowlBack(app: Application, centerX: number, centerY: number
     .ellipse(centerX, centerY - height * 0.055, width * 0.414, height * 0.255)
     .stroke({ color: 0x173b70, width: Math.max(2, height * 0.012) });
   app.stage.addChild(art);
+}
+
+function drawMissingNoodleSoupNotice(app: Application, centerX: number, centerY: number, width: number, labelText: string): void {
+  const noticeWidth = Math.max(150, width * 0.72);
+  const noticeHeight = Math.max(34, Math.min(48, width * 0.16));
+  const frame = new Graphics()
+    .roundRect(centerX - noticeWidth / 2, centerY - noticeHeight / 2, noticeWidth, noticeHeight, noticeHeight * 0.22)
+    .fill({ color: 0x292016, alpha: 0.78 })
+    .stroke({ color: 0xe9c991, alpha: 0.9, width: 1.5 });
+  frame.eventMode = "none";
+  const label = new Text({
+    text: labelText,
+    style: { fontFamily: "sans-serif", fontSize: Math.max(12, Math.min(18, noticeHeight * 0.34)), fill: "#fff3d8", align: "center" },
+  });
+  label.anchor.set(0.5);
+  label.position.set(centerX, centerY);
+  label.eventMode = "none";
+  app.stage.addChild(frame, label);
 }
 
 function drawFallbackBroth(app: Application, centerX: number, centerY: number, width: number, height: number, visualAssetId: string): void {
