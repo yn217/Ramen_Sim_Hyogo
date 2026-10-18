@@ -42,6 +42,17 @@ Produce one inseparable transparent food-surface illustration for the shallow go
 - 生成：組み込みImageGenでCMP010から編集。seedは提供されていないため未記録
 - ファイル：`assets/food/noodle-soup-composites/nsc003-bwl019-bro001-ndl015-v1.png`
 
+### NSC003 v2 — 中央直線麺
+
+- ファイル：`assets/food/noodle-soup-composites/nsc003-bwl019-bro001-ndl015-v2.png`
+- 中央の麺を長く密な直線平行にし、最外周だけ器の楕円遠近に沿わせた一体画像
+- 透過PNG 1562×1007。スープと麺は分離せず、BWL019用の既存液面形状・配置を維持
+- draft。品質・権利・配布承認待ち
+
+### v2 edit prompt
+
+Revise the supplied NSC003 image only. Preserve its transparent 1562×1007 canvas, exact liquid oval geometry, camera angle, scale, position, golden clear chicken broth appearance, and compatibility with BWL019. Make the dominant center noodles long, straight, dense, and orderly parallel strands. Only at the extreme perimeter may strands subtly follow the oval perspective of the liquid surface. Broth and noodles remain one inseparable image. No bowl, toppings, garnish, background, text, logo, or watermark. Draft only.
+
 ### Derivation prompt
 
 Derive from CMP010, the exact completed-dish master for BWL019. Keep only its clear golden chicken broth and fine noodles as one inseparable surface; remove the porcelain bowl and all toppings (pork and green shoots). Preserve CMP010's exact 1562×1007 canvas, camera, perspective, food placement, liquid boundary, waterline, lighting, colors, and noodle/liquid contact. Keep the center noodles straight, dense and parallel as in the master; the bowl perspective creates the curved outer boundary, not curved strands. Do not resize, rotate, shift, or redesign. Transparent everywhere outside the single broth-and-noodle composite. No bowl/rim, topping fragments, tabletop, background, props, text, or watermark. Draft runtime art only; not distribution-approved.

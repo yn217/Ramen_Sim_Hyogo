@@ -39,8 +39,9 @@ const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>
   },
   "vessel.ivory_bowl|BRO001|NDL015": {
     id: "NSC003",
-    url: new URL("../../../assets/food/noodle-soup-composites/nsc003-bwl019-bro001-ndl015-v1.png", import.meta.url).href,
-    alphaBounds: { left: 63 / 1562, top: 105 / 1007, right: 1505 / 1562, bottom: 902 / 1007 },
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc003-bwl019-bro001-ndl015-v2.png", import.meta.url).href,
+    alphaBounds: { left: 63 / 1562, top: 102 / 1007, right: 1502 / 1562, bottom: 906 / 1007 },
+    geometryMask: ivoryBowlLiquidGeometry,
   },
   "vessel.ivory_bowl|BRO002|NDL015": {
     id: "NSC005",
