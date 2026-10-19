@@ -13,6 +13,7 @@
 - 生成条件: [`free-cooking-target-v2-koharu-draft.md`](../assets/prompts/free-cooking-target-v2-koharu-draft.md)
 - BWL004/NSC014実画面: [`bwl004-nsc014-1600x900.png`](screenshots/bwl004-review/bwl004-nsc014-1600x900.png)
 - BWL004完成見本ドラフト: [`bwl004-shallow-plate-shoyu-hero-draft-v1.png`](food-heroes/bwl004-shallow-plate-shoyu-hero-draft-v1.png)、生成条件: [`bwl004-shallow-plate-shoyu-hero-draft-v1.md`](../assets/prompts/bwl004-shallow-plate-shoyu-hero-draft-v1.md)
+- BWL004独立チャーシュー候補: [`top-chashu-bwl004-draft-v1.png`](../../assets/food/toppings/top-chashu-bwl004-draft-v1.png)、生成条件: [`top-chashu-bwl004-draft-v1.md`](../assets/prompts/top-chashu-bwl004-draft-v1.md)。未承認・カタログ未登録。
 - 試食結果実画面: [`tasting-result-final-1600x900.png`](screenshots/tasting-runtime/tasting-result-final-1600x900.png)
 - 試食結果 S ランク目標モックアップ（ドラフト）: [`tasting-result-s-rank-target-v1-draft.png`](mockups/tasting-result-s-rank-target-v1-draft.png)
 - 試食結果 S ランク生成条件: [`tasting-result-s-rank-target-v1-draft.md`](../assets/prompts/tasting-result-s-rank-target-v1-draft.md)
