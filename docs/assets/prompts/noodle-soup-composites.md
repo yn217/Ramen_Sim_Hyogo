@@ -557,3 +557,15 @@ Edit NSC004 only. Preserve its exact transparent 1254×1254 canvas, divided-plat
 ### Derivation prompt
 
 Edit NSC004 only. Preserve its exact 1254×1254 transparent canvas, divided-platter perspective, main liquid silhouette, waterline, and every long straight parallel noodle strand. Change only the broth appearance to clear translucent deep amber-brown BRO005 beef-bone consommé, not red or opaque, with restrained warm highlights. Keep the dense central noodles straight and aligned in the same direction; do not bend them to follow the platter edge. The main-basin noodles and soup remain one inseparable image. Preserve the small upper-right well as a separate broth region with no noodles, matching the same consommé tone. No bowl/platter, toppings, garnish, props, background, text, logo, watermark, or external glow. Draft only, not distribution-approved.
+
+## NSC047 — 仕切り皿・野菜ポタージュ・中央直線整列細麺
+
+- 用途：`vessel.divided_platter × BRO007 × NDL015` の麺＋スープ一体画像
+- 生成元：NSC004を構図基準、BRO007を野菜ポタージュの色・質感参照として編集
+- 麺線と主液面の形状を維持。透過PNG 1254×1254、alphaBounds `{left:30, top:347, rightExclusive:1249, bottomExclusive:1119}`。PixiでNSC004の形状マスクを適用
+- 状態：draft、runtime表示候補。実画面合成・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc047-bwl006-bro007-ndl015-v1.png`
+
+### Derivation prompt
+
+Edit NSC004 only. Preserve the exact 1254×1254 transparent canvas, divided-platter perspective, main liquid silhouette, waterline, and every straight parallel noodle strand. Change only the broth to silky smooth pale-golden vegetable potage, lightly creamy and subtly opaque, with delicate fine vegetable texture. Keep central noodles straight and aligned; do not bend them to follow the platter edge. The main-basin noodles and broth remain one inseparable image. Preserve the small upper-right broth well as a separate noodle-free region with matching potage. No bowl/platter, toppings, garnish, props, background, text, logo, watermark, or external glow. Draft only, not distribution-approved.
