@@ -1,0 +1,17 @@
+{
+  "id": "NSC013-v4-draft",
+  "sourceCompositeId": "NSC013",
+  "assetType": "noodle_soup_composite",
+  "status": "draft",
+  "runtimeUse": false,
+  "releaseAllowed": false,
+  "rightsPending": true,
+  "vesselId": "vessel.indigo_bowl",
+  "brothId": "BRO001",
+  "noodleId": "NDL015",
+  "image": "nsc013-bwl017-bro001-ndl015-natural-bundle-v4-draft.png",
+  "generationMethod": "imagegen_edit",
+  "sourceReference": "nsc013-bwl017-bro001-ndl015-natural-bundle-v3-draft.png",
+  "promptDocument": "docs/assets/prompts/nsc013-bwl017-bro001-ndl015-natural-bundle-v4-draft.md",
+  "notes": "Refines the noodle arrangement while preserving the NSC013 amber broth boundary, canvas, camera, and transparency. Candidate only; not wired to the production resolver."
+}

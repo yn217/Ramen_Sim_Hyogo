@@ -107,6 +107,11 @@ const reviewNoodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComp
     url: new URL("../../../assets/food/noodle-soup-composites/nsc014-bwl004-bro001-ndl015-shoyu-draft-v1.png", import.meta.url).href,
     alphaBounds: { left: 100 / 1562, top: 132 / 1007, right: 1460 / 1562, bottom: 876 / 1007 },
   },
+  NSC013V4: {
+    id: "NSC013-v4-draft",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc013-bwl017-bro001-ndl015-natural-bundle-v4-draft.png", import.meta.url).href,
+    alphaBounds: { left: 44 / 1280, top: 315 / 1280, right: 1214 / 1280, bottom: 960 / 1280 },
+  },
 };
 
 /** Resolves only exact, produced combinations; unknown tuples never fall back to split artwork. */
