@@ -8,6 +8,8 @@
 |---|---|
 | 現状・settled 1600×900 | [`tasting-result-settled-1600x900.png`](screenshots/live/tasting-result-settled-1600x900.png) |
 | 現状・settled 1280×720 | [`tasting-result-settled-1280x720.png`](screenshots/live/tasting-result-settled-1280x720.png) |
+| 本番プレビュー実画面 1600×900 | [`tasting-production-preview-1600x900.png`](screenshots/live/tasting-production-preview-1600x900.png) |
+| 本番プレビュー実画面 1280×720 | [`tasting-production-preview-1280x720.png`](screenshots/live/tasting-production-preview-1280x720.png) |
 | Sランク目標モックアップ | [`tasting-result-s-rank-target-v1-draft.png`](mockups/tasting-result-s-rank-target-v1-draft.png) |
 | 生成条件 | [`tasting-result-s-rank-target-v1-draft.md`](../assets/prompts/tasting-result-s-rank-target-v1-draft.md) |
 
