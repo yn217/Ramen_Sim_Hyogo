@@ -192,6 +192,12 @@ it("resolves the integrated indigo-bowl tonkotsu broth with straight NDL002 nood
   expect(metadata).toMatchObject({ id: "NSC057", noodleVisualAssetId: "NDL002", soupVisualAssetId: "BRO003", bytes: png.byteLength });
   expect({ width: decoded.width, height: decoded.height }).toEqual({ width: 1860, height: 845 });
   expect(metadata.canvas.alphaBounds).toEqual({ left, top, rightExclusive: right + 1, bottomExclusive: bottom + 1 });
+  expect(composite?.alphaBounds).toEqual({
+    left: left / decoded.width,
+    top: top / decoded.height,
+    right: (right + 1) / decoded.width,
+    bottom: (bottom + 1) / decoded.height,
+  });
   expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
 });
 

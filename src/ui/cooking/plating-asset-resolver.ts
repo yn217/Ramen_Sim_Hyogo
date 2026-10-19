@@ -43,7 +43,7 @@ const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>
   "vessel.indigo_bowl|BRO003|NDL002": {
     id: "NSC057",
     url: new URL("../../../assets/food/noodle-soup-composites/nsc057-bwl017-bro003-ndl002-v1.png", import.meta.url).href,
-    alphaBounds: { left: 22 / 1860, top: 130 / 845, right: 1835 / 1860, bottom: 723 / 845 },
+    alphaBounds: { left: 24 / 1860, top: 129 / 845, right: 1823 / 1860, bottom: 728 / 845 },
     geometryMask: {
       assetId: "NSC027",
       url: new URL("../../../assets/food/noodle-soup-composites/nsc027-bwl017-bro001-ndl015-v3.png", import.meta.url).href,
