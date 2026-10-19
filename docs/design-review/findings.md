@@ -16,3 +16,6 @@
 
 - 地図背景は通常のストーリーマップ導線で表示できる。
 - 初回会話中の暗幕と演出帯が地図・地域ノードを覆うため、会話演出の視認性改善を別Issueとして扱う。
+- 目標モックアップ: [`story-dialogue-target-v1-koharu-draft.png`](mockups/story-dialogue-target-v1-koharu-draft.png)
+- 生成条件: [`story-dialogue-target-v1-koharu-draft.md`](../assets/prompts/story-dialogue-target-v1-koharu-draft.md)
+- 状態: draft / 未承認 / 実装未反映
