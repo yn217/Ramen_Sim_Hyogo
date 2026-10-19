@@ -40,6 +40,12 @@ const blackGlazeLiquidGeometry = {
 } as const;
 
 const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>> = {
+  "vessel.black_glaze_bowl|BRO003|NDL002": {
+    id: "NSC060",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc060-bwl021-bro003-ndl002-v1.png", import.meta.url).href,
+    alphaBounds: { left: 64 / 1562, top: 170 / 1007, right: 1498 / 1562, bottom: 866 / 1007 },
+    geometryMask: blackGlazeLiquidGeometry,
+  },
   "vessel.french_soup_plate|BRO003|NDL002": {
     id: "NSC059",
     url: new URL("../../../assets/food/noodle-soup-composites/nsc059-bwl023-bro003-ndl002-v1.png", import.meta.url).href,
