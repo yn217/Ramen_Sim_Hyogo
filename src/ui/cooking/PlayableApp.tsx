@@ -114,8 +114,11 @@ function reviewRankFixture(): { label: string; index: number; line: string; revi
   return label && index >= 0 ? { label, index, line: "", reviewFixture: true } : null;
 }
 function reviewCompositeFixture(vesselId: string): string | undefined {
-  if (!import.meta.env.DEV || typeof window === "undefined" || vesselId !== "vessel.french_soup_plate") return undefined;
-  return new URLSearchParams(window.location.search).get("reviewComposite") === "NSC014" ? "NSC014" : undefined;
+  if (!import.meta.env.DEV || typeof window === "undefined") return undefined;
+  const requested = new URLSearchParams(window.location.search).get("reviewComposite");
+  if (vesselId === "vessel.french_soup_plate" && requested === "NSC014") return "NSC014";
+  if (vesselId === "vessel.indigo_bowl" && requested === "NSC013") return "NSC013";
+  return undefined;
 }
 function reviewToppingRecipe(recipe: PrototypeRecipe): PrototypeRecipe {
   if (!import.meta.env.DEV || typeof window === "undefined" || new URLSearchParams(window.location.search).get("reviewTopping") !== "TOP039") return recipe;
