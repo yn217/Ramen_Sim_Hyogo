@@ -94,6 +94,13 @@ BWL007について、麺皿とつけ汁皿を一枚で確認できる完成見�
 
 ## 今回の最小検証
 
+### BWL004自動検証の追記（2026-10-20）
+
+- 実行: `npx playwright test tests/e2e/bwl004-review.e2e.ts --project=dev-pages`
+- 結果: テストはタイムアウト。`data-dish-assets-loaded` のアセット検証前に、旧ボタン名 `ラーメン制作モード（自由制作）` の検索で停止した。
+- 判定: NSC014画像の読み込み失敗ではなく、現行タイトルUIとテストの到達セレクタ不一致。以前の手動実ブラウザ確認でNSC014表示は成功済み。
+- 未完了: テストの現行アクセシブル名への追従と、NSC014の器・前縁・具材を含む正式検収。
+
 - `npm run typecheck`: 成功
 - `npx vitest run tests/unit/plating-asset-resolver.test.ts`: 1ファイル / 61テスト成功
 - 全件テスト、全解像度×日英の回帰、つけ麺BWL007の実画面切替は未実施
