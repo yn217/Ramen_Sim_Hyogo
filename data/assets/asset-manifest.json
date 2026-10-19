@@ -6325,7 +6325,7 @@
       "noodleVisualAssetId": "NDL002",
       "cameraVersion": "oblique-3q-v2",
       "renderFitMode": "liquid-surface",
-      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 79, "top": 141, "rightExclusive": 1488, "bottomExclusive": 902 } },
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 79, "top": 145, "rightExclusive": 1487, "bottomExclusive": 897 } },
       "sha256": "6ff727e4a30decca914f60e9508ad831c5b18796faf5f545792f43d33249bad4",
       "bytes": 1411447,
       "runtimeUse": true,
@@ -6334,6 +6334,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC002",
       "depends_on": ["BWL023", "BRO001", "NDL002", "NSC002"]
+    },
+    {
+      "id": "NSC053",
+      "group": "broths-noodles-oils",
+      "name_ja": "浅皿・鶏白湯・中央直線整列中太麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc053-bwl023-bro002-ndl002-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL023 chicken paitan and straight-center medium-thick noodle composite",
+      "production_method": "deterministic_rgba_composite_nsc020_paitan_with_nsc052_straight_noodles_clipped_to_nsc002",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc053",
+      "prompt_en": "Composite NSC020 chicken-paitan pixels with NSC052 straight-center medium-thick noodle pixels at identical coordinates. Clip to NSC002 liquid alpha mask. Preserve shallow-plate contour and transparency. Soup and noodles remain one image.",
+      "source_assets": ["NSC020", "NSC052", "NSC002", "BWL023", "BRO002", "NDL002"],
+      "vesselId": "vessel.french_soup_plate",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO002",
+      "noodleVisualAssetId": "NDL002",
+      "cameraVersion": "oblique-3q-v2",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 79, "top": 141, "rightExclusive": 1488, "bottomExclusive": 902 } },
+      "sha256": "a6aca510d8bc4bda1caa8a8049bd1ffce2694320c0a1d2ec2add2383e5da1922",
+      "bytes": 2080603,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC002",
+      "depends_on": ["BWL023", "BRO002", "NDL002", "NSC002"]
     }
   ]
 }
