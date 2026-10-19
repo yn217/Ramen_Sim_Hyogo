@@ -697,3 +697,16 @@ Edit NSC014 only and use NSC055 only as the medium-thick straight noodle arrange
 ### Derivation prompt
 
 Edit NSC029 as the exact indigo-bowl tonkotsu broth target. Preserve its creamy tonkotsu color, broth texture, liquid shape, camera, lighting, and placement. Use NSC048 only as the medium-thick straight noodle arrangement reference: across the central 70 percent of the noodle field, strands are long, perfectly straight, evenly spaced, and parallel; only the outer tips may curve with the bowl perspective. Keep broth and noodles inseparable as one RGBA image, on an exact 1860×845 transparent canvas, clipped to NSC027. No bowl, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.
+
+## NSC058 — 白磁丼・豚骨・中央直線整列中太麺
+
+- 用途：`vessel.ivory_bowl × BRO003 × NDL002` の麺＋スープ一体画像
+- 生成元：NSC006の豚骨スープの色・質感を維持し、NSC054を中太麺の直線配置参照として編集
+- 中央の麺線を長く真っ直ぐ平行に揃え、端だけ器の楕円遠近に沿わせる
+- 出力：透過PNG 1562×1007、alphaBounds `{left:61, top:81, rightExclusive:1502, bottomExclusive:914}`。PixiでNSC003の液面マスクを適用
+- 状態：draft、runtime表示候補。実画面視覚受入・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc058-bwl019-bro003-ndl002-v1.png`
+
+### Derivation prompt
+
+Edit NSC006 as the exact ivory-bowl tonkotsu broth target. Preserve its creamy tonkotsu color, broth texture, liquid shape, camera, lighting, and placement. Use NSC054 only as the medium-thick straight noodle arrangement reference: keep central strands long, straight, evenly spaced, and parallel along the bowl long axis, with curvature only at the far ends. Keep broth and noodles inseparable as one RGBA image on an exact 1562×1007 transparent canvas, clipped to NSC003. No bowl, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.
