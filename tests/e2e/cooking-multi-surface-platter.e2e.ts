@@ -1049,7 +1049,7 @@ for (const variant of [
   { vesselId: "vessel.french_soup_plate", geometryMaskId: "NSC002", brothId: "BRO007", compositeId: "NSC034", name: "shallow plate straight-center vegetable potage", screenshot: "bwl023-bro007-integrated-noodle-soup.png" },
   { vesselId: "vessel.french_soup_plate", geometryMaskId: "NSC002", brothId: "BRO004", compositeId: "NSC035", name: "shallow plate straight-center seafood dashi", screenshot: "bwl023-bro004-integrated-noodle-soup.png" },
   { vesselId: "vessel.french_soup_plate", geometryMaskId: "NSC002", brothId: "BRO005", compositeId: "NSC036", name: "shallow plate straight-center beef consommé", screenshot: "bwl023-bro005-integrated-noodle-soup.png" },
-  { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: null, brothId: "BRO001", compositeId: "NSC012", name: "Tamba bowl straight-center chicken broth", screenshot: "bwl027-bro001-integrated-noodle-soup.png" },
+  { vesselId: "vessel.tamba_ware_bowl", noodleId: "NDL002", geometryMaskId: "NSC012", brothId: "BRO001", compositeId: "NSC075", name: "Tamba bowl straight-center chicken broth", screenshot: "bwl027-bro001-ndl002-integrated-noodle-soup.png" },
   { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: "NSC012", brothId: "BRO006", compositeId: "NSC015", name: "Tamba bowl straight-center miso broth", screenshot: "bwl027-bro006-integrated-noodle-soup-v2.png" },
   { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: "NSC012", brothId: "BRO002", compositeId: "NSC014", name: "Tamba bowl straight-center chicken paitan", screenshot: "bwl027-bro002-integrated-noodle-soup.png" },
   { vesselId: "vessel.tamba_ware_bowl", geometryMaskId: "NSC012", brothId: "BRO007", compositeId: "NSC037", name: "Tamba bowl straight-center vegetable potage", screenshot: "bwl027-bro007-integrated-noodle-soup.png" },
@@ -1073,7 +1073,7 @@ for (const variant of [
     const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
     recipe.vesselId = variant.vesselId;
     recipe.broth.visualAssetId = variant.brothId;
-    recipe.noodles.visualAssetId = "NDL015";
+    recipe.noodles.visualAssetId = variant.noodleId ?? "NDL015";
     recipe.slots = Array.from({ length: 12 }, () => null);
     const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
     const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");

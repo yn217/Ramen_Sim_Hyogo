@@ -910,3 +910,15 @@ Use NSC062 as the exact BWL027 layout: preserve its liquid ellipse, horizontal s
 ### Generation prompt
 
 Use NSC062 as the exact layout: preserve BWL027's liquid ellipse, horizontal straight parallel center noodles, camera, scale, and placement. Use NSC068 only as pale cream vegetable-potage appearance reference; ignore its vessel and diagonal noodle direction. Change broth to smooth pale ivory, slightly creamy and opaque. Generate genuine transparent RGBA; no checkerboard, bowl, toppings, garnish, setting, props, text or watermark. Keep broth and noodles inseparable; clip to NSC012. Draft only.
+
+## NSC075 — 丹波焼丼・鶏清湯・中央直線整列中太麺
+
+- 用途：`vessel.tamba_ware_bowl × BRO001 × NDL002` の麺＋スープ一体画像。BRO001×NDL015のNSC012とは麺種が異なるため別の組合せとして登録
+- 生成元：NSC062をBWL027の液面形状・カメラ・中太麺配置の正本、NSC012を鶏清湯の色/外観のみの参照として使用（NSC012の細麺配置は引き継がない）
+- 出力：透過PNG RGBA 1562×1007、alphaBounds `{left:109, top:136, rightExclusive:1470, bottomExclusive:864}`。PixiでNSC012器固有マスクを適用
+- 状態：draft、runtime表示候補。実画面品質・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc075-bwl027-bro001-ndl002-v1.png`
+
+### Generation prompt
+
+Use NSC062 as the exact target layout: preserve BWL027 liquid silhouette, camera, scale, placement, waterline and straight horizontal medium-thick center noodles. Use NSC012 only as the clear golden BRO001 chicken-broth appearance reference; ignore its fine noodles and retain NDL002 from NSC062. Create the broth and noodles together as one inseparable transparent RGBA image. No bowl, rim, toppings, garnish, backdrop, text, logo or watermark. Draft only; clip in Pixi to NSC012.
