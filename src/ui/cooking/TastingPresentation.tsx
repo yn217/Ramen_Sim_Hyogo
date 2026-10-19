@@ -8,6 +8,7 @@ import "./tasting-stamp.css";
 
 const draftKoharuTastingPose = Object.values(import.meta.glob("../../../assets/characters/portraits/ch001/CH001_tasting_delight_pose_draft-v1.png", { eager: true, query: "?url", import: "default" })) [0] as string | undefined;
 const transparentDraftKoharuTastingPose = Object.values(import.meta.glob("../../../docs/design-review/reaction-drafts/koharu-tasting-delight-s-rank-draft-v2-transparent.png", { eager: true, query: "?url", import: "default" })) [0] as string | undefined;
+const draftRankSEmblem = Object.values(import.meta.glob("../../../assets/ui/effects/tasting/rank-s-emblem-draft-v1.png", { eager: true, query: "?url", import: "default" })) [0] as string | undefined;
 
 export interface TastingGauge { axis: string; label: string; value: number; tone: "red" | "amber" | "blue" | "purple" | "green"; /** Change from the previous tasting (display only); absent on the first tasting. */ delta?: { text: string; direction: "up" | "down" | "same" } }
 
@@ -257,16 +258,18 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
  * Tasting Stage 2 (#92-C / #95): the player's dish leaves the stage and Koharu's reaction takes over with a large rank.
  * The reaction art must contain no food; until the #95 CGs exist this renders an anonymous layout rough per tier, labelled as
  * such. Tiers: 0 = SSS (highest emotion), 1 = S, 2 = A, 3+ = low. Display only; shown only when a rank exists.
- * `sRankFx=transparent-draft` is a DEV-only review path for the transparent reaction draft; it is never a production asset switch.
+ * `sRankFx=transparent-draft|emblem-draft` are DEV-only review paths for draft reaction assets; they are never production asset switches.
  */
 function TastingReactionStage({ rank }: { rank: { label: string; line: string; index: number; reviewFixture?: boolean } }) {
   const tier = rank.index <= 0 ? "sss" : rank.index === 1 ? "s" : rank.index === 2 ? "a" : "low";
   const reviewFx = import.meta.env.DEV && typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("sRankFx") : null;
   const draftCelebrationFx = reviewFx === "draft" || reviewFx === "transparent-draft";
   const draftPose = reviewFx === "transparent-draft" ? transparentDraftKoharuTastingPose : draftKoharuTastingPose;
+  const emblemDraft = reviewFx === "emblem-draft" && rank.index === 1;
   return (
     <div className="tasting-stage2" data-role="tasting.stage2" data-tier={tier} aria-label={rank.label} role="img">
       {draftCelebrationFx && rank.index <= 1 ? <img className="tasting-stage2__draft-fx" src="/assets/ui/effects/tasting/s-rank-celebration-effect-draft-v1.png" alt="" aria-hidden="true" draggable={false} /> : null}
+      {emblemDraft && draftRankSEmblem ? <img className="tasting-stage2__rank-emblem-draft" src={draftRankSEmblem} alt="" aria-hidden="true" draggable={false} /> : null}
       <div className="tasting-stage2__light" aria-hidden="true" />
       {draftCelebrationFx && draftPose ? <img className="tasting-stage2__koharu-draft" src={draftPose} alt="" aria-hidden="true" draggable={false} /> : <div className="tasting-stage2__rough" aria-hidden="true"><i className="t2-body" /><i className="t2-head" /><i className="t2-arm t2-arm--l" /><i className="t2-arm t2-arm--r" /><i className="t2-fx" /></div>}
       <strong className="tasting-stage2__rank" aria-hidden="true">{rank.label}</strong>

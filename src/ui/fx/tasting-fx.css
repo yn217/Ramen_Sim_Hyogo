@@ -111,6 +111,7 @@
 .tasting-stage[data-stage2="true"] { opacity: 0; transition: opacity .45s ease; }
 .tasting-stage2 { position: absolute; left: calc(var(--u) * 400); top: 0; width: calc(var(--u) * 1020); height: calc(var(--u) * 1080); overflow: hidden; pointer-events: none; animation: tasting-fade-in .55s ease-out both; }
 .tasting-stage2__draft-fx { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 3; mix-blend-mode: screen; opacity: .82; }
+.tasting-stage2__rank-emblem-draft { position: absolute; right: calc(var(--u) * 24); top: calc(var(--u) * 34); width: calc(var(--u) * 300); height: calc(var(--u) * 300); object-fit: contain; pointer-events: none; z-index: 5; filter: drop-shadow(0 calc(var(--u) * 8) calc(var(--u) * 16) rgba(0, 0, 0, .55)); animation: t2-rank .7s cubic-bezier(.2,1.5,.35,1) .25s both; }
 .tasting-stage2__koharu-draft { position: absolute; left: 50%; bottom: calc(var(--u) * -40); width: calc(var(--u) * 640); height: auto; max-height: calc(var(--u) * 1040); object-fit: contain; object-position: bottom center; transform: translateX(-50%); z-index: 4; pointer-events: none; filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 18) rgba(0, 0, 0, .55)); }
 .tasting-stage2__light { position: absolute; inset: 0; }
 .tasting-stage2__rough { position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * 420); height: calc(var(--u) * 640); transform: translateX(-50%); }
