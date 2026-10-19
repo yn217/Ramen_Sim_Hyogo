@@ -164,7 +164,7 @@ it("does not split-render an ordinary ramen tuple without a registered noodle-so
 it.each([
   ["BRO001", "NSC048", "nsc048-bwl017-bro001-ndl002-v1"],
   ["BRO002", "NSC049", "nsc049-bwl017-bro002-ndl002-v1"],
-] as const)("resolves integrated %s broth with straight NDL002 noodles", (brothId, assetId, stem) => {
+] as const)("resolves integrated indigo-bowl %s broth with straight NDL002 noodles", (brothId, assetId, stem) => {
   const composite = resolveNoodleSoupComposite("vessel.indigo_bowl", brothId, "NDL002");
   expect(composite).toMatchObject({ id: assetId, url: expect.stringContaining(`${stem}.png`) });
   const png = readFileSync(fileURLToPath(composite!.url));
@@ -172,6 +172,17 @@ it.each([
     id: string; noodleVisualAssetId: string; soupVisualAssetId: string; bytes: number; sha256: string;
   };
   expect(metadata).toMatchObject({ id: assetId, noodleVisualAssetId: "NDL002", soupVisualAssetId: brothId, bytes: png.byteLength });
+  expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+});
+
+it("resolves the integrated ivory-bowl chicken-clear broth with straight NDL002 noodles", () => {
+  const composite = resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO001", "NDL002");
+  expect(composite).toMatchObject({ id: "NSC050", geometryMask: { assetId: "NSC003" } });
+  const png = readFileSync(fileURLToPath(composite!.url));
+  const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc050-bwl019-bro001-ndl002-v1.json", "utf8")) as {
+    id: string; noodleVisualAssetId: string; soupVisualAssetId: string; bytes: number; sha256: string;
+  };
+  expect(metadata).toMatchObject({ id: "NSC050", noodleVisualAssetId: "NDL002", soupVisualAssetId: "BRO001", bytes: png.byteLength });
   expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
 });
 
