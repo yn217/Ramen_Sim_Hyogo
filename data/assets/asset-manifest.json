@@ -6502,6 +6502,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC003",
       "depends_on": ["BWL019", "BRO003", "NDL002", "NSC003"]
+    },
+    {
+      "id": "NSC059",
+      "group": "broths-noodles-oils",
+      "name_ja": "浅皿・豚骨・中央直線整列中太麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc059-bwl023-bro003-ndl002-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL023 tonkotsu broth and straight-center medium-thick noodle composite",
+      "production_method": "built_in_image_generation_reference_edit_from_nsc022_with_nsc053_noodle_arrangement_reference",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc059",
+      "prompt_en": "Edit NSC022, preserving golden tonkotsu broth. Use NSC053 only as straight medium-thick noodle arrangement reference. Preserve BWL023 liquid silhouette, camera, transparency and placement. Clip to NSC002; keep soup and noodles inseparable.",
+      "source_assets": ["NSC022", "NSC053", "BWL023", "BRO003", "NDL002"],
+      "vesselId": "vessel.french_soup_plate",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO003",
+      "noodleVisualAssetId": "NDL002",
+      "cameraVersion": "oblique-3q-v2",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 68, "top": 126, "rightExclusive": 1492, "bottomExclusive": 888 } },
+      "sha256": "850ac7b747d4d94350f3fcecec0cd74dbb862c14f552b54fc2ac1647d0bad3be",
+      "bytes": 1466022,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC002",
+      "depends_on": ["BWL023", "BRO003", "NDL002", "NSC002"]
     }
   ]
 }
