@@ -186,6 +186,17 @@ it("resolves the integrated ivory-bowl chicken-clear broth with straight NDL002 
   expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
 });
 
+it("resolves the integrated black-glaze bowl chicken-clear broth with straight NDL002 noodles", () => {
+  const composite = resolveNoodleSoupComposite("vessel.black_glaze_bowl", "BRO001", "NDL002");
+  expect(composite).toMatchObject({ id: "NSC051", geometryMask: { assetId: "NSC011" } });
+  const png = readFileSync(fileURLToPath(composite!.url));
+  const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc051-bwl021-bro001-ndl002-v1.json", "utf8")) as {
+    id: string; noodleVisualAssetId: string; soupVisualAssetId: string; bytes: number; sha256: string;
+  };
+  expect(metadata).toMatchObject({ id: "NSC051", noodleVisualAssetId: "NDL002", soupVisualAssetId: "BRO001", bytes: png.byteLength });
+  expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+});
+
 it("selects broth artwork and matching alpha bounds from the recipe visual asset ID", () => {
   expect(resolveBrothAsset("BRO001").url).toContain("bro001-oblique-v5.png");
   expect(resolveBrothAsset("BRO001").alphaBounds.top).toBeGreaterThan(0.1);

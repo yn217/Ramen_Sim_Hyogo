@@ -608,3 +608,15 @@ Edit NSC048 only, with BRO002 as broth appearance reference. Change the clear am
 ### Derivation prompt
 
 Edit NSC003 only. Use NDL002 only as the medium-thick noodle thickness and texture reference. Replace thin noodles with many medium-thick strands, straight and parallel through the full center; do not bend them along the oval liquid perimeter. Let only a few outermost ends gently follow bowl perspective. Preserve the exact 1562×1007 transparent canvas, BWL019-specific shallow oval liquid silhouette, BRO001 golden clear broth, waterline, camera, lighting, and placement. Keep broth and noodles as one inseparable image. Apply NSC003 geometry mask. No bowl, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.
+
+## NSC051 — 黒釉鉢・鶏清湯・中央直線整列中太麺
+
+- 用途：`vessel.black_glaze_bowl × BRO001 × NDL002` の麺＋スープ一体画像
+- 生成元：NSC011を編集対象、NDL002を中太麺の太さ・質感参照として組み込みImageGenで編集し、中央麺を直線化
+- 出力：透過PNG 1562×1007、alphaBounds `{left:63, top:174, rightExclusive:1499, bottomExclusive:859}`。PixiでNSC011の器固有液面マスクを適用
+- 状態：draft、runtime表示候補。視覚受入・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc051-bwl021-bro001-ndl002-v1.png`
+
+### Derivation prompt
+
+Edit NSC011 only, using NDL002 only for medium-thick noodle thickness and cooked texture. Replace thin strands with distinct medium-thick noodles, genuinely straight and parallel through the central area with consistent spacing. Do not curve center noodles along the oval broth perimeter; only a few terminal tips at the far perimeter may turn slightly. Preserve the exact 1562×1007 transparent canvas, BWL021 liquid contour, BRO001 amber clear broth and reflections, camera, lighting, and placement. Keep broth and noodles as one inseparable image. Apply NSC011 geometry mask. No bowl, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.
