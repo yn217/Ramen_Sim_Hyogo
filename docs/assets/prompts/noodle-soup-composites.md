@@ -801,3 +801,16 @@ Edit NSC038 as the exact black-glaze-bowl seafood-dashi target. Preserve its pal
 ### Derivation prompt
 
 Edit NSC050 as the exact ivory-bowl seafood-dashi target. Change the broth to pale amber seafood clear broth while preserving its liquid silhouette, camera, scale, lighting, and straight parallel medium-thick center noodle placement. Keep broth and noodles inseparable as one RGBA image on an exact 1562×1007 transparent canvas, clipped to NSC003. No bowl, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.
+
+## NSC066 — 白磁丼・牛骨コンソメ・中央直線整列中太麺
+
+- 用途：`vessel.ivory_bowl × BRO005 × NDL002` の麺＋スープ一体画像
+- 生成元：NSC065の白磁丼向け液面形状・斜め視点・麺配置を維持し、スープを牛骨コンソメに変更
+- 中央の麺線は長く真っ直ぐ平行に揃え、端のみ器の楕円遠近に沿わせる
+- 出力：透過PNG 1562×1007、alphaBounds `{left:54, top:74, rightExclusive:1513, bottomExclusive:905}`。PixiでNSC003の液面マスクを適用
+- 状態：draft、runtime表示候補。実画面視覚受入・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc066-bwl019-bro005-ndl002-v1.png`
+
+### Derivation prompt
+
+Edit NSC065 as the exact ivory-bowl beef-bone-consommé target. Change the broth to silky warm-tan beef-bone consommé while preserving its liquid silhouette, camera, scale, lighting, and straight parallel medium-thick center noodle placement. Keep broth and noodles inseparable as one RGBA image on an exact 1562×1007 transparent canvas, clipped to NSC003. No bowl, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.
