@@ -84,6 +84,14 @@ BWL007について、麺皿とつけ汁皿を一枚で確認できる完成見�
 
 ## 未完了の検証
 
+## 2026-10-20 更新
+
+- 採用地図は `PlayableApp.tsx` の通常ストーリーマップ背景へ反映した（コミット `5753dfd`）。開発専用 `mapRef` のみの表示ではなく、本番導線で確認済み。
+- 本番導線の地図確認画像: [`story-map-adopted-1600x900.png`](screenshots/live/story-map-adopted-1600x900.png)、会話導線追加画像: [`story-map-settled-adopted-1600x900.png`](screenshots/live/story-map-settled-adopted-1600x900.png)
+- ストーリー会話の改善目標は [`story-dialogue-target-v1-koharu-draft.png`](mockups/story-dialogue-target-v1-koharu-draft.png)、生成条件は [`story-dialogue-target-v1-koharu-draft.md`](../assets/prompts/story-dialogue-target-v1-koharu-draft.md)。公式小春参照、未承認、実装未反映。
+- 設定画面の低コントラスト所見は、フェードイン途中の誤判定だった。完了後画像 [`settings-production-settled-1600x900.png`](screenshots/live/settings-production-settled-1600x900.png) で可読性を確認し、P0判定を取り消した。
+- 実装済みの地図と、未承認の会話モックアップを混同しない。会話演出の実装は仕様レビュー後に行う。
+
 ## 今回の最小検証
 
 - `npm run typecheck`: 成功
