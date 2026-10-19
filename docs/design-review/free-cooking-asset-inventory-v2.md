@@ -41,6 +41,13 @@
 - 生成条件: [`nsc014-bwl004-bro001-ndl015-shoyu-draft-v2.md`](../assets/prompts/nsc014-bwl004-ndl015-shoyu-draft-v2.md)
 - 状態: draft / runtime disabled / 自然な不規則束の比較用。通常resolver未登録・本番未統合
 
+### NSC013 noodle+soup composite draft v3
+
+- 一体画像: `assets/food/noodle-soup-composites/nsc013-bwl017-bro001-ndl015-natural-bundle-v3-draft.png`
+- メタデータ: `assets/food/noodle-soup-composites/nsc013-bwl017-bro001-ndl015-natural-bundle-v3-draft.json`
+- 生成条件: [`nsc013-bwl017-bro001-ndl015-natural-bundle-v3-draft.md`](../assets/prompts/nsc013-bwl017-bro001-ndl015-natural-bundle-v3-draft.md)
+- 状態: draft / review-only / runtimeUse=false。v2より束感は改善したが、線幅・液面境界・権利は未検収。
+
 ## 試食結果 Sランク目標モックアップ
 
 - 目標画像: [`tasting-result-s-rank-target-v1-draft.png`](mockups/tasting-result-s-rank-target-v1-draft.png)
