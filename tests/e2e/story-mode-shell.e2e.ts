@@ -88,7 +88,7 @@ test("new story confirmation resets only story progress and preserves free cooki
 test("story entry uses the selected English locale at 1280x720", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await openGame(page);
-  await page.getByLabel("Language").selectOption("en");
+  await page.getByRole("combobox", { name: /言語|Language/ }).selectOption("en");
   await page.getByRole("button", { name: /Begin Story/ }).click();
 
   await expect(page.getByRole("button", { name: "Map" })).toBeVisible();
