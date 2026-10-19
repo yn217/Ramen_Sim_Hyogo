@@ -39,3 +39,5 @@
 
 - v2: ユーザー指定画像を採用参照として追加。既存の v1 ドラフトは比較用に保持する。
 - v3: `PlayableApp.tsx` の通常ストーリーマップ背景へ設定。地域進行・保存・ノード表示は既存実装を維持。
+
+- 会話導線中の追加確認: [story-map-settled-adopted-1600x900.png](screenshots/live/story-map-settled-adopted-1600x900.png)
