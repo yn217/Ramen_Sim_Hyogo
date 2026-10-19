@@ -2,6 +2,8 @@ import { GameSessionStoryProgressPort, STORY_GAME_SAVE_SLOT } from "../../src/ui
 import { createNewGame } from "../../src/systems/shell/title-menu.js";
 import { MemorySavePort, type SavePort } from "../../src/systems/save/save.js";
 import type { StoryProgress } from "../../src/ui/screens/story-map-session.js";
+import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
+import { prototypeCatalog, prototypeRecipes, prototypeRules } from "../../src/ui/cooking/prototype-data.js";
 
 const emptyCatalog = { offers: {}, ingredients: {}, techniques: {} };
 const progress = (money = 125, legacyOnionUnlock = false): StoryProgress => ({
@@ -37,6 +39,50 @@ it("stores story progress and money together in the GameSession SavePort and rel
   const resumed = adapter(savePort);
   expect(resumed.load()).toEqual({ status: "ok", state: progress() });
   expect(resumed.money).toBe(125);
+});
+
+it("persists the prologue tutorial milestone and skip in the same story SAVE01 slot", () => {
+  const savePort = new MemorySavePort();
+  const story = adapter(savePort);
+  story.load();
+  expect(story.save(progress())).toEqual({ ok: true });
+  expect(savePort.read(STORY_GAME_SAVE_SLOT)?.state.tutorialProgress?.completedStepIds).toContain("TUT01_PROLOGUE");
+
+  story.setTutorialScene("cooking");
+  expect(story.nextTutorialStep()?.id).toBe("TUT01_SELECT_SOUP");
+  expect(story.skipTutorialStep("TUT01_SELECT_SOUP")).toEqual({ ok: true });
+  expect(savePort.read(STORY_GAME_SAVE_SLOT)?.state.tutorialProgress?.skippedStepIds).toContain("TUT01_SELECT_SOUP");
+
+  const resumed = adapter(savePort);
+  expect(resumed.load().status).toBe("ok");
+  resumed.setTutorialScene("cooking");
+  expect(resumed.nextTutorialStep()?.id).toBe("TUT01_ADD_TOPPING");
+  expect(resumed.skipTutorialStep("TUT01_ADD_TOPPING")).toEqual({ ok: true });
+  expect(resumed.skipTutorialStep("TUT01_TASTE")).toEqual({ ok: true });
+  expect(savePort.read(STORY_GAME_SAVE_SLOT)?.state.tutorialProgress?.completedStepIds).toContain("TUT01_EXPLORE");
+});
+
+it("records only committed story-kitchen commands and unlocks the saved map milestone after tasting", () => {
+  const savePort = new MemorySavePort();
+  const story = adapter(savePort);
+  story.load();
+  story.save(progress());
+  story.setTutorialScene("cooking");
+  const cooking = new PrototypeCookingSession(prototypeRecipes.find((recipe) => recipe.id === "recipe.prototype.clear_chicken")!, {}, prototypeCatalog, prototypeRules, new Set(), "unlimited");
+
+  expect(story.nextTutorialStep()?.id).toBe("TUT01_SELECT_SOUP");
+  expect(story.commitKitchen({ cooking: cooking.snapshot, consume: {}, transactionId: null, tutorialCommand: { type: "SET_COMPONENT", component: "soup", value: "ingredient.chicken_bones" } }).ok).toBe(true);
+  expect(story.completeTutorialStep("TUT01_SELECT_SOUP")).toEqual({ ok: true });
+  expect(story.nextTutorialStep()?.id).toBe("TUT01_ADD_TOPPING");
+
+  expect(story.commitKitchen({ cooking: cooking.snapshot, consume: {}, transactionId: null, tutorialCommand: { type: "ADD_TOPPING", slot: 0, ingredientId: "ingredient.scallion" } }).ok).toBe(true);
+  expect(story.completeTutorialStep("TUT01_ADD_TOPPING")).toEqual({ ok: true });
+  expect(story.commitKitchen({ cooking: cooking.snapshot, consume: {}, transactionId: null, tutorialCommand: { type: "CONFIRM_TASTING", transactionId: "taste-1", recipeId: cooking.snapshot.recipe.id, recipeRevision: cooking.snapshot.revision } }).ok).toBe(true);
+  expect(story.completeTutorialStep("TUT01_TASTE")).toEqual({ ok: true });
+
+  expect(savePort.read(STORY_GAME_SAVE_SLOT)?.state.tutorialProgress?.completedStepIds).toEqual([
+    "TUT01_PROLOGUE", "TUT01_SELECT_SOUP", "TUT01_ADD_TOPPING", "TUT01_TASTE", "TUT01_EXPLORE",
+  ]);
 });
 
 it("replaces only the story slot on new game and preserves the free-cooking save", () => {

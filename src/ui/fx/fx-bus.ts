@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
  */
 export type FxEvent =
   | { type: "topping_added"; ingredientId: string }
+  | { type: "broth_changed"; ingredientId: string }
   | { type: "technique_applied"; techniqueId: string }
   | { type: "drop_valid" }
   | { type: "drop_invalid" }

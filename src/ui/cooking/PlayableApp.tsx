@@ -11,9 +11,11 @@ import assetManifest from "../../../data/assets/asset-manifest.json" with { type
 import vesselSource from "../../../data/dishes/vessels.prototype.json" with { type: "json" };
 import { PrototypeCookingSession } from "../../core/application/prototype-cooking-session.js";
 import { PrototypePlatingDrag } from "../../core/application/prototype-plating-drag.js";
+import type { GameCommand } from "../../core/state/commands.js";
+import type { RecipeCommand } from "../../systems/cooking/recipes/recipe-editor.js";
 import type { EvaluationResult, PrototypeRecipe, RecipeSlot, TechniqueTarget } from "../../systems/cooking/prototype/index.js";
 import { LocalStoragePrototypeCookingSavePort } from "../../systems/save/local-storage-prototype-save.js";
-import { createGameSessionStoryProgressPort, STORY_INITIAL_MONEY } from "../screens/game-session-story-progress-port.js";
+import { storyProgressPort, STORY_INITIAL_MONEY } from "../screens/game-session-story-progress-port.js";
 import { MemoryPrototypeCookingSavePort, type PrototypeCookingSavePort } from "../../systems/save/prototype-cooking-save.js";
 import { DEFAULT_SETTINGS, SettingsService, WebStorageSettingsPort, type UserSettings } from "../../systems/shell/settings-service.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
@@ -148,7 +150,7 @@ export function CookingWorkbenchScreen() {
     emitFx({ type: "screen_changed", screen, from: previousScreenRef.current });
     previousScreenRef.current = screen;
   }, [screen]);
-  const storyPort = useMemo(() => createGameSessionStoryProgressPort(), []);
+  const storyPort = useMemo(() => storyProgressPort, []);
   const [storySave, setStorySave] = useState<{ exists: boolean; valid: boolean }>({ exists: false, valid: false });
   const [storyProgress, setStoryProgress] = useState<StoryProgress | null>(null);
   const [startNewStory, setStartNewStory] = useState(false);
@@ -207,6 +209,9 @@ export function CookingWorkbenchScreen() {
   /** "story" = the shared kitchen over the story GameSession (committed through the story port, never the free-cooking slot). */
   const kitchenModeRef = useRef<"free" | "story">("free");
   const [kitchenMode, setKitchenMode] = useState<"free" | "story">("free");
+  useEffect(() => {
+    storyPort.setTutorialScene(screen === "story-map" ? "map" : kitchenMode === "story" && screen === "kitchen" ? "cooking" : "story");
+  }, [kitchenMode, screen, storyPort]);
   const [storyShopOpen, setStoryShopOpen] = useState(false);
   const titleActionLockRef = useRef(false);
   const settingsServiceRef = useRef<SettingsService | null>(null);
@@ -399,12 +404,12 @@ export function CookingWorkbenchScreen() {
     setScreen("story-map");
   }, [text]);
 
-  const persistAndRefresh = useCallback((session = sessionRef.current): boolean => {
+  const persistAndRefresh = useCallback((session = sessionRef.current, tutorialCommand?: RecipeCommand | GameCommand): boolean => {
     if (!session) return false;
     audioServiceRef.current?.disposeScene("tasting");
     setSnapshot(session.snapshot);
     if (kitchenModeRef.current === "story") {
-      const committed = storyPort.commitKitchen({ cooking: session.snapshot, consume: {}, transactionId: null });
+      const committed = storyPort.commitKitchen({ cooking: session.snapshot, consume: {}, transactionId: null, ...(tutorialCommand ? { tutorialCommand } : {}) });
       setSaveState(committed.ok ? "saved" : "failed");
       setNotice(text(committed.ok ? "proto.play.save_ok" : "proto.play.save_failed"));
       setStoryTick((value) => value + 1);
@@ -446,6 +451,10 @@ export function CookingWorkbenchScreen() {
     audioServiceRef.current?.disposeScene("story");
     const opened = openLiveStorySession(storyDeps());
     if (!opened.ok) { setScreen("story-kitchen"); return; }
+    if (!storyPort.readKitchen()) {
+      const initialized = storyPort.commitKitchen({ cooking: opened.value.snapshot, consume: {}, transactionId: null });
+      if (!initialized.ok) { setScreen("story-kitchen"); setNotice(text("proto.play.save_failed")); return; }
+    }
     kitchenModeRef.current = "story";
     setKitchenMode("story");
     sessionRef.current = opened.value;
@@ -458,7 +467,7 @@ export function CookingWorkbenchScreen() {
     setScreen("kitchen");
     audioServiceRef.current?.transitionBgm("bgm.title", 0, { ownerScene: "title" });
     audioServiceRef.current?.transitionBgm("bgm.cooking", 350, { ownerScene: "cooking" });
-  }, [storyDeps]);
+  }, [storyDeps, storyPort, text]);
 
   /** A story draft whose save failed must not be dropped silently: retry the save, and stay if it still fails. */
   const storyDraftSafe = useCallback((): boolean => {
@@ -611,8 +620,11 @@ export function CookingWorkbenchScreen() {
     const session = sessionRef.current;
     if (!session) return;
     try {
+      const previousIngredientId = session.snapshot.recipe.broth.sourceItems[0]?.ingredientId;
       session.setBrothSourceIngredient(0, ingredientId);
-      persistAndRefresh(session);
+      const changed = previousIngredientId !== session.snapshot.recipe.broth.sourceItems[0]?.ingredientId;
+      const tutorialCommand = changed ? { type: "SET_COMPONENT", component: "soup", value: ingredientId } as const : undefined;
+      if (persistAndRefresh(session, tutorialCommand) && changed) emitFx({ type: "broth_changed", ingredientId });
       setNotice("");
     } catch { setNotice(text("proto.play.error.generic")); }
   }, [persistAndRefresh, text]);
@@ -688,10 +700,9 @@ export function CookingWorkbenchScreen() {
       };
       const next = session.addTopping(ingredientId, Number(addQuantity), placement);
       audioServiceRef.current?.play("sfx.slot_drop", { ownerScene: "cooking" });
-      emitFx({ type: "topping_added", ingredientId });
       const addedSlot = next.recipe.slots.find((slot) => slot?.ingredientId === ingredientId && slot.placement.x === placement.x && slot.placement.y === placement.y);
       setSelectedSlotId(addedSlot?.slotId ?? null);
-      persistAndRefresh(session);
+      if (persistAndRefresh(session, addedSlot ? { type: "ADD_TOPPING", slot: addedSlot.slotId, ingredientId } : undefined)) emitFx({ type: "topping_added", ingredientId });
       setNotice("");
     } catch (error) {
       const code = error instanceof Error ? error.message : "operation_failed";
@@ -711,11 +722,10 @@ export function CookingWorkbenchScreen() {
     try {
       const next = session.addTopping(ingredientId, Number(addQuantity), placement);
       audioServiceRef.current?.play("sfx.slot_drop", { ownerScene: "cooking" });
-      emitFx({ type: "topping_added", ingredientId });
       const addedSlot = next.recipe.slots.find((slot) => slot?.ingredientId === ingredientId && slot.placement.x === placement.x && slot.placement.y === placement.y);
       setSelectedIngredientId(ingredientId);
       setSelectedSlotId(addedSlot?.slotId ?? null);
-      persistAndRefresh(session);
+      if (persistAndRefresh(session, addedSlot ? { type: "ADD_TOPPING", slot: addedSlot.slotId, ingredientId } : undefined)) emitFx({ type: "topping_added", ingredientId });
       setNotice("");
     } catch (error) {
       const code = error instanceof Error ? error.message : "operation_failed";
@@ -851,7 +861,7 @@ export function CookingWorkbenchScreen() {
         const required = packsRequired(session.snapshot.recipe, prototypeCatalog);
         if (Object.keys(missingPacks(storyPort.stock(), required)).length > 0) { setNotice(text("proto.play.error.insufficient")); return; }
         session.confirmTasting(requestId);
-        const committed = storyPort.commitKitchen({ cooking: session.snapshot, consume: required, transactionId: requestId });
+        const committed = storyPort.commitKitchen({ cooking: session.snapshot, consume: required, transactionId: requestId, tutorialCommand: { type: "CONFIRM_TASTING", transactionId: requestId, recipeId: session.snapshot.recipe.id, recipeRevision: session.snapshot.revision } });
         if (!committed.ok) {
           // Not committed, nothing consumed: restore the draft from the committed story kitchen.
           reloadStorySession();
@@ -904,8 +914,7 @@ export function CookingWorkbenchScreen() {
     const result = bridge.release(prototypeVesselMask);
     if (result.accepted && result.changed) {
       audioServiceRef.current?.play("sfx.slot_drop", { ownerScene: "cooking" });
-      persistAndRefresh();
-      emitFx({ type: "drop_valid" });
+      if (persistAndRefresh()) emitFx({ type: "drop_valid" });
       setNotice("");
     } else if (!result.accepted && result.reason === "outside_mask") {
       audioServiceRef.current?.play("sfx.alert", { ownerScene: "cooking" });
@@ -1152,7 +1161,7 @@ export function CookingWorkbenchScreen() {
       : "proto.play.help.add_topping";
 
   return (
-    <main className="kitchen-screen ks-root" data-reduced-motion={settings.reducedMotion}>
+    <main className="kitchen-screen ks-root" data-mode={kitchenMode} data-reduced-motion={settings.reducedMotion}>
       <div className="ks-stage" data-tasting={presentation ? "true" : undefined} inert={showLeaveDialog}>
         <CookingFxOverlay reducedMotion={settings.reducedMotion} />
         <KoharuReactions reducedMotion={settings.reducedMotion} />
