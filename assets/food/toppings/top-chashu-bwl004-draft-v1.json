@@ -1,0 +1,16 @@
+{
+  "id": "TOP039",
+  "assetId": "TOP039",
+  "status": "draft",
+  "runtimeUse": false,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "category": "topping",
+  "source": "assets/food/toppings/top-chashu-bwl004-draft-v1.png",
+  "dimensions": { "width": 1536, "height": 1024 },
+  "format": "PNG RGBA with transparent background",
+  "cameraVersion": "oblique-bwl004-v2",
+  "intendedVesselId": "vessel.french_soup_plate",
+  "notes": "Development-only review candidate. Not in the ingredient catalog or palette; requires alpha-boundary, placement, occlusion, visual, and rights review before any production use.",
+  "prompt": "docs/assets/prompts/top-chashu-bwl004-draft-v1.md"
+}
