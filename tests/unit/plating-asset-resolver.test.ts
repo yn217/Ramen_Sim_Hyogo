@@ -455,7 +455,7 @@ it("resolves the integrated black-glaze-bowl vegetable-potage broth with straigh
 
 it("resolves the integrated Tamba-bowl beef-bone broth with straight NDL002 noodles", () => {
   const composite = resolveNoodleSoupComposite("vessel.tamba_ware_bowl", "BRO005", "NDL002");
-  expect(composite).toMatchObject({ id: "NSC072" });
+  expect(composite).toMatchObject({ id: "NSC072", geometryMask: { assetId: "NSC012" } });
   const png = readFileSync(fileURLToPath(composite!.url));
   const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc072-bwl027-bro005-ndl002-v1.json", "utf8")) as {
     id: string; noodleVisualAssetId: string; soupVisualAssetId: string; bytes: number; sha256: string;
