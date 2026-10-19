@@ -898,3 +898,15 @@ Edit NSC062 as the exact Tamba-bowl beef-bone-consommé target. Change broth to 
 ### Generation prompt
 
 Use NSC062 as the exact BWL027 layout: preserve its liquid ellipse, horizontal straight parallel center noodles, camera, scale, and placement. Use NSC067 only as the miso broth appearance reference; ignore its bowl and diagonal noodle direction. Create warm golden-brown, lightly opaque miso broth with the noodle geometry unchanged. Generate genuine transparent RGBA; no checkerboard, bowl, toppings, garnish, scene, text or watermark. Keep soup and noodles as one inseparable image; clip to NSC012. Draft only.
+
+## NSC074 — 丹波焼丼・野菜ポタージュ・中央直線整列中太麺
+
+- 用途：`vessel.tamba_ware_bowl × BRO007 × NDL002` の麺＋スープ一体画像
+- 生成元：NSC062を器形状/横方向の麺配置の正本、NSC068をポタージュ外観だけの参照として使用
+- 出力：透過PNG RGBA 1562×1007、alphaBounds `{left:90, top:104, rightExclusive:1482, bottomExclusive:875}`。PixiでNSC012液面マスクを適用
+- 状態：draft、runtime表示候補。人間の品質受入・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc074-bwl027-bro007-ndl002-v1.png`
+
+### Generation prompt
+
+Use NSC062 as the exact layout: preserve BWL027's liquid ellipse, horizontal straight parallel center noodles, camera, scale, and placement. Use NSC068 only as pale cream vegetable-potage appearance reference; ignore its vessel and diagonal noodle direction. Change broth to smooth pale ivory, slightly creamy and opaque. Generate genuine transparent RGBA; no checkerboard, bowl, toppings, garnish, setting, props, text or watermark. Keep broth and noodles inseparable; clip to NSC012. Draft only.

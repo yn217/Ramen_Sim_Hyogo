@@ -791,6 +791,40 @@ test("Pixi renders the integrated BWL027 miso broth and straight NDL002 noodles"
   await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl027-bro006-ndl002-integrated-pixi.png" });
 });
 
+test("Pixi renders the integrated BWL027 vegetable-potage broth and straight NDL002 noodles", async ({ page }) => {
+  test.setTimeout(60_000);
+  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
+  const unlocked = new Set([
+    ...catalogue.ingredients.map((item) => item.unlockEventId),
+    ...catalogue.techniques.flatMap((item) => item.unlockEventId ? [item.unlockEventId] : []),
+  ]);
+  const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
+  recipe.vesselId = "vessel.tamba_ware_bowl";
+  recipe.broth.visualAssetId = "BRO007";
+  recipe.noodles.visualAssetId = "NDL002";
+  recipe.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
+  const record = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
+
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.addInitScript((savedRecord) => {
+    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", JSON.stringify(savedRecord));
+  }, record);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "つづきから" }).click();
+  const skip = page.getByRole("button", { name: "スキップ", exact: true });
+  if (await skip.isVisible()) await skip.click();
+  await expect(page.locator('[data-role="kitchen-tutorial"]')).toHaveCount(0);
+
+  const host = page.locator(".dish-canvas");
+  await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC074");
+  await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", "NSC012");
+  await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
+  await expect(host).not.toHaveAttribute("data-noodle-soup-composite-status");
+  await expect(host).not.toHaveAttribute("data-vessel-error");
+  await host.locator("canvas").screenshot({ path: "docs/screenshots/bwl027-bro007-ndl002-integrated-pixi.png" });
+});
+
 test("Pixi renders the integrated BWL021 clear broth and straight NDL002 noodles", async ({ page }) => {
   test.setTimeout(60_000);
   const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource, vesselSource);
