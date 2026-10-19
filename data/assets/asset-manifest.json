@@ -4052,6 +4052,21 @@
       "depends_on": []
     },
     {
+      "id": "MAP017",
+      "group": "world-map-reference",
+      "name_ja": "五国巡り・採用候補イラスト地図",
+      "priority": "P0",
+      "status": "draft",
+      "deliverable": "assets/maps/reference/hyogo-routes-illustrated-target-v1.png",
+      "format": "PNG 1672x941; user-provided visual reference",
+      "production_method": "user_provided_reference",
+      "licenseStatus": "unverified",
+      "releaseAllowed": false,
+      "rightsPending": true,
+      "deliveryNote": "ユーザー指定により地図画面の目標リファレンスとして登録。実行時背景への接続と配布利用は権利確認・画面仕様確定後に行う。",
+      "depends_on": ["MAP001", "MAP002", "MAPMOCK004"]
+    },
+    {
       "id": "BG016",
       "group": "backgrounds",
       "name_ja": "港のラーメン厨房・新UI背景",
