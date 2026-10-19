@@ -80,6 +80,8 @@ BWL007について、麺皿とつけ汁皿を一枚で確認できる完成見�
 
 プレビュー配信の実ゲームで、タイトルと自由制作画面を1600×900、1920×1080、1280×720で撮影した。タイトルは [title-preview-1600x900.png](screenshots/live/title-preview-1600x900.png) と [title-preview-1280x720.png](screenshots/live/title-preview-1280x720.png)、自由制作のsettled状態は [free-cooking-settled-1600x900.png](screenshots/live/free-cooking-settled-1600x900.png) と [free-cooking-settled-1280x720.png](screenshots/live/free-cooking-settled-1280x720.png) を使用する。1280×720では左右パネルと中央の器が近接し、情報密度が上がる。一方、チュートリアル表示中の [free-cooking-preview-1600x900.png](screenshots/live/free-cooking-preview-1600x900.png) では暗幕と吹き出しが料理の視認性を下げるため、settled状態と分けて評価する。
 
+本番プレビューの同一ビルドから、追加の現状証拠を保存した。タイトルは [title-production-preview-1920x1080.png](screenshots/live/title-production-preview-1920x1080.png)、[title-production-preview-1600x900.png](screenshots/live/title-production-preview-1600x900.png)、[title-production-preview-1280x720.png](screenshots/live/title-production-preview-1280x720.png)、自由制作は [free-cooking-production-settled-1920x1080.png](screenshots/live/free-cooking-production-settled-1920x1080.png)、[free-cooking-production-settled-1600x900.png](screenshots/live/free-cooking-production-settled-1600x900.png)、[free-cooking-production-settled-1280x720.png](screenshots/live/free-cooking-production-settled-1280x720.png) である。1280×720では画面全体を使って左右パネル・中央の器・下部操作を同時に確認できる一方、1600×900以上では固定比率の画面枠と背景余白の比率が変わるため、解像度ごとの視線誘導を別途調整する必要がある。チュートリアル表示中の [free-cooking-production-preview-1600x900.png](screenshots/live/free-cooking-production-preview-1600x900.png) は、暗幕が料理と評価領域を覆う既知のP1所見を再確認する証拠として扱う。
+
 ## 未完了の検証
 
 ## 今回の最小検証
