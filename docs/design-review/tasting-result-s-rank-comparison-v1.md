@@ -13,6 +13,12 @@
 | Sランク目標モックアップ | [`tasting-result-s-rank-target-v1-draft.png`](mockups/tasting-result-s-rank-target-v1-draft.png) |
 | 生成条件 | [`tasting-result-s-rank-target-v1-draft.md`](../assets/prompts/tasting-result-s-rank-target-v1-draft.md) |
 
+## 評価設定の境界
+
+`data/balance/tasting-rank.json` は現在 `status: pending_bal01` で、`axisWeights` と `thresholds` は `null` である。したがって、本番プレビューの結果画面に総合ランクが表示されない状態は、評価計算の未接続ではなく、BAL01の正式な重み・閾値が未承認であることによる仕様上の保留である。Sランクのエンブレム、色、段階演出は開発専用レビュー経路に限定し、正式設定と承認なしに本番へ有効化しない。
+
+関連検証: `tests/unit/tasting-rank.test.ts` と `tests/unit/tasting-rank-ui.test.tsx`（10 tests passed）。
+
 ## 差分
 
 | 観点 | 現状 | 目標 | 優先度 |
