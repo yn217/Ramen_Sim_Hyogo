@@ -61,6 +61,8 @@ BWL004は `/?reviewComposite=NSC014` で自由制作画面から「フレンチ�
 
 透明リアクションドラフトは `?sRankFx=transparent-draft&reviewRank=SSS` の開発専用URLでStage 2へ接続し、画像要素1件・naturalWidth 1024・tier `sss` を確認した。通常URLと本番ビルドではこのレビュー素材を選択しない。スクリーンショットは [s-rank-transparent-draft-1600x900.png](screenshots/s-rank-transparent-draft-1600x900.png) である。
 
+Sランク祝福演出の現行レビュー導線は `?sRankFx=draft&reviewRank=SSS` で実ブラウザ検証し、Stage 2、小春画像、祝福エフェクト、評価パネル、再試食・編集戻りを確認した。スクリーンショットは [s-rank-draft-fx-1600x900.png](screenshots/s-rank-draft-fx-1600x900.png) である。これはレイアウト・素材接続の開発用証跡であり、表示中の評価値とSSSはBAL01確定前のレビュー値で、本番評価結果ではない。現状の改善課題は、料理を隠しすぎない小春の配置、ランクと評価値の整合、結果画面専用の完成度ある背景・光量である。
+
 タイトルは実ゲームの `/` からローカルストレージを初期化して起動し、フェード完了後の1600×900を取得した。ストーリーモードとラーメン制作モードの2択、設定、クレジット、日本語選択が同時に表示されることを確認した。フェード途中の初回画像は過渡状態であり、品質比較には [title-settled-1600x900.png](screenshots/title-runtime/title-settled-1600x900.png) を使用する。
 
 設定は同じ実ゲームの `/` から「設定」を選択し、設定画面の表示言語、音量スライダー、ミュート、動きを減らす、文字を大きくする、操作ヒントを実ブラウザで確認した。画像は [settings-1600x900.png](screenshots/settings-runtime/settings-1600x900.png) で、生成モックアップではない。
