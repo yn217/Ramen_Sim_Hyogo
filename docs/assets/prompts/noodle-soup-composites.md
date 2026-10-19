@@ -569,3 +569,16 @@ Edit NSC004 only. Preserve its exact 1254×1254 transparent canvas, divided-plat
 ### Derivation prompt
 
 Edit NSC004 only. Preserve the exact 1254×1254 transparent canvas, divided-platter perspective, main liquid silhouette, waterline, and every straight parallel noodle strand. Change only the broth to silky smooth pale-golden vegetable potage, lightly creamy and subtly opaque, with delicate fine vegetable texture. Keep central noodles straight and aligned; do not bend them to follow the platter edge. The main-basin noodles and broth remain one inseparable image. Preserve the small upper-right broth well as a separate noodle-free region with matching potage. No bowl/platter, toppings, garnish, props, background, text, logo, watermark, or external glow. Draft only, not distribution-approved.
+
+## NSC048 — 藍波丼・鶏清湯・中央直線整列中太麺
+
+- 用途：`vessel.indigo_bowl × BRO001 × NDL002` の麺＋スープ一体画像
+- 生成元：NSC027を編集対象、NDL002を中太麺の太さ・質感参照として組み込みImageGenで編集
+- 中央は中太麺を長く、真っ直ぐ、密な平行線に整列。器の透視による弧は最外周の麺端に限定
+- 出力：透過PNG 1860×845、alphaBounds `{left:20, top:135, rightExclusive:1839, bottomExclusive:720}`
+- 状態：draft、runtime表示候補。視覚受入・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc048-bwl017-bro001-ndl002-v1.png`
+
+### Derivation prompt
+
+Edit NSC027 only. Use NDL002 only as the medium-thick noodle thickness and cooked texture reference. Change the fine noodles to medium-thick, distinct strands arranged long, straight, closely aligned, and parallel across the center. Keep the center straight; only the outermost ends may subtly follow the oblique vessel perspective. Preserve the exact 1860×845 transparent canvas, shallow elliptical liquid silhouette, BRO001 clear chicken broth hue, waterline, camera, lighting, scale, and placement. Noodles and soup remain one inseparable RGBA image. No bowl, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.

@@ -161,6 +161,17 @@ it("does not split-render an ordinary ramen tuple without a registered noodle-so
   expect(resolveNoodleSoupComposite("vessel.ivory_bowl", "BRO001", "NDL014")).toBeUndefined();
 });
 
+it("resolves the integrated indigo-bowl chicken-clear broth with straight NDL002 noodles", () => {
+  const composite = resolveNoodleSoupComposite("vessel.indigo_bowl", "BRO001", "NDL002");
+  expect(composite).toMatchObject({ id: "NSC048", url: expect.stringContaining("nsc048-bwl017-bro001-ndl002-v1.png") });
+  const png = readFileSync(fileURLToPath(composite!.url));
+  const metadata = JSON.parse(readFileSync("assets/food/noodle-soup-composites/nsc048-bwl017-bro001-ndl002-v1.json", "utf8")) as {
+    id: string; noodleVisualAssetId: string; soupVisualAssetId: string; bytes: number; sha256: string;
+  };
+  expect(metadata).toMatchObject({ id: "NSC048", noodleVisualAssetId: "NDL002", soupVisualAssetId: "BRO001", bytes: png.byteLength });
+  expect(createHash("sha256").update(png).digest("hex")).toBe(metadata.sha256);
+});
+
 it("selects broth artwork and matching alpha bounds from the recipe visual asset ID", () => {
   expect(resolveBrothAsset("BRO001").url).toContain("bro001-oblique-v5.png");
   expect(resolveBrothAsset("BRO001").alphaBounds.top).toBeGreaterThan(0.1);
