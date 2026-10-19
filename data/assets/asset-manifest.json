@@ -6362,6 +6362,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC002",
       "depends_on": ["BWL023", "BRO002", "NDL002", "NSC002"]
+    },
+    {
+      "id": "NSC054",
+      "group": "broths-noodles-oils",
+      "name_ja": "白磁深鉢・鶏白湯・中央直線整列中太麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc054-bwl019-bro002-ndl002-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL019 chicken paitan and straight-center medium-thick noodle composite",
+      "production_method": "built_in_image_generation_reference_edit_from_nsc005_with_nsc050_noodle_arrangement_reference",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc054",
+      "prompt_en": "Edit NSC005, preserving milky chicken paitan. Use NSC050 only as straight medium-thick noodle arrangement reference. Preserve BWL019 liquid silhouette, camera, transparency and placement. Clip to NSC003; keep soup and noodles inseparable.",
+      "source_assets": ["NSC005", "NSC050", "BWL019", "BRO002", "NDL002"],
+      "vesselId": "vessel.ivory_bowl",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO002",
+      "noodleVisualAssetId": "NDL002",
+      "cameraVersion": "oblique-3q-v1",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 63, "top": 84, "rightExclusive": 1504, "bottomExclusive": 911 } },
+      "sha256": "fedf2e6d40d285575ea642feb2059722b5e4be54bd48950f96938dff7c1da4e4",
+      "bytes": 1568558,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC003",
+      "depends_on": ["BWL019", "BRO002", "NDL002", "NSC003"]
     }
   ]
 }
