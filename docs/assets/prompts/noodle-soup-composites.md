@@ -814,3 +814,27 @@ Edit NSC050 as the exact ivory-bowl seafood-dashi target. Change the broth to pa
 ### Derivation prompt
 
 Edit NSC065 as the exact ivory-bowl beef-bone-consommé target. Change the broth to silky warm-tan beef-bone consommé while preserving its liquid silhouette, camera, scale, lighting, and straight parallel medium-thick center noodle placement. Keep broth and noodles inseparable as one RGBA image on an exact 1562×1007 transparent canvas, clipped to NSC003. No bowl, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.
+
+## NSC067 — 白磁丼・味噌・中央直線整列中太麺
+
+- 用途：`vessel.ivory_bowl × BRO006 × NDL002` の麺＋スープ一体画像
+- 生成元：NSC065の白磁丼用カメラ・液面輪郭・麺配置を維持し、淡い黄金色の味噌スープへ変更
+- 出力：透過PNG 1562×1007、alphaBounds `{left:55, top:75, rightExclusive:1512, bottomExclusive:900}`。PixiでNSC003の液面マスクを適用
+- 状態：draft、runtime表示候補。視覚受入・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc067-bwl019-bro006-ndl002-v1.png`
+
+### Derivation prompt
+
+Edit NSC065 as the exact ivory-bowl miso target. Change the broth to pale golden, slightly opaque miso while preserving liquid silhouette, camera, scale, lighting and straight parallel medium-thick center noodles. Keep broth and noodles inseparable on a 1562×1007 transparent RGBA canvas, clipped to NSC003. No bowl, toppings, garnish, props, background, text, logo or watermark. Draft only.
+
+## NSC068 — 白磁丼・野菜ポタージュ・中央直線整列中太麺
+
+- 用途：`vessel.ivory_bowl × BRO007 × NDL002` の麺＋スープ一体画像
+- 生成元：NSC065の白磁丼用カメラ・液面輪郭・麺配置を維持し、淡いクリーム色の野菜ポタージュへ変更
+- 出力：透過PNG 1562×1007、alphaBounds `{left:54, top:75, rightExclusive:1512, bottomExclusive:902}`。PixiでNSC003の液面マスクを適用
+- 状態：draft、runtime表示候補。視覚受入・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc068-bwl019-bro007-ndl002-v1.png`
+
+### Derivation prompt
+
+Edit NSC065 as the exact ivory-bowl vegetable-potage target. Change the broth to smooth pale ivory-beige creamy potage while preserving liquid silhouette, camera, scale, lighting and straight parallel medium-thick center noodles. Keep broth and noodles inseparable on a 1562×1007 transparent RGBA canvas, clipped to NSC003. No bowl, toppings, garnish, props, background, text, logo or watermark. Draft only.
