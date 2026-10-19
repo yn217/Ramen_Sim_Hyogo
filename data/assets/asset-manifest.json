@@ -6306,6 +6306,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC011",
       "depends_on": ["BWL021", "BRO001", "NDL002", "NSC011"]
+    },
+    {
+      "id": "NSC052",
+      "group": "broths-noodles-oils",
+      "name_ja": "浅皿・鶏清湯・中央直線整列中太麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc052-bwl023-bro001-ndl002-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL023 clear chicken broth and straight-center medium-thick noodle composite",
+      "production_method": "built_in_image_generation_reference_edit_from_nsc002_with_ndl002_reference",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc052",
+      "prompt_en": "Edit NSC002 using NDL002 as noodle thickness reference. Replace wavy/fine noodles with medium-thick straight parallel center noodles. Preserve the shallow BWL023 liquid contour, BRO001 broth, exact camera, waterline, transparency and placement. Mask to NSC002; soup and noodles stay inseparable.",
+      "source_assets": ["NSC002", "BWL023", "BRO001", "NDL002"],
+      "vesselId": "vessel.french_soup_plate",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO001",
+      "noodleVisualAssetId": "NDL002",
+      "cameraVersion": "oblique-3q-v2",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 79, "top": 141, "rightExclusive": 1488, "bottomExclusive": 902 } },
+      "sha256": "6ff727e4a30decca914f60e9508ad831c5b18796faf5f545792f43d33249bad4",
+      "bytes": 1411447,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC002",
+      "depends_on": ["BWL023", "BRO001", "NDL002", "NSC002"]
     }
   ]
 }
