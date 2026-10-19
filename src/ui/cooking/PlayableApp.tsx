@@ -117,6 +117,17 @@ function reviewCompositeFixture(vesselId: string): string | undefined {
   if (!import.meta.env.DEV || typeof window === "undefined" || vesselId !== "vessel.french_soup_plate") return undefined;
   return new URLSearchParams(window.location.search).get("reviewComposite") === "NSC014" ? "NSC014" : undefined;
 }
+function reviewToppingRecipe(recipe: PrototypeRecipe): PrototypeRecipe {
+  if (!import.meta.env.DEV || typeof window === "undefined" || new URLSearchParams(window.location.search).get("reviewTopping") !== "TOP039") return recipe;
+  const slotIndex = recipe.slots.findIndex((slot) => slot !== null);
+  if (slotIndex < 0) return recipe;
+  return {
+    ...recipe,
+    slots: recipe.slots.map((slot, index) => index === slotIndex && slot
+      ? { ...slot, visualAssetId: "TOP039", placement: { ...slot.placement, x: 0.42, y: 0.68, scale: 2.8 } }
+      : slot),
+  };
+}
 const scoreAxes = ["taste", "texture", "visual", "novelty", "regionalIdentity", "costEfficiency"] as const;
 const PlatingCanvasBoundary = lazy(() => import("./PlatingCanvas.js").then((module) => ({ default: module.PlatingCanvas })));
 const TastingPixiStageBoundary = lazy(() => import("./TastingPixiStage.js").then((module) => ({ default: module.TastingPixiStage })));
@@ -1213,7 +1224,7 @@ export function CookingWorkbenchScreen() {
         <section className="dish-column ks-bowl" id="recipe-panel" aria-label={text("proto.play.kitchen")}>
           <BowlStage><Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
             <PlatingCanvasBoundary
-              recipe={activeRecipe}
+              recipe={reviewToppingRecipe(activeRecipe)}
               reviewCompositeAssetId={reviewCompositeFixture(activeRecipe.vesselId)}
               selectedSlotId={selectedSlotId}
               vesselMask={prototypeVesselMask}
@@ -1253,7 +1264,7 @@ export function CookingWorkbenchScreen() {
           onSelect={selectBowl} onClose={closeBowlPanel} /> : null}
         {zoomOpen && activeRecipe ? <BowlZoomModal title={text("proto.zoom.title")} closeLabel={text("proto.zoom.close")} zoomLabel={text("proto.zoom.levels")} zoom={zoomLevel} onZoom={setZoomLevel} onClose={closeZoom}>
           <Suspense fallback={<div className="dish-canvas" role="img" aria-label={text("proto.play.bowl")} />}>
-            <PlatingCanvasBoundary key={zoomLevel} recipe={activeRecipe} reviewCompositeAssetId={reviewCompositeFixture(activeRecipe.vesselId)} selectedSlotId={null} vesselMask={prototypeVesselMask} vesselLabel={text("proto.zoom.title")}
+            <PlatingCanvasBoundary key={zoomLevel} recipe={reviewToppingRecipe(activeRecipe)} reviewCompositeAssetId={reviewCompositeFixture(activeRecipe.vesselId)} selectedSlotId={null} vesselMask={prototypeVesselMask} vesselLabel={text("proto.zoom.title")}
               compositePendingLabel={text("proto.play.noodle_soup_composite_pending")}
               onDragStart={() => false} onDragMove={() => { throw new Error("zoom_view_only"); }} onDragEnd={() => { throw new Error("zoom_view_only"); }} onDragCancel={() => undefined} onSelectSlot={() => undefined} />
           </Suspense>

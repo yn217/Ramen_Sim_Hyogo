@@ -14,7 +14,7 @@
 - BWL004/NSC014実画面: [`bwl004-nsc014-1600x900.png`](screenshots/bwl004-review/bwl004-nsc014-1600x900.png)
 - BWL004完成見本ドラフト: [`bwl004-shallow-plate-shoyu-hero-draft-v1.png`](food-heroes/bwl004-shallow-plate-shoyu-hero-draft-v1.png)、生成条件: [`bwl004-shallow-plate-shoyu-hero-draft-v1.md`](../assets/prompts/bwl004-shallow-plate-shoyu-hero-draft-v1.md)
 - BWL004独立チャーシュー候補: [`top-chashu-bwl004-draft-v1.png`](../../assets/food/toppings/top-chashu-bwl004-draft-v1.png)、生成条件: [`top-chashu-bwl004-draft-v1.md`](../assets/prompts/top-chashu-bwl004-draft-v1.md)。未承認・カタログ未登録。
-- TOP039開発専用Pixi検証: [`1920x1080`](screenshots/topping-runtime/top039-bwl004-chashu-1920x1080.png) / [`1600x900`](screenshots/topping-runtime/top039-bwl004-chashu-1600x900.png) / [`1280x720`](screenshots/topping-runtime/top039-bwl004-chashu-1280x720.png)。器の前縁・具材ロード・3解像度の描画状態を確認したが、通常パレットには追加していない。
+- TOP039開発専用Pixi検証: [`1920x1080`](screenshots/topping-runtime/top039-bwl004-chashu-1920x1080.png) / [`1600x900`](screenshots/topping-runtime/top039-bwl004-chashu-1600x900.png) / [`1280x720`](screenshots/topping-runtime/top039-bwl004-chashu-1280x720.png)。開発専用 `?reviewTopping=TOP039` でチャーシュー画像の実表示、器の前縁、具材ロードを3解像度で目視確認した。通常パレットには追加していない。画像とメタデータは引き続き未承認・ドラフトである。
 - 試食結果実画面: [`tasting-result-final-1600x900.png`](screenshots/tasting-runtime/tasting-result-final-1600x900.png)
 - 試食結果 S ランク目標モックアップ（ドラフト）: [`tasting-result-s-rank-target-v1-draft.png`](mockups/tasting-result-s-rank-target-v1-draft.png)
 - 試食結果 S ランク生成条件: [`tasting-result-s-rank-target-v1-draft.md`](../assets/prompts/tasting-result-s-rank-target-v1-draft.md)

@@ -2,22 +2,22 @@ import { expect, test } from "@playwright/test";
 
 test("renders the TOP039 BWL004 chashu draft in Pixi without adding it to the player palette", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto("/");
+  await page.goto("/?reviewTopping=TOP039");
   await page.getByRole("button", { name: "ラーメン制作モード（自由制作）" }).click();
   const saveKey = "ramen-sim-hyogo:prototype-cooking:browser-prototype";
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), saveKey)).not.toBeNull();
+  await page.reload();
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), saveKey)).not.toBeNull();
   await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key) ?? "null") as {
       state?: { recipe?: { slots?: Array<null | { visualAssetId: string | null; placement: { x: number; y: number; scale: number } }> } };
     } | null;
     const firstSlot = save?.state?.recipe?.slots?.find((slot) => slot !== null);
-    if (!save || !firstSlot) throw new Error("free_cooking_seed_recipe_missing");
+    if (!save || !firstSlot) throw new Error("free_cooking_seed_recipe_missing_after_reload");
     firstSlot.visualAssetId = "TOP039";
     firstSlot.placement = { ...firstSlot.placement, x: 0.46, y: 0.68, scale: 1.1 };
     localStorage.setItem(key, JSON.stringify(save));
   }, saveKey);
-
-  await page.reload();
   await page.getByRole("button", { name: /つづきから|ラーメン制作モード（自由制作）/ }).click();
   const dish = page.locator(".dish-canvas");
   await expect(dish).toHaveAttribute("data-bowl-loaded", "true");
