@@ -750,7 +750,7 @@ test("Pixi renders the integrated BWL027 beef-bone broth and straight NDL002 noo
 
   const host = page.locator(".dish-canvas");
   await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC072");
-  await expect(host).toHaveAttribute("data-noodle-soup-geometry-mask", "NSC012");
+  await expect(host).not.toHaveAttribute("data-noodle-soup-geometry-mask");
   await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
   await expect(host).not.toHaveAttribute("data-noodle-soup-composite-status");
   await expect(host).not.toHaveAttribute("data-vessel-error");
