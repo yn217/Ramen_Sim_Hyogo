@@ -838,3 +838,15 @@ Edit NSC065 as the exact ivory-bowl miso target. Change the broth to pale golden
 ### Derivation prompt
 
 Edit NSC065 as the exact ivory-bowl vegetable-potage target. Change the broth to smooth pale ivory-beige creamy potage while preserving liquid silhouette, camera, scale, lighting and straight parallel medium-thick center noodles. Keep broth and noodles inseparable on a 1562×1007 transparent RGBA canvas, clipped to NSC003. No bowl, toppings, garnish, props, background, text, logo or watermark. Draft only.
+
+## NSC069 — 黒釉丼・牛骨コンソメ・中央直線整列中太麺
+
+- 用途：`vessel.black_glaze_bowl × BRO005 × NDL002` の麺＋スープ一体画像
+- 生成元：NSC064の黒釉丼用液面形状・斜め視点・横方向の麺配置を維持し、牛骨コンソメへ変更
+- 出力：透過PNG 1562×1007、alphaBounds `{left:55, top:150, rightExclusive:1508, bottomExclusive:885}`。PixiでNSC011液面マスクを適用
+- 状態：draft、runtime表示候補。視覚受入・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc069-bwl021-bro005-ndl002-v1.png`
+
+### Derivation prompt
+
+Edit NSC064 as the exact black-glaze-bowl beef-bone-consommé target. Change broth appearance to silky warm tan beef-bone consommé while preserving liquid silhouette, camera, scale, lighting and straight horizontal medium-thick center noodles. Keep broth and noodles inseparable on a 1562×1007 transparent RGBA canvas, clipped to NSC011. No bowl, toppings, garnish, props, background, text, logo or watermark. Draft only.
