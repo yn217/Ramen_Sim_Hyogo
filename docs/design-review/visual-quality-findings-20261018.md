@@ -22,6 +22,8 @@
 - 試食結果 S ランク生成条件: [`tasting-result-s-rank-target-v1-draft.md`](../assets/prompts/tasting-result-s-rank-target-v1-draft.md)
 - 試食結果 S ランク目標モックアップ v2（小春・料理主役）: [`tasting-result-s-rank-target-v2-koharu-draft.png`](mockups/tasting-result-s-rank-target-v2-koharu-draft.png)
 - v2生成条件: [`tasting-result-s-rank-target-v2-koharu-draft.md`](../assets/prompts/tasting-result-s-rank-target-v2-koharu-draft.md)
+- 店舗・営業結果目標（小春）: [`shop-day-results-target-v1-koharu-draft.png`](mockups/shop-day-results-target-v1-koharu-draft.png)
+- 店舗・営業結果生成条件: [`shop-day-results-target-v1-koharu-draft.md`](../assets/prompts/shop-day-results-target-v1-koharu-draft.md)
 - 試食リアクション構図ドラフト: [`koharu-tasting-delight-s-rank-draft-v1.png`](reaction-drafts/koharu-tasting-delight-s-rank-draft-v1.png)
 - 試食リアクション透明ドラフト: [`koharu-tasting-delight-s-rank-draft-v2-transparent.png`](reaction-drafts/koharu-tasting-delight-s-rank-draft-v2-transparent.png)
 - 透明リアクション開発専用実画面: [`s-rank-transparent-draft-1600x900.png`](screenshots/s-rank-transparent-draft-1600x900.png)
