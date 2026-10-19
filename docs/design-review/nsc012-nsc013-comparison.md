@@ -1,6 +1,6 @@
 # BWL017 麺＋スープ一体レイヤー比較
 
-> 2026-10-20更新：NSC013の中央麺が波打って見えるという指摘を受け、中央を直線・平行に揃えたNSC015を生成し、通常のBWL017×BRO001×NDL015解決先を切り替えた。NSC013は比較履歴として保持し、runtimeUse=false。NSC015はdraftで、実画面品質・権利の最終承認前。
+> 2026-10-20更新：NSC013の中央麺が波打って見えるという指摘を受け、中央を直線・平行に揃えたNSC015を生成し、通常のBWL017×BRO001×NDL015解決先を切り替えた。NSC013は比較履歴として保持し、runtimeUse=false。NSC015はdraftで、実画面品質・権利の最終承認前。Pixi本番ビルドでの確認画像：[NSC015実描画](../screenshots/bwl017-bro001-straight-center-integrated-noodle-soup.png)。
 
 ## 比較条件
 
