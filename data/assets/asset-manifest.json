@@ -6894,6 +6894,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC012",
       "depends_on": ["BWL027", "BRO005", "NDL002", "NSC012"]
+    },
+    {
+      "id": "NSC073",
+      "group": "broths-noodles-oils",
+      "name_ja": "丹波焼丼・味噌・中央直線整列中太麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc073-bwl027-bro006-ndl002-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL027 miso broth and straight-center medium-thick noodle composite",
+      "production_method": "built_in_image_generation_reference_edit_from_nsc062_with_nsc067_broth_appearance_reference",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc073",
+      "prompt_en": "Use NSC062 as exact Tamba geometry and horizontal straight-center noodle layout; use NSC067 only as a broth appearance reference. Change the broth to warm golden-brown lightly opaque miso. Preserve transparent RGBA; keep broth and noodles inseparable and clip to NSC012.",
+      "source_assets": ["NSC062", "NSC067", "BWL027", "BRO006", "NDL002"],
+      "vesselId": "vessel.tamba_ware_bowl",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO006",
+      "noodleVisualAssetId": "NDL002",
+      "cameraVersion": "oblique-3q-v1",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 91, "top": 106, "rightExclusive": 1476, "bottomExclusive": 873 } },
+      "sha256": "316aaf2bc0241537a435c4560bf4d8a9069c90d04a3dd0c4b96dc8563d11f9b0",
+      "bytes": 1378958,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC012",
+      "depends_on": ["BWL027", "BRO006", "NDL002", "NSC012"]
     }
   ]
 }
