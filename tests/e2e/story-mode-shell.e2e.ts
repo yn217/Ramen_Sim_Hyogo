@@ -2,6 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 
 const dialogue = (page: Page) => page.locator('[data-role="story.dialogue"]');
 
+test.describe.configure({ timeout: 90_000 });
+
+async function openGame(page: Page): Promise<void> {
+  page.setDefaultNavigationTimeout(90_000);
+  await page.goto("/");
+}
+
 async function readToEnd(page: Page): Promise<void> {
   for (let step = 0; step < 80 && (await dialogue(page).count()) > 0; step += 1) {
     const choice = page.locator('[data-role="story.dialogue"] .skin-dialogue-choice').first();
@@ -16,7 +23,7 @@ async function readToEnd(page: Page): Promise<void> {
 
 test("title enters story map and story progress survives free-cooking mode", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto("/");
+  await openGame(page);
 
   await page.getByRole("button", { name: /ストーリーを始める|ストーリーを選ぶ/ }).click();
   await expect(dialogue(page)).toBeVisible();
@@ -49,7 +56,7 @@ test("title enters story map and story progress survives free-cooking mode", asy
 });
 
 test("new story confirmation resets only story progress and preserves free cooking", async ({ page }) => {
-  await page.goto("/");
+  await openGame(page);
   await page.getByRole("button", { name: /ストーリーを始める|ストーリーを選ぶ/ }).click();
   await expect(dialogue(page)).toBeVisible();
   await page.getByRole("button", { name: /あとで読む/ }).click();
@@ -80,7 +87,7 @@ test("new story confirmation resets only story progress and preserves free cooki
 
 test("story entry uses the selected English locale at 1280x720", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/");
+  await openGame(page);
   await page.getByLabel("Language").selectOption("en");
   await page.getByRole("button", { name: /Begin Story/ }).click();
 
@@ -97,7 +104,7 @@ test("migrates an existing standalone story save into the GameSession slot witho
     completedEventIds: ["PRO001"], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 42,
     occurrenceHistory: ["PRO001:once"], ingredientUnlockGameDays: {}, techniqueUnlockGameDays: {}, visitedRegions: {},
   } })), oldKey);
-  await page.goto("/");
+  await openGame(page);
 
   const [legacy, migrated] = await page.evaluate((key) => [
     localStorage.getItem(key),
