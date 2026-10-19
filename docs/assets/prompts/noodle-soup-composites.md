@@ -582,3 +582,16 @@ Edit NSC004 only. Preserve the exact 1254×1254 transparent canvas, divided-plat
 ### Derivation prompt
 
 Edit NSC027 only. Use NDL002 only as the medium-thick noodle thickness and cooked texture reference. Change the fine noodles to medium-thick, distinct strands arranged long, straight, closely aligned, and parallel across the center. Keep the center straight; only the outermost ends may subtly follow the oblique vessel perspective. Preserve the exact 1860×845 transparent canvas, shallow elliptical liquid silhouette, BRO001 clear chicken broth hue, waterline, camera, lighting, scale, and placement. Noodles and soup remain one inseparable RGBA image. No bowl, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.
+
+## NSC049 — 藍波丼・鶏白湯・中央直線整列中太麺
+
+- 用途：`vessel.indigo_bowl × BRO002 × NDL002` の麺＋スープ一体画像
+- 生成元：NSC048を編集対象、BRO002を鶏白湯の色・質感参照として組み込みImageGenで編集
+- 中央の中太麺の直線配列と配置を維持し、鶏白湯を淡いクリーム色の乳化スープへ変更。スープと麺は単一RGBA画像
+- 出力：透過PNG 1860×845、alphaBounds `{left:22, top:129, rightExclusive:1835, bottomExclusive:723}`。NSC027の器固有液面マスクで輪郭を固定
+- 状態：draft、runtime表示候補。視覚受入・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc049-bwl017-bro002-ndl002-v1.png`
+
+### Derivation prompt
+
+Edit NSC048 only, with BRO002 as broth appearance reference. Change the clear amber broth to creamy ivory-beige, softly emulsified chicken paitan with restrained fine bubbles. Preserve NSC048's medium-thick noodles exactly as long, straight, parallel, aligned center strands, the 1860×845 transparent canvas, oblique camera, placement, and liquid silhouette. Noodles and broth remain one inseparable image. Apply NSC027 as the geometry mask to keep the vessel liquid contour fixed. No bowl, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.
