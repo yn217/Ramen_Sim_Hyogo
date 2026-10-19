@@ -45,6 +45,12 @@
 - 状態: draft / デザインレビュー用 / ゲーム未統合
 - 注意: 画像内のランク、数値、文言は参考構図のみ。実装では評価ロジック、ローカライズキー、DOM/Pixiレイヤーで描画する。
 
+### Sランクエンブレム ドラフト
+
+- 候補アセット: [`rank-s-emblem-draft-v1.png`](../../assets/ui/effects/tasting/rank-s-emblem-draft-v1.png)
+- 生成条件: [`rank-s-emblem-draft-v1.md`](../assets/prompts/rank-s-emblem-draft-v1.md)
+- 状態: draft / 未承認 / ゲーム未統合。透過RGBA、1271×1238。
+
 ## 代表3器の制作順
 
 器ワークフローに従い、形状の異なる次の3例を先に検証する。BWL007はつけ麺の例外であり、通常の麺＋スープ分離ルールには流用しない。
