@@ -11,6 +11,8 @@
 - 地図目標リファレンス: [`hyogo-routes-illustrated-selected-v2.png`](../../assets/maps/reference/hyogo-routes-illustrated-selected-v2.png)
 - 制作画面目標モックアップ（小春参照）: [`free-cooking-target-v2-koharu-draft.png`](mockups/free-cooking-target-v2-koharu-draft.png)
 - 生成条件: [`free-cooking-target-v2-koharu-draft.md`](../assets/prompts/free-cooking-target-v2-koharu-draft.md)
+- チュートリアル目標 v2（小春・対象フォーカス）: [`tutorial-overlay-target-v2-koharu-draft.png`](mockups/tutorial-overlay-target-v2-koharu-draft.png)
+- チュートリアル目標 v2生成条件: [`tutorial-overlay-target-v2-koharu-draft.md`](../assets/prompts/tutorial-overlay-target-v2-koharu-draft.md)
 - BWL004/NSC014実画面: [`bwl004-nsc014-1600x900.png`](screenshots/bwl004-review/bwl004-nsc014-1600x900.png)
 - BWL004完成見本ドラフト: [`bwl004-shallow-plate-shoyu-hero-draft-v1.png`](food-heroes/bwl004-shallow-plate-shoyu-hero-draft-v1.png)、生成条件: [`bwl004-shallow-plate-shoyu-hero-draft-v1.md`](../assets/prompts/bwl004-shallow-plate-shoyu-hero-draft-v1.md)
 - BWL004独立チャーシュー候補: [`top-chashu-bwl004-draft-v1.png`](../../assets/food/toppings/top-chashu-bwl004-draft-v1.png)、生成条件: [`top-chashu-bwl004-draft-v1.md`](../assets/prompts/top-chashu-bwl004-draft-v1.md)。未承認・カタログ未登録。
