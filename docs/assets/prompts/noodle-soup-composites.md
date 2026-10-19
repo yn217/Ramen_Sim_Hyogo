@@ -762,3 +762,16 @@ Edit NSC043 as the exact Tamba-style bowl tonkotsu broth target. Preserve its cr
 ### Derivation prompt
 
 Edit NSC039 as the exact Tamba-style bowl seafood-dashi target. Preserve its pale amber broth color, texture, liquid shape, camera, lighting, and placement. Use NSC056 only as the medium-thick straight noodle arrangement reference: keep central strands long, straight, evenly spaced, and parallel along the bowl long axis, with curvature only at far ends. Keep broth and noodles inseparable as one RGBA image on an exact 1562×1007 transparent canvas, clipped to NSC012. No bowl, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.
+
+## NSC063 — 浅皿・魚介清湯・中央直線整列中太麺
+
+- 用途：`vessel.french_soup_plate × BRO004 × NDL002` の麺＋スープ一体画像
+- 生成元：NSC035の魚介清湯を保ち、NSC053を中太麺の直線配置参照として編集
+- 中央の麺線を長く真っ直ぐ平行に揃え、端だけ浅皿の楕円遠近に沿わせる
+- 出力：透過PNG 1562×1007、alphaBounds `{left:77, top:142, rightExclusive:1488, bottomExclusive:902}`。PixiでNSC002の液面マスクを適用
+- 状態：draft、runtime表示候補。実画面視覚受入・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc063-bwl023-bro004-ndl002-v1.png`
+
+### Derivation prompt
+
+Edit NSC035 as the exact shallow-plate seafood-dashi target. Preserve its pale amber broth, texture, liquid shape, camera, lighting, and placement. Use NSC053 only as the medium-thick straight noodle arrangement reference: keep central strands long, straight, evenly spaced, and parallel along the plate long axis, with curvature only at far ends. Keep broth and noodles inseparable as one RGBA image on an exact 1562×1007 transparent canvas, clipped to NSC002. No plate object, toppings, garnish, props, background, text, logo, or watermark. Draft only, not distribution-approved.

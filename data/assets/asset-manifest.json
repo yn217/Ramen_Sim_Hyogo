@@ -6614,6 +6614,34 @@
       "seed": null,
       "geometryMaskAssetId": "NSC012",
       "depends_on": ["BWL027", "BRO004", "NDL002", "NSC012"]
+    },
+    {
+      "id": "NSC063",
+      "group": "broths-noodles-oils",
+      "name_ja": "浅皿・魚介清湯・中央直線整列中太麺 一体ベース v1",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/food/noodle-soup-composites/nsc063-bwl023-bro004-ndl002-v1.png",
+      "format": "PNG RGBA 1562x1007; inseparable BWL023 seafood dashi and straight-center medium-thick noodle composite",
+      "production_method": "built_in_image_generation_reference_edit_from_nsc035_with_nsc053_noodle_arrangement_reference",
+      "prompt_document": "docs/assets/prompts/noodle-soup-composites.md#nsc063",
+      "prompt_en": "Edit NSC035, preserving pale-amber seafood dashi. Use NSC053 only as straight medium-thick noodle arrangement reference. Preserve BWL023 liquid silhouette, camera, transparency and placement. Clip to NSC002; keep soup and noodles inseparable.",
+      "source_assets": ["NSC035", "NSC053", "BWL023", "BRO004", "NDL002"],
+      "vesselId": "vessel.french_soup_plate",
+      "surfaceRegion": "main",
+      "soupVisualAssetId": "BRO004",
+      "noodleVisualAssetId": "NDL002",
+      "cameraVersion": "oblique-3q-v2",
+      "renderFitMode": "liquid-surface",
+      "canvas": { "width": 1562, "height": 1007, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 77, "top": 142, "rightExclusive": 1488, "bottomExclusive": 902 } },
+      "sha256": "a389e04866f924482b55a7fd026b7606a7747174271a9bd3394a00bf930ae3ea",
+      "bytes": 1469602,
+      "runtimeUse": true,
+      "releaseAllowed": false,
+      "licenseStatus": "pending",
+      "seed": null,
+      "geometryMaskAssetId": "NSC002",
+      "depends_on": ["BWL023", "BRO004", "NDL002", "NSC002"]
     }
   ]
 }
