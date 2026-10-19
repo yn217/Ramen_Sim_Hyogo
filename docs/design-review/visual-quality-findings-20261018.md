@@ -71,7 +71,7 @@ BWL007について、麺皿とつけ汁皿を一枚で確認できる完成見�
 
 調理タブは実ゲームで選択状態になるが、1600×900のsettled画面では調理専用の技法ボタン、対象食材の調理状態、調理結果の明確な操作領域が目立たず、レシピ工程と食材選択UIがほぼ残る。コード上の「清湯をとる」ボタンはDOMに存在するが、初期自由制作状態ではdisabledで単一押下を実行できなかった。調理工程を選べることと、調理機能が視覚的・操作的に完成していることは別であり、#81/#111の調理導線検収が未完了である。画像は [cook-step-1600x900.png](screenshots/cooking-runtime/cook-step-1600x900.png)。
 
-ストーリーマップは本番導線から表示でき、5地域ノードと右側の地域パネルを確認した。ただし、初回チュートリアルの会話オーバーレイが残った状態であり、[story-map-1600x900.png](screenshots/story-runtime/story-map-1600x900.png) はsettled画面の比較には使用しない。スキップ後のマップ単体撮影を未完了項目として残す。
+ストーリーマップは本番導線から表示でき、5地域ノードと右側の地域パネルを確認した。初回会話を「あとで読む」で閉じた後のマップ単体状態も、[story-map-after-later-1600x900.png](screenshots/live/story-map-after-later-1600x900.png) と [story-map-after-later-1280x720.png](screenshots/live/story-map-after-later-1280x720.png) で取得した。初回会話中の [story-map-settled-1600x900.png](screenshots/live/story-map-settled-1600x900.png) は、settled画面ではなく会話オーバーレイ状態として扱う。
 
 プレビュー配信の実ゲームで、タイトルと自由制作画面を1600×900、1920×1080、1280×720で撮影した。タイトルは [title-preview-1600x900.png](screenshots/live/title-preview-1600x900.png) と [title-preview-1280x720.png](screenshots/live/title-preview-1280x720.png)、自由制作のsettled状態は [free-cooking-settled-1600x900.png](screenshots/live/free-cooking-settled-1600x900.png) と [free-cooking-settled-1280x720.png](screenshots/live/free-cooking-settled-1280x720.png) を使用する。1280×720では左右パネルと中央の器が近接し、情報密度が上がる。一方、チュートリアル表示中の [free-cooking-preview-1600x900.png](screenshots/live/free-cooking-preview-1600x900.png) では暗幕と吹き出しが料理の視認性を下げるため、settled状態と分けて評価する。
 
