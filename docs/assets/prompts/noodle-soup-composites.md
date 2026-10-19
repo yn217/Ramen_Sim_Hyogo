@@ -874,3 +874,15 @@ Edit NSC064 as the exact black-glaze-bowl miso target. Change broth to pale gold
 ### Derivation prompt
 
 Edit NSC070 as the exact black-glaze-bowl vegetable-potage target. Change broth to smooth pale cream-colored vegetable potage while preserving liquid silhouette, camera, scale, lighting and straight horizontal medium-thick center noodles. Keep broth and noodles inseparable on a 1562×1007 transparent RGBA canvas, clipped to NSC011. No bowl, toppings, garnish, props, background, text, logo or watermark. Draft only.
+
+## NSC072 — 丹波焼丼・牛骨コンソメ・中央直線整列中太麺
+
+- 用途：`vessel.tamba_ware_bowl × BRO005 × NDL002` の麺＋スープ一体画像
+- 生成元：NSC062の丹波焼丼用液面輪郭・斜め視点・横方向の麺配置を維持し、牛骨コンソメへ変更
+- 出力：透過PNG 1562×1007、alphaBounds `{left:108, top:134, rightExclusive:1471, bottomExclusive:868}`。PixiでNSC012液面マスクを適用
+- 状態：draft、runtime表示候補。視覚受入・権利・配布承認は未完了
+- ファイル：`assets/food/noodle-soup-composites/nsc072-bwl027-bro005-ndl002-v1.png`
+
+### Derivation prompt
+
+Edit NSC062 as the exact Tamba-bowl beef-bone-consommé target. Change broth to warm tan beef-bone consommé while preserving liquid silhouette, camera, scale, lighting and straight horizontal medium-thick center noodles. Keep broth and noodles inseparable on a 1562×1007 transparent RGBA canvas, clipped to NSC012. No bowl, toppings, garnish, props, background, text, logo or watermark. Draft only.
