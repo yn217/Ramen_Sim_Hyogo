@@ -13,6 +13,8 @@
 - 生成条件: [`free-cooking-target-v2-koharu-draft.md`](../assets/prompts/free-cooking-target-v2-koharu-draft.md)
 - BWL004/NSC014実画面: [`bwl004-nsc014-1600x900.png`](screenshots/bwl004-review/bwl004-nsc014-1600x900.png)
 - 試食結果実画面: [`tasting-result-final-1600x900.png`](screenshots/tasting-runtime/tasting-result-final-1600x900.png)
+- 試食結果 S ランク目標モックアップ（ドラフト）: [`tasting-result-s-rank-target-v1-draft.png`](mockups/tasting-result-s-rank-target-v1-draft.png)
+- 試食結果 S ランク生成条件: [`tasting-result-s-rank-target-v1-draft.md`](../assets/prompts/tasting-result-s-rank-target-v1-draft.md)
 - 試食リアクション構図ドラフト: [`koharu-tasting-delight-s-rank-draft-v1.png`](reaction-drafts/koharu-tasting-delight-s-rank-draft-v1.png)
 - 試食リアクション透明ドラフト: [`koharu-tasting-delight-s-rank-draft-v2-transparent.png`](reaction-drafts/koharu-tasting-delight-s-rank-draft-v2-transparent.png)
 - 透明リアクション開発専用実画面: [`s-rank-transparent-draft-1600x900.png`](screenshots/s-rank-transparent-draft-1600x900.png)
