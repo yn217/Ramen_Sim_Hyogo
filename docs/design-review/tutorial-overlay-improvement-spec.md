@@ -2,6 +2,14 @@
 
 ステータス: **改善候補 / 未承認 / 実装未反映**
 
+実装前レビュー用の目標モックアップ:
+
+- [tutorial-overlay-target-v1-koharu-draft.png](mockups/tutorial-overlay-target-v1-koharu-draft.png)
+- 生成条件: [tutorial-overlay-target-v1-koharu-draft.md](../assets/prompts/tutorial-overlay-target-v1-koharu-draft.md)
+- 生成出力の実寸: 1672×941
+- 公式小春 `assets/characters/portraits/ch001/CH001_base_standing.png` を参照
+- 状態: draft / 未承認 / 実装未反映
+
 ## 対象
 
 自由制作画面へ初めて入った直後のチュートリアル表示です。
