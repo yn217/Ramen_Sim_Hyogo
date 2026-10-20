@@ -94,3 +94,18 @@ The repository currently contains six PNG candidates for the same `BWL017 × BRO
 - `NSC015`
 
 The normal resolver selects `NSC015`. The manifest still reports `runtimeUse: true` for the older `NSC001` and `NSC012` entries as well. This is a catalog/runtime discrepancy, not evidence that all three are rendered. It must be resolved by an explicit history classification; no old asset was deleted or reclassified during this audit.
+
+## Existing-candidate visual comparison — review only
+
+The six existing candidates were inspected as transparent source images, without changing the resolver or manifest. The qualitative result is:
+
+| Candidate | Visible noodle character | Review finding |
+|---|---|---|
+| `NSC001` | Broad, mostly parallel sweeping strands | More organic than `NSC015`, but still reads as a deliberately arranged sheet |
+| `NSC012` | Dense irregular crossings | Natural variation is present, but the bundle is visually crowded and lacks a clear center flow |
+| `NSC013` v2 | Looser tangled bundle | Organic direction is improved, but several crossings look noisy at game scale |
+| `NSC013` v3 draft | Dense irregular bundle | Stronger variation, but the center becomes visually congested |
+| `NSC013` v4 draft | Broad, gently curved bundle with spacing variation | Best visual match to the reference direction among the inspected candidates; still draft only |
+| `NSC015` | Straight, evenly spaced horizontal strands | Current runtime candidate; the mechanical parallel arrangement remains visibly unnatural |
+
+This is a visual comparison, not an approval or a runtime recommendation. No candidate has been promoted, and no candidate has been deleted. The result identifies the remaining issue as primarily asset appearance rather than evidence that the Pixi draw order is wrong. A final decision still requires the selected candidate to be fitted into BWL017 and checked in the real browser scene.
