@@ -23,7 +23,8 @@ test("free cooking keeps an unsaved draft until the player saves or explicitly d
   await expect(page.locator(".save-indicator")).toHaveAttribute("aria-label", "保存に失敗しました。");
 
   await page.getByRole("button", { name: /タイトルへ$/ }).click();
-  const dialog = page.getByRole("dialog");
+  // The Koharu tutorial bubble is also exposed as a dialog and remains visible after the leave prompt closes.
+  const dialog = page.locator(".save-confirm-dialog");
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "キャンセル" }).click();
   await expect(dialog).toBeHidden();
