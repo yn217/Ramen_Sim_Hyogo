@@ -70,3 +70,16 @@ Using the registered BWL018 quadratic path, NSC015 alpha pixels were projected t
 | 1.10 (sensitivity only; not applied) | 1.9838% |
 
 This sensitivity check is not a proposed tuning change. It shows that changing the liquid scale alone does not establish reliable front-rim occlusion; the vessel opening and foreground path must be compared in the same rendered coordinate system. No runtime parameter was changed for this check.
+
+## Tuple duplication audit
+
+The repository currently contains six PNG candidates for the same `BWL017 × BRO001 × NDL015` tuple:
+
+- `NSC001`
+- `NSC012`
+- `NSC013` v2
+- `NSC013` v3 draft
+- `NSC013` v4 draft
+- `NSC015`
+
+The normal resolver selects `NSC015`. The manifest still reports `runtimeUse: true` for the older `NSC001` and `NSC012` entries as well. This is a catalog/runtime discrepancy, not evidence that all three are rendered. It must be resolved by an explicit history classification; no old asset was deleted or reclassified during this audit.
