@@ -109,3 +109,14 @@ The six existing candidates were inspected as transparent source images, without
 | `NSC015` | Straight, evenly spaced horizontal strands | Current runtime candidate; the mechanical parallel arrangement remains visibly unnatural |
 
 This is a visual comparison, not an approval or a runtime recommendation. No candidate has been promoted, and no candidate has been deleted. The result identifies the remaining issue as primarily asset appearance rather than evidence that the Pixi draw order is wrong. A final decision still requires the selected candidate to be fitted into BWL017 and checked in the real browser scene.
+
+## Alpha-bound comparison — threshold 8
+
+Both candidates use the same 1254×1254 canvas and have nearly identical measured alpha extents:
+
+| Candidate | Alpha pixels | Bounds `(left, top)–(right, bottom)` |
+|---|---:|---|
+| `NSC015` | 584,432 | `(44, 315)–(1213, 959)` |
+| `NSC013-v4-draft` | 585,252 | `(43, 314)–(1213, 957)` |
+
+This does not prove visual quality, but it rules out a gross canvas-size or transparent-margin mismatch as the primary explanation for the regular-noodle impression. The remaining distinction is the authored noodle geometry and its interaction with the same fitted liquid surface.
