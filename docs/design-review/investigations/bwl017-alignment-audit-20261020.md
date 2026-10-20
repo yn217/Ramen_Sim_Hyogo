@@ -119,4 +119,13 @@ Both candidates use the same 1254×1254 canvas and have nearly identical measure
 | `NSC015` | 584,432 | `(44, 315)–(1213, 959)` |
 | `NSC013-v4-draft` | 585,252 | `(43, 314)–(1213, 957)` |
 
+## Same-condition browser visual comparison
+
+The following two 1600×900 browser captures were compared side by side:
+
+- Current runtime `NSC015`: `C:/Users/yuuna/AppData/Local/Temp/ramen-audit-20261020-1600x900.png`
+- Development-only `NSC013-v4-draft`: `docs/design-review/screenshots/bwl017-review/bwl017-nsc013-v4-1600x900.png`
+
+The bowl, background, UI, viewport, liquid placement, and topping state are visually the same. The material difference is the noodle geometry: `NSC015` produces evenly spaced horizontal strands, while `NSC013-v4-draft` produces a curved bundle with spacing variation. The v4 capture therefore improves the specific “mechanically aligned noodles” issue without evidence of a placement or occlusion regression. This remains a review result only; the v4 asset is not promoted to runtime.
+
 This does not prove visual quality, but it rules out a gross canvas-size or transparent-margin mismatch as the primary explanation for the regular-noodle impression. The remaining distinction is the authored noodle geometry and its interaction with the same fitted liquid surface.
