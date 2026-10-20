@@ -8,6 +8,18 @@ export const CURRENT_SAVE_SCHEMA_VERSION = 1;
 export const LEGACY_SAVE_SCHEMA_VERSION = 0;
 export const KNOWN_SAVE_SCHEMA_VERSIONS = [LEGACY_SAVE_SCHEMA_VERSION, CURRENT_SAVE_SCHEMA_VERSION] as const;
 const validTrackedQuestId = (value: unknown): boolean => value === undefined || value === null || (typeof value === "string" && value.trim() === value && value.length > 0);
+const validQuantityMap = (value: unknown): value is Record<string, number> =>
+  typeof value === "object" && value !== null && !Array.isArray(value) &&
+  Object.values(value).every((quantity) => Number.isSafeInteger(quantity) && quantity >= 0);
+const validInventory = (value: unknown): boolean => {
+  if (typeof value !== "object" || value === null) return false;
+  const inventory = value as { money?: unknown; quantities?: unknown; nonTradeableQuantities?: unknown };
+  if (!Number.isSafeInteger(inventory.money) || (inventory.money as number) < 0 || !validQuantityMap(inventory.quantities)) return false;
+  if (inventory.nonTradeableQuantities === undefined) return true;
+  if (!validQuantityMap(inventory.nonTradeableQuantities)) return false;
+  const owned = inventory.quantities;
+  return Object.entries(inventory.nonTradeableQuantities).every(([id, quantity]) => quantity <= (owned[id] ?? 0));
+};
 export interface SavePort {
   read(slotId: string): SaveRecord | undefined;
   write(slotId: string, record: SaveRecord): void;
@@ -30,6 +42,7 @@ export function saveGame(port: SavePort, slotId: string, state: GameState, now =
   if (state.schemaVersion !== CURRENT_SAVE_SCHEMA_VERSION) throw new Error("save_schema_version_mismatch");
   const savedState = structuredClone(state);
   if (!validTrackedQuestId(savedState.trackedQuestId)) throw new Error("invalid_save_record");
+  if (!validInventory(savedState.inventory)) throw new Error("invalid_save_record");
   if (savedState.tutorialProgress !== undefined) {
     try {
       savedState.tutorialProgress = TutorialService.deserialize(savedState.tutorialProgress);
@@ -50,6 +63,7 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
   if (expectedSchemaVersion !== CURRENT_SAVE_SCHEMA_VERSION) throw new Error("unsupported_target_schema_version");
   const state = structuredClone(record.state);
   if (!validTrackedQuestId(state.trackedQuestId)) throw new Error("invalid_save_record");
+  if (!validInventory(state.inventory)) throw new Error("invalid_save_record");
   if (record.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION) {
     state.schemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
     state.recipeHistory ??= [];
