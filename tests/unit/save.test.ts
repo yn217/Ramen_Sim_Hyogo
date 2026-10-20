@@ -77,6 +77,26 @@ it("rejects invalid inventory totals on write without creating or replacing a sa
   expect(port.listSlots()).toEqual(["slot"]);
 });
 
+it("rejects malformed transaction receipts and idempotency ledgers before writing", () => {
+  const port = new MemorySavePort();
+  saveGame(port, "slot", state());
+  const before = port.read("slot");
+  const malformedLedgers = [
+    { " ": { kind: "purchase", offerId: "onion", quantity: 1, cost: 3 } },
+    { buy: { kind: "purchase", offerId: "onion", quantity: 1, cost: -1 } },
+    { rescue: { kind: "basic-stock-restock", gameDay: 1, quantities: { onion: 0 } } },
+    { taste: { kind: "tasting", recipeFingerprint: "{}", ingredientIds: [" "] } },
+    { unknown: { kind: "unknown" } },
+  ];
+
+  for (const appliedTransactions of malformedLedgers) {
+    const invalid = { ...state(), inventory: { ...createInventory(100), appliedTransactions } } as GameState;
+    expect(() => saveGame(port, "slot", invalid)).toThrow("invalid_save_record");
+  }
+  expect(port.read("slot")).toEqual(before);
+  expect(port.listSlots()).toEqual(["slot"]);
+});
+
 it("rejects corrupt persisted inventory on load while allowing legacy saves without non-tradeable totals", () => {
   const port = new MemorySavePort();
   const validLegacy = state();
@@ -94,6 +114,22 @@ it("rejects corrupt persisted inventory on load while allowing legacy saves with
   corrupt.inventory.quantities = { onion: Number.MAX_SAFE_INTEGER + 1 };
   port.write("corrupt-stock", { schemaVersion: 1, contentVersion: corrupt.contentVersion, savedAt: "2026-10-01T00:00:00.000Z", state: corrupt });
   expect(() => loadGame(port, "corrupt-stock", 1)).toThrow("invalid_save_record");
+
+  corrupt.inventory.quantities = {};
+  corrupt.inventory.appliedTransactions = { "broken-buy": { kind: "purchase", offerId: "onion", quantity: 1, cost: Number.NaN } };
+  port.write("corrupt-ledger", { schemaVersion: 1, contentVersion: corrupt.contentVersion, savedAt: "2026-10-01T00:00:00.000Z", state: corrupt });
+  expect(() => loadGame(port, "corrupt-ledger", 1)).toThrow("invalid_save_record");
+});
+
+it("initializes a missing idempotency ledger when migrating a legacy save", () => {
+  const port = new MemorySavePort();
+  const legacy = state();
+  legacy.schemaVersion = 0;
+  const { appliedTransactions: _legacyLedger, ...legacyInventory } = legacy.inventory;
+  legacy.inventory = legacyInventory as GameState["inventory"];
+  port.write("legacy-no-ledger", { schemaVersion: 0, contentVersion: legacy.contentVersion, savedAt: "2026-10-01T00:00:00.000Z", state: legacy });
+
+  expect(loadGame(port, "legacy-no-ledger", 1)?.inventory.appliedTransactions).toEqual({});
 });
 
 it("rejects unknown legacy schemas and mismatched record payloads", () => {

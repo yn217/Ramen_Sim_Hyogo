@@ -11,12 +11,37 @@ const validTrackedQuestId = (value: unknown): boolean => value === undefined || 
 const validQuantityMap = (value: unknown): value is Record<string, number> =>
   typeof value === "object" && value !== null && !Array.isArray(value) &&
   Object.values(value).every((quantity) => Number.isSafeInteger(quantity) && quantity >= 0);
-const validInventory = (value: unknown): boolean => {
+const validId = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.trim() === value;
+const validTransactionRecord = (value: unknown): boolean => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  if (record.kind === "purchase") {
+    return validId(record.offerId) && Number.isSafeInteger(record.quantity) && (record.quantity as number) > 0 &&
+      Number.isSafeInteger(record.cost) && (record.cost as number) >= 0 &&
+      (record.ingredientId === undefined || validId(record.ingredientId));
+  }
+  if (record.kind === "basic-stock-restock") {
+    return Number.isSafeInteger(record.gameDay) && (record.gameDay as number) > 0 && validQuantityMap(record.quantities) &&
+      Object.values(record.quantities).some((quantity) => quantity > 0);
+  }
+  if (record.kind === "tasting") {
+    return typeof record.recipeFingerprint === "string" && record.recipeFingerprint.length > 0 &&
+      Array.isArray(record.ingredientIds) && record.ingredientIds.every(validId);
+  }
+  return false;
+};
+const validTransactionMap = (value: unknown): boolean =>
+  typeof value === "object" && value !== null && !Array.isArray(value) &&
+  Object.entries(value).every(([id, record]) => validId(id) && validTransactionRecord(record));
+const validInventory = (value: unknown, allowMissingTransactionMap = false): boolean => {
   if (typeof value !== "object" || value === null) return false;
-  const inventory = value as { money?: unknown; quantities?: unknown; nonTradeableQuantities?: unknown };
+  const inventory = value as { money?: unknown; quantities?: unknown; nonTradeableQuantities?: unknown; appliedTransactions?: unknown };
   if (!Number.isSafeInteger(inventory.money) || (inventory.money as number) < 0 || !validQuantityMap(inventory.quantities)) return false;
+  if (inventory.nonTradeableQuantities !== undefined && !validQuantityMap(inventory.nonTradeableQuantities)) return false;
+  if (inventory.appliedTransactions === undefined) {
+    if (!allowMissingTransactionMap) return false;
+  } else if (!validTransactionMap(inventory.appliedTransactions)) return false;
   if (inventory.nonTradeableQuantities === undefined) return true;
-  if (!validQuantityMap(inventory.nonTradeableQuantities)) return false;
   const owned = inventory.quantities;
   return Object.entries(inventory.nonTradeableQuantities).every(([id, quantity]) => quantity <= (owned[id] ?? 0));
 };
@@ -63,9 +88,10 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
   if (expectedSchemaVersion !== CURRENT_SAVE_SCHEMA_VERSION) throw new Error("unsupported_target_schema_version");
   const state = structuredClone(record.state);
   if (!validTrackedQuestId(state.trackedQuestId)) throw new Error("invalid_save_record");
-  if (!validInventory(state.inventory)) throw new Error("invalid_save_record");
+  if (!validInventory(state.inventory, record.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION)) throw new Error("invalid_save_record");
   if (record.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION) {
     state.schemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
+    state.inventory.appliedTransactions ??= {};
     state.recipeHistory ??= [];
     state.recipeEditorState ??= { recipe: structuredClone(state.recipe), undoStack: [], redoStack: [] };
     state.storyProgress ??= { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
