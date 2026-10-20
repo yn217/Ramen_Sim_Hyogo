@@ -210,3 +210,13 @@ Edit NSC012 only. Keep the exact transparent 1254x1254 canvas, BWL017 liquid-sur
 ### Derivation prompt
 
 Preserve the BWL017 liquid silhouette and oblique camera. Render clear golden broth and noodles as one inseparable transparent layer. Keep the central noodle bed straight, horizontal, dense and parallel; only the outer perimeter follows the bowl's oval perspective. Keep the noodles immersed with natural contact reflections and a modest broth margin. Exclude the bowl, rim, toppings, garnish, background, text, logo and watermark. Draft only, not distribution-approved.
+
+## NSC016 — BWL017・斜め直線整列麺と鶏清湯の一体候補
+
+- 用途：`vessel.indigo_bowl × BRO001 × NDL015`。NSC015の水平束に対し、参照写真の斜め方向に中央の麺線を揃えた比較候補
+- 方針：麺とスープは一枚の透過画像。丼・具材はPixiの別レイヤー
+- 比率：透過範囲は約1.86:1。BWL017の液面形状に対して縦横の歪みを抑える
+- 出力：`assets/food/noodle-soup-composites/nsc016-bwl017-bro001-ndl015-straight-diagonal-v1-draft.png`
+- 状態：draft、`releaseAllowed=false`、権利確認待ち。Pixi実表示で角度・縁との位置関係を確認する候補
+
+Edit the generated transparent ramen composite only. Preserve the glossy amber clear broth, realistic fine noodle texture and one inseparable soup+noodle layer. Set the visible food silhouette to approximately 1.8:1 width-to-height for the oblique BWL017 opening. Keep the central noodle bundle dense, straight, parallel and diagonal from upper-left to lower-right; only the outer tips and broth perimeter follow the oval perspective. No bowl, rim, toppings, garnish, table, text or watermark. Draft only, not distribution-approved.

@@ -34,9 +34,9 @@ const shallowPlateLiquidGeometry = {
 
 const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>> = {
   "vessel.indigo_bowl|BRO001|NDL015": {
-    id: "NSC015",
-    url: new URL("../../../assets/food/noodle-soup-composites/nsc015-bwl017-bro001-ndl015-straight-center-v1.png", import.meta.url).href,
-    alphaBounds: { left: 44 / 1254, top: 315 / 1254, right: 1214 / 1254, bottom: 960 / 1254 },
+    id: "NSC016",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc016-bwl017-bro001-ndl015-straight-diagonal-v1-draft.png", import.meta.url).href,
+    alphaBounds: { left: 115 / 1679, top: 90 / 937, right: 1562 / 1679, bottom: 869 / 937 },
   },
   "vessel.french_soup_plate|BRO001|NDL015": {
     id: "NSC002",

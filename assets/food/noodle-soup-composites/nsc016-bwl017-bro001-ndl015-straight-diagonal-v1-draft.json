@@ -1,0 +1,20 @@
+{
+  "id": "NSC016",
+  "assetId": "NSC016",
+  "status": "draft",
+  "releaseAllowed": false,
+  "runtimeUse": true,
+  "vesselId": "vessel.indigo_bowl",
+  "vesselAssetId": "BWL017",
+  "soupVisualAssetId": "BRO001",
+  "noodleVisualAssetId": "NDL015",
+  "deliverable": "nsc016-bwl017-bro001-ndl015-straight-diagonal-v1-draft.png",
+  "canvas": { "width": 1679, "height": 937, "alphaBoundsThreshold": 8, "alphaBounds": { "left": 115, "top": 90, "rightExclusive": 1562, "bottomExclusive": 869 } },
+  "compositionRule": "One inseparable noodle-and-soup layer; central fine noodle strands are straight, parallel and diagonally aligned; the broth silhouette follows the BWL017 liquid opening. No bowl, toppings, background, text, or watermark.",
+  "sourceAssets": ["BWL017", "BRO001", "NDL015", "NSC015"],
+  "generationMethod": "imagegen_edit",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc016",
+  "licenseStatus": "pending",
+  "sha256": "bded5d03e913e87082dc6c009d3e7baf272a1418260d696e2480748ab76cf919",
+  "bytes": 1743129
+}
