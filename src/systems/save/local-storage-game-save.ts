@@ -7,7 +7,9 @@ import type { SavePort, SaveRecord } from "./save.js";
  * Structural/schema validation belongs to the loaders, not to these adapters.
  */
 const GAME_PREFIX = "ramen-sim-hyogo:game:";
+const GAME_CORRUPT_PREFIX = "ramen-sim-hyogo:game-corrupt:";
 const ECONOMY_PREFIX = "ramen-sim-hyogo:economy:";
+const LEGACY_CORRUPT_SUFFIX = /\.corrupt(?:\.\d+)?$/;
 
 function resolveStorage(): Storage {
   try {
@@ -39,6 +41,20 @@ function writeText(storage: Storage, storageKey: string, text: string): void {
   }
 }
 
+function isLegacyCorruptBackup(storage: Storage, storageKey: string): boolean {
+  if (!LEGACY_CORRUPT_SUFFIX.test(storageKey)) return false;
+  const text = storage.getItem(storageKey);
+  if (text === null) return false;
+  const sourceKey = storageKey.replace(LEGACY_CORRUPT_SUFFIX, "");
+  if (storage.getItem(sourceKey) === text) return true;
+  try {
+    JSON.parse(text);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 export class LocalStorageGameSavePort implements SavePort {
   constructor(private readonly storage: Storage = resolveStorage()) {}
 
@@ -66,9 +82,9 @@ export class LocalStorageGameSavePort implements SavePort {
     const storageKey = key(GAME_PREFIX, slotId);
     const text = readText(this.storage, storageKey);
     if (text !== undefined) {
-      let backupKey = `${storageKey}.corrupt`;
+      let backupKey = key(GAME_CORRUPT_PREFIX, slotId);
       let suffix = 1;
-      while (this.storage.getItem(backupKey) !== null) backupKey = `${storageKey}.corrupt.${suffix++}`;
+      while (this.storage.getItem(backupKey) !== null) backupKey = `${key(GAME_CORRUPT_PREFIX, slotId)}.${suffix++}`;
       writeText(this.storage, backupKey, text);
     }
   }
@@ -78,7 +94,7 @@ export class LocalStorageGameSavePort implements SavePort {
     try {
       for (let i = 0; i < this.storage.length; i++) {
         const k = this.storage.key(i);
-        if (k?.startsWith(GAME_PREFIX) && !/\.corrupt(?:\.\d+)?$/.test(k.slice(GAME_PREFIX.length))) slots.push(decodeURIComponent(k.slice(GAME_PREFIX.length)));
+        if (k?.startsWith(GAME_PREFIX) && !isLegacyCorruptBackup(this.storage, k)) slots.push(decodeURIComponent(k.slice(GAME_PREFIX.length)));
       }
     } catch {
       throw new Error("save_storage_read_failed");

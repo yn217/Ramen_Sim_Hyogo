@@ -38,9 +38,21 @@ describe("LocalStorage save adapters", () => {
     game.quarantine("story");
     storage.setItem("ramen-sim-hyogo:game:story", "{bad-2");
     game.quarantine("story");
-    expect(storage.getItem("ramen-sim-hyogo:game:story.corrupt")).toBe("{bad-1");
-    expect(storage.getItem("ramen-sim-hyogo:game:story.corrupt.1")).toBe("{bad-2");
+    expect(storage.getItem("ramen-sim-hyogo:game-corrupt:story")).toBe("{bad-1");
+    expect(storage.getItem("ramen-sim-hyogo:game-corrupt:story.1")).toBe("{bad-2");
     expect(game.listSlots()).toEqual(["story"]);
+  });
+  it("keeps legitimate save slot IDs ending in legacy quarantine suffixes visible", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    storage.setItem("ramen-sim-hyogo:game:story", "{broken");
+    game.write("story.corrupt", { schemaVersion: 1, contentVersion: "v1", savedAt: "2026-10-20T00:00:00.000Z", state: {} } as never);
+    game.write("story.corrupt.1", { schemaVersion: 1, contentVersion: "v1", savedAt: "2026-10-20T00:00:01.000Z", state: {} } as never);
+
+    game.quarantine("story");
+
+    expect(game.listSlots()).toEqual(["story", "story.corrupt", "story.corrupt.1"]);
+    expect(storage.getItem("ramen-sim-hyogo:game-corrupt:story")).toBe("{broken");
   });
   it("keeps the previous slot when a write fails", () => {
     const storage = new FakeStorage();
