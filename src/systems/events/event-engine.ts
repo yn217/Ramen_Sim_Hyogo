@@ -89,7 +89,16 @@ export class EventEngine {
       return { applied: false, reason: "objective_not_met", state: this.clone(this.current) };
     }
     if (context.gameDay !== undefined && (!Number.isSafeInteger(context.gameDay) || context.gameDay < 1)) return { applied: false, reason: "invalid_game_day", state: this.clone(this.current) };
-    if ((event.rewards ?? []).some((r) => r.kind === "money" && (!Number.isFinite(r.amount) || r.amount < 0))) return { applied: false, reason: "invalid_reward", state: this.clone(this.current) };
+    const moneyRewards = (event.rewards ?? []).filter((reward): reward is Extract<EventReward, { kind: "money" }> => reward.kind === "money");
+    let rewardTotal = 0;
+    for (const reward of moneyRewards) {
+      if (!Number.isSafeInteger(reward.amount) || reward.amount < 0) return { applied: false, reason: "invalid_reward", state: this.clone(this.current) };
+      rewardTotal += reward.amount;
+      if (!Number.isSafeInteger(rewardTotal)) return { applied: false, reason: "invalid_reward", state: this.clone(this.current) };
+    }
+    if (moneyRewards.length > 0 && (!Number.isSafeInteger(this.current.money) || this.current.money < 0 || !Number.isSafeInteger(this.current.money + rewardTotal))) {
+      return { applied: false, reason: "invalid_reward", state: this.clone(this.current) };
+    }
     const next = this.clone(this.current);
     for (const reward of event.rewards ?? []) {
       if (reward.kind === "unlockIngredient" && !next.unlockedIngredientIds.includes(reward.id)) {
