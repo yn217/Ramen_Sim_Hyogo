@@ -1,0 +1,18 @@
+{
+  "id": "NSC014",
+  "assetId": "NSC014",
+  "version": 2,
+  "status": "draft",
+  "releaseAllowed": false,
+  "vesselAssetId": "BWL004",
+  "brothAssetId": "BRO001",
+  "noodleAssetId": "NDL015",
+  "cameraVersion": "oblique-bwl004-v2",
+  "file": "nsc014-bwl004-bro001-ndl015-shoyu-draft-v2.png",
+  "promptDocument": "docs/assets/prompts/nsc014-bwl004-bro001-ndl015-shoyu-draft-v2.md",
+  "sourceReferences": [
+    "docs/design-review/food-heroes/bwl004-shallow-plate-shoyu-hero-master-draft-v1.png",
+    "assets/food/bowls/bwl004/bwl004-oblique-v2.png"
+  ],
+  "notes": "Review-only generated integrated broth and noodle surface. Requires alpha, geometry, Pixi alignment, rights, and human visual review before runtime registration."
+}

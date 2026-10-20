@@ -115,12 +115,14 @@ function JournalPreview({ lang }: { lang: PreviewLang }) {
 
 const mapImgs = import.meta.glob(["../../../../assets/backgrounds/harbor-kitchen-20261012.png", "../../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const mapBg = Object.entries(mapImgs).find(([k]) => k.endsWith("harbor-kitchen-20261012.png"))?.[1];
+const mapReferenceBg = new URL("../../../../assets/maps/reference/hyogo-routes-illustrated-selected-v2.png", import.meta.url).href;
 const mapPortrait = Object.entries(mapImgs).find(([k]) => k.includes("ch001"))?.[1];
 
 /** Preview mount: the real controller over a localStorage port (the game replaces the port with its own save). */
 function FiveMapPreview({ lang }: { lang: PreviewLang }) {
   const port = useMemo(() => createLocalStoragePort(window.localStorage, params.get("save") ?? STORY_MAP_SAVE_KEY), []);
-  return <StoryMapController port={port} lang={lang} gameDay={Number(params.get("day") ?? 12)} money={12340} backgroundSrc={mapBg} portraitSrc={mapPortrait} initialRegionId={params.get("region")}
+  const backgroundSrc = params.get("mapRef") === "hyogo-v1" ? mapReferenceBg : mapBg;
+  return <StoryMapController port={port} lang={lang} gameDay={Number(params.get("day") ?? 12)} money={12340} backgroundSrc={backgroundSrc} portraitSrc={mapPortrait} initialRegionId={params.get("region")}
     objectiveFacts={{ completedRecipeExperiments: (params.get("recipeDone") ?? "").split(",").filter(Boolean), completedContestEntries: (params.get("contestDone") ?? "").split(",").filter(Boolean) }} />;
 }
 

@@ -180,3 +180,33 @@ Edit NSC003 only. Change the clear chicken broth to silky pale-gold BRO007 veget
 ### Production prompt
 
 Create ONLY one transparent food layer for BWL021: a shallow clear golden BRO001 chicken broth with fine NDL015 noodles physically immersed together in the same inseparable image. Use the black-glaze bowl reference only for camera and inner opening shape; exclude the bowl itself. Match its 1562×1007 landscape canvas and oblique three-quarter view, centered liquid surface with a modest rim margin. The dominant center noodles are long, straight, dense, evenly spaced and parallel along the bowl's long axis; only the far perimeter may gently follow the oval. Keep natural contact reflections and a modest liquid level. No bowl, rim, toppings, garnish, props, text, logo, watermark or background. Draft only, not distribution-approved.
+
+## NSC012 — BWL017・鶏清湯・自然な麺束の一体候補
+
+- 用途：`vessel.indigo_bowl × BRO001 × NDL015` の自然な麺束を検証する候補レイヤー
+- 参照元：`CMP012` のBWL017完成見本。器・具材は除外し、麺とスープだけを一体化する
+- 出力：`assets/food/noodle-soup-composites/nsc012-bwl017-bro001-ndl015-natural-v1.png`
+- 状態：ドラフト、権利確認待ち、`releaseAllowed=false`。Pixi上のBWL017液面登録を確認するまでランタイムへ割り当てない
+
+Create ONLY one transparent integrated food layer for BWL017: clear golden BRO001 chicken broth with thin NDL015 noodles immersed as naturally varied bundles. Preserve the BWL017 oblique three-quarter camera, liquid silhouette, waterline, lighting and transparent canvas. Avoid a mechanically perfect rectangular grid; use subtle organic spacing and gentle bundle curvature while retaining readable noodle direction. Broth and noodles must remain one inseparable PNG. Exclude bowl, rim, toppings, garnish, background, text, logo and watermark. Draft only, not distribution-approved.
+
+## NSC013 — BWL017・自然な麺束 改良候補 v2
+
+- 用途：NSC012の渦状の見え方を抑え、中央にまとまりのある麺束へ再編集した比較候補
+- 入力：NSC012。BWL017の液面輪郭、スープ色、透明キャンバス、カメラは維持
+- 出力：`assets/food/noodle-soup-composites/nsc013-bwl017-bro001-ndl015-natural-bundle-v2.png`
+- 状態：ドラフト、権利確認待ち、`releaseAllowed=false`。NSC012との実画面比較後に採否を判断する
+
+Edit NSC012 only. Keep the exact transparent 1254x1254 canvas, BWL017 liquid-surface silhouette, clear golden BRO001 broth, waterline, lighting, alpha placement and camera unchanged. Replace the all-over mechanically tangled pattern with one compact appetizing natural noodle bundle centered in the broth: readable grouped strands, a loose fan/coil with slight irregular spacing, gentle bends, and a clear central flow. Avoid a rectangular grid, a perfect spiral, or noodles filling the entire liquid surface uniformly. Keep noodles physically immersed and inseparable from the soup. No bowl, toppings, garnish, background, text, logo or watermark. Draft only, not distribution-approved.
+
+## NSC015 — BWL017・中央直線整列麺と鶏清湯の一体版
+
+- 用途：`vessel.indigo_bowl × BRO001 × NDL015`。NSC013の自然な束表現を置き換える実行時比較版
+- 方針：麺とスープは別レイヤーにせず、一枚の透過PNGとして生成する
+- 麺の中心部は器の長軸に沿った直線・平行配置。弧を描くのは器の楕円透視に沿う外周だけとする
+- 出力：`assets/food/noodle-soup-composites/nsc015-bwl017-bro001-ndl015-straight-center-v1.png`（1254×1254）
+- NSC013は履歴保持し、runtime選択を解除。NSC015もdraft・権利確認待ち・`releaseAllowed=false`
+
+### Derivation prompt
+
+Preserve the BWL017 liquid silhouette and oblique camera. Render clear golden broth and noodles as one inseparable transparent layer. Keep the central noodle bed straight, horizontal, dense and parallel; only the outer perimeter follows the bowl's oval perspective. Keep the noodles immersed with natural contact reflections and a modest broth margin. Exclude the bowl, rim, toppings, garnish, background, text, logo and watermark. Draft only, not distribution-approved.

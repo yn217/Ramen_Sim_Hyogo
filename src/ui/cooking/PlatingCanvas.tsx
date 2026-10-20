@@ -8,7 +8,7 @@ import type { ViewportRect } from "../../systems/plating/geometry/coordinate-tra
 import { createFootprintContainmentTester, type PlatingFootprint } from "../../systems/plating/geometry/arrangement-geometry.js";
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
 import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint, tastingSteamAnchorsInCanvas } from "./plating-canvas-geometry.js";
-import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
+import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveReviewNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
 import { surfaceRegionRendersAboveFrontRim } from "./multi-surface-vessel.js";
 import { startTastingReveal } from "./tasting-reveal-fx.js";
 import { startPlatingMotion, type PlatingMotionPose } from "./plating-motion.js";
@@ -27,6 +27,8 @@ export interface PlatingCanvasProps {
   vesselMask: EllipseMask;
   vesselLabel: string;
   compositePendingLabel: string;
+  /** Development-only draft composite override; never set in production. */
+  reviewCompositeAssetId?: string | undefined;
   onDragStart: (slotId: number, point: Point2, viewport: ViewportRect) => boolean;
   onDragMove: (point: Point2) => DragPlacement;
   onDragEnd: () => PlatingDragRelease;
@@ -89,8 +91,10 @@ function recyclePixiApplication(app: Application): void {
 /** Pixi owns only the dish drawing and pointer surface; recipe edits return through callbacks. */
 export function PlatingCanvas(props: PlatingCanvasProps) {
   const selectedVessel = prototypeVesselForId(props.recipe.vesselId);
+  const reviewComposite = import.meta.env.DEV && props.reviewCompositeAssetId ? resolveReviewNoodleSoupComposite(props.reviewCompositeAssetId) : undefined;
   const compositePending = Boolean(selectedVessel)
     && selectedVessel?.id !== "vessel.tsukemen_set"
+    && !reviewComposite
     && !resolveNoodleSoupComposite(props.recipe.vesselId, props.recipe.broth.visualAssetId, props.recipe.noodles.visualAssetId);
   const hostRef = useRef<HTMLDivElement>(null);
   const [dropActive, setDropActive] = useState(false);
@@ -285,7 +289,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
       }
       host.dataset.toppingsLoaded = "false";
       const textureLoadRevision = ++textureLoadRevisionRef.current;
-      const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting");
+      const textureByUrl = await loadDishTextures(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting", renderPropsRef.current.reviewCompositeAssetId);
       if (cancelled) return;
       if (textureLoadRevision !== textureLoadRevisionRef.current) {
         recordDiscardedTextureLoad(host);
@@ -410,7 +414,7 @@ export function PlatingCanvas(props: PlatingCanvasProps) {
     const host = hostRef.current;
     if (host) host.dataset.toppingsLoaded = "false";
     const textureLoadRevision = ++textureLoadRevisionRef.current;
-    void loadDishTextures(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting").then((textures) => {
+    void loadDishTextures(renderPropsRef.current.recipe, renderPropsRef.current.presentationMode === "tasting", renderPropsRef.current.reviewCompositeAssetId).then((textures) => {
       if (cancelled || appRef.current !== app) return;
       if (textureLoadRevision !== textureLoadRevisionRef.current) {
         if (host) recordDiscardedTextureLoad(host);
@@ -567,6 +571,7 @@ function drawDish(
   // Ordinary ramen uses exactly one authored soup+noodle image. Only the
   // dedicated tsukemen set has physically separate noodle and dipping bowls.
   const isTsukemenSet = vessel.id === "vessel.tsukemen_set";
+  const reviewComposite = import.meta.env.DEV && props.reviewCompositeAssetId ? resolveReviewNoodleSoupComposite(props.reviewCompositeAssetId) : undefined;
   if (isTsukemenSet) {
     delete host.dataset.noodleSoupCompositeAsset;
     delete host.dataset.noodleSoupCompositeStatus;
@@ -575,7 +580,7 @@ function drawDish(
   }
   const brothAsset = resolveBrothAsset(props.recipe.broth.visualAssetId);
   const noodleAssetUrl = resolveNoodleAsset(props.recipe.noodles.visualAssetId);
-  const compositeAsset = isTsukemenSet ? undefined : resolveNoodleSoupComposite(vessel.id, props.recipe.broth.visualAssetId, props.recipe.noodles.visualAssetId);
+  const compositeAsset = isTsukemenSet ? undefined : (reviewComposite ?? resolveNoodleSoupComposite(vessel.id, props.recipe.broth.visualAssetId, props.recipe.noodles.visualAssetId));
   const compositeTexture = compositeAsset ? dishTextures.get(compositeAsset.url) : undefined;
   const compositeGeometryMaskTexture = compositeAsset?.geometryMask ? dishTextures.get(compositeAsset.geometryMask.url) : undefined;
   if (props.presentationMode === "tasting") host.dataset.tastingSteamLoaded = String(dishTextures.has(tastingSteamAssetUrl));
@@ -1368,8 +1373,8 @@ function clearDropSettleAnimations(
   for (const slotId of animationsBySlot.keys()) stopDropSettleAnimation(app, host, animationsBySlot, slotId);
 }
 
-async function loadDishTextures(recipe: PrototypeRecipe, includeTastingFx = false): Promise<ReadonlyMap<string, Texture>> {
-  const urls = dishAssetUrls(recipe, includeTastingFx);
+async function loadDishTextures(recipe: PrototypeRecipe, includeTastingFx = false, reviewCompositeAssetId?: string): Promise<ReadonlyMap<string, Texture>> {
+  const urls = dishAssetUrls(recipe, includeTastingFx, reviewCompositeAssetId);
   const textures = new Map<string, Texture>();
   await Promise.all([...urls].map(async (url) => {
     try {
@@ -1381,11 +1386,12 @@ async function loadDishTextures(recipe: PrototypeRecipe, includeTastingFx = fals
   return textures;
 }
 
-function dishAssetUrls(recipe: PrototypeRecipe, includeTastingFx = false): Set<string> {
+function dishAssetUrls(recipe: PrototypeRecipe, includeTastingFx = false, reviewCompositeAssetId?: string): Set<string> {
   const vessel = prototypeVesselForId(recipe.vesselId);
   const isTsukemenSet = vessel?.id === "vessel.tsukemen_set";
+  const reviewComposite = import.meta.env.DEV && reviewCompositeAssetId ? resolveReviewNoodleSoupComposite(reviewCompositeAssetId) : undefined;
   const compositeAsset = vessel && !isTsukemenSet
-    ? resolveNoodleSoupComposite(vessel.id, recipe.broth.visualAssetId, recipe.noodles.visualAssetId)
+    ? (reviewComposite ?? resolveNoodleSoupComposite(vessel.id, recipe.broth.visualAssetId, recipe.noodles.visualAssetId))
     : undefined;
   const urls = new Set<string>();
   if (isTsukemenSet) {

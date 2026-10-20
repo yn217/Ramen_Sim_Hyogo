@@ -34,9 +34,9 @@ const shallowPlateLiquidGeometry = {
 
 const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>> = {
   "vessel.indigo_bowl|BRO001|NDL015": {
-    id: "NSC001",
-    url: new URL("../../../assets/food/noodle-soup-composites/nsc001-bwl017-bro001-ndl015-v2.png", import.meta.url).href,
-    alphaBounds: { left: 19 / 1860, top: 141 / 845, right: 1844 / 1860, bottom: 715 / 845 },
+    id: "NSC015",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc015-bwl017-bro001-ndl015-straight-center-v1.png", import.meta.url).href,
+    alphaBounds: { left: 44 / 1254, top: 315 / 1254, right: 1214 / 1254, bottom: 960 / 1254 },
   },
   "vessel.french_soup_plate|BRO001|NDL015": {
     id: "NSC002",
@@ -101,9 +101,42 @@ const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>
   },
 };
 
+const reviewNoodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>> = {
+  NSC013V1: {
+    id: "NSC013-v1-review",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc012-bwl017-bro001-ndl015-natural-v1.png", import.meta.url).href,
+    alphaBounds: { left: 43 / 1254, top: 314 / 1254, right: 1213 / 1254, bottom: 958 / 1254 },
+  },
+  NSC013V2: {
+    id: "NSC013-v2-draft",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc013-bwl017-bro001-ndl015-natural-bundle-v2.png", import.meta.url).href,
+    alphaBounds: { left: 46 / 1254, top: 320 / 1254, right: 1211 / 1254, bottom: 953 / 1254 },
+  },
+  NSC013V3: {
+    id: "NSC013-v3-draft",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc013-bwl017-bro001-ndl015-natural-bundle-v3-draft.png", import.meta.url).href,
+    alphaBounds: { left: 0, top: 0, right: 1, bottom: 1 },
+  },
+  NSC014: {
+    id: "NSC014",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc014-bwl004-bro001-ndl015-shoyu-draft-v1.png", import.meta.url).href,
+    alphaBounds: { left: 100 / 1562, top: 132 / 1007, right: 1460 / 1562, bottom: 876 / 1007 },
+  },
+  NSC013V4: {
+    id: "NSC013-v4-draft",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc013-bwl017-bro001-ndl015-natural-bundle-v4-draft.png", import.meta.url).href,
+    alphaBounds: { left: 44 / 1280, top: 315 / 1280, right: 1214 / 1280, bottom: 960 / 1280 },
+  },
+};
+
 /** Resolves only exact, produced combinations; unknown tuples never fall back to split artwork. */
 export function resolveNoodleSoupComposite(vesselId: string, brothVisualAssetId: string, noodleVisualAssetId: string): ResolvedNoodleSoupComposite | undefined {
   return noodleSoupComposites[`${vesselId}|${brothVisualAssetId}|${noodleVisualAssetId}`];
+}
+
+/** Development-only look-development hook; draft assets never enter normal resolution. */
+export function resolveReviewNoodleSoupComposite(assetId: string): ResolvedNoodleSoupComposite | undefined {
+  return reviewNoodleSoupComposites[assetId];
 }
 
 const vesselLayerAssets: Readonly<Record<string, string>> = {
@@ -231,6 +264,8 @@ const toppingAssetsByVisualId: Readonly<Record<string, string>> = {
   TOP037: new URL("../../../assets/food/toppings/top013-oblique-v5.png", import.meta.url).href,
   // Draft-only look-development asset; absent from the ingredient catalog and palette.
   TOP038: new URL("../../../assets/food/toppings/top014-oblique-v6.png", import.meta.url).href,
+  // Draft-only BWL004 chashu candidate; absent from the ingredient catalog and palette.
+  TOP039: new URL("../../../assets/food/toppings/top-chashu-bwl004-draft-v1.png", import.meta.url).href,
 };
 
 const toppingFallbacks: Readonly<Record<string, string>> = {

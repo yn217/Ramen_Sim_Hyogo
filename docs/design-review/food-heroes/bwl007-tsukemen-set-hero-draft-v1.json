@@ -1,0 +1,12 @@
+{
+  "assetId": "BWL007-HERO-DRAFT-V1",
+  "vesselId": "BWL007",
+  "status": "draft",
+  "reviewOnly": true,
+  "releaseAllowed": false,
+  "surfaces": ["noodle_surface", "dipping_soup_surface"],
+  "sourcePrompt": "docs/assets/prompts/bwl007-tsukemen-set-hero-draft-v1.md",
+  "image": "docs/design-review/food-heroes/bwl007-tsukemen-set-hero-draft-v1.png",
+  "rights": "pending",
+  "notes": "Concept hero only; not registered as a production composite and not wired into the runtime."
+}

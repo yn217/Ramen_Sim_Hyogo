@@ -11,7 +11,7 @@ const host = "127.0.0.1";
  * Specs that open the dev-only preview pages (ui-preview.html, shop-preview.html, dialogue-preview.html). Those pages are not part of
  * the production build, so they run against the Vite dev server; every other spec runs against the production build (`vite preview`).
  */
-const DEV_PAGE_SPECS = ["dialogue-preview", "shop-day", "story-kitchen", "story-map", "story-transition", "story-reward-reveal", "visual-shop", "visual-skin"].map((name) => new RegExp(`${name}\.e2e\.ts$`));
+const DEV_PAGE_SPECS = ["bwl004-review", "bwl017-review", "cooking-bwl004-chashu-draft", "dialogue-preview", "shop-day", "story-kitchen", "story-map", "story-transition", "story-reward-reveal", "visual-shop", "visual-skin", "s-rank-draft-fx"].map((name) => new RegExp(`${name}\.e2e\.ts$`));
 
 export default defineConfig({
   testDir: "tests/e2e",

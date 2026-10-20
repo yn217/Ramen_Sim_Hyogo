@@ -1,0 +1,14 @@
+{
+  "id": "NSC013-v3-draft",
+  "status": "draft",
+  "runtimeUse": false,
+  "releaseAllowed": false,
+  "vesselId": "vessel.indigo_bowl",
+  "soupVisualAssetId": "BRO001",
+  "noodleVisualAssetId": "NDL015",
+  "sourceCompositeId": "NSC013",
+  "image": "assets/food/noodle-soup-composites/nsc013-bwl017-bro001-ndl015-natural-bundle-v3-draft.png",
+  "reviewOnly": true,
+  "rightsStatus": "pending",
+  "notes": "Generated comparison candidate; do not register in normal resolver until visual and rights review passes."
+}
