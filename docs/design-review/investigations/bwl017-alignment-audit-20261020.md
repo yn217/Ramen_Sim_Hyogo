@@ -1,0 +1,60 @@
+# BWL017 alignment audit — 2026-10-20
+
+## Scope
+
+- Issue context: #99, #130, #131
+- Vessel: `vessel.indigo_bowl` / `BWL017`
+- Broth: `BRO001`
+- Noodles: `NDL015`
+- Runtime composite: `NSC015`
+- Review-only alternative: `NSC013-v4-draft`
+- Branch: `codex/cmp012-natural-noodle-bundle`
+- Commit at capture: `fcf216e3fa80ccf8e06de29a25ecbcc2533b99a0`
+- Browser viewport: 1600×900
+
+## Runtime evidence
+
+The production preview was entered through the visible Free Cooking button. The real browser reported:
+
+```text
+data-noodle-soup-composite-asset = NSC015
+data-dish-assets-loaded        = true
+data-vessel-occlusion-source   = registered-mask-asset
+```
+
+The screenshot was captured at:
+
+`C:/Users/yuuna/AppData/Local/Temp/ramen-audit-20261020-1600x900.png`
+
+This file is local runtime evidence for this audit and is not a committed game asset.
+
+## Geometry facts
+
+- BWL017 liquid surface is the fallback `liquidSurfaceMask`: center `(0.5, 0.52)`, radii `(0.35, 0.23)`.
+- The runtime expands the broth target by `BROTH_SURFACE_SCALE = 1.08`.
+- NSC015 is a 1254×1254 transparent image with alpha bounds `(44, 315)–(1214, 960)` at threshold 8.
+- NSC015 is fitted by its alpha bounds to the broth target; the runtime does not use a separate semantic geometry mask for this tuple.
+- The front vessel layer is registered as `BWL018` and is rendered after the food layer.
+
+## Alpha containment check
+
+The NSC015 alpha pixels were mapped from its measured alpha bounds into a unit ellipse and checked at alpha threshold 8.
+
+| Asset | Alpha pixels | Outside fitted ellipse | Outside ratio |
+|---|---:|---:|---:|
+| NSC015 | 584,432 | 5,018 | 0.8586% |
+| NSC013 v4 draft | 585,252 | 5,211 | 0.8902% |
+| NSC013 v2 | 579,715 | 3,611 | 0.6225% |
+
+This is an image-containment diagnostic, not an approval decision. It does not prove natural contact between noodles and broth or correctness of the vessel rim geometry.
+
+## Visual finding
+
+The real screenshot shows the food inside the bowl and the near rim occludes the lower edge. The remaining visible quality issue is that NSC015's central noodles are highly regular, straight, and parallel. The current evidence does not support changing Pixi draw order or returning to separate soup/noodle runtime layers.
+
+## Decision
+
+- Keep the required draw order: `vessel_back → noodle_soup_composite → toppings → vessel_front`.
+- Do not generate another soup/noodle image from this audit alone.
+- Do not promote NSC013 v4 or mark any draft approved.
+- Next diagnostic should compare the BWL017 opening contour and BWL018 foreground mask against the rendered screenshot in the same coordinate system, then inspect noodle-to-liquid contact separately.
