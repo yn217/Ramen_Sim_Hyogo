@@ -5,7 +5,7 @@ Issue #93 needs an event-to-scene-to-asset chain before any image generator can 
 ```powershell
 npm run assets:event-plan -- --list
 npm run assets:event-plan -- --scene PRO002_peak
-npm run assets:event-plan -- --scene AW002_peak --out docs/design-review/aw002-peak-plan.json
+npm run assets:event-plan -- --scene AW002_peak --out docs/assets/aw002-peak-plan.json
 ```
 
 The packet includes the story event ID, scene ID, explicit asset mapping (currently `null`), prompt source/revision, exact prompt text, SHA-256, and generator/model/seed fields. `--out` creates a new file and refuses to overwrite an existing path. Output remains blocked unless the scene has an explicit matching manifest `storyEventId` + `sceneId`, rights and scene approval are recorded, and a generation backend is configured.
