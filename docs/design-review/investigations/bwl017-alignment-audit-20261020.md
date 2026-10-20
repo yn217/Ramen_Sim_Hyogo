@@ -58,3 +58,15 @@ The real screenshot shows the food inside the bowl and the near rim occludes the
 - Do not generate another soup/noodle image from this audit alone.
 - Do not promote NSC013 v4 or mark any draft approved.
 - Next diagnostic should compare the BWL017 opening contour and BWL018 foreground mask against the rendered screenshot in the same coordinate system, then inspect noodle-to-liquid contact separately.
+
+## Foreground-mask overlap check
+
+Using the registered BWL018 quadratic path, NSC015 alpha pixels were projected through the current BWL017 broth target into the vessel canvas. The fraction mapped into the near-rim mask was:
+
+| Broth surface scale | Alpha pixels mapped into BWL018 near-rim region |
+|---:|---:|
+| 1.00 | 0.0000% |
+| 1.08 (current) | 1.0651% |
+| 1.10 (sensitivity only; not applied) | 1.9838% |
+
+This sensitivity check is not a proposed tuning change. It shows that changing the liquid scale alone does not establish reliable front-rim occlusion; the vessel opening and foreground path must be compared in the same rendered coordinate system. No runtime parameter was changed for this check.
