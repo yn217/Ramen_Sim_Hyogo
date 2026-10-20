@@ -118,6 +118,9 @@ function reviewCompositeFixture(vesselId: string): string | undefined {
   const requested = new URLSearchParams(window.location.search).get("reviewComposite");
   if (vesselId === "vessel.french_soup_plate" && requested === "NSC014") return "NSC014";
   if (vesselId === "vessel.indigo_bowl" && requested === "NSC013") return "NSC013";
+  if (vesselId === "vessel.indigo_bowl" && requested === "NSC013V1") return "NSC013V1";
+  if (vesselId === "vessel.indigo_bowl" && requested === "NSC013V2") return "NSC013V2";
+  if (vesselId === "vessel.indigo_bowl" && requested === "NSC013V3") return "NSC013V3";
   if (vesselId === "vessel.indigo_bowl" && requested === "NSC013V4") return "NSC013V4";
   return undefined;
 }

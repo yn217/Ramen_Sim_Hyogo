@@ -102,6 +102,21 @@ const noodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>
 };
 
 const reviewNoodleSoupComposites: Readonly<Record<string, ResolvedNoodleSoupComposite>> = {
+  NSC013V1: {
+    id: "NSC013-v1-review",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc012-bwl017-bro001-ndl015-natural-v1.png", import.meta.url).href,
+    alphaBounds: { left: 43 / 1254, top: 314 / 1254, right: 1213 / 1254, bottom: 958 / 1254 },
+  },
+  NSC013V2: {
+    id: "NSC013-v2-draft",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc013-bwl017-bro001-ndl015-natural-bundle-v2.png", import.meta.url).href,
+    alphaBounds: { left: 46 / 1254, top: 320 / 1254, right: 1211 / 1254, bottom: 953 / 1254 },
+  },
+  NSC013V3: {
+    id: "NSC013-v3-draft",
+    url: new URL("../../../assets/food/noodle-soup-composites/nsc013-bwl017-bro001-ndl015-natural-bundle-v3-draft.png", import.meta.url).href,
+    alphaBounds: { left: 0, top: 0, right: 1, bottom: 1 },
+  },
   NSC014: {
     id: "NSC014",
     url: new URL("../../../assets/food/noodle-soup-composites/nsc014-bwl004-bro001-ndl015-shoyu-draft-v1.png", import.meta.url).href,
