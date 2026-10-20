@@ -142,7 +142,7 @@ test("Pixi renders registered white-bowl soup/noodle variants as one composite a
 });
 
 for (const variant of [
-  { vesselId: "vessel.indigo_bowl", geometryMaskId: null, brothId: "BRO001", compositeId: "NSC015", name: "indigo bowl straight-center chicken broth", screenshot: "bwl017-bro001-straight-center-integrated-noodle-soup.png" },
+  { vesselId: "vessel.indigo_bowl", geometryMaskId: null, brothId: "BRO001", compositeId: "NSC016", name: "indigo bowl straight-diagonal chicken broth", screenshot: "bwl017-bro001-straight-diagonal-integrated-noodle-soup.png" },
   { vesselId: "vessel.ivory_bowl", geometryMaskId: "NSC003", brothId: "BRO005", compositeId: "NSC008", name: "beef consommé", screenshot: "bwl019-bro005-integrated-noodle-soup.png" },
   { vesselId: "vessel.ivory_bowl", geometryMaskId: "NSC003", brothId: "BRO006", compositeId: "NSC009", name: "miso", screenshot: "bwl019-bro006-integrated-noodle-soup.png" },
   { vesselId: "vessel.ivory_bowl", geometryMaskId: "NSC003", brothId: "BRO007", compositeId: "NSC010", name: "vegetable potage", screenshot: "bwl019-bro007-integrated-noodle-soup.png" },
@@ -180,6 +180,17 @@ for (const variant of [
     await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
     await expect(host).not.toHaveAttribute("data-vessel-error");
     await host.locator("canvas").screenshot({ path: `docs/screenshots/${variant.screenshot}` });
+    if (variant.compositeId === "NSC016") {
+      for (const size of [{ width: 1920, height: 1080 }, { width: 1600, height: 900 }, { width: 1280, height: 720 }]) {
+        await page.setViewportSize(size);
+        await expect(host).toHaveAttribute("data-noodle-soup-composite-asset", "NSC016");
+        await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
+        await page.screenshot({
+          path: `docs/design-review/screenshots/noodle-composites/nsc016-${size.width}x${size.height}.png`,
+          fullPage: false,
+        });
+      }
+    }
   });
 }
 
