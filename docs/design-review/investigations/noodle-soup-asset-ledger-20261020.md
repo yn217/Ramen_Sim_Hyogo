@@ -61,3 +61,7 @@ The resolver exposes `NSC014` only through the development review hook. This mus
 2. Register or explicitly classify the two `NSC014` revisions without deleting them.
 3. Keep draft and rights-pending status until visual review and distribution rights are separately approved.
 4. Reconcile the ledger with the parent/child PR structure before merging any asset PR.
+
+## Snapshot refresh — 2026-10-20
+
+The inventory was rechecked at `d6d06b369495259764a77506f1829179bd49b5a1`. The counts and discrepancies above remain applicable. No candidate was deleted, renamed, promoted, or connected to runtime during this refresh. The 72-entry dirty worktree was left untouched; those entries are not part of this ledger snapshot.

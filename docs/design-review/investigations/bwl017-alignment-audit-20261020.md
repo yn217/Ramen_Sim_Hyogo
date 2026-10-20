@@ -59,6 +59,17 @@ The real screenshot shows the food inside the bowl and the near rim occludes the
 - Do not promote NSC013 v4 or mark any draft approved.
 - Next diagnostic should compare the BWL017 opening contour and BWL018 foreground mask against the rendered screenshot in the same coordinate system, then inspect noodle-to-liquid contact separately.
 
+## Snapshot refresh — 2026-10-20
+
+- Current branch HEAD: `d6d06b369495259764a77506f1829179bd49b5a1`
+- `origin/main`: `ea345657448a241c1b4489e32aa5e2e0c72053f8`
+- Current representative tuple and resolver result are unchanged: `BWL017 × BRO001 × NDL015 → NSC015`.
+- `npm run assets:check`: passed; 326 manifest entries, no findings.
+- `npm run typecheck`: passed.
+- No runtime source, asset file, or manifest change was made in this refresh.
+
+The available browser evidence is a runtime screenshot from the production preview, not a generated mockup. A same-condition Before/After pair is not yet available because no placement parameter was changed after the audit. Therefore the visual acceptance gate remains open.
+
 ## Foreground-mask overlap check
 
 Using the registered BWL018 quadratic path, NSC015 alpha pixels were projected through the current BWL017 broth target into the vessel canvas. The fraction mapped into the near-rim mask was:
