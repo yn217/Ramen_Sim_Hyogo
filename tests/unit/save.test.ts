@@ -69,7 +69,9 @@ it("rejects invalid inventory totals on write without creating or replacing a sa
     { ...state(), inventory: { ...createInventory(Number.MAX_SAFE_INTEGER + 1) } },
     { ...state(), inventory: { ...createInventory(100), quantities: { onion: -1 } } },
     { ...state(), inventory: { ...createInventory(100), quantities: { onion: 1.5 } } },
+    { ...state(), inventory: { ...createInventory(100), quantities: { " ": 1 } } },
     { ...state(), inventory: { ...createInventory(100), nonTradeableQuantities: { onion: 1 } } },
+    { ...state(), inventory: { ...createInventory(100), nonTradeableQuantities: { " ": 0 } } },
     { ...state(), inventory: { ...createInventory(100), quantities: { onion: 1 }, nonTradeableQuantities: { onion: 2 } } },
   ] as GameState[];
   for (const invalid of invalidStates) expect(() => saveGame(port, "slot", invalid)).toThrow("invalid_save_record");
@@ -85,6 +87,7 @@ it("rejects malformed transaction receipts and idempotency ledgers before writin
     { " ": { kind: "purchase", offerId: "onion", quantity: 1, cost: 3 } },
     { buy: { kind: "purchase", offerId: "onion", quantity: 1, cost: -1 } },
     { rescue: { kind: "basic-stock-restock", gameDay: 1, quantities: { onion: 0 } } },
+    { rescue: { kind: "basic-stock-restock", gameDay: 1, quantities: { " ": 1 } } },
     { taste: { kind: "tasting", recipeFingerprint: "{}", ingredientIds: [" "] } },
     { unknown: { kind: "unknown" } },
   ];
@@ -111,7 +114,7 @@ it("rejects corrupt persisted inventory on load while allowing legacy saves with
   expect(() => loadGame(port, "corrupt-money", 1)).toThrow("invalid_save_record");
 
   corrupt.inventory.money = 100;
-  corrupt.inventory.quantities = { onion: Number.MAX_SAFE_INTEGER + 1 };
+  corrupt.inventory.quantities = { " ": 1 };
   port.write("corrupt-stock", { schemaVersion: 1, contentVersion: corrupt.contentVersion, savedAt: "2026-10-01T00:00:00.000Z", state: corrupt });
   expect(() => loadGame(port, "corrupt-stock", 1)).toThrow("invalid_save_record");
 

@@ -8,10 +8,10 @@ export const CURRENT_SAVE_SCHEMA_VERSION = 1;
 export const LEGACY_SAVE_SCHEMA_VERSION = 0;
 export const KNOWN_SAVE_SCHEMA_VERSIONS = [LEGACY_SAVE_SCHEMA_VERSION, CURRENT_SAVE_SCHEMA_VERSION] as const;
 const validTrackedQuestId = (value: unknown): boolean => value === undefined || value === null || (typeof value === "string" && value.trim() === value && value.length > 0);
+const validId = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.trim() === value;
 const validQuantityMap = (value: unknown): value is Record<string, number> =>
   typeof value === "object" && value !== null && !Array.isArray(value) &&
-  Object.values(value).every((quantity) => Number.isSafeInteger(quantity) && quantity >= 0);
-const validId = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.trim() === value;
+  Object.entries(value).every(([id, quantity]) => validId(id) && Number.isSafeInteger(quantity) && quantity >= 0);
 const validTransactionRecord = (value: unknown): boolean => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
