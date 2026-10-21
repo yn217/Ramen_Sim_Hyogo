@@ -28,10 +28,13 @@ export async function buildAssetReport({ manifestPath, repositoryRoot }) {
       const absolutePath = path.resolve(absoluteRoot, relativePath);
       const fileStat = await stat(absolutePath);
       if (!fileStat.isFile()) continue;
+      const normalizedPath = path.relative(absoluteRoot, absolutePath).split(path.sep).join("/");
+      const audio = /\.(?:ogg|opus)$/i.test(normalizedPath) ? await inspectOggAudio(absolutePath) : null;
       files.push({
-        path: path.relative(absoluteRoot, absolutePath).split(path.sep).join("/"),
+        path: normalizedPath,
         bytes: fileStat.size,
         sha256: await hashFile(absolutePath),
+        ...(audio ? { audio } : {}),
       });
     }
     files.sort((left, right) => compare(left.path, right.path));
@@ -41,6 +44,8 @@ export async function buildAssetReport({ manifestPath, repositoryRoot }) {
       id: entry.id,
       category,
       declaredStatus: entry.declaredStatus,
+      declaredLicenseStatus: entry.declaredLicenseStatus,
+      declaredReleaseAllowed: entry.declaredReleaseAllowed,
       deliverable: typeof declared?.deliverable === "string" ? declared.deliverable.replaceAll("\\", "/") : null,
       releaseEligible: entry.releaseEligible,
       releaseBlockers: [...entry.releaseBlockers],
@@ -62,6 +67,91 @@ export async function buildAssetReport({ manifestPath, repositoryRoot }) {
     summary,
     assets,
   };
+}
+
+/** Reads Ogg page headers without decoding audio; unknown codecs are reported, never guessed. */
+export async function inspectOggAudio(filePath) {
+  let pending = Buffer.alloc(0);
+  let codec = null;
+  let channelCount = null;
+  let sampleRateHz = null;
+  let maxGranule = 0n;
+  let sawPage = false;
+  let packetParts = [];
+  let packetBytes = 0;
+
+  const consumePage = (page) => {
+    if (page.toString("ascii", 0, 4) !== "OggS" || page[4] !== 0) throw new Error("invalid_ogg_page");
+    sawPage = true;
+    const granule = page.readBigUInt64LE(6);
+    if (granule !== 0xffffffffffffffffn && granule > maxGranule) maxGranule = granule;
+
+    if (codec) return;
+    const segmentCount = page[26];
+    let bodyOffset = 27 + segmentCount;
+    for (let index = 0; index < segmentCount; index += 1) {
+      const length = page[27 + index];
+      if (packetBytes < 64) {
+        const take = Math.min(length, 64 - packetBytes);
+        if (take > 0) packetParts.push(page.subarray(bodyOffset, bodyOffset + take));
+        packetBytes += take;
+      }
+      bodyOffset += length;
+      if (length < 255) {
+        const packet = Buffer.concat(packetParts, packetBytes);
+        if (packet.length >= 30 && packet[0] === 1 && packet.toString("ascii", 1, 7) === "vorbis") {
+          codec = "vorbis";
+          channelCount = packet[11];
+          sampleRateHz = packet.readUInt32LE(12);
+        } else if (packet.length >= 19 && packet.toString("ascii", 0, 8) === "OpusHead") {
+          codec = "opus";
+          channelCount = packet[9];
+          sampleRateHz = 48000;
+        } else {
+          // Ogg Opus/Vorbis identification must be the first packet; don't infer from extension.
+          codec = "unsupported";
+        }
+        packetParts = [];
+        packetBytes = 0;
+        break;
+      }
+      if (packetBytes >= 64) {
+        codec = "unsupported";
+        break;
+      }
+    }
+  };
+
+  try {
+    for await (const chunk of createReadStream(filePath)) {
+      pending = pending.length ? Buffer.concat([pending, chunk]) : chunk;
+      while (pending.length >= 27) {
+        if (pending.toString("ascii", 0, 4) !== "OggS" || pending[4] !== 0) throw new Error("invalid_ogg_page");
+        const segmentCount = pending[26];
+        if (pending.length < 27 + segmentCount) break;
+        let bodyLength = 0;
+        for (let index = 0; index < segmentCount; index += 1) bodyLength += pending[27 + index];
+        const pageLength = 27 + segmentCount + bodyLength;
+        if (pending.length < pageLength) break;
+        consumePage(pending.subarray(0, pageLength));
+        pending = pending.subarray(pageLength);
+      }
+    }
+    if (pending.length !== 0 || !sawPage) throw new Error("truncated_ogg_stream");
+    if (!codec || codec === "unsupported" || !channelCount || !sampleRateHz) {
+      return { status: "unsupported", container: "ogg", codec: codec ?? "unknown", channelCount, sampleRateHz, durationSeconds: null };
+    }
+    return {
+      status: "inspected",
+      container: "ogg",
+      codec,
+      channelCount,
+      sampleRateHz,
+      durationSeconds: Number(maxGranule) / sampleRateHz,
+    };
+  } catch (error) {
+    return { status: "invalid", container: "ogg", codec, channelCount, sampleRateHz, durationSeconds: null, issue: error.message };
+  }
 }
 
 export async function writeAssetReport({ manifestPath, repositoryRoot, outputPath }) {

@@ -20,10 +20,22 @@ async function fixture() {
       { id: "Z-MISSING", status: "draft", deliverable: "assets/missing.png" },
       { id: "C-DIRECTORY", status: "draft", deliverable: "assets/batch/" },
       { id: "B-PLACEHOLDER", status: "planned", deliverable: "assets/small.bin", placeholder: true },
-      { id: "A-READY", status: "approved", deliverable: "assets/small.bin", releaseAllowed: true },
+      { id: "A-READY", status: "approved", deliverable: "assets/small.bin", releaseAllowed: true, licenseStatus: "approved" },
     ],
   }));
   return { root, manifestPath };
+}
+
+function oggPage({ granule, sequence, packet }) {
+  const header = Buffer.alloc(28);
+  header.write("OggS", 0, "ascii");
+  header[4] = 0;
+  header.writeBigUInt64LE(BigInt(granule), 6);
+  header.writeUInt32LE(1, 14);
+  header.writeUInt32LE(sequence, 18);
+  header[26] = 1;
+  header[27] = packet.length;
+  return Buffer.concat([header, packet]);
 }
 afterEach(async () => {
   await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
@@ -43,6 +55,7 @@ describe("ASSET03 deterministic report", () => {
       ["C-DIRECTORY", "draft"],
       ["Z-MISSING", "missing"],
     ]);
+    expect(first.assets[0]).toMatchObject({ declaredLicenseStatus: "approved", declaredReleaseAllowed: true });
     expect(first.assets[0]?.files).toEqual([{
       path: "assets/small.bin",
       bytes: 3,
@@ -51,6 +64,35 @@ describe("ASSET03 deterministic report", () => {
     expect(first.assets[2]?.files.map((file) => file.path)).toEqual(["assets/batch/a.bin", "assets/batch/b.bin"]);
     expect(first.summary).toMatchObject({ total: 4, ready: 1, draft: 1, missing: 1, placeholder: 1, invalid: 0, bytes: 17 });
     expect(await readFile(path.join(root, "assets", "small.bin"))).toEqual(sourceBefore);
+  });
+
+  it("reports Ogg codec, channels, sample rate and duration from headers without decoding", async () => {
+    const { root, manifestPath } = await fixture();
+    const audioPath = path.join(root, "assets", "sample.ogg");
+    const identification = Buffer.alloc(30);
+    identification[0] = 1;
+    identification.write("vorbis", 1, "ascii");
+    identification.writeUInt32LE(0, 7);
+    identification[11] = 2;
+    identification.writeUInt32LE(48000, 12);
+    await writeFile(audioPath, Buffer.concat([
+      oggPage({ granule: 0, sequence: 0, packet: identification }),
+      oggPage({ granule: 96000, sequence: 1, packet: Buffer.from([0]) }),
+    ]));
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    manifest.assets.push({ id: "AUDIO-TEST", status: "draft", deliverable: "assets/sample.ogg" });
+    await writeFile(manifestPath, JSON.stringify(manifest));
+
+    const report = await buildAssetReport({ manifestPath, repositoryRoot: root });
+    const audio = report.assets.find((asset) => asset.id === "AUDIO-TEST")?.files[0]?.audio;
+    expect(audio).toEqual({
+      status: "inspected",
+      container: "ogg",
+      codec: "vorbis",
+      channelCount: 2,
+      sampleRateHz: 48000,
+      durationSeconds: 2,
+    });
   });
 
   it("writes only an explicit in-repository output and refuses source overwrite", async () => {
