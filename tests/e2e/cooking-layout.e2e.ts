@@ -10,7 +10,7 @@ for (const size of sizes) {
     await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
     await expect(page.locator(".dish-canvas")).toBeVisible();
     await page.waitForTimeout(1200); // let the Pixi dish finish loading its textures
-    await page.screenshot({ path: `docs/ui-skin/screenshots/cooking-layout/${label}-${size.width}x${size.height}.png` });
+    await page.screenshot({ path: test.info().outputPath(`${label}-${size.width}x${size.height}.png`) });
     if (label === "before") return;
     const overflow = await page.evaluate(() => ({ h: document.documentElement.scrollHeight, w: document.documentElement.scrollWidth, ih: window.innerHeight, iw: window.innerWidth }));
     expect(overflow.h).toBeLessThanOrEqual(overflow.ih);
@@ -41,7 +41,7 @@ test("played state: add toppings, roast, taste and save on the new layout (scree
   await expect(page.getByRole("heading", { name: "試食履歴" })).toBeVisible();
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await page.waitForTimeout(600);
-  await page.screenshot({ path: "docs/ui-skin/screenshots/cooking-layout/after-played-1920x1080.png" });
+  await page.screenshot({ path: test.info().outputPath("after-played-1920x1080.png") });
   // the step tabs move the right window to the matching section without leaving the page
   await page.locator('[role="tab"]').filter({ hasText: "調理" }).click();
   await expect(page.locator("#ks-sec-cooking")).toBeVisible();

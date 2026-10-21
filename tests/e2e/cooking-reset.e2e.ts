@@ -27,7 +27,7 @@ for (const [w, h] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
     await reset.click();
     await expect(reset).toBeDisabled();
     await expect(counter).toHaveText("3 / 12"); // toppings kept
-    await page.screenshot({ path: `docs/ui-skin/screenshots/cooking-ui2/reset-${w}x${h}.png` });
+    await page.screenshot({ path: test.info().outputPath(`reset-${w}x${h}.png`) });
     await undo.click(); // one undo restores the dragged layout
     await expect(reset).toBeEnabled();
     await expect(counter).toHaveText("3 / 12");

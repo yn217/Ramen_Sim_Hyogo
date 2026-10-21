@@ -10,6 +10,6 @@ for (const [w, h] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
     const top = await page.locator(".ks-stage").innerText();
     expect(top).not.toMatch(/日目|\d+\s*G\b|— G/);
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBe(true);
-    await page.screenshot({ path: `docs/ui-skin/screenshots/cooking-ui2/hud-free-${w}x${h}.png` });
+    await page.screenshot({ path: test.info().outputPath(`hud-free-${w}x${h}.png`) });
   });
 }

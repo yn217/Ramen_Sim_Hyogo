@@ -6,8 +6,6 @@ import { expect, test, type Page } from "@playwright/test";
  * region, and no region overlaps another or leaves the viewport.
  */
 const SIZES = [{ width: 1920, height: 1080 }, { width: 1600, height: 900 }, { width: 1280, height: 720 }] as const;
-const SHOTS = "docs/ui-skin/screenshots/cooking-mockup2";
-
 type Box = { x: number; y: number; width: number; height: number };
 const box = async (page: Page, selector: string): Promise<Box> => {
   const rect = await page.locator(selector).first().boundingBox();
@@ -80,7 +78,7 @@ for (const size of SIZES) {
     await chip(1).click();
     await expect(chip(1)).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "保存", exact: true }).click();
-    await page.screenshot({ path: `${SHOTS}/free-${size.width}x${size.height}.png` });
+    await page.screenshot({ path: test.info().outputPath(`free-${size.width}x${size.height}.png`) });
     await page.reload();
     await page.locator(".mode-card-button.primary").click();
     await expect(chip(1)).toHaveAttribute("aria-pressed", "true");

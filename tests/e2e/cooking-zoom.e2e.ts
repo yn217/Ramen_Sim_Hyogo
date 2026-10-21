@@ -22,7 +22,7 @@ for (const [w, h] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
     const small = (await canvas.boundingBox())!.width;
     await dialog.getByRole("button", { name: "150%" }).click();
     await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(small * 1.3);
-    await page.screenshot({ path: `docs/ui-skin/screenshots/cooking-ui2/zoom-150-${w}x${h}.png` });
+    await page.screenshot({ path: test.info().outputPath(`zoom-150-${w}x${h}.png`) });
     // Drag attempts inside the modal change nothing.
     const box = (await canvas.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
