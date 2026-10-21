@@ -59,6 +59,23 @@ describe("DataLoader", () => {
     expect(result.issues).toEqual([expect.objectContaining({ code: "read_failed", path: "events" })]);
   });
 
+  it("reports simultaneous read failures in the declared file order", async () => {
+    const files = validFiles();
+    delete files["data/ingredients.json"];
+    delete files["data/events.json"];
+    const portWithTiming: DataPort = {
+      async readJson(path: string) {
+        if (path === "data/ingredients.json") await new Promise((resolve) => setTimeout(resolve, 10));
+        if (!(path in files)) throw new Error(`not found: ${path}`);
+        return structuredClone(files[path]);
+      },
+    };
+    const result = await new DataLoader(portWithTiming).load(spec);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues.map((issue) => issue.path)).toEqual(["ingredients", "events"]);
+  });
+
   it("rejects a schema version mismatch", async () => {
     const files = validFiles();
     files["data/ingredients.json"] = { schemaVersion: 2, contentVersion: "0.1.0", records: [] };
