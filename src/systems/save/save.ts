@@ -36,6 +36,11 @@ const validTransactionRecord = (value: unknown): boolean => {
 const validTransactionMap = (value: unknown): boolean =>
   typeof value === "object" && value !== null && !Array.isArray(value) &&
   Object.entries(value).every(([id, record]) => validId(id) && validTransactionRecord(record));
+const validStoryKitchenApplied = (value: unknown): boolean =>
+  typeof value === "object" && value !== null && !Array.isArray(value) &&
+  Object.entries(value).every(([transactionId, quantities]) =>
+    validId(transactionId) && typeof quantities === "object" && quantities !== null && !Array.isArray(quantities) &&
+    Object.entries(quantities).every(([ingredientId, quantity]) => validId(ingredientId) && Number.isSafeInteger(quantity) && (quantity as number) > 0));
 const validInventory = (value: unknown, allowMissingTransactionMap = false): boolean => {
   if (typeof value !== "object" || value === null) return false;
   const inventory = value as { money?: unknown; quantities?: unknown; nonTradeableQuantities?: unknown; appliedTransactions?: unknown };
@@ -71,6 +76,7 @@ export function saveGame(port: SavePort, slotId: string, state: GameState, now =
   const savedState = structuredClone(state);
   if (!validTrackedQuestId(savedState.trackedQuestId)) throw new Error("invalid_save_record");
   if (!validInventory(savedState.inventory)) throw new Error("invalid_save_record");
+  if (savedState.storyKitchenApplied !== undefined && !validStoryKitchenApplied(savedState.storyKitchenApplied)) throw new Error("invalid_save_record");
   if (savedState.shopStocks !== undefined && !validShopStockMap(savedState.shopStocks)) throw new Error("invalid_save_record");
   if (savedState.tutorialProgress !== undefined) {
     try {
@@ -94,6 +100,7 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
   const state = structuredClone(record.state);
   if (!validTrackedQuestId(state.trackedQuestId)) throw new Error("invalid_save_record");
   if (!validInventory(state.inventory, record.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION)) throw new Error("invalid_save_record");
+  if (state.storyKitchenApplied !== undefined && !validStoryKitchenApplied(state.storyKitchenApplied)) throw new Error("invalid_save_record");
   if (state.shopStocks !== undefined && !validShopStockMap(state.shopStocks)) throw new Error("invalid_save_record");
   if (record.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION) {
     state.schemaVersion = CURRENT_SAVE_SCHEMA_VERSION;

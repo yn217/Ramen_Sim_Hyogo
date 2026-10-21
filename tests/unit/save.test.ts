@@ -53,6 +53,28 @@ it("migrates a legacy schema 0 save while preserving transactional game state", 
   expect(port.read("legacy")?.schemaVersion).toBe(0);
 });
 
+it("validates story-kitchen transaction IDs and consumed quantities on save and load", () => {
+  const port = new MemorySavePort();
+  const valid = { ...state(), storyKitchenApplied: { "story-taste-1": { onion: 2 } } };
+  saveGame(port, "story-kitchen", valid);
+  expect(loadGame(port, "story-kitchen", 1)?.storyKitchenApplied).toEqual(valid.storyKitchenApplied);
+
+  for (const ledger of [
+    { " padded-id ": { onion: 1 } },
+    { transaction: { " padded-ingredient ": 1 } },
+    { transaction: { onion: 0 } },
+    { transaction: { onion: Number.MAX_SAFE_INTEGER + 1 } },
+  ]) {
+    expect(() => saveGame(port, "story-kitchen", { ...state(), storyKitchenApplied: ledger })).toThrow("invalid_save_record");
+    expect(port.read("story-kitchen")?.state.storyKitchenApplied).toEqual(valid.storyKitchenApplied);
+
+    const corrupted = port.read("story-kitchen")!;
+    corrupted.state.storyKitchenApplied = ledger;
+    port.write("corrupt-story-kitchen", corrupted);
+    expect(() => loadGame(port, "corrupt-story-kitchen", 1)).toThrow("invalid_save_record");
+  }
+});
+
 it("does not create a save when the slot or source schema is invalid", () => {
   const port = new MemorySavePort();
   expect(() => saveGame(port, "", state())).toThrow("save_slot_required");
