@@ -75,12 +75,19 @@ describe("ASSET03 deterministic report", () => {
     identification.writeUInt32LE(0, 7);
     identification[11] = 2;
     identification.writeUInt32LE(48000, 12);
-    await writeFile(audioPath, Buffer.concat([
+    const validStream = Buffer.concat([
       oggPage({ granule: 0, sequence: 0, packet: identification }),
       oggPage({ granule: 96000, sequence: 1, packet: Buffer.from([0]) }),
+    ]);
+    await writeFile(audioPath, validStream);
+    const gapPath = path.join(root, "assets", "sequence-gap.ogg");
+    await writeFile(gapPath, Buffer.concat([
+      oggPage({ granule: 0, sequence: 0, packet: identification }),
+      oggPage({ granule: 96000, sequence: 2, packet: Buffer.from([0]) }),
     ]));
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
     manifest.assets.push({ id: "AUDIO-TEST", status: "draft", deliverable: "assets/sample.ogg" });
+    manifest.assets.push({ id: "AUDIO-GAP", status: "draft", deliverable: "assets/sequence-gap.ogg" });
     await writeFile(manifestPath, JSON.stringify(manifest));
 
     const report = await buildAssetReport({ manifestPath, repositoryRoot: root });
@@ -93,6 +100,8 @@ describe("ASSET03 deterministic report", () => {
       sampleRateHz: 48000,
       durationSeconds: 2,
     });
+    const gapAudio = report.assets.find((asset) => asset.id === "AUDIO-GAP")?.files[0]?.audio;
+    expect(gapAudio).toMatchObject({ status: "invalid", issue: "ogg_page_sequence_gap" });
   });
 
   it("writes only an explicit in-repository output and refuses source overwrite", async () => {

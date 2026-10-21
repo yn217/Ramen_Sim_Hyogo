@@ -226,7 +226,8 @@ describe("ASSET03 pipeline on repository fixtures", () => {
     );
     const valid = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: validRoot });
     expect(valid.ok).toBe(true);
-    expect(valid.assets[0]?.files[0]).toMatchObject({ audio: { codec: "vorbis", channelCount: 2, sampleRateHz: 48000, durationSeconds: 1 } });
+    const validFiles = (valid.assets[0] as { files: Array<Record<string, unknown>> }).files;
+    expect(validFiles[0]).toMatchObject({ audio: { codec: "vorbis", channelCount: 2, sampleRateHz: 48000, durationSeconds: 1 } });
     expect(valid.findings).toContainEqual(expect.objectContaining({ severity: "info", code: "audio_metadata", id: "BGM1" }));
 
     const invalidRoot = await repo(
