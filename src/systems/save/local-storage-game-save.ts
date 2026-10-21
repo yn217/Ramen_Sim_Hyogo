@@ -68,7 +68,7 @@ export class LocalStorageGameSavePort implements SavePort {
     if (text !== undefined) {
       let backupKey = `${storageKey}.corrupt`;
       let suffix = 1;
-      while (this.storage.getItem(backupKey) !== null) backupKey = `${storageKey}.corrupt.${suffix++}`;
+      while (readText(this.storage, backupKey) !== undefined) backupKey = `${storageKey}.corrupt.${suffix++}`;
       writeText(this.storage, backupKey, text);
     }
   }

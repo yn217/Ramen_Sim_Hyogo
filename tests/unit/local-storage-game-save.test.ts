@@ -4,9 +4,10 @@ import { LocalStorageEconomySavePort, LocalStorageGameSavePort } from "../../src
 class FakeStorage implements Storage {
   private readonly data = new Map<string, string>();
   failWrites = false;
+  failReads = false;
   get length(): number { return this.data.size; }
   clear(): void { this.data.clear(); }
-  getItem(k: string): string | null { return this.data.get(k) ?? null; }
+  getItem(k: string): string | null { if (this.failReads) throw new Error("storage read"); return this.data.get(k) ?? null; }
   key(i: number): string | null { return [...this.data.keys()][i] ?? null; }
   removeItem(k: string): void { this.data.delete(k); }
   setItem(k: string, v: string): void { if (this.failWrites) throw new Error("quota"); this.data.set(k, v); }
@@ -48,6 +49,13 @@ describe("LocalStorage save adapters", () => {
     expect(storage.getItem("ramen-sim-hyogo:game:story.corrupt")).toBe("{bad-1");
     expect(storage.getItem("ramen-sim-hyogo:game:story.corrupt.1")).toBe("{bad-2");
     expect(game.listSlots()).toEqual(["story"]);
+  });
+  it("normalizes storage read failures while quarantining", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    storage.setItem("ramen-sim-hyogo:game:story", "{bad");
+    storage.failReads = true;
+    expect(() => game.quarantine("story")).toThrow("save_storage_read_failed");
   });
   it("keeps the previous slot when a write fails", () => {
     const storage = new FakeStorage();
