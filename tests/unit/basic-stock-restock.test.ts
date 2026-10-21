@@ -38,6 +38,8 @@ it.each([
   {},
   { schemaVersion: 2, requiredRecipeQuantities: { soup: 1 } },
   { schemaVersion: 1, requiredRecipeQuantities: {} },
+  { schemaVersion: 1, requiredRecipeQuantities: { " ": 1 } },
+  { schemaVersion: 1, requiredRecipeQuantities: { " soup ": 1 } },
   { schemaVersion: 1, requiredRecipeQuantities: { soup: 0 } },
   { schemaVersion: 1, requiredRecipeQuantities: { soup: 1.5 } },
   { schemaVersion: 1, requiredRecipeQuantities: { soup: Number.MAX_SAFE_INTEGER + 1 } },
