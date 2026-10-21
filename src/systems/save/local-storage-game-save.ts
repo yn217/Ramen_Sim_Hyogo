@@ -79,13 +79,13 @@ export class LocalStorageGameSavePort implements SavePort {
   }
 
   listSlots(): string[] {
-    const slots: string[] = [];
+    const slots = new Set<string>();
     try {
       for (let i = 0; i < this.storage.length; i++) {
         const k = this.storage.key(i);
         if (k?.startsWith(GAME_PREFIX) && !/\.corrupt(?:\.\d+)?$/.test(k.slice(GAME_PREFIX.length))) {
           try {
-            slots.push(decodeURIComponent(k.slice(GAME_PREFIX.length)));
+            slots.add(decodeURIComponent(k.slice(GAME_PREFIX.length)));
           } catch {
             // Ignore malformed foreign storage keys instead of making slot listing unusable.
           }
@@ -94,7 +94,7 @@ export class LocalStorageGameSavePort implements SavePort {
     } catch {
       throw new Error("save_storage_read_failed");
     }
-    return slots.sort();
+    return [...slots].sort();
   }
 }
 

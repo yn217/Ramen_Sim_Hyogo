@@ -39,6 +39,14 @@ describe("LocalStorage save adapters", () => {
     storage.setItem("ramen-sim-hyogo:game:%E0%A4%A", "{}");
     expect(game.listSlots()).toEqual(["valid"]);
   });
+  it("deduplicates storage keys that decode to the same slot id", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    storage.setItem("ramen-sim-hyogo:game:a", "{}");
+    storage.setItem("ramen-sim-hyogo:game:%61", "{}");
+
+    expect(game.listSlots()).toEqual(["a"]);
+  });
   it("quarantines bad data without listing backups as playable slots or overwriting earlier backups", () => {
     const storage = new FakeStorage();
     const game = new LocalStorageGameSavePort(storage);
