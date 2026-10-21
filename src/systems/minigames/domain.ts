@@ -248,12 +248,14 @@ export function commitReward(
     if (existing.sessionId !== result.sessionId || existing.gameId !== gameId || JSON.stringify(existing.result) !== JSON.stringify(result)) return fail("transaction_conflict");
     return { ok: true, value: { ledger, status: "already_applied", record: existing } };
   }
+  const storedResult: MiniGameResult = { ...result, ...(result.context ? { context: { ...result.context } } : {}) };
+  const policyResult: MiniGameResult = { ...storedResult, ...(storedResult.context ? { context: { ...storedResult.context } } : {}) };
   const grants: RewardGrant[] = [];
-  for (const grant of policy(result)) {
+  for (const grant of policy(policyResult)) {
     if (!isNonEmptyString(grant.kind) || !Number.isFinite(grant.amount) || grant.amount < 0) return fail("invalid_reward_grant");
     grants.push({ kind: grant.kind, amount: grant.amount });
   }
-  const record: RewardRecord = { transactionId, sessionId: result.sessionId, gameId, result: { ...result }, grants };
+  const record: RewardRecord = { transactionId, sessionId: storedResult.sessionId, gameId, result: storedResult, grants };
   return {
     ok: true,
     value: { ledger: { records: { ...ledger.records, [transactionId]: record } }, status: "applied", record },

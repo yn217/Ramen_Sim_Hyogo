@@ -36,7 +36,9 @@ export class GameSession {
   completeEvent(event: GameEvent, occurrenceId: string, context: EventContext = {}): EventResult {
     const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
     const engine = new EventEngine({ ...structuredClone(progress), money: this.state.inventory.money });
-    const result = engine.complete(event, occurrenceId, { ...context, gameDay: this.state.gameDay });
+    // Story rewards progress independently; only the optional acquisition transaction grants ingredient unlocks/stock.
+    const storyEvent = { ...event, rewards: (event.rewards ?? []).filter((reward) => reward.kind !== "unlockIngredient") };
+    const result = engine.complete(storyEvent, occurrenceId, { ...context, gameDay: this.state.gameDay });
     if (result.applied) {
       const { money, ...storyProgress } = result.state;
       this.state = { ...this.state, storyProgress: structuredClone(storyProgress), inventory: { ...this.state.inventory, money } };
@@ -50,7 +52,17 @@ export class GameSession {
   commitStoryProgress(progress: EventState, slotId: string): { ok: true } | { ok: false; reason: string } {
     if (!slotId.trim()) return { ok: false, reason: "save_slot_required" };
     if (!Number.isSafeInteger(progress.money) || progress.money < 0) return { ok: false, reason: "invalid_story_money" };
+    const alreadyUnlocked = new Set(this.state.storyProgress?.unlockedIngredientIds ?? []);
+    if (progress.unlockedIngredientIds.some((id) => !alreadyUnlocked.has(id))) {
+      return { ok: false, reason: "acquisition_required" };
+    }
+    const alreadyCompleted = new Set(this.state.storyProgress?.completedEventIds ?? []);
     const { money, ...storyProgress } = structuredClone(progress);
+    // Normal progress saves are monotonic for ingredient unlocks. A deliberate new game uses a fresh GameSession.
+    storyProgress.unlockedIngredientIds = [...new Set([
+      ...(this.state.storyProgress?.unlockedIngredientIds ?? []),
+      ...storyProgress.unlockedIngredientIds,
+    ])];
     const tutorialBefore = this.tutorial?.serialize();
     if (this.tutorial) {
       const previousEvents = new Set(this.state.storyProgress?.completedEventIds ?? []);
@@ -157,7 +169,9 @@ export class GameSession {
     }
     // Older saves may already have this unlock but no minigame ledger. Preserve their progress without
     // retroactively awarding stock or requiring them to replay an acquisition that predates the rule.
-    if (this.state.storyProgress?.unlockedIngredientIds.includes(expected.ingredientId)) {
+    const unlockIds = [...new Set((event.rewards ?? []).flatMap((reward) => reward.kind === "unlockIngredient" ? [reward.id] : []))];
+    const newUnlockIds = unlockIds.filter((id) => !this.state.storyProgress?.unlockedIngredientIds.includes(id));
+    if (newUnlockIds.length === 0) {
       return { ok: true, code: "already_applied" };
     }
 
@@ -173,38 +187,57 @@ export class GameSession {
     if (!committed.ok) return { ok: false, reason: committed.code };
     if (committed.value.status === "already_applied") return { ok: true, code: "already_applied" };
 
-    const ingredientGrantKind = `ingredient:${expected.ingredientId}`;
-    const ingredientGrants = committed.value.record.grants.filter((grant) => grant.kind === ingredientGrantKind);
-    if (ingredientGrants.length !== 1 || !Number.isSafeInteger(ingredientGrants[0]?.amount) || ingredientGrants[0]!.amount <= 0 ||
-        committed.value.record.grants.length !== 1) {
+    const grants = committed.value.record.grants;
+    // Every newly unlocked ingredient needs exactly one stock grant in the same transaction.
+    // In particular PRO001 must not unlock noodles while awarding only chicken bones.
+    if (grants.length !== newUnlockIds.length || newUnlockIds.some((id) => {
+      const matching = grants.filter((grant) => grant.kind === `ingredient:${id}`);
+      return matching.length !== 1 || !Number.isSafeInteger(matching[0]?.amount) || matching[0]!.amount <= 0;
+    })) {
       return { ok: false, reason: "invalid_initial_ingredient_stock_grant" };
     }
     const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
     const engine = new EventEngine({ ...structuredClone(progress), money: this.state.inventory.money });
-    const eventResult = engine.complete(event, occurrenceId, { ...eventContext, gameDay: this.state.gameDay });
-    if (!eventResult.applied) return { ok: false, reason: `acquisition_event_${eventResult.reason}` };
-    const { money, ...storyProgress } = eventResult.state;
+    const eventAlreadyCompleted = progress.completedEventIds.includes(event.id);
+    let storyProgress = structuredClone(progress);
+    let money = this.state.inventory.money;
+    if (!eventAlreadyCompleted) {
+      const storyEvent = { ...event, rewards: (event.rewards ?? []).filter((reward) => reward.kind !== "unlockIngredient") };
+      const eventResult = engine.complete(storyEvent, occurrenceId, { ...eventContext, gameDay: this.state.gameDay });
+      if (!eventResult.applied) return { ok: false, reason: `acquisition_event_${eventResult.reason}` };
+      ({ money, ...storyProgress } = eventResult.state);
+    }
+    storyProgress.unlockedIngredientIds = [...new Set([...storyProgress.unlockedIngredientIds, ...newUnlockIds])];
+    storyProgress.ingredientUnlockGameDays = { ...(storyProgress.ingredientUnlockGameDays ?? {}) };
+    if (this.state.gameDay !== undefined) for (const id of newUnlockIds) storyProgress.ingredientUnlockGameDays[id] = this.state.gameDay;
     const quantities = { ...this.state.inventory.quantities };
-    quantities[expected.ingredientId] = (quantities[expected.ingredientId] ?? 0) + ingredientGrants[0]!.amount;
-    if (!Number.isSafeInteger(quantities[expected.ingredientId])) return { ok: false, reason: "invalid_initial_ingredient_stock_grant" };
     const nonTradeableQuantities = { ...(this.state.inventory.nonTradeableQuantities ?? {}) };
-    nonTradeableQuantities[expected.ingredientId] = (nonTradeableQuantities[expected.ingredientId] ?? 0) + ingredientGrants[0]!.amount;
-    const tutorialBefore = this.tutorial?.serialize();
-    this.tutorial?.onEventCompleted(event.id);
+    for (const id of newUnlockIds) {
+      const amount = grants.find((grant) => grant.kind === `ingredient:${id}`)!.amount;
+      quantities[id] = (quantities[id] ?? 0) + amount;
+      nonTradeableQuantities[id] = (nonTradeableQuantities[id] ?? 0) + amount;
+      if (!Number.isSafeInteger(quantities[id]) || !Number.isSafeInteger(nonTradeableQuantities[id])) {
+        return { ok: false, reason: "invalid_initial_ingredient_stock_grant" };
+      }
+    }
+    const currentTutorialProgress = this.tutorial?.serialize();
+    const tutorialProgress = currentTutorialProgress && this.tutorial && !eventAlreadyCompleted
+      ? this.tutorial.withEventCompleted(currentTutorialProgress, event.id)
+      : undefined;
     const next: GameState = {
       ...this.state,
       inventory: { ...this.state.inventory, money, quantities, nonTradeableQuantities },
       storyProgress,
       storyAcquisitionRewards: committed.value.ledger,
-      ...(this.tutorial ? { tutorialProgress: this.tutorial.serialize() } : {}),
+      ...(tutorialProgress ? { tutorialProgress } : {}),
     };
     try {
       saveGame(this.savePort, slotId, next);
     } catch (error) {
-      if (tutorialBefore && this.tutorial) this.tutorial.restoreProgress(tutorialBefore);
       return { ok: false, reason: error instanceof Error ? error.message : "save_write_failed" };
     }
     this.state = next;
+    if (this.tutorial && tutorialProgress) this.tutorial.restoreProgress(tutorialProgress);
     this.persistedFingerprint = JSON.stringify(next);
     return { ok: true, code: "applied" };
   }

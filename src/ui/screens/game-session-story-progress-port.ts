@@ -1,4 +1,6 @@
 import { GameSession } from "../../core/application/game-session.js";
+import { createStoryHarvestAcquisition } from "../../core/application/story-harvest-acquisition.js";
+import type { GameEvent, EventContext } from "../../systems/events/event-engine.js";
 import type { EventState } from "../../systems/events/event-engine.js";
 import { LocalStorageGameSavePort } from "../../systems/save/local-storage-game-save.js";
 import type { SavePort } from "../../systems/save/save.js";
@@ -55,6 +57,11 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
   get completedEventIds(): string[] { return [...(this.session?.snapshot.storyProgress?.completedEventIds ?? [])]; }
   get gameDay(): number { return this.session?.snapshot.gameDay ?? 1; }
 
+  createAcquisition(event: GameEvent, context: EventContext) {
+    if (this.corruptSource || !this.session) return undefined;
+    return createStoryHarvestAcquisition(this.session, event, this.slotId, context);
+  }
+
   setTutorialScene(scene: "story" | "cooking" | "map"): void { this.tutorialScene = scene; }
   nextTutorialStep(): TutorialStep | null { return this.session?.nextTutorialStep() ?? null; }
   completeTutorialStep(stepId: string): { ok: true } | { ok: false; reason: string } {
@@ -103,7 +110,11 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
           return { status: "corrupt", reason: checked.reason };
         }
         const port = this.getSavePort();
-        const session = new GameSession(createNewGame(EMPTY_CATALOG, checked.state.money), port, undefined, undefined, this.createTutorialService());
+        // Legacy progress may already contain legitimate ingredient unlocks from before acquisition minigames existed.
+        // Seed those as the session's starting facts so migration preserves them without granting new unlocks or stock.
+        const legacyGame = createNewGame(EMPTY_CATALOG, checked.state.money);
+        legacyGame.storyProgress = structuredClone(checked.state);
+        const session = new GameSession(legacyGame, port, undefined, undefined, this.createTutorialService());
         const committed = session.commitStoryProgress(checked.state, this.slotId);
         if (!committed.ok) {
           this.corruptSource = "legacy";

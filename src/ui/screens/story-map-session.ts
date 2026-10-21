@@ -1,4 +1,7 @@
 import { EventEngine, type EventResult, type EventState, type GameEvent } from "../../systems/events/event-engine.js";
+import type { EventContext } from "../../systems/events/event-engine.js";
+import type { StoryAcquisitionSession } from "../../core/application/story-acquisition-session.js";
+import type { HarvestTimingState } from "../../systems/minigames/harvest-timing.js";
 import { seasonalOccurrence, type RegionalSeasonData } from "../../systems/map/regional-seasons.js";
 import { ExplorationService, type RegionDefinition, type RegionVisitResult } from "../../systems/map/exploration-service.js";
 
@@ -21,6 +24,7 @@ export type StorySaveResult = { ok: true } | { ok: false; reason: string };
 export interface StoryProgressPort {
   /** Stable save identity used by display-only UI effects to distinguish a slot reload from gameplay progress. */
   readonly saveIdentity?: string;
+  createAcquisition?(event: GameEvent, context: EventContext): StoryAcquisitionSession<HarvestTimingState> | undefined;
   load(): StoryLoadResult;
   save(state: StoryProgress): StorySaveResult;
   /** Atomically replace the complete owning Story save with a fresh campaign. */
@@ -29,7 +33,7 @@ export interface StoryProgressPort {
   quarantine?(): void;
 }
 
-export type StoryMapCommandReason = EventResult["reason"] | RegionVisitResult["reason"] | "save_failed" | "save_corrupt" | "unknown_event" | "not_in_season";
+export type StoryMapCommandReason = EventResult["reason"] | RegionVisitResult["reason"] | "save_failed" | "save_corrupt" | "unknown_event" | "not_in_season" | "acquisition_required";
 export interface StoryMapCommandResult { applied: boolean; reason: StoryMapCommandReason; state: StoryProgress }
 
 /** Facts the game (cooking / contest systems) holds; the map never invents them. */
@@ -215,7 +219,9 @@ export class StoryMapSession {
     // Seasonal events: only while running, and each year/season is its own occurrence (an earlier year never blocks this one).
     const occurrence = this.options.calendar ? seasonalOccurrence((event as { repeat?: { mode?: string; season?: string; occurrenceKey?: string } }).repeat, this.options.calendar, this.gameDay) : null;
     if (occurrence && !occurrence.active) return { applied: false, reason: "not_in_season", state: before };
-    const result = trial.complete(event, occurrence?.occurrenceId ?? "once", {
+    // Ingredient acquisition is a separate optional side activity; complete the narrative rewards now.
+    const storyEvent = { ...event, rewards: (event.rewards ?? []).filter((reward) => reward.kind !== "unlockIngredient") };
+    const result = trial.complete(storyEvent, occurrence?.occurrenceId ?? "once", {
       gameDay: this.gameDay,
       completedDialogues: event.dialogueId ? [event.dialogueId] : [],
       ...(facts ? { completedRecipeExperiments: facts.completedRecipeExperiments, completedContestEntries: facts.completedContestEntries } : {}),

@@ -540,6 +540,21 @@
       "depends_on": []
     },
     {
+      "id": "BG017",
+      "group": "backgrounds",
+      "name_ja": "淡路の玉ねぎ畑・収穫時",
+      "priority": "P1",
+      "status": "draft",
+      "deliverable": "assets/backgrounds/bg017.png",
+      "format": "PNG, generated 16:9 landscape background",
+      "production_method": "image_generation",
+      "prompt_document": "docs/assets/prompts/backgrounds.md#bg017",
+      "prompt_en": "Use case: illustration-story. Asset type: full-bleed 16:9 background illustration for an interactive PixiJS harvest-timing mini-game. Create an original painterly 2D game background of a peaceful onion farm beside a small Hyogo harbor at golden hour. Show green onion rows with a few ripe golden onions, a wooden farm shed, calm coastal inlet, distant fishing boats and hills. Keep the center horizontal band visually calm and mid-value so the timing gauge and target ingredient remain readable; put scenic detail around outer edges. No people, characters, text, UI, frame, logos, or watermark.",
+      "licenseStatus": "unverified",
+      "releaseAllowed": false,
+      "depends_on": []
+    },
+    {
       "id": "MAP001",
       "group": "world-map",
       "name_ja": "兵庫輪郭・幾何形状",
