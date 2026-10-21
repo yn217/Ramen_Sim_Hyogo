@@ -54,6 +54,12 @@ export function loadPrototypeCooking(
   if (!slotId.trim()) throw new Error("save_slot_required");
   const record = port.read(slotId);
   if (!record) throw new Error("save_not_found");
+  // Check the raw persisted shape before accessing nested state during migration.
+  // Storage adapters can return malformed data despite the static port type.
+  if (typeof record !== "object" || Array.isArray(record) ||
+      !record.state || typeof record.state !== "object" || Array.isArray(record.state)) {
+    throw new Error("invalid_cooking_save");
+  }
   if (record.schemaVersion !== 1 && record.schemaVersion !== 2 && record.schemaVersion !== 3) throw new Error("save_schema_version_mismatch");
   if (record.rulesVersion !== expectedRulesVersion) throw new Error("save_rules_version_mismatch");
   if (!Number.isFinite(Date.parse(record.savedAt))) throw new Error("invalid_save_timestamp");

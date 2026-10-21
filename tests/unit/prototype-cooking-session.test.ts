@@ -70,6 +70,15 @@ it("rejects a structurally incomplete cooking save with a stable error", () => {
 
   expect(() => PrototypeCookingSession.load(port, "missing-inventory", catalogue, rules, new Set(["PRO001", "PRO002"])))
     .toThrow("invalid_cooking_save");
+
+  port.write("missing-state", {
+    schemaVersion: 3,
+    rulesVersion: rules.rulesVersion,
+    savedAt: "2026-10-21T00:00:00.000Z",
+    state: null as never,
+  });
+  expect(() => PrototypeCookingSession.load(port, "missing-state", catalogue, rules, new Set(["PRO001", "PRO002"])))
+    .toThrow("invalid_cooking_save");
 });
 
 it("rejects a blank vessel id atomically before editing or persisting the recipe", () => {
