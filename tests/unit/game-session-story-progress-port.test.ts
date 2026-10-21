@@ -47,11 +47,21 @@ it("stores story progress and money together in the GameSession SavePort and rel
   expect(resumed.money).toBe(125);
 });
 
-it("rejects direct prologue completion from a fresh story without the acquisition reward", () => {
+it("persists prologue story progress when the optional acquisition bonus is unclaimed", () => {
   const savePort = new MemorySavePort();
   const story = adapter(savePort);
   expect(story.load()).toEqual({ status: "empty" });
-  expect(story.save(progress())).toEqual({ ok: false, reason: "acquisition_required" });
+  expect(story.save(progress())).toEqual({ ok: true });
+  expect(savePort.read(STORY_GAME_SAVE_SLOT)?.state.storyProgress).toMatchObject({
+    completedEventIds: ["PRO001"], unlockedIngredientIds: [], flags: ["story.prologue"],
+  });
+});
+
+it("rejects new ingredient unlocks submitted through the generic story progress save", () => {
+  const savePort = new MemorySavePort();
+  const story = adapter(savePort);
+  expect(story.load()).toEqual({ status: "empty" });
+  expect(story.save(progress(125, true))).toEqual({ ok: false, reason: "acquisition_required" });
   expect(savePort.read(STORY_GAME_SAVE_SLOT)).toBeUndefined();
   expect(story.completedEventIds).toEqual([]);
 });
