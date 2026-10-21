@@ -77,11 +77,19 @@ export async function inspectOggAudio(filePath) {
   let sampleRateHz = null;
   let maxGranule = 0n;
   let sawPage = false;
+  let streamSerial = null;
+  let previousSequence = null;
   let packetParts = [];
   let packetBytes = 0;
 
   const consumePage = (page) => {
     if (page.toString("ascii", 0, 4) !== "OggS" || page[4] !== 0) throw new Error("invalid_ogg_page");
+    const serial = page.readUInt32LE(14);
+    const sequence = page.readUInt32LE(18);
+    if (streamSerial !== null && serial !== streamSerial) throw new Error("chained_ogg_unsupported");
+    if (previousSequence !== null && sequence !== ((previousSequence + 1) >>> 0)) throw new Error("ogg_page_sequence_gap");
+    streamSerial = serial;
+    previousSequence = sequence;
     sawPage = true;
     const granule = page.readBigUInt64LE(6);
     if (granule !== 0xffffffffffffffffn && granule > maxGranule) maxGranule = granule;
