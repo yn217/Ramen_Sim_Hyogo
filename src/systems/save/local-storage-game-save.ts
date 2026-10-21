@@ -1,5 +1,5 @@
 import type { EconomySavePort } from "./economy-save.js";
-import type { SavePort, SaveRecord } from "./save.js";
+import { CURRENT_SAVE_SCHEMA_VERSION, KNOWN_SAVE_SCHEMA_VERSIONS, loadGame, type SavePort, type SaveRecord } from "./save.js";
 
 /**
  * Web Storage adapters for the general GameState save and the economy/day save.
@@ -48,7 +48,15 @@ function isLegacyCorruptBackup(storage: Storage, storageKey: string): boolean {
   const sourceKey = storageKey.replace(LEGACY_CORRUPT_SUFFIX, "");
   if (storage.getItem(sourceKey) === text) return true;
   try {
-    JSON.parse(text);
+    const parsed: unknown = JSON.parse(text);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return true;
+    const record = parsed as SaveRecord;
+    // Preserve future-schema slots for forward-compatible recovery. For known
+    // schemas, use the real loader so parseable but structurally-invalid legacy
+    // quarantine copies are not presented as playable slots.
+    if (!KNOWN_SAVE_SCHEMA_VERSIONS.includes(record.schemaVersion as typeof KNOWN_SAVE_SCHEMA_VERSIONS[number])) return false;
+    const candidatePort: SavePort = { read: () => record, write: () => undefined, listSlots: () => [] };
+    loadGame(candidatePort, "legacy-backup-validation", CURRENT_SAVE_SCHEMA_VERSION);
     return false;
   } catch {
     return true;
