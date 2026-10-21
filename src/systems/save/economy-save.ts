@@ -118,7 +118,7 @@ export function saveEconomyDayState(
   expectation: EconomySaveExpectation,
   now = new Date(),
 ): void {
-  if (!slotId) throw new Error("save_slot_required");
+  if (!slotId.trim()) throw new Error("save_slot_required");
   validateExpectation(expectation);
   const record: EconomySaveRecord = {
     schemaVersion: ECONOMY_SAVE_SCHEMA_VERSION,
@@ -141,7 +141,7 @@ export function loadEconomyDayState(
   expectation: EconomySaveExpectation,
   inventoryMoney: number,
 ): LoadedEconomyDayState | undefined {
-  if (!slotId) throw new Error("save_slot_required");
+  if (!slotId.trim()) throw new Error("save_slot_required");
   validateExpectation(expectation);
   const text = port.read(slotId);
   if (text === undefined) return undefined;

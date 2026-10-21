@@ -261,6 +261,8 @@ describe("economy save: version and schema checks", () => {
     const port = new MemoryEconomySavePort();
     expect(() => saveEconomyDayState(port, "", stateOf(shop, calendar), EXPECT)).toThrow("save_slot_required");
     expect(() => loadEconomyDayState(port, "", EXPECT, 0)).toThrow("save_slot_required");
+    expect(() => saveEconomyDayState(port, "   ", stateOf(shop, calendar), EXPECT)).toThrow("save_slot_required");
+    expect(() => loadEconomyDayState(port, "\t", EXPECT, 0)).toThrow("save_slot_required");
     expect(() => saveEconomyDayState(port, "slot", stateOf(shop, calendar), { ...EXPECT, rulesVersion: "" })).toThrow("invalid_save_expectation");
   });
 });
