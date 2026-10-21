@@ -22,7 +22,12 @@ function resolveStorage(): Storage {
 
 function key(prefix: string, slotId: string): string {
   if (!slotId.trim()) throw new Error("save_slot_required");
-  return `${prefix}${encodeURIComponent(slotId)}`;
+  try {
+    return `${prefix}${encodeURIComponent(slotId)}`;
+  } catch {
+    // Lone UTF-16 surrogates cannot be encoded into a browser storage key.
+    throw new Error("save_slot_invalid");
+  }
 }
 
 function readText(storage: Storage, storageKey: string): string | undefined {
@@ -92,22 +97,29 @@ export class LocalStorageGameSavePort implements SavePort {
     if (text !== undefined) {
       let backupKey = key(GAME_CORRUPT_PREFIX, slotId);
       let suffix = 1;
-      while (this.storage.getItem(backupKey) !== null) backupKey = `${key(GAME_CORRUPT_PREFIX, slotId)}.${suffix++}`;
+      while (readText(this.storage, backupKey) !== undefined) backupKey = `${key(GAME_CORRUPT_PREFIX, slotId)}.${suffix++}`;
       writeText(this.storage, backupKey, text);
     }
   }
 
   listSlots(): string[] {
-    const slots: string[] = [];
+    const slots = new Set<string>();
     try {
       for (let i = 0; i < this.storage.length; i++) {
         const k = this.storage.key(i);
-        if (k?.startsWith(GAME_PREFIX) && !isLegacyCorruptBackup(this.storage, k)) slots.push(decodeURIComponent(k.slice(GAME_PREFIX.length)));
+        if (k?.startsWith(GAME_PREFIX) && !isLegacyCorruptBackup(this.storage, k)) {
+          try {
+            const slotId = decodeURIComponent(k.slice(GAME_PREFIX.length));
+            if (slotId.trim()) slots.add(slotId);
+          } catch {
+            // Ignore malformed foreign storage keys instead of making slot listing unusable.
+          }
+        }
       }
     } catch {
       throw new Error("save_storage_read_failed");
     }
-    return slots.sort();
+    return [...slots].sort();
   }
 }
 

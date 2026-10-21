@@ -7,9 +7,10 @@ import type { GameState } from "../../src/core/state/types.js";
 class FakeStorage implements Storage {
   private readonly data = new Map<string, string>();
   failWrites = false;
+  failReads = false;
   get length(): number { return this.data.size; }
   clear(): void { this.data.clear(); }
-  getItem(k: string): string | null { return this.data.get(k) ?? null; }
+  getItem(k: string): string | null { if (this.failReads) throw new Error("storage read"); return this.data.get(k) ?? null; }
   key(i: number): string | null { return [...this.data.keys()][i] ?? null; }
   removeItem(k: string): void { this.data.delete(k); }
   setItem(k: string, v: string): void { if (this.failWrites) throw new Error("quota"); this.data.set(k, v); }
@@ -49,6 +50,29 @@ describe("LocalStorage save adapters", () => {
     storage.setItem("ramen-sim-hyogo:game:bad", "{nope");
     expect(() => game.read("bad")).toThrow("save_json_invalid");
   });
+  it("ignores malformed encoded foreign keys while listing valid slots", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    game.write("valid", { schemaVersion: 1 } as never);
+    storage.setItem("ramen-sim-hyogo:game:%E0%A4%A", "{}");
+    expect(game.listSlots()).toEqual(["valid"]);
+  });
+  it("deduplicates storage keys that decode to the same slot id", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    storage.setItem("ramen-sim-hyogo:game:a", "{}");
+    storage.setItem("ramen-sim-hyogo:game:%61", "{}");
+
+    expect(game.listSlots()).toEqual(["a"]);
+  });
+  it("ignores empty and whitespace-only foreign slot keys", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    storage.setItem("ramen-sim-hyogo:game:", "{}");
+    storage.setItem("ramen-sim-hyogo:game:%20", "{}");
+
+    expect(game.listSlots()).toEqual([]);
+  });
   it("quarantines bad data without listing backups as playable slots or overwriting earlier backups", () => {
     const storage = new FakeStorage();
     const game = new LocalStorageGameSavePort(storage);
@@ -80,6 +104,13 @@ describe("LocalStorage save adapters", () => {
 
     expect(game.listSlots()).toEqual(["story"]);
   });
+  it("normalizes storage read failures while quarantining", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    storage.setItem("ramen-sim-hyogo:game:story", "{bad");
+    storage.failReads = true;
+    expect(() => game.quarantine("story")).toThrow("save_storage_read_failed");
+  });
   it("keeps the previous slot when a write fails", () => {
     const storage = new FakeStorage();
     const economy = new LocalStorageEconomySavePort(storage);
@@ -91,5 +122,17 @@ describe("LocalStorage save adapters", () => {
   it("requires a slot id and reports unavailable storage", () => {
     expect(() => new LocalStorageEconomySavePort(new FakeStorage()).read(" ")).toThrow("save_slot_required");
     expect(() => new LocalStorageGameSavePort()).toThrow("save_storage_unavailable");
+  });
+  it("normalizes malformed UTF-16 slot identifiers", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    const economy = new LocalStorageEconomySavePort(storage);
+    const malformed = "slot-\uD800";
+
+    expect(() => game.read(malformed)).toThrow("save_slot_invalid");
+    expect(() => game.write(malformed, { schemaVersion: 1 } as never)).toThrow("save_slot_invalid");
+    expect(() => game.quarantine(malformed)).toThrow("save_slot_invalid");
+    expect(() => economy.read(malformed)).toThrow("save_slot_invalid");
+    expect(() => economy.write(malformed, "{}")) .toThrow("save_slot_invalid");
   });
 });
