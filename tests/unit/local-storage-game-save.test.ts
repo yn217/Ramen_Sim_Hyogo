@@ -47,6 +47,14 @@ describe("LocalStorage save adapters", () => {
 
     expect(game.listSlots()).toEqual(["a"]);
   });
+  it("ignores empty and whitespace-only foreign slot keys", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    storage.setItem("ramen-sim-hyogo:game:", "{}");
+    storage.setItem("ramen-sim-hyogo:game:%20", "{}");
+
+    expect(game.listSlots()).toEqual([]);
+  });
   it("quarantines bad data without listing backups as playable slots or overwriting earlier backups", () => {
     const storage = new FakeStorage();
     const game = new LocalStorageGameSavePort(storage);

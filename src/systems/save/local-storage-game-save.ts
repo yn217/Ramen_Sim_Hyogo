@@ -85,7 +85,8 @@ export class LocalStorageGameSavePort implements SavePort {
         const k = this.storage.key(i);
         if (k?.startsWith(GAME_PREFIX) && !/\.corrupt(?:\.\d+)?$/.test(k.slice(GAME_PREFIX.length))) {
           try {
-            slots.add(decodeURIComponent(k.slice(GAME_PREFIX.length)));
+            const slotId = decodeURIComponent(k.slice(GAME_PREFIX.length));
+            if (slotId.trim()) slots.add(slotId);
           } catch {
             // Ignore malformed foreign storage keys instead of making slot listing unusable.
           }
