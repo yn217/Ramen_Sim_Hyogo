@@ -20,7 +20,12 @@ function resolveStorage(): Storage {
 
 function key(prefix: string, slotId: string): string {
   if (!slotId.trim()) throw new Error("save_slot_required");
-  return `${prefix}${encodeURIComponent(slotId)}`;
+  try {
+    return `${prefix}${encodeURIComponent(slotId)}`;
+  } catch {
+    // Lone UTF-16 surrogates cannot be encoded into a browser storage key.
+    throw new Error("save_slot_invalid");
+  }
 }
 
 function readText(storage: Storage, storageKey: string): string | undefined {

@@ -69,4 +69,16 @@ describe("LocalStorage save adapters", () => {
     expect(() => new LocalStorageEconomySavePort(new FakeStorage()).read(" ")).toThrow("save_slot_required");
     expect(() => new LocalStorageGameSavePort()).toThrow("save_storage_unavailable");
   });
+  it("normalizes malformed UTF-16 slot identifiers", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    const economy = new LocalStorageEconomySavePort(storage);
+    const malformed = "slot-\uD800";
+
+    expect(() => game.read(malformed)).toThrow("save_slot_invalid");
+    expect(() => game.write(malformed, { schemaVersion: 1 } as never)).toThrow("save_slot_invalid");
+    expect(() => game.quarantine(malformed)).toThrow("save_slot_invalid");
+    expect(() => economy.read(malformed)).toThrow("save_slot_invalid");
+    expect(() => economy.write(malformed, "{}")) .toThrow("save_slot_invalid");
+  });
 });
