@@ -58,13 +58,16 @@ describe("story map session: commands", () => {
     expect(s.playEvent("NOPE").reason).toBe("unknown_event");
   });
 
-  it("does not let direct dialogue completion unlock a new ingredient or complete its event", () => {
+  it("completes the prologue and unlocks the next story without requiring the optional acquisition game", () => {
     const storage = memory();
     const s = new StoryMapSession(events, regions, createLocalStoragePort(storage));
-    const before = s.state();
-    expect(s.playEvent("PRO001")).toMatchObject({ applied: false, reason: "acquisition_required" });
-    expect(s.state()).toEqual(before);
-    expect(storage.getItem(STORY_MAP_SAVE_KEY)).toBeNull();
+    expect(s.playEvent("PRO001")).toMatchObject({ applied: true });
+    expect(s.state().completedEventIds).toContain("PRO001");
+    expect(s.state().unlockedIngredientIds).not.toContain("ingredient.chicken_bones");
+    expect(s.playEvent("PRO002")).toMatchObject({ applied: true });
+    expect(s.playEvent("PRO003")).toMatchObject({ applied: true });
+    expect(s.state().flags).toContain("flag.regions_open");
+    expect(session(createLocalStoragePort(storage)).state().completedEventIds).toContain("PRO003");
   });
 
   it("any region can be visited first (free order, no soft-lock)", () => {

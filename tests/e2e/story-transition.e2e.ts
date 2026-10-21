@@ -7,6 +7,11 @@ const dialogue = (page: Page) => page.locator('[data-role="story.dialogue"]');
 
 async function readToEnd(page: Page): Promise<void> {
   for (let i = 0; i < 60 && (await dialogue(page).count()) > 0; i += 1) {
+    const harvest = page.locator("section", { has: page.getByRole("heading", { name: "収穫タイミング", exact: true }) });
+    if (await harvest.count()) {
+      await harvest.getByRole("button", { name: "戻る", exact: true }).click();
+      continue;
+    }
     const choice = page.locator('[data-role="story.dialogue"] .skin-dialogue-choice').first();
     if ((await choice.count()) > 0) { await choice.click(); continue; }
     const next = page.locator('[data-role="story.dialogue.next"]');
@@ -17,6 +22,11 @@ async function readToEnd(page: Page): Promise<void> {
 /** Reads one event only: stops as soon as the transition of the next event (or the map) takes over. */
 async function readOneEvent(page: Page): Promise<void> {
   for (let i = 0; i < 60; i += 1) {
+    const harvest = page.locator("section", { has: page.getByRole("heading", { name: "収穫タイミング", exact: true }) });
+    if (await harvest.count()) {
+      await harvest.getByRole("button", { name: "戻る", exact: true }).click();
+      return;
+    }
     if ((await root(page).count()) === 0 || (await root(page).getAttribute("data-phase")) !== "interactive") return;
     const choice = page.locator('[data-role="story.dialogue"] .skin-dialogue-choice').first();
     if ((await choice.count()) > 0) { await choice.click(); continue; }

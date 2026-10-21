@@ -150,7 +150,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
           <button type="button" style={btn} onClick={() => { setHint(undefined); setPrologueDeclined(false); }}>{notices.resumePrologue}</button>
         </div>
       ) : null}
-      {retryAcquisitionEventId && retryAcquisitionEventId !== nextPrologue?.id && !playing && !acquisition ? (
+      {retryAcquisitionEventId && retryAcquisitionEventId !== nextPrologue?.id && !activeId && !acquisition ? (
         <div role="status" data-role="story.acquisition-retry" style={toast}>
           <button type="button" style={btn} onClick={() => { const eventId = retryAcquisitionEventId; setRetryAcquisitionEventId(undefined); setPlaying(eventId); }}>{notices.retryAcquisition}</button>
         </div>
@@ -160,7 +160,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
           <HarvestTimingScene acquisition={acquisition} lang={lang} targetName={acquisitionInfo.target} targetIngredientId={acquisitionInfo.targetIngredientId} rewards={acquisitionInfo.rewards}
             {...(acquisitionInfo.backgroundSrc ? { backgroundSrc: acquisitionInfo.backgroundSrc } : {})}
             {...(acquisitionInfo.targetImage ? { targetImage: acquisitionInfo.targetImage } : {})}
-            onCancel={() => { setRetryAcquisitionEventId(acquisitionInfo.eventId); setAcquisition(undefined); setAcquisitionInfo(undefined); setPlaying(null); if (acquisitionInfo.eventId === nextPrologue?.id) setPrologueDeclined(true); }}
+            onCancel={() => { setRetryAcquisitionEventId(acquisitionInfo.eventId); setAcquisition(undefined); setAcquisitionInfo(undefined); setPlaying(null); }}
             onCommitted={() => {
               const loaded = port.load();
               if (loaded.status !== "ok") { setSaveError("save_load_failed"); return; }
@@ -183,51 +183,49 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
           onCancel={() => { if (isPrologueRun) setPrologueDeclined(true); setPlaying(null); }}
           onComplete={() => {
             const before = session.state();
-            const needsAcquisition = activeEvent?.rewards?.some((reward) => reward.kind === "unlockIngredient" && reward.id !== undefined && !before.unlockedIngredientIds.includes(reward.id));
-            if (needsAcquisition && activeEvent) {
-              const pending = port.createAcquisition?.(activeEvent, {
-                completedDialogues: activeEvent.dialogueId ? [activeEvent.dialogueId] : [],
-                ...(factsRef.current ?? NO_FACTS),
-              });
-              if (pending) {
-                const config = findStoryAcquisition(activeEvent.id);
-                if (!config) {
-                  setHint(notices.acquisitionUnavailable);
-                  setPlaying(null);
-                  setPrologueDeclined(true);
-                  return;
-                }
-                const targetImage = ingredientImage(VISUALS[config.contextIngredientId]);
-                const backgroundSrc = config.backgroundAssetId ? HARVEST_BACKGROUND_BY_ASSET_ID[config.backgroundAssetId] : undefined;
-                setAcquisitionInfo({
-                  eventId: activeEvent.id,
-                  eventTitle: dict[activeEvent.titleKey] ?? activeEvent.id,
-                  target: dict[`story.item.${config.contextIngredientId}`] ?? config.contextIngredientId,
-                  targetIngredientId: config.contextIngredientId,
-                  ...(targetImage ? { targetImage } : {}),
-                  ...(backgroundSrc ? { backgroundSrc } : {}),
-                  rewards: pendingStoryAcquisitionStock(config, before.unlockedIngredientIds).map(({ id, amount }) => {
-                    const image = ingredientImage(VISUALS[id]);
-                    return { id, amount, name: dict[`story.item.${id}`] ?? id, ...(image ? { image } : {}) };
-                  }),
-                });
-                setAcquisition(pending);
-              }
-              else {
-                setHint(notices.acquisitionUnavailable);
-                setPlaying(null);
-                setPrologueDeclined(true);
-              }
-              return;
-            }
             const result = session.playEvent(activeId);
             if (result.applied) {
               const summary = describeStoryRewards(before, result.state);
               if (summary.ingredientIds.length || summary.techniqueIds.length || summary.moneyDelta !== 0) setReward(summary);
+              sync();
+              setPlaying(null);
+            } else {
+              if (result.reason === "objective_not_met") setHint(notices.objectiveHint.other.replace("{what}", dict[activeEvent?.titleKey ?? ""] ?? ""));
+              sync();
+              setPlaying(null);
             }
-            if (!result.applied && result.reason === "objective_not_met") setHint(notices.objectiveHint.other.replace("{what}", dict[activeEvent?.titleKey ?? ""] ?? ""));
-            sync();
-            setPlaying(null);
+            if ((result.applied || result.reason === "already_applied") && activeEvent) {
+              const current = session.state();
+              const hasPendingAcquisition = activeEvent.rewards?.some((item) =>
+                item.kind === "unlockIngredient" && item.id !== undefined && !current.unlockedIngredientIds.includes(item.id));
+              if (hasPendingAcquisition) {
+                const config = findStoryAcquisition(activeEvent.id);
+                const pending = port.createAcquisition?.(activeEvent, {
+                  completedDialogues: activeEvent.dialogueId ? [activeEvent.dialogueId] : [],
+                  ...(factsRef.current ?? NO_FACTS),
+                });
+                if (pending && config) {
+                  const targetImage = ingredientImage(VISUALS[config.contextIngredientId]);
+                  const backgroundSrc = config.backgroundAssetId ? HARVEST_BACKGROUND_BY_ASSET_ID[config.backgroundAssetId] : undefined;
+                  setAcquisitionInfo({
+                    eventId: activeEvent.id,
+                    eventTitle: dict[activeEvent.titleKey] ?? activeEvent.id,
+                    target: dict[`story.item.${config.contextIngredientId}`] ?? config.contextIngredientId,
+                    targetIngredientId: config.contextIngredientId,
+                    ...(targetImage ? { targetImage } : {}),
+                    ...(backgroundSrc ? { backgroundSrc } : {}),
+                    rewards: pendingStoryAcquisitionStock(config, current.unlockedIngredientIds).map(({ id, amount }) => {
+                      const image = ingredientImage(VISUALS[id]);
+                      return { id, amount, name: dict[`story.item.${id}`] ?? id, ...(image ? { image } : {}) };
+                    }),
+                  });
+                  setAcquisition(pending);
+                } else {
+                  // Missing mini-game content must never hold back the narrative.
+                  setHint(notices.acquisitionUnavailable);
+                }
+              }
+            }
           }} />
         </StoryEventPresentation>
       ) : null}

@@ -11,7 +11,6 @@ import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/s
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
 import { QuestService, type QuestFacts, type QuestView } from "../../systems/quests/quest-service.js";
 import { commitAcquisitionReward, emptyRewardLedger, type MiniGameContext, type MiniGameDefinition, type MiniGameResult, type MiniGameSession, type RewardPolicy } from "../../systems/minigames/domain.js";
-import { findStoryAcquisition } from "./story-acquisition-catalog.js";
 
 export class GameSession {
   private editor: RecipeEditor;
@@ -37,12 +36,9 @@ export class GameSession {
   completeEvent(event: GameEvent, occurrenceId: string, context: EventContext = {}): EventResult {
     const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
     const engine = new EventEngine({ ...structuredClone(progress), money: this.state.inventory.money });
-    // Enforce acquisition at the application boundary too; callers other than the map UI must not bypass the minigame.
-    // Ingredients already unlocked by a legacy save remain compatible and can complete their original events.
-    if ((event.rewards ?? []).some((reward) => reward.kind === "unlockIngredient" && !progress.unlockedIngredientIds.includes(reward.id))) {
-      return { applied: false, reason: "acquisition_required", state: engine.getState() };
-    }
-    const result = engine.complete(event, occurrenceId, { ...context, gameDay: this.state.gameDay });
+    // Story rewards progress independently; only the optional acquisition transaction grants ingredient unlocks/stock.
+    const storyEvent = { ...event, rewards: (event.rewards ?? []).filter((reward) => reward.kind !== "unlockIngredient") };
+    const result = engine.complete(storyEvent, occurrenceId, { ...context, gameDay: this.state.gameDay });
     if (result.applied) {
       const { money, ...storyProgress } = result.state;
       this.state = { ...this.state, storyProgress: structuredClone(storyProgress), inventory: { ...this.state.inventory, money } };
@@ -61,13 +57,6 @@ export class GameSession {
       return { ok: false, reason: "acquisition_required" };
     }
     const alreadyCompleted = new Set(this.state.storyProgress?.completedEventIds ?? []);
-    if (progress.completedEventIds.some((eventId) => {
-      if (alreadyCompleted.has(eventId)) return false;
-      const acquisition = findStoryAcquisition(eventId);
-      return acquisition !== undefined && Object.keys(acquisition.initialStock).some((id) => !alreadyUnlocked.has(id));
-    })) {
-      return { ok: false, reason: "acquisition_required" };
-    }
     const { money, ...storyProgress } = structuredClone(progress);
     // Normal progress saves are monotonic for ingredient unlocks. A deliberate new game uses a fresh GameSession.
     storyProgress.unlockedIngredientIds = [...new Set([
@@ -209,9 +198,18 @@ export class GameSession {
     }
     const progress = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
     const engine = new EventEngine({ ...structuredClone(progress), money: this.state.inventory.money });
-    const eventResult = engine.complete(event, occurrenceId, { ...eventContext, gameDay: this.state.gameDay });
-    if (!eventResult.applied) return { ok: false, reason: `acquisition_event_${eventResult.reason}` };
-    const { money, ...storyProgress } = eventResult.state;
+    const eventAlreadyCompleted = progress.completedEventIds.includes(event.id);
+    let storyProgress = structuredClone(progress);
+    let money = this.state.inventory.money;
+    if (!eventAlreadyCompleted) {
+      const storyEvent = { ...event, rewards: (event.rewards ?? []).filter((reward) => reward.kind !== "unlockIngredient") };
+      const eventResult = engine.complete(storyEvent, occurrenceId, { ...eventContext, gameDay: this.state.gameDay });
+      if (!eventResult.applied) return { ok: false, reason: `acquisition_event_${eventResult.reason}` };
+      ({ money, ...storyProgress } = eventResult.state);
+    }
+    storyProgress.unlockedIngredientIds = [...new Set([...storyProgress.unlockedIngredientIds, ...newUnlockIds])];
+    storyProgress.ingredientUnlockGameDays = { ...(storyProgress.ingredientUnlockGameDays ?? {}) };
+    if (this.state.gameDay !== undefined) for (const id of newUnlockIds) storyProgress.ingredientUnlockGameDays[id] = this.state.gameDay;
     const quantities = { ...this.state.inventory.quantities };
     const nonTradeableQuantities = { ...(this.state.inventory.nonTradeableQuantities ?? {}) };
     for (const id of newUnlockIds) {
@@ -223,7 +221,7 @@ export class GameSession {
       }
     }
     const currentTutorialProgress = this.tutorial?.serialize();
-    const tutorialProgress = currentTutorialProgress && this.tutorial
+    const tutorialProgress = currentTutorialProgress && this.tutorial && !eventAlreadyCompleted
       ? this.tutorial.withEventCompleted(currentTutorialProgress, event.id)
       : undefined;
     const next: GameState = {

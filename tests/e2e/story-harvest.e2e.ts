@@ -16,7 +16,7 @@ function completedPrerequisitesFor(eventId: string): Set<string> {
   return completed;
 }
 
-test("a later regional acquisition event grants its ingredient and technique only after harvest success", async ({ page }) => {
+test("a later regional event grants narrative rewards immediately and ingredient stock only after optional harvest", async ({ page }) => {
   test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1600, height: 900 });
@@ -36,7 +36,6 @@ test("a later regional acquisition event grants its ingredient and technique onl
   await page.locator('[data-role="map.detail"] button', { hasText: "訪れる" }).click();
 
   const read = () => page.evaluate(() => JSON.parse(localStorage.getItem("ramen-sim-hyogo:game:story-slot-1") ?? "null"));
-  const before = await read();
   await page.locator('[data-event-id="AW001"]').click();
   const dialogue = page.locator('[data-role="story.dialogue"]');
   const scene = page.locator("section", { has: page.getByRole("heading", { name: "収穫タイミング", exact: true }) });
@@ -46,6 +45,10 @@ test("a later regional acquisition event grants its ingredient and technique onl
     else await page.locator('[data-role="story.dialogue.next"]').click();
   }
   await expect(scene).toBeVisible();
+  const before = await read();
+  expect(before.state.storyProgress.completedEventIds).toContain("AW001");
+  expect(before.state.storyProgress.unlockedTechniqueIds).toContain("tech.roast_onion");
+  expect(before.state.inventory.quantities["ingredient.onion"] ?? 0).toBe(0);
   await expect(scene).toHaveCSS("background-image", /bg017/);
   await page.screenshot({ path: "test-results/story-harvest-onion-bg017-1600x900.png" });
   await expect(scene.locator('[data-role="harvest.target"]')).toContainText("玉ねぎ");

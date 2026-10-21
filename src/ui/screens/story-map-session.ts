@@ -210,18 +210,15 @@ export class StoryMapSession {
     const before = this.engine.getState();
     const event = this.events.find((candidate) => candidate.id === eventId);
     if (!event) return { applied: false, reason: "unknown_event", state: before };
-    // Dialogue completion may never grant a new ingredient. The map controller routes these events through
-    // StoryAcquisitionSession; this guard also protects direct callers of the session API.
-    if ((event.rewards ?? []).some((reward) => reward.kind === "unlockIngredient" && !before.unlockedIngredientIds.includes(reward.id))) {
-      return { applied: false, reason: "acquisition_required", state: before };
-    }
     // Dry-run on a copy so nothing changes unless the save succeeds.
     const trial = new EventEngine(before);
     const facts = this.options.objectiveFacts?.();
     // Seasonal events: only while running, and each year/season is its own occurrence (an earlier year never blocks this one).
     const occurrence = this.options.calendar ? seasonalOccurrence((event as { repeat?: { mode?: string; season?: string; occurrenceKey?: string } }).repeat, this.options.calendar, this.gameDay) : null;
     if (occurrence && !occurrence.active) return { applied: false, reason: "not_in_season", state: before };
-    const result = trial.complete(event, occurrence?.occurrenceId ?? "once", {
+    // Ingredient acquisition is a separate optional side activity; complete the narrative rewards now.
+    const storyEvent = { ...event, rewards: (event.rewards ?? []).filter((reward) => reward.kind !== "unlockIngredient") };
+    const result = trial.complete(storyEvent, occurrence?.occurrenceId ?? "once", {
       gameDay: this.gameDay,
       completedDialogues: event.dialogueId ? [event.dialogueId] : [],
       ...(facts ? { completedRecipeExperiments: facts.completedRecipeExperiments, completedContestEntries: facts.completedContestEntries } : {}),

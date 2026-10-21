@@ -38,15 +38,16 @@ it("persists event rewards atomically with the wallet and prevents duplicate rew
   expect(loaded.snapshot.inventory.money).toBe(15);
 });
 
-it("requires an acquisition result before an event can unlock a new ingredient", () => {
+it("completes narrative rewards without granting a locked ingredient before optional acquisition", () => {
   const port = new MemorySavePort();
   const session = new GameSession(createNewGame(catalog, 10), port);
   const before = session.snapshot;
   const event = { id: "AW001", dialogueId: "dialogue.AW001", objective: { type: "dialogue_complete" as const }, rewards: [{ kind: "unlockIngredient" as const, id: "ingredient.onion" }] };
 
-  expect(session.completeEvent(event, "once", { completedDialogues: ["dialogue.AW001"] })).toMatchObject({ applied: false, reason: "acquisition_required" });
-  expect(session.snapshot).toEqual(before);
-  expect(port.read("story-slot-1")).toBeUndefined();
+  expect(session.completeEvent(event, "once", { completedDialogues: ["dialogue.AW001"] })).toMatchObject({ applied: true });
+  expect(session.snapshot.storyProgress?.completedEventIds).toContain("AW001");
+  expect(session.snapshot.storyProgress?.unlockedIngredientIds).not.toContain("ingredient.onion");
+  expect(session.snapshot).not.toEqual(before);
 });
 
 it("keeps legacy events playable when their ingredient reward is already unlocked", () => {
@@ -73,7 +74,7 @@ it("rejects new ingredient unlocks submitted through the generic story-progress 
   expect(port.read("story-slot")).toBeUndefined();
 });
 
-it("rejects completing an acquisition event through generic progress while its ingredients are locked", () => {
+it("allows generic story progress to complete an acquisition event but still rejects forged ingredient unlocks", () => {
   const port = new MemorySavePort();
   const session = new GameSession(createNewGame(catalog, 10), port);
   const progress = {
@@ -81,9 +82,10 @@ it("rejects completing an acquisition event through generic progress while its i
     flags: [], money: 10, occurrenceHistory: ["PRO001:once"],
   };
 
-  expect(session.commitStoryProgress(progress, "story-slot")).toEqual({ ok: false, reason: "acquisition_required" });
-  expect(session.snapshot.storyProgress).toBeUndefined();
-  expect(port.read("story-slot")).toBeUndefined();
+  expect(session.commitStoryProgress(progress, "story-slot")).toEqual({ ok: true });
+  expect(session.snapshot.storyProgress?.completedEventIds).toContain("PRO001");
+  expect(session.snapshot.storyProgress?.unlockedIngredientIds).toEqual([]);
+  expect(port.read("story-slot")).not.toBeUndefined();
 
   const legacyState = createNewGame(catalog, 10);
   legacyState.storyProgress = {
@@ -93,6 +95,10 @@ it("rejects completing an acquisition event through generic progress while its i
   const legacySession = new GameSession(legacyState, new MemorySavePort());
   expect(legacySession.commitStoryProgress({ ...progress, unlockedIngredientIds: [] }, "legacy-slot")).toEqual({ ok: true });
   expect(legacySession.snapshot.storyProgress?.completedEventIds).toContain("PRO001");
+
+  const forged = new GameSession(createNewGame(catalog, 10), new MemorySavePort());
+  expect(forged.commitStoryProgress({ ...progress, completedEventIds: [], occurrenceHistory: [], unlockedIngredientIds: ["ingredient.chicken_bones"] }, "forged-slot"))
+    .toEqual({ ok: false, reason: "acquisition_required" });
 });
 
 it("preserves already unlocked ingredients when a stale progress snapshot is saved", () => {

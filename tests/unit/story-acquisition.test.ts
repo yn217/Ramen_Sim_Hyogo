@@ -37,9 +37,12 @@ function completedSession(sessionId = "session-1") {
   return completed.value;
 }
 
-it("commits the verified unlock, injected initial stock, and result in one save and is idempotent after reload", () => {
+it("adds optional acquisition stock after the story event without replaying event rewards, and is idempotent after reload", () => {
   const port = new MemorySavePort();
   const session = new GameSession(createNewGame(catalog, 10), port);
+  expect(session.completeEvent(event, "once", { completedDialogues: ["dialogue.PRO001"] }).applied).toBe(true);
+  expect(session.snapshot.inventory.money).toBe(14);
+  expect(session.snapshot.storyProgress?.unlockedIngredientIds).not.toContain(context.ingredientId);
   const completed = completedSession();
   const input = {
     transactionId: "acquire:PRO001:ingredient.onion",
@@ -59,6 +62,7 @@ it("commits the verified unlock, injected initial stock, and result in one save 
   expect(session.snapshot.inventory.nonTradeableQuantities?.[context.ingredientId]).toBe(3);
   expect(session.snapshot.storyProgress?.unlockedIngredientIds).toContain(context.ingredientId);
   expect(session.snapshot.inventory.money).toBe(14);
+  expect(session.snapshot.storyProgress?.completedEventIds).toEqual(["PRO001"]);
   expect(session.commitStoryAcquisition(input)).toEqual({ ok: true, code: "already_applied" });
   expect(session.snapshot.inventory.quantities[context.ingredientId]).toBe(3);
 
