@@ -94,6 +94,22 @@ it("rejects invalid quantities and replays a persisted purchase without a second
   expect(replay.state.shopStocks?.onion).toBe(2);
 });
 
+it("replays a persisted receipt after its offer is removed from the current catalog", () => {
+  const service = new CatalogProcurementService();
+  const first = service.purchase(game(), { transactionId: "retired-offer-buy", offerId: "onion", quantity: 2 });
+  expect(first.result.ok).toBe(true);
+  if (!first.result.ok) return;
+
+  const afterCatalogRetirement = structuredClone(first.state);
+  delete afterCatalogRetirement.catalog.offers.onion;
+  const beforeReplay = structuredClone(afterCatalogRetirement);
+  const replay = service.purchase(afterCatalogRetirement, { transactionId: "retired-offer-buy", offerId: "onion", quantity: 2 });
+
+  expect(replay.result).toEqual(first.result);
+  expect(replay.state).toBe(afterCatalogRetirement);
+  expect(afterCatalogRetirement).toEqual(beforeReplay);
+});
+
 it.each(["", "   ", "\t\n"]) ("rejects an empty transaction ID (%j) before idempotency lookup without mutating state", (transactionId) => {
   const initial = game();
   const service = new CatalogProcurementService();
