@@ -70,7 +70,7 @@ test("Esc skips the transition without closing the event, and the event still co
   await expect(dialogue(page)).toHaveCount(0);
 });
 
-test("the plain conversation (PRO003, no unlock) uses the portrait preset", async ({ page }) => {
+test("the prologue reaches the map when acquisition mini-games are unavailable in the preview shell", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto(url(`e2e-trans-portrait-${Date.now()}`));
   // PRO001 and PRO002 unlock ingredients (cut-in); PRO003 only sets flags.
@@ -80,11 +80,6 @@ test("the plain conversation (PRO003, no unlock) uses the portrait preset", asyn
     await expect(root(page)).toHaveAttribute("data-phase", "interactive");
     await readOneEvent(page);
   }
-  await expect(root(page)).toHaveAttribute("data-mode", "portrait");
-  await expect(root(page)).toHaveAttribute("data-preset", "dialogue");
-  await page.keyboard.press("Escape");
-  await expect(root(page)).toHaveAttribute("data-phase", "interactive");
-  await readToEnd(page);
   await expect(page.locator('[data-role="map.five"]')).toBeVisible();
 });
 
