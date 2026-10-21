@@ -163,7 +163,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
             <strong>{acquisitionInfo.target}</strong>
             <p>{notices.acquisitionOptional}</p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "calc(var(--u) * 12)" }}>
-              <button type="button" style={btn} onClick={() => { setAcquisition(undefined); setAcquisitionInfo(undefined); setRetryAcquisitionEventId(undefined); }}>{notices.skipAcquisition}</button>
+              <button type="button" style={btn} onClick={() => { setRetryAcquisitionEventId(acquisitionInfo.eventId); setAcquisition(undefined); setAcquisitionInfo(undefined); }}>{notices.skipAcquisition}</button>
               <button type="button" style={btn} onClick={() => setAcquisitionStarted(true)}>{notices.playAcquisition}</button>
             </div>
           </div>

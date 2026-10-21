@@ -38,8 +38,13 @@ test("a later regional event grants narrative rewards immediately and ingredient
   const read = () => page.evaluate(() => JSON.parse(localStorage.getItem("ramen-sim-hyogo:game:story-slot-1") ?? "null"));
   await page.locator('[data-event-id="AW001"]').click();
   const dialogue = page.locator('[data-role="story.dialogue"]');
+  const acquisitionChoice = page.locator('[data-role="story.acquisition-choice"]');
   const scene = page.locator("section", { has: page.getByRole("heading", { name: "収穫タイミング", exact: true }) });
   for (let step = 0; step < 60 && !(await scene.count()); step++) {
+    if (await acquisitionChoice.isVisible().catch(() => false)) {
+      await acquisitionChoice.getByRole("button", { name: "ミニゲームに挑戦", exact: true }).click();
+      continue;
+    }
     const choice = dialogue.locator(".skin-dialogue-choice").first();
     if (await choice.count()) await choice.click();
     else await page.locator('[data-role="story.dialogue.next"]').click();
@@ -61,6 +66,10 @@ test("a later regional event grants narrative rewards immediately and ingredient
   await page.locator('[data-role="story.acquisition-retry"]').getByRole("button", { name: "獲得イベントに再挑戦", exact: true }).click();
   await expect(dialogue).toBeVisible();
   for (let step = 0; step < 60 && !(await scene.count()); step++) {
+    if (await acquisitionChoice.isVisible().catch(() => false)) {
+      await acquisitionChoice.getByRole("button", { name: "ミニゲームに挑戦", exact: true }).click();
+      continue;
+    }
     const choice = dialogue.locator(".skin-dialogue-choice").first();
     if (await choice.count()) await choice.click();
     else await page.locator('[data-role="story.dialogue.next"]').click();
@@ -96,6 +105,7 @@ test("Story prologue continues when optional harvest games are skipped and rewar
   await page.goto("/");
   await page.getByRole("button", { name: /ストーリーを始める|ストーリーを選ぶ/ }).click();
   const dialogue = page.locator('[data-role="story.dialogue"]');
+  const acquisitionChoice = page.locator('[data-role="story.acquisition-choice"]');
   const scene = page.locator("section", { has: page.getByRole("heading", { name: "収穫タイミング", exact: true }) });
   const readDialogue = async () => {
     for (let step = 0; step < 50 && await dialogue.count(); step++) {
@@ -109,11 +119,11 @@ test("Story prologue continues when optional harvest games are skipped and rewar
   for (const eventId of ["PRO001", "PRO002"]) {
     await expect(dialogue).toBeVisible();
     await readDialogue();
-    await expect(scene).toBeVisible();
+    await expect(acquisitionChoice).toBeVisible();
     const saved = await read();
     expect(saved.state.storyProgress.completedEventIds).toContain(eventId);
-    expect(saved.state.storyProgress.unlockedIngredientIds).toHaveLength(0);
-    await scene.getByRole("button", { name: "戻る", exact: true }).click();
+    expect(saved.state.storyProgress.unlockedIngredientIds.length).toBeGreaterThan(0);
+    await acquisitionChoice.getByRole("button", { name: "今回は進む", exact: true }).click();
   }
 
   await expect(dialogue).toBeVisible(); // PRO003 continues without either harvest result.
@@ -127,6 +137,8 @@ test("Story prologue continues when optional harvest games are skipped and rewar
   await page.locator('[data-role="story.acquisition-retry"]').getByRole("button", { name: "獲得イベントに再挑戦", exact: true }).click();
   await expect(dialogue).toBeVisible();
   await readDialogue();
+  await expect(acquisitionChoice).toBeVisible();
+  await acquisitionChoice.getByRole("button", { name: "ミニゲームに挑戦", exact: true }).click();
   await expect(scene).toBeVisible();
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 60_000));
@@ -171,8 +183,13 @@ for (const mapping of acquisitionMappings) {
     await expect(eventCard).toBeVisible();
     await eventCard.click();
     const dialogue = page.locator('[data-role="story.dialogue"]');
+    const acquisitionChoice = page.locator('[data-role="story.acquisition-choice"]');
     const scene = page.locator("section", { has: page.getByRole("heading", { name: "収穫タイミング", exact: true }) });
     for (let step = 0; step < 80 && !(await scene.count()); step++) {
+      if (await acquisitionChoice.isVisible().catch(() => false)) {
+        await acquisitionChoice.getByRole("button", { name: "ミニゲームに挑戦", exact: true }).click();
+        continue;
+      }
       const choice = dialogue.locator(".skin-dialogue-choice").first();
       if (await choice.count()) await choice.click();
       else await page.locator('[data-role="story.dialogue.next"]').click();
@@ -183,9 +200,7 @@ for (const mapping of acquisitionMappings) {
     expect(afterNarrative.state.storyProgress.completedEventIds).toContain(mapping.eventId);
     for (const [ingredientId] of Object.entries(mapping.initialStock)) {
       expect(afterNarrative.state.inventory.quantities[ingredientId] ?? 0).toBe(before.state.inventory.quantities[ingredientId] ?? 0);
-      if (!before.state.storyProgress.unlockedIngredientIds.includes(ingredientId)) {
-        expect(afterNarrative.state.storyProgress.unlockedIngredientIds).not.toContain(ingredientId);
-      }
+      expect(afterNarrative.state.storyProgress.unlockedIngredientIds).toContain(ingredientId);
     }
 
     await page.clock.install();
@@ -234,8 +249,13 @@ for (const viewport of [
     await page.getByLabel("言語").selectOption("en");
     await page.getByRole("button", { name: /Begin Story|Choose Story/ }).click();
     const dialogue = page.locator('[data-role="story.dialogue"]');
+    const acquisitionChoice = page.locator('[data-role="story.acquisition-choice"]');
     await expect(dialogue).toBeVisible();
     for (let step = 0; step < 40 && await dialogue.count(); step++) {
+      if (await acquisitionChoice.isVisible().catch(() => false)) {
+        await acquisitionChoice.getByRole("button", { name: "Play mini-game", exact: true }).click();
+        continue;
+      }
       const choice = dialogue.locator(".skin-dialogue-choice").first();
       if (await choice.count()) await choice.click();
       else {
