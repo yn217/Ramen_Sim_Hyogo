@@ -57,6 +57,27 @@ function makePng(width: number, height: number, pixels: number[], channels = 4) 
   ]);
 }
 
+function makeOggVorbis() {
+  const page = (sequence: number, granule: number, packet: Buffer) => {
+    const header = Buffer.alloc(28);
+    header.write("OggS", 0, "ascii");
+    header[4] = 0;
+    header[5] = sequence === 0 ? 2 : 4;
+    header.writeBigUInt64LE(BigInt(granule), 6);
+    header.writeUInt32LE(1, 14);
+    header.writeUInt32LE(sequence, 18);
+    header[26] = 1;
+    header[27] = packet.length;
+    return Buffer.concat([header, packet]);
+  };
+  const identification = Buffer.alloc(30);
+  identification[0] = 1;
+  identification.write("vorbis", 1, "ascii");
+  identification[11] = 2;
+  identification.writeUInt32LE(48000, 12);
+  return Buffer.concat([page(0, 0, identification), page(1, 48000, Buffer.from([0]))]);
+}
+
 async function repo(assets: unknown[], files: Record<string, Buffer | string>) {
   const root = await mkdtemp(path.join(os.tmpdir(), "assets-pipeline-"));
   temporaryRoots.push(root);
@@ -196,6 +217,25 @@ describe("ASSET03 pipeline on repository fixtures", () => {
     expect(result.ok).toBe(true);
     expect(result.summary.missing).toBe(1);
     expect(result.summary.releaseEligible).toBe(0);
+  });
+
+  it("passes inspected audio metadata through and blocks malformed Ogg files", async () => {
+    const validRoot = await repo(
+      [{ id: "BGM1", status: "draft", deliverable: "assets/audio/bgm1.ogg", format: "OGG Vorbis" }],
+      { "assets/audio/bgm1.ogg": makeOggVorbis() },
+    );
+    const valid = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: validRoot });
+    expect(valid.ok).toBe(true);
+    expect(valid.assets[0]?.files[0]).toMatchObject({ audio: { codec: "vorbis", channelCount: 2, sampleRateHz: 48000, durationSeconds: 1 } });
+    expect(valid.findings).toContainEqual(expect.objectContaining({ severity: "info", code: "audio_metadata", id: "BGM1" }));
+
+    const invalidRoot = await repo(
+      [{ id: "BGM2", status: "draft", deliverable: "assets/audio/bgm2.ogg", format: "OGG Vorbis" }],
+      { "assets/audio/bgm2.ogg": Buffer.from("not an Ogg stream") },
+    );
+    const invalid = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: invalidRoot });
+    expect(invalid.ok).toBe(false);
+    expect(invalid.findings).toContainEqual(expect.objectContaining({ severity: "error", code: "invalid_ogg_stream", id: "BGM2" }));
   });
 
   it("fails the pipeline on a declared-size mismatch in a real file", async () => {

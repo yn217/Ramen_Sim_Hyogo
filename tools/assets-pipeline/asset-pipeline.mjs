@@ -142,10 +142,10 @@ export async function runAssetPipeline({ manifestPath, repositoryRoot, decodeAlp
     const declaredFormat = parseDeclaredFormat(declared?.format);
     const inspections = [];
     for (const file of entry.files) {
-      const absolute = path.resolve(root, file.path);
-      const bytes = await readFile(absolute);
       const inspection = { path: file.path, sha256: file.sha256, bytes: file.bytes, ...(file.audio ? { audio: file.audio } : {}) };
       if (file.path.toLowerCase().endsWith(".png")) {
+        const absolute = path.resolve(root, file.path);
+        const bytes = await readFile(absolute);
         try {
           inspection.header = readPngHeader(bytes);
         } catch (error) {
