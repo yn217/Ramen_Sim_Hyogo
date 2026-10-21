@@ -28,5 +28,5 @@ test("palette: category chips filter by attribute, soup/noodle cards do not take
   const aroma = page.getByRole("tab", { name: /香味油/ });
   await expect(aroma).toBeDisabled();
   await expect(aroma).toContainText("準備中");
-  await page.screenshot({ path: "docs/ui-skin/screenshots/cooking-ui2/palette-chips-1920x1080.png" });
+  await page.screenshot({ path: test.info().outputPath("palette-chips-1920x1080.png") });
 });
