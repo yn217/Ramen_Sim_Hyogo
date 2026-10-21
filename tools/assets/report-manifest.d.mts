@@ -2,6 +2,15 @@ export type AssetReportFile = {
   path: string;
   bytes: number;
   sha256: string;
+  audio?: {
+    status: "inspected" | "unsupported" | "invalid";
+    container: "ogg";
+    codec: string;
+    channelCount: number | null;
+    sampleRateHz: number | null;
+    durationSeconds: number | null;
+    issue?: string;
+  };
 };
 
 export type AssetReportCategory = "missing" | "draft" | "ready" | "invalid" | "placeholder";
@@ -10,6 +19,8 @@ export type AssetReportEntry = {
   id: string | null;
   category: AssetReportCategory;
   declaredStatus: string | null;
+  declaredLicenseStatus: string | null;
+  declaredReleaseAllowed: boolean | null;
   deliverable: string | null;
   releaseEligible: boolean;
   releaseBlockers: string[];

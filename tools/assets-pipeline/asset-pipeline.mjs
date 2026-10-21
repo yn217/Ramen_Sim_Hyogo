@@ -69,6 +69,13 @@ export function inspectAssetFiles({ id, deliverable, declaredFormat, files }) {
   for (const file of files) {
     const base = path.posix.basename(file.path);
     if (!FILE_NAME_PATTERN.test(base)) add("warning", "naming_convention", file.path, "file name should be lowercase ASCII");
+    if (/\.(?:ogg|opus)$/i.test(file.path)) {
+      if (!file.audio) add("error", "audio_metadata_missing", file.path, "Ogg audio metadata was not inspected");
+      else if (file.audio.status === "invalid") add("error", "invalid_ogg_stream", file.path, file.audio.issue ?? "invalid Ogg stream");
+      else if (file.audio.status === "unsupported") add("error", "unsupported_ogg_codec", file.path, `unsupported codec: ${file.audio.codec}`);
+      else add("info", "audio_metadata", file.path, `${file.audio.codec}, ${file.audio.channelCount} channel(s), ${file.audio.sampleRateHz} Hz, ${file.audio.durationSeconds}s`);
+      continue;
+    }
     if (!file.path.toLowerCase().endsWith(".png")) continue;
     if (file.header === undefined) {
       add("error", "invalid_png", file.path, file.error ?? "unreadable PNG header");
@@ -137,7 +144,7 @@ export async function runAssetPipeline({ manifestPath, repositoryRoot, decodeAlp
     for (const file of entry.files) {
       const absolute = path.resolve(root, file.path);
       const bytes = await readFile(absolute);
-      const inspection = { path: file.path, sha256: file.sha256, bytes: file.bytes };
+      const inspection = { path: file.path, sha256: file.sha256, bytes: file.bytes, ...(file.audio ? { audio: file.audio } : {}) };
       if (file.path.toLowerCase().endsWith(".png")) {
         try {
           inspection.header = readPngHeader(bytes);

@@ -143,6 +143,29 @@ describe("ASSET03 per-asset inspection", () => {
     });
     expect(findings.filter((finding) => finding.severity === "error")).toEqual([]);
   });
+
+  it("blocks Ogg assets that are corrupt, unsupported, or missing inspected metadata", () => {
+    const inspected = { status: "inspected", container: "ogg", codec: "vorbis", channelCount: 2, sampleRateHz: 48000, durationSeconds: 3 } as const;
+    const invalid = { ...inspected, status: "invalid", issue: "ogg_page_sequence_gap" } as const;
+    const unsupported = { ...inspected, status: "unsupported", codec: "unknown" } as const;
+    const findings = inspectAssetFiles({
+      id: "AUDIO",
+      deliverable: "assets/audio/",
+      declaredFormat: null,
+      files: [
+        { path: "assets/audio/good.ogg", sha256: "0", bytes: 1, audio: inspected },
+        { path: "assets/audio/bad.ogg", sha256: "0", bytes: 1, audio: invalid },
+        { path: "assets/audio/unknown.ogg", sha256: "0", bytes: 1, audio: unsupported },
+        { path: "assets/audio/uninspected.ogg", sha256: "0", bytes: 1 },
+      ],
+    });
+    expect(findings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ severity: "error", code: "invalid_ogg_stream", path: "assets/audio/bad.ogg" }),
+      expect.objectContaining({ severity: "error", code: "unsupported_ogg_codec", path: "assets/audio/unknown.ogg" }),
+      expect.objectContaining({ severity: "error", code: "audio_metadata_missing", path: "assets/audio/uninspected.ogg" }),
+      expect.objectContaining({ severity: "info", code: "audio_metadata", path: "assets/audio/good.ogg" }),
+    ]));
+  });
 });
 
 describe("ASSET03 pipeline on repository fixtures", () => {

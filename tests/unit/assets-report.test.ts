@@ -26,7 +26,7 @@ async function fixture() {
   return { root, manifestPath };
 }
 
-function oggPage({ granule, sequence, packet }) {
+function oggPage({ granule, sequence, packet }: { granule: number; sequence: number; packet: Buffer }) {
   const header = Buffer.alloc(28);
   header.write("OggS", 0, "ascii");
   header[4] = 0;
