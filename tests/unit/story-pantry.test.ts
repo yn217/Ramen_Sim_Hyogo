@@ -18,7 +18,11 @@ const progress = (unlocked: string[], money = 100): StoryProgress => ({
   occurrenceHistory: [], ingredientUnlockGameDays: {}, techniqueUnlockGameDays: {}, visitedRegions: {},
 });
 const openPort = (savePort: SavePort, unlocked = ["ingredient.chicken_bones", "ingredient.noodles", "ingredient.scallion"]) => {
-  const port = new GameSessionStoryProgressPort({ savePortFactory: () => savePort, legacyStorageFactory: () => noStorage });
+  // Unlocks reach a story save through acquisition. These fixtures start from an already-acquired legacy save so that
+  // the pantry commands are tested without bypassing the acquisition guard.
+  const items: Record<string, string> = { "ramen-sim.story-map.v1:slot1": JSON.stringify({ schemaVersion: 1, state: progress(unlocked) }) };
+  const legacyStorage = { getItem: (key: string) => items[key] ?? null, setItem: () => undefined };
+  const port = new GameSessionStoryProgressPort({ savePortFactory: () => savePort, legacyStorageFactory: () => legacyStorage });
   port.load();
   expect(port.save(progress(unlocked))).toEqual({ ok: true });
   return port;
