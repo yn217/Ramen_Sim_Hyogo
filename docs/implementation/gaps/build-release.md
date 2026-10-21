@@ -9,7 +9,7 @@
 3. 既存の`AGENTS.md`を守り、UIで別の料理エンジンを作らず、PR #17の純粋ドメインに接続する。
 4. 実コードの前に起動可能な一つのテスト画面（立ち絵仮画像＋クリック＋会話1行＋効果静止画像）を用意。
 
-## コマンド契約（エンジン確定後実名を実装）
+## コマンド契約
 
 ```text
 dev            # ローカルで起動
@@ -21,7 +21,19 @@ test:fast      # 短いPR検証
 assets:check   # 素材台帳/完成素材/エンジンが参照するIDの整合
 ```
 
-TypeScript採用なら npm scripts / Vitest / Playwright / typecheck を候補、Godotならheadlessテスト＋scene smoke＋静的検証。どちらも**本書のコマンド名は現在存在しない**。
+現在のVite/TypeScript実装で利用できる主なコマンドは次のとおり。これらは実装済みの作業経路であり、BUILD01全体の受入完了を意味しない。
+
+| コマンド | 用途 |
+| --- | --- |
+| `npm run dev` | Vite開発サーバーを起動 |
+| `npm run build` | 型チェック後にWebビルド |
+| `npm test -- --run <focused-test>` | Vitestの対象テストを実行 |
+| `npm run data:check` | ゲームデータ契約を検証 |
+| `npm run assets:check` | アセット台帳と実ファイルを監査 |
+| `npm run assets:release-check` | アセットの明示的許諾・配置・状態だけをfail-closed検査 |
+| `npm run build-release:check` | 権利、必須書類、日英ロケール、パッケージ版を含む配布準備レポートを生成 |
+
+`build-release:check` は現在の未承認/未納品状態を理由に終了コード1（blocked）を返すのが想定どおり。これはWebアプリのビルド失敗とは別の配布可否判定である。`-- --out-dir <repo-relative-directory>` を付けるとJSON/Markdownレポートを書き出す。既存のPR検証とユーザー操作の受入が完了したことを示すものではない。
 
 ## CIの構成
 
