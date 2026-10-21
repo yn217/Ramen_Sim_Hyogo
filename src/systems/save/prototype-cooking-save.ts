@@ -34,7 +34,7 @@ export function savePrototypeCooking(
   rules: PrototypeRules,
   now = new Date(),
 ): PrototypeCookingSaveRecord {
-  if (!slotId) throw new Error("save_slot_required");
+  if (!slotId.trim()) throw new Error("save_slot_required");
   validateRecipe(state.recipe, catalogue, rules);
   const record: PrototypeCookingSaveRecord = {
     schemaVersion: 3,
@@ -51,6 +51,7 @@ export function loadPrototypeCooking(
   slotId: string,
   expectedRulesVersion: string,
 ): PrototypeCookingSaveRecord {
+  if (!slotId.trim()) throw new Error("save_slot_required");
   const record = port.read(slotId);
   if (!record) throw new Error("save_not_found");
   if (record.schemaVersion !== 1 && record.schemaVersion !== 2 && record.schemaVersion !== 3) throw new Error("save_schema_version_mismatch");

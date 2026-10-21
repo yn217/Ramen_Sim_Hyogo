@@ -3,13 +3,21 @@ import { expect, it } from "vitest";
 import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
 import { type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
-import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype-cooking-save.js";
+import { MemoryPrototypeCookingSavePort, loadPrototypeCooking, savePrototypeCooking } from "../../src/systems/save/prototype-cooking-save.js";
 
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 const catalogue = loadPrototypeCatalog("data/ingredients/catalog.prototype.json", "data/techniques/catalog.prototype.json");
 const rules = json("data/balance/cooking-prototype-rules.json") as PrototypeRules;
 const recipes = json("data/recipes/examples.prototype.json").recipes as PrototypeRecipe[];
 const stock = { "ingredient.chicken_bones": 300, "ingredient.noodles": 360, "ingredient.scallion": 20, "ingredient.onion": 60, "ingredient.octopus": 30, "ingredient.salt": 2 };
+
+it("rejects whitespace-only prototype save slots at the shared save boundary", () => {
+  const port = new MemoryPrototypeCookingSavePort();
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+
+  expect(() => savePrototypeCooking(port, "  ", session.snapshot, catalogue, rules)).toThrow("save_slot_required");
+  expect(() => loadPrototypeCooking(port, "  ", rules.rulesVersion)).toThrow("save_slot_required");
+});
 
 it("edits broth source, broth volume, and noodles independently with history and save restoration", () => {
   const unlocked = new Set(["PRO001", "PRO002"]);
