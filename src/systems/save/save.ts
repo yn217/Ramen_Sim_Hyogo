@@ -26,7 +26,7 @@ export class MemorySavePort implements SavePort {
 }
 
 export function saveGame(port: SavePort, slotId: string, state: GameState, now = new Date()): SaveRecord {
-  if (!slotId) throw new Error("save_slot_required");
+  if (!slotId.trim()) throw new Error("save_slot_required");
   if (state.schemaVersion !== CURRENT_SAVE_SCHEMA_VERSION) throw new Error("save_schema_version_mismatch");
   const savedState = structuredClone(state);
   if (!validTrackedQuestId(savedState.trackedQuestId)) throw new Error("invalid_save_record");
@@ -43,6 +43,7 @@ export function saveGame(port: SavePort, slotId: string, state: GameState, now =
 }
 
 export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: number): GameState | undefined {
+  if (!slotId.trim()) throw new Error("save_slot_required");
   const record = port.read(slotId);
   if (!record) return undefined;
   if (typeof record.savedAt !== "string" || !Number.isFinite(Date.parse(record.savedAt))) throw new Error("invalid_save_record");

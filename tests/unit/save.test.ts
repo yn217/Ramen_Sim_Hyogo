@@ -56,6 +56,8 @@ it("migrates a legacy schema 0 save while preserving transactional game state", 
 it("does not create a save when the slot or source schema is invalid", () => {
   const port = new MemorySavePort();
   expect(() => saveGame(port, "", state())).toThrow("save_slot_required");
+  expect(() => saveGame(port, "  ", state())).toThrow("save_slot_required");
+  expect(() => loadGame(port, "  ", 1)).toThrow("save_slot_required");
   expect(() => saveGame(port, "bad-schema", { ...state(), schemaVersion: 2 })).toThrow("save_schema_version_mismatch");
   expect(port.read("bad-schema")).toBeUndefined();
 });
