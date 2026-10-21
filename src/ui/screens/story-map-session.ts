@@ -19,6 +19,8 @@ export type StorySaveResult = { ok: true } | { ok: false; reason: string };
  * never keeps a second source of truth. A command is applied only if `save` succeeds, otherwise it is rolled back.
  */
 export interface StoryProgressPort {
+  /** Stable save identity used by display-only UI effects to distinguish a slot reload from gameplay progress. */
+  readonly saveIdentity?: string;
   load(): StoryLoadResult;
   save(state: StoryProgress): StorySaveResult;
   /** Atomically replace the complete owning Story save with a fresh campaign. */
@@ -92,6 +94,7 @@ export function createLocalStoragePort(storage: Pick<Storage, "getItem" | "setIt
     }
   };
   return {
+    saveIdentity: key,
     load: () => {
       let raw: string | null;
       try {

@@ -46,7 +46,9 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
   private corruptSource: "game" | "legacy" | undefined;
   private legacyRaw: string | undefined;
   private tutorialScene = "story";
+  private loadGeneration = 0;
 
+  get saveIdentity(): string { return `${this.slotId}:${this.loadGeneration}`; }
   constructor(private readonly options: GameSessionStoryProgressPortOptions = {}) {}
 
   get money(): number { return this.session?.snapshot.inventory.money ?? this.options.initialMoney ?? STORY_INITIAL_MONEY; }
@@ -67,6 +69,7 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
   }
 
   load(): ReturnType<StoryProgressPort["load"]> {
+    this.loadGeneration += 1;
     this.corruptSource = undefined;
     this.legacyRaw = undefined;
     try {

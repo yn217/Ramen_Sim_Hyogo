@@ -24,6 +24,19 @@ function adapter(savePort: SavePort, storage = memoryStorage()) {
   return new GameSessionStoryProgressPort({ savePortFactory: () => savePort, legacyStorageFactory: () => storage });
 }
 
+it("changes save identity on reload while keeping it stable during ordinary progress", () => {
+  const story = adapter(new MemorySavePort());
+  expect(story.load()).toEqual({ status: "empty" });
+  const firstIdentity = story.saveIdentity;
+  expect(firstIdentity).toBe("story-slot-1:1");
+  expect(story.save(progress())).toEqual({ ok: true });
+  expect(story.saveIdentity).toBe(firstIdentity);
+
+  expect(story.load()).toEqual({ status: "ok", state: progress() });
+  expect(story.saveIdentity).toBe("story-slot-1:2");
+  expect(story.saveIdentity).not.toBe(firstIdentity);
+});
+
 it("stores story progress and money together in the GameSession SavePort and reloads it", () => {
   const savePort = new MemorySavePort();
   const story = adapter(savePort);

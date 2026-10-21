@@ -40,6 +40,7 @@ export function parseMap002(svg: string = map002): AreaShape[] {
 
 export interface FiveRegionMapProps {
   vm: FiveRegionMapViewModel;
+  saveIdentity?: string;
   /** Design-pixel size of the (square) map at 1920x1080. */
   size: number;
   selectedId: string | null;
@@ -76,7 +77,7 @@ const prefersReducedMotion = (): boolean =>
  * Clickable five-province map. Polygons are real <button>-like SVG groups (keyboard + pointer); the sea around them is not
  * clickable. UI013 markers sit on top with `pointer-events: none` so they never steal clicks from the polygon below.
  */
-export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLabels }: FiveRegionMapProps) {
+export function FiveRegionMap({ vm, saveIdentity, size, selectedId, onSelect, labels, markerLabels }: FiveRegionMapProps) {
   const shapes = useMemo(() => parseMap002(), []);
   const nodeByArea = new Map(vm.nodes.map((node) => [node.mapArea, node]));
   const px = (n: number): string => `calc(var(--u) * ${n})`;
@@ -92,6 +93,7 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
   const [arrival, setArrival] = useState<{ n: number; name: string } | null>(null);
   const seq = useRef(0);
   const visitedPrev = useRef<Map<string, boolean> | null>(null);
+  const visitedIdentity = useRef(saveIdentity);
   const pick = (regionId: string): void => {
     onSelect(regionId);
     seq.current += 1;
@@ -123,6 +125,13 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
   }, [route]);
   useEffect(() => {
     const now = new Map<string, boolean>(vm.nodes.map((node) => [node.id, node.visited === true]));
+    if (visitedIdentity.current !== saveIdentity) {
+      visitedIdentity.current = saveIdentity;
+      visitedPrev.current = now;
+      setUnlockFx([]);
+      setArrival(null);
+      return;
+    }
     const prev = visitedPrev.current;
     visitedPrev.current = now;
     if (!prev) return; // first render: already-visited regions do not replay their unlock
@@ -139,7 +148,7 @@ export function FiveRegionMap({ vm, size, selectedId, onSelect, labels, markerLa
       const name = vm.nodes.find((node) => node.id === last.regionId)?.name;
       if (name) setArrival({ n: last.n, name });
     }
-  }, [vm]);
+  }, [saveIdentity, vm]);
   useEffect(() => {
     if (!arrival) return;
     const timer = window.setTimeout(() => setArrival((cur) => (cur?.n === arrival.n ? null : cur)), ARRIVAL_MS);
