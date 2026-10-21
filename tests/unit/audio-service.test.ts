@@ -251,6 +251,26 @@ describe("one-shot lifecycle", () => {
   });
 });
 
+describe("service disposal", () => {
+  it("is terminal and idempotent: no playback can restart after dispose", () => {
+    const { service, port } = makeService();
+    service.transitionBgm("bgm.a", 0);
+    const sfx = service.play("sfx.drop");
+
+    service.dispose();
+    service.dispose();
+    service.transitionBgm("bgm.b", 0);
+    const lateSfx = service.play("sfx.bubble");
+    lateSfx.stop();
+    sfx.stop();
+    service.update();
+
+    expect(port.started).toHaveLength(2);
+    expect(port.started.map((entry) => entry.stopped)).toEqual([1, 1]);
+    expect(service.snapshot()).toMatchObject({ bgm: null, fadingBgm: [], activeSfx: [] });
+  });
+});
+
 describe("volume and mute", () => {
   it("changing bus volume updates live handles and mute keeps the stored value", () => {
     const { service, port } = makeService();
