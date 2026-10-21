@@ -60,6 +60,40 @@ it("does not create a save when the slot or source schema is invalid", () => {
   expect(port.read("bad-schema")).toBeUndefined();
 });
 
+it("validates finite shop stock on save and load while preserving unlimited stock", () => {
+  const port = new MemorySavePort();
+  const initial = { ...state(), shopStocks: { onion: 3, unlimited: null } };
+  saveGame(port, "slot", initial);
+  expect(loadGame(port, "slot", 1)?.shopStocks).toEqual({ onion: 3, unlimited: null });
+  const before = port.read("slot");
+
+  for (const invalid of [
+    { onion: -1 },
+    { onion: 1.5 },
+    { onion: Number.NaN },
+    { onion: Number.MAX_SAFE_INTEGER + 1 },
+    { " ": 1 },
+    { onion: "unlimited" },
+  ]) {
+    expect(() => saveGame(port, "slot", { ...state(), shopStocks: invalid as unknown as NonNullable<GameState["shopStocks"]> })).toThrow("invalid_save_record");
+    expect(port.read("slot")).toEqual(before);
+  }
+
+  for (const invalid of [
+    { onion: -1 },
+    { onion: 1.5 },
+    { onion: Number.NaN },
+    { onion: Number.MAX_SAFE_INTEGER + 1 },
+    { " ": 1 },
+    { onion: "unlimited" },
+  ]) {
+    const valid = port.read("slot")!;
+    valid.state.shopStocks = invalid as unknown as NonNullable<GameState["shopStocks"]>;
+    port.write("corrupt-shop-stock", valid);
+    expect(() => loadGame(port, "corrupt-shop-stock", 1)).toThrow("invalid_save_record");
+  }
+});
+
 it("rejects invalid inventory totals on write without creating or replacing a save", () => {
   const port = new MemorySavePort();
   saveGame(port, "slot", state());

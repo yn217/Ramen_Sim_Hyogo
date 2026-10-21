@@ -12,6 +12,9 @@ const validId = (value: unknown): value is string => typeof value === "string" &
 const validQuantityMap = (value: unknown): value is Record<string, number> =>
   typeof value === "object" && value !== null && !Array.isArray(value) &&
   Object.entries(value).every(([id, quantity]) => validId(id) && Number.isSafeInteger(quantity) && quantity >= 0);
+const validShopStockMap = (value: unknown): value is Record<string, number | null> =>
+  typeof value === "object" && value !== null && !Array.isArray(value) &&
+  Object.entries(value).every(([id, stock]) => validId(id) && (stock === null || (Number.isSafeInteger(stock) && (stock as number) >= 0)));
 const validTransactionRecord = (value: unknown): boolean => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
@@ -68,6 +71,7 @@ export function saveGame(port: SavePort, slotId: string, state: GameState, now =
   const savedState = structuredClone(state);
   if (!validTrackedQuestId(savedState.trackedQuestId)) throw new Error("invalid_save_record");
   if (!validInventory(savedState.inventory)) throw new Error("invalid_save_record");
+  if (savedState.shopStocks !== undefined && !validShopStockMap(savedState.shopStocks)) throw new Error("invalid_save_record");
   if (savedState.tutorialProgress !== undefined) {
     try {
       savedState.tutorialProgress = TutorialService.deserialize(savedState.tutorialProgress);
@@ -89,6 +93,7 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
   const state = structuredClone(record.state);
   if (!validTrackedQuestId(state.trackedQuestId)) throw new Error("invalid_save_record");
   if (!validInventory(state.inventory, record.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION)) throw new Error("invalid_save_record");
+  if (state.shopStocks !== undefined && !validShopStockMap(state.shopStocks)) throw new Error("invalid_save_record");
   if (record.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION) {
     state.schemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
     state.inventory.appliedTransactions ??= {};
