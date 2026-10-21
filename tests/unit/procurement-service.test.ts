@@ -110,6 +110,26 @@ it("replays a persisted receipt after its offer is removed from the current cata
   expect(afterCatalogRetirement).toEqual(beforeReplay);
 });
 
+it("replays a saved purchase after load even when the current catalog retired its offer", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(game(), port);
+  const command = { type: "BUY_INGREDIENTS" as const, transactionId: "saved-retired-offer", offerId: "onion", quantity: 2 };
+
+  expect(session.dispatch(command)).toMatchObject({ ok: true, receipt: { cost: 6 } });
+  session.save();
+
+  // Model a catalog update between sessions while keeping the purchase ledger from the save.
+  const persisted = port.read("slot-1")!;
+  delete persisted.state.catalog.offers.onion;
+  port.write("slot-1", persisted);
+  const loaded = GameSession.load(port);
+  const beforeReplay = structuredClone(loaded.snapshot);
+
+  expect(loaded.dispatch(command)).toMatchObject({ ok: true, code: "already_applied", receipt: { cost: 6 } });
+  expect(loaded.snapshot.inventory).toEqual(beforeReplay.inventory);
+  expect(loaded.snapshot.shopStocks).toEqual(beforeReplay.shopStocks);
+});
+
 it.each(["", "   ", "\t\n"]) ("rejects an empty transaction ID (%j) before idempotency lookup without mutating state", (transactionId) => {
   const initial = game();
   const service = new CatalogProcurementService();
