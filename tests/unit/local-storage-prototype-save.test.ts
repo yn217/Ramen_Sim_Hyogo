@@ -68,6 +68,15 @@ it("reports corrupt JSON distinctly and rejects empty slot identifiers", () => {
   expect(() => port.write("", record())).toThrow("save_slot_required");
 });
 
+it("normalizes malformed UTF-16 slot identifiers", () => {
+  const port = new LocalStoragePrototypeCookingSavePort(new TestStorage());
+  const malformed = "slot-\uD800";
+
+  expect(() => port.read(malformed)).toThrow("save_slot_invalid");
+  expect(() => port.write(malformed, record())).toThrow("save_slot_invalid");
+  expect(() => port.remove(malformed)).toThrow("save_slot_invalid");
+});
+
 it("resolves browser localStorage only for the constructor default", () => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   try {
