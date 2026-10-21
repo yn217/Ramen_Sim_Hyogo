@@ -15,6 +15,9 @@ export interface StoryMapNotices {
   prologueLater: string;
   resumePrologue: string;
   retryAcquisition: string;
+  playAcquisition: string;
+  skipAcquisition: string;
+  acquisitionOptional: string;
   acquisitionUnavailable: string;
   rewardTitle: string;
   rewardIngredients: string;
@@ -53,7 +56,10 @@ export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
     startFresh: "新しく始める", keepAsIs: "そのままにする", close: "閉じる", prologueLater: "あとで読む",
     resumePrologue: "プロローグを再開",
     retryAcquisition: "獲得イベントに再挑戦",
-    acquisitionUnavailable: "この食材の獲得ミニゲームは準備中です。進行や在庫は変更していません。",
+    playAcquisition: "ミニゲームに挑戦",
+    skipAcquisition: "今回は進む",
+    acquisitionOptional: "ミニゲームは任意です。挑戦しなくてもストーリーは進み、解放された食材は仕入れられます。成功すると初回在庫が追加でもらえます。",
+    acquisitionUnavailable: "ボーナスミニゲームは準備中です。ストーリーは進行し、解放済みの食材は仕入れられます。",
     rewardTitle: "報酬を獲得しました", rewardIngredients: "食材", rewardTechniques: "技法", rewardMoney: "所持金",
     rewardKoharu: { ingredient: "新しい食材だ！ どんな一杯にしようかな？", technique: "新しい技、さっそく試してみたい！", money: "これで仕入れができるね！" },
     objectiveHint: {
@@ -71,7 +77,10 @@ export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
     startFresh: "Start fresh", keepAsIs: "Leave it", close: "Close", prologueLater: "Read later",
     resumePrologue: "Resume prologue",
     retryAcquisition: "Retry ingredient event",
-    acquisitionUnavailable: "This ingredient's acquisition mini-game is not available yet. Progress and stock have not changed.",
+    playAcquisition: "Play mini-game",
+    skipAcquisition: "Continue story",
+    acquisitionOptional: "This mini-game is optional. The story continues and unlocked ingredients remain available to buy if you skip it. Win to earn bonus starting stock.",
+    acquisitionUnavailable: "The bonus mini-game is not available yet. The story continues and unlocked ingredients remain available to buy.",
     rewardTitle: "Rewards earned", rewardIngredients: "Ingredients", rewardTechniques: "Techniques", rewardMoney: "Money",
     rewardKoharu: { ingredient: "A new ingredient! What bowl should I make with it?", technique: "A new technique! I want to try it right away!", money: "Now I can stock up!" },
     objectiveHint: {

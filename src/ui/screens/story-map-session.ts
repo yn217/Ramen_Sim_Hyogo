@@ -33,7 +33,7 @@ export interface StoryProgressPort {
   quarantine?(): void;
 }
 
-export type StoryMapCommandReason = EventResult["reason"] | RegionVisitResult["reason"] | "save_failed" | "save_corrupt" | "unknown_event" | "not_in_season" | "acquisition_required";
+export type StoryMapCommandReason = EventResult["reason"] | RegionVisitResult["reason"] | "save_failed" | "save_corrupt" | "unknown_event" | "not_in_season";
 export interface StoryMapCommandResult { applied: boolean; reason: StoryMapCommandReason; state: StoryProgress }
 
 /** Facts the game (cooking / contest systems) holds; the map never invents them. */
@@ -219,9 +219,8 @@ export class StoryMapSession {
     // Seasonal events: only while running, and each year/season is its own occurrence (an earlier year never blocks this one).
     const occurrence = this.options.calendar ? seasonalOccurrence((event as { repeat?: { mode?: string; season?: string; occurrenceKey?: string } }).repeat, this.options.calendar, this.gameDay) : null;
     if (occurrence && !occurrence.active) return { applied: false, reason: "not_in_season", state: before };
-    // Ingredient acquisition is a separate optional side activity; complete the narrative rewards now.
-    const storyEvent = { ...event, rewards: (event.rewards ?? []).filter((reward) => reward.kind !== "unlockIngredient") };
-    const result = trial.complete(storyEvent, occurrence?.occurrenceId ?? "once", {
+    // Story events and their ingredient unlocks always progress without requiring the optional mini-game.
+    const result = trial.complete(event, occurrence?.occurrenceId ?? "once", {
       gameDay: this.gameDay,
       completedDialogues: event.dialogueId ? [event.dialogueId] : [],
       ...(facts ? { completedRecipeExperiments: facts.completedRecipeExperiments, completedContestEntries: facts.completedContestEntries } : {}),

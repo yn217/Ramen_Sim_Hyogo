@@ -49,7 +49,7 @@ export interface EventContext {
 
 export interface EventResult {
   applied: boolean;
-  reason: "applied" | "already_applied" | "requirements_not_met" | "objective_not_met" | "invalid_reward" | "invalid_game_day" | "acquisition_required";
+  reason: "applied" | "already_applied" | "requirements_not_met" | "objective_not_met" | "invalid_reward" | "invalid_game_day";
   state: EventState;
 }
 

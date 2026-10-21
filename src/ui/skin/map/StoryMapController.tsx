@@ -96,6 +96,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const [hint, setHint] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const [acquisition, setAcquisition] = useState<StoryAcquisitionSession<HarvestTimingState> | undefined>();
+  const [acquisitionStarted, setAcquisitionStarted] = useState(false);
   const [acquisitionInfo, setAcquisitionInfo] = useState<{ eventId: string; eventTitle: string; target: string; targetIngredientId: string; targetImage?: string; backgroundSrc?: string; rewards: { id: string; name: string; amount: number; image?: string }[] } | undefined>();
   const [acquisitionRevision, setAcquisitionRevision] = useState(0);
   const session = useMemo(
@@ -156,12 +157,24 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
           <button type="button" style={btn} onClick={() => { const eventId = retryAcquisitionEventId; setRetryAcquisitionEventId(undefined); setPlaying(eventId); }}>{notices.retryAcquisition}</button>
         </div>
       ) : null}
-      {acquisition && acquisitionInfo ? (
+      {acquisition && acquisitionInfo && !acquisitionStarted ? (
+        <div role="dialog" aria-modal="true" data-role="story.acquisition-choice" style={{ ...modal, color: "#4a2d17" }}>
+          <div style={{ ...toast, position: "static", transform: "none", width: "min(760px, 88vw)" }}>
+            <strong>{acquisitionInfo.target}</strong>
+            <p>{notices.acquisitionOptional}</p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "calc(var(--u) * 12)" }}>
+              <button type="button" style={btn} onClick={() => { setAcquisition(undefined); setAcquisitionInfo(undefined); setRetryAcquisitionEventId(undefined); }}>{notices.skipAcquisition}</button>
+              <button type="button" style={btn} onClick={() => setAcquisitionStarted(true)}>{notices.playAcquisition}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {acquisition && acquisitionInfo && acquisitionStarted ? (
         <StoryEventPresentation key={`acquisition:${acquisitionInfo.eventTitle}`} lang={lang} eventTitle={acquisitionInfo.eventTitle} preset="minigame" mode="portrait" reducedMotion={prefersReduced}>
           <HarvestTimingScene acquisition={acquisition} lang={lang} targetName={acquisitionInfo.target} targetIngredientId={acquisitionInfo.targetIngredientId} rewards={acquisitionInfo.rewards}
             {...(acquisitionInfo.backgroundSrc ? { backgroundSrc: acquisitionInfo.backgroundSrc } : {})}
             {...(acquisitionInfo.targetImage ? { targetImage: acquisitionInfo.targetImage } : {})}
-            onCancel={() => { setRetryAcquisitionEventId(acquisitionInfo.eventId); setAcquisition(undefined); setAcquisitionInfo(undefined); setPlaying(null); }}
+            onCancel={() => { setRetryAcquisitionEventId(acquisitionInfo.eventId); setAcquisition(undefined); setAcquisitionInfo(undefined); setAcquisitionStarted(false); setPlaying(null); }}
             onCommitted={() => {
               const loaded = port.load();
               if (loaded.status !== "ok") { setSaveError("save_load_failed"); return; }
@@ -171,6 +184,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
               setAcquisitionRevision((value) => value + 1);
               setAcquisition(undefined);
               setAcquisitionInfo(undefined);
+              setAcquisitionStarted(false);
               setRetryAcquisitionEventId(undefined);
               setPlaying(null);
               setReward(summary);
@@ -197,9 +211,8 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
             }
             if ((result.applied || result.reason === "already_applied") && activeEvent) {
               const current = session.state();
-              const hasPendingAcquisition = activeEvent.rewards?.some((item) =>
-                item.kind === "unlockIngredient" && item.id !== undefined && !current.unlockedIngredientIds.includes(item.id));
-              if (hasPendingAcquisition) {
+              const hasOptionalBonus = activeEvent.rewards?.some((item) => item.kind === "unlockIngredient");
+              if (hasOptionalBonus) {
                 const config = findStoryAcquisition(activeEvent.id);
                 const pending = port.createAcquisition?.(activeEvent, {
                   completedDialogues: activeEvent.dialogueId ? [activeEvent.dialogueId] : [],
@@ -221,6 +234,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
                     }),
                   });
                   setAcquisition(pending);
+                  setAcquisitionStarted(false);
                 } else {
                   // Missing mini-game content must never hold back the narrative.
                   setHint(notices.acquisitionUnavailable);

@@ -12,11 +12,10 @@ export function createStoryHarvestAcquisition(game: Pick<GameSession, "commitSto
   if (!mapping) return undefined;
   const definition = createHarvestTimingDefinition(loadHarvestTimingConfig(harvestConfig));
   if (mapping.gameId !== definition.gameId) throw new Error("acquisition_game_mismatch");
-  const unlocked = new Set(game.snapshot.storyProgress?.unlockedIngredientIds ?? []);
   return new StoryAcquisitionSession(game, {
     definition, event, slotId, eventContext, occurrenceId: "once",
     context: { eventId: event.id, ingredientId: mapping.contextIngredientId },
-    rewardPolicy: () => pendingStoryAcquisitionStock(mapping, [...unlocked])
+    rewardPolicy: () => pendingStoryAcquisitionStock(mapping)
       .map(({ id, amount }) => ({ kind: `ingredient:${id}`, amount })),
   });
 }

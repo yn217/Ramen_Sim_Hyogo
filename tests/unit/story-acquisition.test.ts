@@ -37,12 +37,12 @@ function completedSession(sessionId = "session-1") {
   return completed.value;
 }
 
-it("adds optional acquisition stock after the story event without replaying event rewards, and is idempotent after reload", () => {
+it("adds optional bonus stock after normal event unlocks without replaying event rewards, once after reload", () => {
   const port = new MemorySavePort();
   const session = new GameSession(createNewGame(catalog, 10), port);
   expect(session.completeEvent(event, "once", { completedDialogues: ["dialogue.PRO001"] }).applied).toBe(true);
   expect(session.snapshot.inventory.money).toBe(14);
-  expect(session.snapshot.storyProgress?.unlockedIngredientIds).not.toContain(context.ingredientId);
+  expect(session.snapshot.storyProgress?.unlockedIngredientIds).toContain(context.ingredientId);
   const completed = completedSession();
   const input = {
     transactionId: "acquire:PRO001:ingredient.onion",

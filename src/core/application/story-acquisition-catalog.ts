@@ -15,13 +15,11 @@ export function findStoryAcquisition(eventId: string): StoryAcquisitionDefinitio
   return STORY_ACQUISITIONS.find((entry) => entry.eventId === eventId);
 }
 
-/** Grants only first-time unlocks, so the reward preview always matches the eventual atomic commit. */
+/** Optional bonus bundle; event unlocks are independent and do not reduce this reward. */
 export function pendingStoryAcquisitionStock(
   acquisition: StoryAcquisitionDefinition,
-  unlockedIngredientIds: readonly string[],
+  _unlockedIngredientIds: readonly string[] = [],
 ): Array<{ id: string; amount: number }> {
-  const unlocked = new Set(unlockedIngredientIds);
   return Object.entries(acquisition.initialStock)
-    .filter(([id]) => !unlocked.has(id))
     .map(([id, amount]) => ({ id, amount }));
 }

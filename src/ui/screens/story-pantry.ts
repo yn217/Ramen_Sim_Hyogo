@@ -16,14 +16,13 @@ import { BasicStockRestockService } from "../../systems/trade/basic-stock-restoc
  */
 export const STORY_VENDOR_ID = "vendor.story_pantry";
 
-export function buildStoryOffers(catalogue: PrototypeCatalogue, completedEventIds: readonly string[], unlockedIngredientIds: readonly string[]): Record<string, IngredientOffer> {
+export function buildStoryOffers(catalogue: PrototypeCatalogue, completedEventIds: readonly string[]): Record<string, IngredientOffer> {
   const offers: Record<string, IngredientOffer> = {};
-  const unlocked = new Set(unlockedIngredientIds);
   for (const item of catalogue.ingredients) {
     if (!Number.isSafeInteger(item.costCoinsPerReference) || item.costCoinsPerReference < 0) throw new Error(`invalid_pack_price:${item.id}`);
     const id = storyOfferId(item.id);
-    // Event completion alone is not proof of acquisition: the Story mini-game transaction must also have unlocked it.
-    offers[id] = { id, ingredientId: item.id, unitPrice: item.costCoinsPerReference, vendorId: STORY_VENDOR_ID, stock: null, available: completedEventIds.includes(item.unlockEventId) && unlocked.has(item.id), reasonKey: "trade.offer.locked" };
+    // Event completion unlocks normal procurement; the optional mini-game only grants bonus starting stock.
+    offers[id] = { id, ingredientId: item.id, unitPrice: item.costCoinsPerReference, vendorId: STORY_VENDOR_ID, stock: null, available: completedEventIds.includes(item.unlockEventId), reasonKey: "trade.offer.locked" };
   }
   return offers;
 }
@@ -35,7 +34,7 @@ export type PantryResult = { ok: true; session: GameSession; code: "applied" | "
 function runOnTrial(session: GameSession, savePort: SavePort, slotId: string, catalogue: PrototypeCatalogue, command: GameCommand, restock?: BasicStockRestockService): PantryResult {
   let offers: Record<string, IngredientOffer>;
   try {
-    offers = buildStoryOffers(catalogue, session.snapshot.storyProgress?.completedEventIds ?? [], session.snapshot.storyProgress?.unlockedIngredientIds ?? []);
+    offers = buildStoryOffers(catalogue, session.snapshot.storyProgress?.completedEventIds ?? []);
   } catch (error) { return { ok: false, reason: error instanceof Error ? error.message : "invalid_catalogue" }; }
   const before = session.snapshot;
   const trial = session.fork({ ...before, catalog: { ...before.catalog, offers } }, savePort, restock);
@@ -52,9 +51,11 @@ export function buyStoryPacks(session: GameSession, savePort: SavePort, slotId: 
 
 /** Once per game day; only grants what the starter recipe is short of, and only when it is actually short. */
 export function rescueStoryPacks(session: GameSession, savePort: SavePort, slotId: string, catalogue: PrototypeCatalogue, starterPacks: Record<string, number>): PantryResult {
-  const unlocked = new Set(session.snapshot.storyProgress?.unlockedIngredientIds ?? []);
-  // Recovery is replenishment, never a substitute for the first acquisition mini-game.
-  if (Object.keys(starterPacks).some((id) => !unlocked.has(id))) return { ok: false, reason: "locked" };
+  const completedEvents = new Set(session.snapshot.storyProgress?.completedEventIds ?? []);
+  const required = new Set(catalogue.ingredients.map((item) => item.id));
+  if (Object.keys(starterPacks).some((id) => !required.has(id) || !completedEvents.has(catalogue.ingredients.find((item) => item.id === id)!.unlockEventId))) {
+    return { ok: false, reason: "locked" };
+  }
   const restock = new BasicStockRestockService({ schemaVersion: 1, requiredRecipeQuantities: starterPacks });
   return runOnTrial(session, savePort, slotId, catalogue, { type: "BASIC_STOCK_RESTOCK", transactionId: `story-rescue:day-${session.snapshot.gameDay}` }, restock);
 }
