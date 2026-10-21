@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { LocalStorageEconomySavePort, LocalStorageGameSavePort } from "../../src/systems/save/local-storage-game-save.js";
+import { emptyRecipe } from "../../src/systems/cooking/domain.js";
+import { createInventory } from "../../src/systems/ingredients/inventory.js";
+import type { GameState } from "../../src/core/state/types.js";
 
 class FakeStorage implements Storage {
   private readonly data = new Map<string, string>();
@@ -10,6 +13,21 @@ class FakeStorage implements Storage {
   key(i: number): string | null { return [...this.data.keys()][i] ?? null; }
   removeItem(k: string): void { this.data.delete(k); }
   setItem(k: string, v: string): void { if (this.failWrites) throw new Error("quota"); this.data.set(k, v); }
+}
+
+function validSaveRecord(savedAt = "2026-10-20T00:00:00.000Z") {
+  const state: GameState = {
+    schemaVersion: 1,
+    contentVersion: "v1",
+    gameDay: 1,
+    inventory: createInventory(),
+    recipe: emptyRecipe(),
+    recipeRevision: 0,
+    catalog: { offers: {}, ingredients: {}, techniques: {} },
+    tasting: {},
+    appliedCommands: {},
+  };
+  return { schemaVersion: 1, contentVersion: "v1", savedAt, state };
 }
 
 describe("LocalStorage save adapters", () => {
@@ -38,8 +56,28 @@ describe("LocalStorage save adapters", () => {
     game.quarantine("story");
     storage.setItem("ramen-sim-hyogo:game:story", "{bad-2");
     game.quarantine("story");
-    expect(storage.getItem("ramen-sim-hyogo:game:story.corrupt")).toBe("{bad-1");
-    expect(storage.getItem("ramen-sim-hyogo:game:story.corrupt.1")).toBe("{bad-2");
+    expect(storage.getItem("ramen-sim-hyogo:game-corrupt:story")).toBe("{bad-1");
+    expect(storage.getItem("ramen-sim-hyogo:game-corrupt:story.1")).toBe("{bad-2");
+    expect(game.listSlots()).toEqual(["story"]);
+  });
+  it("keeps legitimate save slot IDs ending in legacy quarantine suffixes visible", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    storage.setItem("ramen-sim-hyogo:game:story", "{broken");
+    game.write("story.corrupt", validSaveRecord());
+    game.write("story.corrupt.1", validSaveRecord("2026-10-20T00:00:01.000Z"));
+
+    game.quarantine("story");
+
+    expect(game.listSlots()).toEqual(["story", "story.corrupt", "story.corrupt.1"]);
+    expect(storage.getItem("ramen-sim-hyogo:game-corrupt:story")).toBe("{broken");
+  });
+  it("does not expose parseable but structurally invalid legacy quarantine copies after the source slot changes", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    game.write("story", validSaveRecord());
+    storage.setItem("ramen-sim-hyogo:game:story.corrupt", JSON.stringify({ schemaVersion: 1, contentVersion: "v1", savedAt: "2026-10-20T00:00:00.000Z", state: {} }));
+
     expect(game.listSlots()).toEqual(["story"]);
   });
   it("keeps the previous slot when a write fails", () => {

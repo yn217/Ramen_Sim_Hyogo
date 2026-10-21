@@ -78,6 +78,7 @@ const CONTEST_ID = "contest.five_land";
 export function StoryKitchenPanel({ port, catalogue, rules, startingRecipe, contests, calendar, completedEventIds, lang, text, onChanged }: StoryKitchenPanelProps) {
   const [, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [pendingPurchase, setPendingPurchase] = useState<{ ingredientId: string; transactionId: string } | null>(null);
   const [tasteCount, setTasteCount] = useState(0);
   const [entryCount, setEntryCount] = useState(0);
   const [serving, setServing] = useState(false);
@@ -127,11 +128,33 @@ export function StoryKitchenPanel({ port, catalogue, rules, startingRecipe, cont
           <li key={id} data-ingredient={id} data-owned={stock[id] ?? 0} data-required={required[id] ?? 0} data-missing={missing[id] ?? 0}>
             {nameOf(id)}: {stock[id] ?? 0} {lang === "ja" ? "パック" : "packs"}{required[id] ? ` / ${lang === "ja" ? "必要" : "need"} ${required[id]}` : ""}
             {catalogue.ingredients.some((item) => item.id === id) ? <button type="button" data-role={`story.buy.${id}`} style={{ marginLeft: "0.5rem" }}
-              onClick={() => { const r = port.buyPacks(catalogue, { ingredientId: id, quantity: 1, transactionId: `buy:${port.gameDay}:${id}:${crypto.randomUUID()}` }); if (r.ok) ok(); else fail(r.reason); }}>
+              onClick={() => { setError(null); setPendingPurchase({ ingredientId: id, transactionId: `buy:${port.gameDay}:${id}:${crypto.randomUUID()}` }); }}>
               {lang === "ja" ? "1パック買う" : "Buy 1 pack"}</button> : null}
           </li>
         ))}
       </ul>
+      {pendingPurchase ? (() => {
+        const item = catalogue.ingredients.find((entry) => entry.id === pendingPurchase.ingredientId);
+        if (!item) return null;
+        const title = lang === "ja" ? "食材を購入しますか？" : "Confirm ingredient purchase";
+        const confirm = () => {
+          const result = port.buyPacks(catalogue, { ingredientId: pendingPurchase.ingredientId, quantity: 1, transactionId: pendingPurchase.transactionId });
+          if (result.ok) { setPendingPurchase(null); ok(); } else fail(result.reason);
+        };
+        return <div role="alertdialog" aria-modal="true" aria-labelledby="story-purchase-title" data-role="story.purchase-confirm" style={{ border: "2px solid #8b6139", borderRadius: "0.5rem", padding: "0.8rem", background: "#fff8e9" }}>
+          <strong id="story-purchase-title">{title}</strong>
+          <p data-role="story.purchase-summary" style={{ margin: "0.4rem 0" }}>
+            {nameOf(item.id)} — {lang === "ja" ? `1パック ${item.costCoinsPerReference} G / 所持金 ${port.money} G` : `1 pack: ${item.costCoinsPerReference} G / Money: ${port.money} G`}
+          </p>
+          {port.money < item.costCoinsPerReference ? <p role="status">{lang === "ja" ? "所持金が足りません" : "Not enough money"}</p> : null}
+          <button type="button" data-role="story.purchase-confirm.accept" disabled={port.money < item.costCoinsPerReference} onClick={confirm}>
+            {lang === "ja" ? "購入を確定" : "Confirm purchase"}
+          </button>
+          <button type="button" data-role="story.purchase-confirm.cancel" onClick={() => setPendingPurchase(null)}>
+            {lang === "ja" ? "キャンセル" : "Cancel"}
+          </button>
+        </div>;
+      })() : null}
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
         <button type="button" data-role="story.rescue" onClick={() => { const r = port.rescuePacks(catalogue, starter); if (r.ok) ok(); else fail(r.reason); }}>{lang === "ja" ? "救済パックをもらう(1日1回)" : "Rescue packs (once a day)"}</button>
         <button type="button" data-role="story.taste" disabled={Object.keys(missing).length > 0}
