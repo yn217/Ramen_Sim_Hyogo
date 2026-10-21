@@ -1,0 +1,33 @@
+{
+  "id": "NSC055",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc016_with_nsc051_noodle_arrangement_reference",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc055",
+  "sourceAssets": ["NSC016", "NSC051", "BWL021", "BRO002", "NDL002"],
+  "vesselId": "vessel.black_glaze_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO002",
+  "noodleVisualAssetId": "NDL002",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "seed": null,
+  "geometryMaskAssetId": "NSC011",
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 63, "top": 174, "rightExclusive": 1500, "bottomExclusive": 862 }
+  },
+  "bytes": 1177073,
+  "sha256": "90106c4144fe091402eb86777c58a16eaf0753b3b3c6dfabe164a1cb08ab398c",
+  "reviewNotes": [
+    "The milky ivory chicken-paitan broth and straight-center medium-thick noodles form one inseparable RGBA image.",
+    "The center noodles remain aligned and parallel; the NSC011 liquid mask constrains the image to BWL021 in Pixi.",
+    "Pixi runtime visual acceptance remains pending; draft only, release and rights approval pending."
+  ]
+}

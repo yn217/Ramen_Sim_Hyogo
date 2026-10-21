@@ -4,10 +4,11 @@ import { prototypeVesselMask } from "./prototype-data.js";
 
 export interface TastingPixiStageProps extends TastingStageProps {
   vesselLabel: string;
+  compositePendingLabel: string;
 }
 
 /** Read-only Pixi dish stage for the committed recipe reveal; it never writes back to the cooking session. */
-export function TastingPixiStage({ vesselLabel, ...stage }: TastingPixiStageProps) {
+export function TastingPixiStage({ vesselLabel, compositePendingLabel, ...stage }: TastingPixiStageProps) {
   return <PlatingCanvas
     recipe={stage.recipe}
     presentationMode="tasting"
@@ -15,6 +16,7 @@ export function TastingPixiStage({ vesselLabel, ...stage }: TastingPixiStageProp
     selectedSlotId={null}
     vesselMask={prototypeVesselMask}
     vesselLabel={vesselLabel}
+    compositePendingLabel={compositePendingLabel}
     onDragStart={() => false}
     onDragMove={() => ({ x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false })}
     onDragEnd={() => { throw new Error("tasting_view_only"); }}

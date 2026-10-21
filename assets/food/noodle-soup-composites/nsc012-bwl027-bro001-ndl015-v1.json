@@ -1,0 +1,33 @@
+{
+  "id": "NSC012",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_bwl027_and_nsc003",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc012",
+  "sourceAssets": ["BWL027", "NSC003", "BRO001", "NDL015"],
+  "vesselId": "vessel.tamba_ware_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO001",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "seed": null,
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 114, "top": 144, "rightExclusive": 1468, "bottomExclusive": 858 }
+  },
+  "bytes": 1304974,
+  "sha256": "aed86aad12a3d55bce93564b06cfcd93cb196d6627572bc79ee8d5b116133ae9",
+  "reviewNotes": [
+    "One inseparable BRO001 clear-chicken-broth and NDL015 noodle image; no separate broth or noodle runtime layer.",
+    "Center strands are long, straight, and parallel along the vessel's long axis; only the liquid perimeter follows the oval perspective.",
+    "Generated with transparent background and no bowl or toppings; Pixi fits visible alpha into the Tamba-ware liquid surface.",
+    "Draft runtime art only; Pixi fit, foreground occlusion, visual acceptance, third-party rights, and release approval remain pending."
+  ]
+}

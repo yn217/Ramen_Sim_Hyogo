@@ -1,0 +1,34 @@
+{
+  "id": "NSC008",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc003",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc008",
+  "sourceAssets": ["BWL019", "NSC003", "BRO005", "NDL015"],
+  "vesselId": "vessel.ivory_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO005",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC003",
+  "seed": null,
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 62, "top": 87, "rightExclusive": 1504, "bottomExclusive": 904 }
+  },
+  "bytes": 1821210,
+  "sha256": "684f014dc2928830459d492b6ccf8c5b2bc4598fe9f6c384c574930a22e2734a",
+  "reviewNotes": [
+    "One inseparable BRO005 beef-consommé and NDL015 fine-noodle image; no separate broth or noodle rendering.",
+    "Dominant center strands are long, straight, dense, and parallel; the outer ellipse follows the ivory bowl's liquid perspective.",
+    "Pixi clips the composite to NSC003's shared BWL019 liquid geometry mask.",
+    "Draft runtime art only; visual fit, broth color acceptance, third-party rights, and release approval remain pending."
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "NSC004",
+  "version": 2,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_v1",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc004-v2",
+  "sourceAssets": ["BWL006", "CMP011", "BRO009", "NDL015"],
+  "vesselId": "vessel.divided_platter",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO001",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-platter-v1",
+  "renderFitMode": "vessel-canvas",
+  "renderScale": 0.92,
+  "renderOffsetY": -0.024,
+  "supersedes": "NSC004 v1",
+  "seed": null,
+  "canvas": {
+    "width": 1254,
+    "height": 1254,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 56, "top": 326, "rightExclusive": 1228, "bottomExclusive": 1044 }
+  },
+  "bytes": 1167765,
+  "sha256": "3332e5f4d88cc5975d647b704c1ec8868886b9f2bb685559ef48a4a51effba82",
+  "reviewNotes": [
+    "The center noodles remain straight and parallel; only the outside food contour follows the divided platter compartments.",
+    "One inseparable PNG contains noodles and broth in the main well plus the broth-only upper-right well; the lower-right compartment remains empty.",
+    "Food silhouette was authored with more clearance from the platter perimeter; Pixi additionally renders at 0.92 scale with a small upward offset for vessel alignment.",
+    "Draft only; visual fit, release, and rights approval are pending."
+  ]
+}

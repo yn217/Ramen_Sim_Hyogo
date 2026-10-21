@@ -1,0 +1,33 @@
+{
+  "id": "NSC031",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc027",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc031",
+  "sourceAssets": ["NSC027", "BWL017", "BRO004", "NDL015"],
+  "vesselId": "vessel.indigo_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO004",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v2",
+  "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC027",
+  "seed": null,
+  "canvas": {
+    "width": 1860,
+    "height": 845,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 21, "top": 136, "rightExclusive": 1834, "bottomExclusive": 720 }
+  },
+  "bytes": 1377720,
+  "sha256": "38ce26eb045c5375497af9e918b2bcd554ca7ee2ebf68048eee7c3367eff4607",
+  "reviewNotes": [
+    "One inseparable image contains pale amber BRO004 seafood dashi and long straight parallel NDL015 center noodles.",
+    "Derived from NSC027 and uses it as the geometry mask so the BWL017 liquid contour stays fixed.",
+    "Broth color difference requires human visual acceptance. Draft only; Pixi review, release, and rights approval remain pending."
+  ]
+}

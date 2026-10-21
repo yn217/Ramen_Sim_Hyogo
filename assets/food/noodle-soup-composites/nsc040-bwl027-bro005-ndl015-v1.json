@@ -1,0 +1,33 @@
+{
+  "id": "NSC040",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc012",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc040",
+  "sourceAssets": ["NSC012", "BWL027", "BRO005", "NDL015"],
+  "vesselId": "vessel.tamba_ware_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO005",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC012",
+  "seed": null,
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 116, "top": 142, "rightExclusive": 1467, "bottomExclusive": 859 }
+  },
+  "bytes": 1271013,
+  "sha256": "360c8f4d6a5f65d16c67528c97c75961cad0020e32388183498b66a0bbbd4009",
+  "reviewNotes": [
+    "One inseparable image contains clear deep-amber BRO005 consommé and straight parallel NDL015 center noodles.",
+    "Derived from NSC012; Pixi uses its Tamba-specific liquid geometry mask.",
+    "Draft only; composed fit, human acceptance, distribution, and rights approval remain pending."
+  ]
+}

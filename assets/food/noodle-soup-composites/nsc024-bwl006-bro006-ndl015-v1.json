@@ -1,0 +1,35 @@
+{
+  "id": "NSC024",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc004_bwl006_bro001_ndl015",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc024",
+  "sourceAssets": ["NSC004", "BWL006", "BRO006", "NDL015"],
+  "vesselId": "vessel.divided_platter",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO006",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-platter-v1",
+  "renderFitMode": "vessel-canvas",
+  "renderScale": 0.92,
+  "renderOffsetY": -0.024,
+  "geometryMaskAssetId": "NSC004",
+  "seed": null,
+  "canvas": {
+    "width": 1254,
+    "height": 1254,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 53, "top": 324, "rightExclusive": 1229, "bottomExclusive": 1046 }
+  },
+  "bytes": 1265711,
+  "sha256": "17f0cab1070a18d9412d8d438316b6147c17f112d2bc66c301eaed12d110acd6",
+  "reviewNotes": [
+    "One inseparable image contains BRO006 miso broth and NDL015 straight parallel noodles in the main compartment, plus broth-only miso in the upper-right well; the lower-right well remains empty.",
+    "Uses the NSC004 whole-vessel alpha shape as a canvas-aligned geometry mask to preserve the same compartment silhouette as the other BWL006 broth variants.",
+    "Draft only; Pixi render review, human visual acceptance, release, and rights approval remain pending."
+  ]
+}

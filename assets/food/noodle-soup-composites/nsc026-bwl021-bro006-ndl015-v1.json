@@ -1,0 +1,33 @@
+{
+  "id": "NSC026",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc016_bwl021_bro002_ndl015",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc026",
+  "sourceAssets": ["NSC016", "BWL021", "BRO006", "NDL015", "NSC011"],
+  "vesselId": "vessel.black_glaze_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO006",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC011",
+  "seed": null,
+  "canvas": {
+    "width": 1561,
+    "height": 1008,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 63, "top": 174, "rightExclusive": 1500, "bottomExclusive": 861 }
+  },
+  "bytes": 1424399,
+  "sha256": "566607aa58f1a71ea61c5c03fe55e86b1472b95fa6c261884a5aeb9ebbb58d6b",
+  "reviewNotes": [
+    "One inseparable image contains BRO006 miso soup and NDL015 straight parallel noodles; no split soup/noodle layers are used.",
+    "Uses the NSC011 black-glaze bowl alpha as a geometry mask so miso and paitan variants share the same authored liquid contour.",
+    "Draft only; Pixi render review, human visual acceptance, release, and rights approval remain pending."
+  ]
+}

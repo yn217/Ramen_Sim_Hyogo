@@ -1,0 +1,33 @@
+{
+  "id": "NSC060",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc042_with_nsc055_noodle_arrangement_reference",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc060",
+  "sourceAssets": ["NSC042", "NSC055", "BWL021", "BRO003", "NDL002"],
+  "vesselId": "vessel.black_glaze_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO003",
+  "noodleVisualAssetId": "NDL002",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "seed": null,
+  "geometryMaskAssetId": "NSC011",
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 64, "top": 170, "rightExclusive": 1498, "bottomExclusive": 866 }
+  },
+  "bytes": 1429839,
+  "sha256": "16e1311877fcc36576723327675f6f46b8f3083cd2e3f2256f7944403e44043c",
+  "reviewNotes": [
+    "The creamy tonkotsu broth and straight-center medium-thick noodles form one inseparable RGBA image.",
+    "The center noodle strands are long and parallel along the black-glaze bowl long axis; NSC011 constrains the image to the BWL021 liquid surface in Pixi.",
+    "Pixi runtime visual acceptance remains pending; draft only, release and rights approval pending."
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "NSC030",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc027",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc030",
+  "sourceAssets": ["NSC027", "BWL017", "BRO006", "NDL015"],
+  "vesselId": "vessel.indigo_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO006",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v2",
+  "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC027",
+  "seed": null,
+  "canvas": {
+    "width": 1860,
+    "height": 845,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 22, "top": 134, "rightExclusive": 1835, "bottomExclusive": 719 }
+  },
+  "bytes": 1487562,
+  "sha256": "13066d2fd136315e59f37140aadba7cd8fd3ae4c53fd96eb034573fae05c4888",
+  "reviewNotes": [
+    "One inseparable image contains BRO006 miso soup and long straight parallel NDL015 center noodles.",
+    "Derived from NSC027 and uses it as the geometry mask so the BWL017 liquid contour stays fixed.",
+    "Draft only; Pixi rendering check, human visual acceptance, release, and rights approval remain pending."
+  ]
+}

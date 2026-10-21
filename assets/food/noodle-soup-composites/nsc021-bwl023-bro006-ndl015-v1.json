@@ -1,0 +1,33 @@
+{
+  "id": "NSC021",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc002_bwl023_bro001_ndl015",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc021",
+  "sourceAssets": ["NSC002", "BWL023", "BRO006", "NDL015"],
+  "vesselId": "vessel.french_soup_plate",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO006",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v2",
+  "renderFitMode": "liquid-surface",
+  "seed": null,
+  "geometryMaskAssetId": "NSC002",
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 76, "top": 141, "rightExclusive": 1489, "bottomExclusive": 900 }
+  },
+  "bytes": 1564752,
+  "sha256": "f74fc4dd0fd805a298ce4eed3438e5e087f684da7844d67073843a3939a05373",
+  "reviewNotes": [
+    "BRO006 miso broth and NDL015 straight-center noodles are a single inseparable image.",
+    "Measured silhouette differs from NSC002 shallow-plate geometry by at most three pixels; runtime uses NSC002 as the clipping mask.",
+    "Pixi runtime screenshot and visual acceptance are pending; draft only, release and rights approval pending."
+  ]
+}

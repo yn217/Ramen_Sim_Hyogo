@@ -1,0 +1,34 @@
+{
+  "id": "NSC013",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": false,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc012_bwl027_bro006_ndl015",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc013",
+  "sourceAssets": ["NSC012", "BWL027", "BRO006", "NDL015"],
+  "vesselId": "vessel.tamba_ware_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO006",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "seed": null,
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 69, "top": 107, "rightExclusive": 1503, "bottomExclusive": 893 }
+  },
+  "bytes": 1488165,
+  "sha256": "23a61a37a2f429a9d47ea0e76519ef18baf30024bda376eadd093e2e9e3e9413",
+  "supersededByAssetId": "NSC015",
+  "reviewNotes": [
+    "One inseparable BRO006 miso broth and NDL015 noodle image; no separate broth or noodle runtime layer.",
+    "Center strands are long, straight and parallel along the bowl's long axis; only the liquid perimeter follows the oval perspective.",
+    "Superseded by NSC015 because the measured alpha bounds did not match the BWL027 vessel-specific master closely enough; retained for traceability and excluded from runtime selection.",
+    "Draft runtime art only; visual acceptance, third-party rights, and release approval remain pending."
+  ]
+}
