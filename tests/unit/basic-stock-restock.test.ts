@@ -38,6 +38,7 @@ it.each([
   {},
   { schemaVersion: 2, requiredRecipeQuantities: { soup: 1 } },
   { schemaVersion: 1, requiredRecipeQuantities: {} },
+  { schemaVersion: 1, requiredRecipeQuantities: { "": 1 } },
   { schemaVersion: 1, requiredRecipeQuantities: { " ": 1 } },
   { schemaVersion: 1, requiredRecipeQuantities: { " soup ": 1 } },
   { schemaVersion: 1, requiredRecipeQuantities: { soup: 0 } },
