@@ -14,7 +14,7 @@ export function loadBasicStockRestockPolicy(source: unknown): BasicStockRestockP
     throw new Error("invalid_restock_policy");
   }
   const entries = Object.entries(value.requiredRecipeQuantities);
-  if (entries.length === 0 || entries.some(([id, quantity]) => id.length === 0 || id.trim() !== id || !Number.isSafeInteger(quantity) || (quantity ?? 0) <= 0)) {
+  if (entries.length === 0 || entries.some(([id, quantity]) => id.length === 0 || id.trim() !== id || id === "__proto__" || !Number.isSafeInteger(quantity) || (quantity ?? 0) <= 0)) {
     throw new Error("invalid_restock_policy");
   }
   return { schemaVersion: 1, requiredRecipeQuantities: Object.fromEntries(entries) as Record<IngredientId, number> };
