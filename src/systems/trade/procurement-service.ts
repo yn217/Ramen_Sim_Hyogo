@@ -86,7 +86,7 @@ export class CatalogProcurementService implements ProcurementService {
 
   purchase(state: GameState, request: PurchaseRequest): { state: GameState; result: PurchaseResult } {
     const { transactionId, offerId, quantity } = request;
-    if (typeof transactionId !== "string" || transactionId.trim().length === 0) return fail(state, "invalid_transaction_id");
+    if (typeof transactionId !== "string" || transactionId.length === 0 || transactionId.trim() !== transactionId) return fail(state, "invalid_transaction_id");
     const offer: IngredientOffer | undefined = Object.hasOwn(state.catalog.offers, offerId) ? state.catalog.offers[offerId] : undefined;
     if (!offer) return fail(state, "conflict");
     const previous = Object.hasOwn(state.inventory.appliedTransactions, transactionId)

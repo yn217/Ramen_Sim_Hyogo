@@ -94,7 +94,7 @@ it("rejects invalid quantities and replays a persisted purchase without a second
   expect(replay.state.shopStocks?.onion).toBe(2);
 });
 
-it.each(["", "   ", "\t\n"]) ("rejects an empty transaction ID (%j) before idempotency lookup without mutating state", (transactionId) => {
+it.each(["", "   ", "\t\n", " padded "]) ("rejects an empty or padded transaction ID (%j) before idempotency lookup without mutating state", (transactionId) => {
   const initial = game();
   const service = new CatalogProcurementService();
   // Even a matching persisted key must not turn an invalid ID into a replay.
