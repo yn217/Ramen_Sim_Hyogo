@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
   release:
     types:
       - published
@@ -18,7 +19,7 @@ concurrency:
 
 jobs:
   release-readiness:
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
     name: Release asset gate
     runs-on: ubuntu-24.04
     timeout-minutes: 10
