@@ -51,6 +51,19 @@ it("edits broth source, broth volume, and noodles independently with history and
   expect(loaded.snapshot.recipe.noodles).toEqual(edited.noodles);
 });
 
+it("rejects a structurally incomplete cooking save with a stable error", () => {
+  const port = new MemoryPrototypeCookingSavePort();
+  port.write("missing-inventory", {
+    schemaVersion: 3,
+    rulesVersion: rules.rulesVersion,
+    savedAt: "2026-10-21T00:00:00.000Z",
+    state: { recipe: recipes[0] } as never,
+  });
+
+  expect(() => PrototypeCookingSession.load(port, "missing-inventory", catalogue, rules, new Set(["PRO001", "PRO002"])))
+    .toThrow("invalid_cooking_save");
+});
+
 it("rejects a blank vessel id atomically before editing or persisting the recipe", () => {
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
   const before = session.snapshot;
