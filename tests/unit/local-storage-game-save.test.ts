@@ -31,6 +31,13 @@ describe("LocalStorage save adapters", () => {
     storage.setItem("ramen-sim-hyogo:game:bad", "{nope");
     expect(() => game.read("bad")).toThrow("save_json_invalid");
   });
+  it("ignores malformed encoded foreign keys while listing valid slots", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    game.write("valid", { schemaVersion: 1 } as never);
+    storage.setItem("ramen-sim-hyogo:game:%E0%A4%A", "{}");
+    expect(game.listSlots()).toEqual(["valid"]);
+  });
   it("quarantines bad data without listing backups as playable slots or overwriting earlier backups", () => {
     const storage = new FakeStorage();
     const game = new LocalStorageGameSavePort(storage);
