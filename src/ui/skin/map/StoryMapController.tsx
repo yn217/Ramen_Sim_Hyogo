@@ -132,6 +132,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   }, [session, startNewStory]);
   const vm = buildFiveRegionMapViewModel(REGIONS, EVENTS, { completedEventIds: progress.completedEventIds, unlockedIngredientIds: progress.unlockedIngredientIds, occurrenceHistory: progress.occurrenceHistory ?? [], visitedRegions: progress.visitedRegions ?? {} }, (k) => dict[k] ?? k, selected,
     { lockedLabel: "???", ingredientVisuals: VISUALS, seasons: SEASONS, cookableIngredientIds: COOKABLE, gameDay, objectiveFacts: objectiveFacts ?? NO_FACTS });
+  const saveIdentity = port.saveIdentity;
 
   const overlay = (
     <>
@@ -188,7 +189,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   );
 
   return (
-    <FiveRegionMapScreen reducedMotion={prefersReduced} vm={vm} selectedId={selected} onSelect={setSelected}
+    <FiveRegionMapScreen reducedMotion={prefersReduced} vm={vm} {...(saveIdentity !== undefined ? { saveIdentity } : {})} selectedId={selected} onSelect={setSelected}
       onVisit={(id) => { session.visit(id); sync(); }}
       onPlayEvent={(id) => { if (status === "ready") setPlaying(id); }}
       onRequestObjective={(event) => {

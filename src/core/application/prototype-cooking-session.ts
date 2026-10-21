@@ -53,6 +53,8 @@ export class PrototypeCookingSession {
     inventoryPolicy?: PrototypeCookingSnapshot["inventoryPolicy"],
   ): PrototypeCookingSession {
     const record = loadPrototypeCooking(port, slotId, rules.rulesVersion);
+    const storedState = record.state;
+    if (!isPrototypeCookingSnapshotShape(storedState)) throw new Error("invalid_cooking_save");
     const storedPolicy = record.state.inventoryPolicy ?? "finite";
     const restoredPolicy = inventoryPolicy ?? storedPolicy;
     const session = new PrototypeCookingSession(record.state.recipe, record.state.inventory.quantitiesGrams, catalogue, rules, unlockedEventIds, restoredPolicy);
@@ -400,6 +402,18 @@ export class PrototypeCookingSession {
     if (!Number.isInteger(index) || index < 0 || index >= this.state.recipe.seasonings.length) throw new Error("seasoning_index_out_of_range");
     return this.state.recipe.seasonings[index]!;
   }
+}
+
+function isPrototypeCookingSnapshotShape(value: unknown): value is PrototypeCookingSnapshot {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const snapshot = value as Partial<PrototypeCookingSnapshot>;
+  const inventory = snapshot.inventory;
+  return Boolean(
+    snapshot.recipe && typeof snapshot.recipe === "object" && !Array.isArray(snapshot.recipe) &&
+    inventory && typeof inventory === "object" && !Array.isArray(inventory) &&
+    inventory.quantitiesGrams && typeof inventory.quantitiesGrams === "object" && !Array.isArray(inventory.quantitiesGrams) &&
+    inventory.appliedTransactions && typeof inventory.appliedTransactions === "object" && !Array.isArray(inventory.appliedTransactions),
+  );
 }
 
 function diffRecipe(previous: PrototypeCookingSnapshot["recipe"], current: PrototypeCookingSnapshot["recipe"]): string[] {
