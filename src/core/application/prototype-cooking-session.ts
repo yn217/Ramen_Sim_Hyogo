@@ -376,7 +376,7 @@ export class PrototypeCookingSession {
       tastingHistory = [...tastingHistory, entry];
     }
     this.state = { ...this.state, inventory, lastEvaluation: evaluation, tastingHistory };
-    return evaluation;
+    return structuredClone(evaluation);
   }
 
   tastingFeedback(options: { customerPreference?: PreferenceProfile; policies?: TasteFeedbackPolicies } = {}): TasteFeedback {
