@@ -203,6 +203,19 @@ describe("ASSET03 manifest content integrity", () => {
     });
     expect(findings.map((finding) => finding.code)).toEqual(["invalid_declared_sha256", "invalid_declared_bytes"]);
   });
+
+  it("rejects a single-file digest declaration for a multi-file deliverable", () => {
+    const findings = inspectDeclaredIntegrity({
+      id: "EFX001",
+      declared: { sha256: "a".repeat(64) },
+      files: [
+        { path: "assets/effects/efx001/frame_000.png", sha256: "b".repeat(64), bytes: 10 },
+        { path: "assets/effects/efx001/frame_001.png", sha256: "c".repeat(64), bytes: 10 },
+      ],
+    });
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: "error", code: "ambiguous_declared_sha256_scope" });
+  });
 });
 
 describe("ASSET03 pipeline CLI options", () => {

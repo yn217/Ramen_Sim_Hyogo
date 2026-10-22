@@ -161,7 +161,9 @@ export function inspectDeclaredIntegrity({ id, declared, files }) {
   if (declared.sha256 != null) {
     if (typeof declared.sha256 !== "string" || !/^[a-f\d]{64}$/i.test(declared.sha256)) {
       add("invalid_declared_sha256", "manifest sha256 must be a 64-character hexadecimal digest");
-    } else if (files.length === 1 && files[0].sha256.toLowerCase() !== declared.sha256.toLowerCase()) {
+    } else if (files.length !== 1) {
+      add("ambiguous_declared_sha256_scope", `manifest sha256 applies to one file, but the deliverable contains ${files.length}; no aggregate-hash contract is defined`);
+    } else if (files[0].sha256.toLowerCase() !== declared.sha256.toLowerCase()) {
       add("declared_sha256_mismatch", `manifest declares ${declared.sha256.toLowerCase()}, file hashes to ${files[0].sha256.toLowerCase()}`);
     }
   }
