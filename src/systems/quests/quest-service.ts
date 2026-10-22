@@ -95,7 +95,7 @@ export class QuestService {
       visited.add(id);
     };
     ids.forEach(visit);
-    this.definitions = definitions.map((quest) => ({
+    this.definitions = definitions.map((quest: QuestDefinition) => ({
       ...quest,
       conditions: quest.conditions.map((condition) => ({ ...condition })),
       prerequisiteIds: [...quest.prerequisiteIds],
