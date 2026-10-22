@@ -120,6 +120,30 @@ it("does not mutate the input state", () => {
   expect(next.quantities).not.toBe(state.quantities);
 });
 
+it("isolates returned service results from the committed ledger on first commit and replay", () => {
+  const service = new CustomerService(archetypes, menu);
+  const planned = plan(service);
+  const first = service.commitDay(planned, stocked(1, 2));
+  const committed = structuredClone(first.state);
+  expect(first.result.served.length).toBeGreaterThan(0);
+  expect(first.result.unserved.length).toBeGreaterThan(0);
+  first.result.served[0]!.quantity = 99;
+  first.result.unserved[0]!.quantity = 99;
+  first.result.ingredientConsumed.noodle = 99;
+  first.result.feedback[0]!.textKey = "caller.changed";
+  first.result.revenue = 0;
+  expect(first.state).toEqual(committed);
+
+  const replay = service.commitDay(planned, first.state);
+  expect(replay.code).toBe("already_applied");
+  expect(replay.state).toBe(first.state);
+  expect(replay.result).toEqual(committed.serviceDays[planned.gameDay]);
+  replay.result.feedback.length = 0;
+  replay.result.served.length = 0;
+  expect(first.state).toEqual(committed);
+  expect(service.commitDay(planned, first.state).result).toEqual(committed.serviceDays[planned.gameDay]);
+});
+
 it("returns the existing result for the same transaction and rejects a different plan on the same day", () => {
   const service = new CustomerService(archetypes, menu);
   const planned = plan(service, { reputation: 10 });
@@ -173,7 +197,8 @@ it("commits a zero-customer day with no sales and no stock change", () => {
   expect(code).toBe("applied");
   expect(result).toMatchObject({ served: [], unserved: [], revenue: 0, fameDelta: 0, reputationDelta: 0 });
   expect(next.quantities).toEqual(state.quantities);
-  expect(next.serviceDays[1]).toBe(result);
+  expect(next.serviceDays[1]).toEqual(result);
+  expect(next.serviceDays[1]).not.toBe(result);
 });
 
 it("leaves unknown recipes and unknown customer types unserved", () => {

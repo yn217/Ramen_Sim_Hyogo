@@ -260,7 +260,7 @@ export class CustomerService {
     const transactionId = `service:${plan.gameDay}:${plan.menuRevision}:${plan.seed}`;
     const existing = state.serviceDays[plan.gameDay];
     if (existing) {
-      if (existing.transactionId === transactionId) return { state, result: existing, code: "already_applied" };
+      if (existing.transactionId === transactionId) return { state, result: structuredClone(existing), code: "already_applied" };
       throw new Error("day_already_committed");
     }
 
@@ -323,6 +323,6 @@ export class CustomerService {
       reputation: Math.max(0, state.reputation + reputationDelta),
       serviceDays: { ...state.serviceDays, [plan.gameDay]: result },
     };
-    return { state: nextState, result, code: "applied" };
+    return { state: nextState, result: structuredClone(result), code: "applied" };
   }
 }
