@@ -112,6 +112,25 @@ it("preserves already unlocked ingredients when a stale progress snapshot is sav
   expect(session.snapshot.storyProgress?.unlockedIngredientIds).toContain("ingredient.onion");
 });
 
+it("rejects malformed region visits without corrupting the existing story save", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  session.save("story-slot");
+  const savedBefore = port.read("story-slot");
+  const stateBefore = session.snapshot;
+  const malformed = {
+    completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 10,
+    visitedRegions: { "region.aoko": { firstVisitedGameDay: Number.NaN, visitIds: ["visit-aoko"] } },
+  };
+
+  expect(session.commitStoryProgress(malformed, "story-slot")).toEqual({ ok: false, reason: "invalid_save_record" });
+  expect(port.read("story-slot")).toEqual(savedBefore);
+  expect(session.snapshot).toEqual(stateBefore);
+  const loaded = GameSession.load(port, "story-slot").snapshot;
+  expect(loaded.storyProgress).toEqual(stateBefore.storyProgress);
+  expect(loaded.inventory).toEqual(stateBefore.inventory);
+});
+
 it("connects edit, purchase, save and load without losing the draft", () => {
   const port = new MemorySavePort();
   const session = new GameSession(createNewGame(catalog, 10), port);
