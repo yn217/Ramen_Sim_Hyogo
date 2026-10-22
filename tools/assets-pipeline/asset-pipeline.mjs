@@ -153,6 +153,29 @@ export function inspectCompositeTuples(assets) {
   return findings.sort((left, right) => compare(left.id ?? "", right.id ?? ""));
 }
 
+/** Checks manifest-declared content identity against the bytes already hashed by the report. */
+export function inspectDeclaredIntegrity({ id, declared, files }) {
+  const findings = [];
+  const add = (code, detail) => findings.push({ id: id ?? null, path: files.length === 1 ? files[0].path : null, severity: "error", code, detail });
+  if (!declared || !Array.isArray(files) || files.length === 0) return findings;
+  if (declared.sha256 != null) {
+    if (typeof declared.sha256 !== "string" || !/^[a-f\d]{64}$/i.test(declared.sha256)) {
+      add("invalid_declared_sha256", "manifest sha256 must be a 64-character hexadecimal digest");
+    } else if (files.length === 1 && files[0].sha256.toLowerCase() !== declared.sha256.toLowerCase()) {
+      add("declared_sha256_mismatch", `manifest declares ${declared.sha256.toLowerCase()}, file hashes to ${files[0].sha256.toLowerCase()}`);
+    }
+  }
+  if (declared.bytes != null) {
+    if (!Number.isSafeInteger(declared.bytes) || declared.bytes < 0) {
+      add("invalid_declared_bytes", "manifest bytes must be a non-negative safe integer");
+    } else {
+      const actualBytes = files.reduce((sum, file) => sum + file.bytes, 0);
+      if (actualBytes !== declared.bytes) add("declared_bytes_mismatch", `manifest declares ${declared.bytes} bytes, deliverables total ${actualBytes}`);
+    }
+  }
+  return findings;
+}
+
 function compositeTuple(asset) {
   return {
     vesselId: asset.vesselId,
@@ -214,6 +237,7 @@ export async function runAssetPipeline({ manifestPath, repositoryRoot, decodeAlp
     }
     const assetFindings = inspectAssetFiles({ id: entry.id, deliverable: entry.deliverable, declaredFormat, files: inspections });
     findings.push(...assetFindings);
+    findings.push(...inspectDeclaredIntegrity({ id: entry.id, declared, files: inspections }));
     assets.push({
       id: entry.id,
       category: entry.category,
@@ -282,6 +306,7 @@ export const AssetTool = {
   parseDeclaredFormat,
   inspectAssetFiles,
   inspectCompositeTuples,
+  inspectDeclaredIntegrity,
   renderPipelineMarkdown,
 };
 

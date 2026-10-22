@@ -8,6 +8,7 @@ import {
   AssetTool,
   inspectAssetFiles,
   inspectCompositeTuples,
+  inspectDeclaredIntegrity,
   parseDeclaredFormat,
   readPngHeader,
   runAssetPipeline,
@@ -183,6 +184,26 @@ describe("ASSET03 noodle-soup composite tuple guard", () => {
   });
 });
 
+describe("ASSET03 manifest content integrity", () => {
+  it("rejects a declared checksum or byte count that differs from the delivered file", () => {
+    const findings = inspectDeclaredIntegrity({
+      id: "NSC900",
+      declared: { sha256: "a".repeat(64), bytes: 100 },
+      files: [{ path: "assets/nsc900.png", sha256: "b".repeat(64), bytes: 120 }],
+    });
+    expect(findings.map((finding) => finding.code)).toEqual(["declared_sha256_mismatch", "declared_bytes_mismatch"]);
+  });
+
+  it("rejects malformed declared integrity metadata", () => {
+    const findings = inspectDeclaredIntegrity({
+      id: "NSC901",
+      declared: { sha256: "not-a-hash", bytes: -1 },
+      files: [{ path: "assets/nsc901.png", sha256: "b".repeat(64), bytes: 1 }],
+    });
+    expect(findings.map((finding) => finding.code)).toEqual(["invalid_declared_sha256", "invalid_declared_bytes"]);
+  });
+});
+
 describe("ASSET03 pipeline on repository fixtures", () => {
   const pixelsRgba = [
     255, 0, 0, 255, 0, 255, 0, 0,
@@ -232,6 +253,16 @@ describe("ASSET03 pipeline on repository fixtures", () => {
     const result = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: root, includeAlphaStats: false });
     expect(result.ok).toBe(false);
     expect(result.findings).toContainEqual(expect.objectContaining({ severity: "error", code: "duplicate_runtime_composite_tuple" }));
+  });
+
+  it("fails the pipeline when declared checksum and byte count do not match the file", async () => {
+    const bytes = makePng(2, 2, pixelsRgba);
+    const root = await repo([
+      { id: "NSC103", status: "draft", deliverable: "assets/nsc103.png", format: "PNG RGBA 2x2", sha256: "a".repeat(64), bytes: bytes.length },
+    ], { "assets/nsc103.png": bytes });
+    const result = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: root, includeAlphaStats: false });
+    expect(result.ok).toBe(false);
+    expect(result.findings).toContainEqual(expect.objectContaining({ severity: "error", code: "declared_sha256_mismatch" }));
   });
 
   it("degrades alpha decoding failures to warnings through the injected port", async () => {
@@ -303,9 +334,9 @@ describe("ASSET03 pipeline on repository fixtures", () => {
     expect(result.summary.total).toBeGreaterThan(0);
     expect(result.summary.releaseEligible).toBe(0);
     expect(errors.length).toBeGreaterThan(0);
-    expect(errors.every((finding) => finding.code === "dimension_mismatch")).toBe(true);
-    expect(errors.some((finding) => finding.id === "BWL001")).toBe(true);
-    expect(errors.some((finding) => finding.id === "CH001")).toBe(true);
+    expect(errors.some((finding) => finding.code === "dimension_mismatch" && finding.id === "BWL001")).toBe(true);
+    expect(errors.some((finding) => finding.code === "dimension_mismatch" && finding.id === "CH001")).toBe(true);
+    expect(errors.some((finding) => finding.code === "invalid_declared_sha256" && finding.id === "NSC026")).toBe(true);
     expect(AssetTool.renderPipelineMarkdown(result)).toContain("errors found");
   }, 20_000);
 });

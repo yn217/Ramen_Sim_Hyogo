@@ -66,6 +66,7 @@ export function inspectAssetFiles(input: {
   files: AssetFileInspection[];
 }): PipelineFinding[];
 export function inspectCompositeTuples(assets: unknown): PipelineFinding[];
+export function inspectDeclaredIntegrity(input: { id: string | null; declared: unknown; files: AssetFileInspection[] }): PipelineFinding[];
 export function runAssetPipeline(options: {
   manifestPath: string;
   repositoryRoot: string;
@@ -81,5 +82,6 @@ export const AssetTool: {
   parseDeclaredFormat: typeof parseDeclaredFormat;
   inspectAssetFiles: typeof inspectAssetFiles;
   inspectCompositeTuples: typeof inspectCompositeTuples;
+  inspectDeclaredIntegrity: typeof inspectDeclaredIntegrity;
   renderPipelineMarkdown: typeof renderPipelineMarkdown;
 };
