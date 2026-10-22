@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AssetTool,
   inspectAssetFiles,
+  inspectCompositeTuples,
   parseDeclaredFormat,
   readPngHeader,
   runAssetPipeline,
@@ -145,6 +146,43 @@ describe("ASSET03 per-asset inspection", () => {
   });
 });
 
+describe("ASSET03 noodle-soup composite tuple guard", () => {
+  const tuple = { vesselId: "vessel.bowl", surfaceRegion: "main", soupVisualAssetId: "BRO001", noodleVisualAssetId: "NDL001", cameraVersion: "oblique-v1" };
+
+  it("ignores a superseded historical candidate when its replacement is active", () => {
+    expect(inspectCompositeTuples([
+      { id: "NSC001", ...tuple, runtimeUse: false, supersededByAssetId: "NSC002" },
+      { id: "NSC002", ...tuple, runtimeUse: true },
+    ])).toEqual([]);
+  });
+
+  it("fails when one tuple has multiple runtime composites", () => {
+    const findings = inspectCompositeTuples([
+      { id: "NSC001", ...tuple, runtimeUse: true },
+      { id: "NSC002", ...tuple, runtimeUse: true },
+    ]);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: "error", code: "duplicate_runtime_composite_tuple" });
+  });
+
+  it("warns about unresolved draft regeneration without failing runtime", () => {
+    const findings = inspectCompositeTuples([
+      { id: "NSC001", ...tuple, runtimeUse: false },
+      { id: "NSC002", ...tuple, runtimeUse: false },
+    ]);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: "warning", code: "duplicate_composite_tuple" });
+  });
+
+  it("keeps different surface regions and camera versions as distinct tuples", () => {
+    expect(inspectCompositeTuples([
+      { id: "NSC001", ...tuple, runtimeUse: true },
+      { id: "NSC002", ...tuple, surfaceRegion: "side", runtimeUse: true },
+      { id: "NSC003", ...tuple, cameraVersion: "oblique-v2", runtimeUse: true },
+    ])).toEqual([]);
+  });
+});
+
 describe("ASSET03 pipeline on repository fixtures", () => {
   const pixelsRgba = [
     255, 0, 0, 255, 0, 255, 0, 0,
@@ -183,6 +221,17 @@ describe("ASSET03 pipeline on repository fixtures", () => {
     const result = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: root });
     expect(result.ok).toBe(false);
     expect(result.findings.some((finding) => finding.code === "dimension_mismatch" && finding.severity === "error")).toBe(true);
+  });
+
+  it("fails the pipeline when one composite tuple has multiple runtime assets", async () => {
+    const shared = { vesselId: "vessel.bowl", soupVisualAssetId: "BRO001", noodleVisualAssetId: "NDL001", cameraVersion: "oblique-v1", runtimeUse: true };
+    const root = await repo([
+      { id: "NSC101", ...shared },
+      { id: "NSC102", ...shared },
+    ], {});
+    const result = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: root, includeAlphaStats: false });
+    expect(result.ok).toBe(false);
+    expect(result.findings).toContainEqual(expect.objectContaining({ severity: "error", code: "duplicate_runtime_composite_tuple" }));
   });
 
   it("degrades alpha decoding failures to warnings through the injected port", async () => {

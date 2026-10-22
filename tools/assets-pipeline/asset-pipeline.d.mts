@@ -65,6 +65,7 @@ export function inspectAssetFiles(input: {
   declaredFormat: DeclaredFormat | null;
   files: AssetFileInspection[];
 }): PipelineFinding[];
+export function inspectCompositeTuples(assets: unknown): PipelineFinding[];
 export function runAssetPipeline(options: {
   manifestPath: string;
   repositoryRoot: string;
@@ -79,5 +80,6 @@ export const AssetTool: {
   readPngHeader: typeof readPngHeader;
   parseDeclaredFormat: typeof parseDeclaredFormat;
   inspectAssetFiles: typeof inspectAssetFiles;
+  inspectCompositeTuples: typeof inspectCompositeTuples;
   renderPipelineMarkdown: typeof renderPipelineMarkdown;
 };

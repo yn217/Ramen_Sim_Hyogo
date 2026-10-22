@@ -113,6 +113,61 @@ export function inspectAssetFiles({ id, deliverable, declaredFormat, files }) {
 }
 
 /**
+ * Finds duplicate vessel × surface × broth × noodle × camera composites.
+ * Explicitly superseded, non-runtime records are treated as history; unresolved
+ * duplicates are warnings, while multiple runtime candidates are errors.
+ */
+export function inspectCompositeTuples(assets) {
+  if (!Array.isArray(assets)) return [];
+  const byId = new Map(assets.filter((asset) => typeof asset?.id === "string").map((asset) => [asset.id, asset]));
+  const groups = new Map();
+  for (const asset of assets) {
+    if (typeof asset?.id !== "string" ||
+        typeof asset.vesselId !== "string" ||
+        typeof asset.soupVisualAssetId !== "string" ||
+        typeof asset.noodleVisualAssetId !== "string") continue;
+    const tuple = compositeTuple(asset);
+    const key = compositeTupleKey(tuple);
+    if (!groups.has(key)) groups.set(key, { tuple, assets: [] });
+    groups.get(key).assets.push(asset);
+  }
+
+  const findings = [];
+  for (const { tuple, assets: candidates } of groups.values()) {
+    const key = compositeTupleKey(tuple);
+    const current = candidates.filter((asset) => {
+      const replacement = typeof asset.supersededByAssetId === "string" ? byId.get(asset.supersededByAssetId) : undefined;
+      return asset.runtimeUse === true || !replacement || compositeTupleKey(compositeTuple(replacement)) !== key;
+    });
+    if (current.length < 2) continue;
+    const runtimeCandidates = current.filter((asset) => asset.runtimeUse === true);
+    const ids = current.map((asset) => asset.id).sort(compare);
+    findings.push({
+      id: ids[0],
+      path: null,
+      severity: runtimeCandidates.length > 1 ? "error" : "warning",
+      code: runtimeCandidates.length > 1 ? "duplicate_runtime_composite_tuple" : "duplicate_composite_tuple",
+      detail: `${JSON.stringify(tuple)} has unresolved candidates ${ids.join(", ")}${runtimeCandidates.length > 1 ? `; runtime candidates: ${runtimeCandidates.map((asset) => asset.id).sort(compare).join(", ")}` : ""}`,
+    });
+  }
+  return findings.sort((left, right) => compare(left.id ?? "", right.id ?? ""));
+}
+
+function compositeTuple(asset) {
+  return {
+    vesselId: asset.vesselId,
+    surfaceRegion: typeof asset.surfaceRegion === "string" ? asset.surfaceRegion : "main",
+    soupVisualAssetId: asset.soupVisualAssetId,
+    noodleVisualAssetId: asset.noodleVisualAssetId,
+    cameraVersion: typeof asset.cameraVersion === "string" ? asset.cameraVersion : "unspecified",
+  };
+}
+
+function compositeTupleKey(tuple) {
+  return tuple ? JSON.stringify([tuple.vesselId, tuple.surfaceRegion, tuple.soupVisualAssetId, tuple.noodleVisualAssetId, tuple.cameraVersion]) : "";
+}
+
+/**
  * Runs the verification pipeline. Ports:
  * - decodeAlpha(bytes) -> {width,height,alpha}: pixel decoder (default: RGBA 8-bit PNG decoder)
  * - deriveMask(alpha,width,height) -> mask | null: optional occupancy-mask derivation
@@ -129,6 +184,7 @@ export async function runAssetPipeline({ manifestPath, repositoryRoot, decodeAlp
   const report = await buildAssetReport({ manifestPath: manifestAbsolute, repositoryRoot: root });
   const findings = [];
   const assets = [];
+  findings.push(...inspectCompositeTuples(Array.isArray(manifest.assets) ? manifest.assets : []));
 
   for (const entry of report.assets) {
     const declared = entry.id ? declaredById.get(entry.id) : undefined;
@@ -225,6 +281,7 @@ export const AssetTool = {
   readPngHeader,
   parseDeclaredFormat,
   inspectAssetFiles,
+  inspectCompositeTuples,
   renderPipelineMarkdown,
 };
 
