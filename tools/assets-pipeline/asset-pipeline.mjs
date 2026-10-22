@@ -72,7 +72,11 @@ export function inspectAssetFiles({ id, deliverable, declaredFormat, files }) {
     if (/\.(?:ogg|opus)$/i.test(file.path)) {
       if (!file.audio) add("error", "audio_metadata_missing", file.path, "Ogg audio metadata was not inspected");
       else if (file.audio.status === "invalid") add("error", "invalid_ogg_stream", file.path, file.audio.issue ?? "invalid Ogg stream");
-      else if (file.audio.status === "unsupported") add("error", "unsupported_ogg_codec", file.path, `unsupported codec: ${file.audio.codec}`);
+      else if (file.audio.status === "unsupported") {
+        const unsupportedLayout = file.audio.issue === "ogg_multiple_logical_streams_unsupported";
+        add("error", unsupportedLayout ? "unsupported_ogg_layout" : "unsupported_ogg_codec", file.path,
+          unsupportedLayout ? "multiple logical Ogg streams are not inspected" : `unsupported codec: ${file.audio.codec}`);
+      }
       else add("info", "audio_metadata", file.path, `${file.audio.codec}, ${file.audio.channelCount} channel(s), ${file.audio.sampleRateHz} Hz, ${file.audio.durationSeconds}s`);
       continue;
     }

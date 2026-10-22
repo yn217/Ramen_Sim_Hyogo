@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildAssetReport, writeAssetReport } from "../../tools/assets/report-manifest.mjs";
+import { inspectAssetFiles } from "../../tools/assets-pipeline/asset-pipeline.mjs";
 
 const temporaryRoots: string[] = [];
 async function fixture() {
@@ -26,12 +27,13 @@ async function fixture() {
   return { root, manifestPath };
 }
 
-function oggPage({ granule, sequence, packet }: { granule: number; sequence: number; packet: Buffer }) {
+function oggPage({ granule, sequence, packet, serial = 1, flags = 0 }: { granule: number; sequence: number; packet: Buffer; serial?: number; flags?: number }) {
   const header = Buffer.alloc(28);
   header.write("OggS", 0, "ascii");
   header[4] = 0;
+  header[5] = flags;
   header.writeBigUInt64LE(BigInt(granule), 6);
-  header.writeUInt32LE(1, 14);
+  header.writeUInt32LE(serial, 14);
   header.writeUInt32LE(sequence, 18);
   header[26] = 1;
   header[27] = packet.length;
@@ -102,6 +104,38 @@ describe("ASSET03 deterministic report", () => {
     });
     const gapAudio = report.assets.find((asset) => asset.id === "AUDIO-GAP")?.files[0]?.audio;
     expect(gapAudio).toMatchObject({ status: "invalid", issue: "ogg_page_sequence_gap" });
+  });
+
+  it("reports multi-logical-stream Ogg as unsupported, while keeping it blocked by the asset pipeline", async () => {
+    const { root, manifestPath } = await fixture();
+    const identification = Buffer.alloc(30);
+    identification[0] = 1;
+    identification.write("vorbis", 1, "ascii");
+    identification[11] = 2;
+    identification.writeUInt32LE(48000, 12);
+    const chainedStream = Buffer.concat([
+      oggPage({ granule: 0, sequence: 0, packet: identification, serial: 1, flags: 2 }),
+      oggPage({ granule: 48000, sequence: 1, packet: Buffer.from([0]), serial: 1, flags: 4 }),
+      oggPage({ granule: 0, sequence: 0, packet: identification, serial: 2, flags: 2 }),
+      oggPage({ granule: 48000, sequence: 1, packet: Buffer.from([0]), serial: 2, flags: 4 }),
+    ]);
+    await writeFile(path.join(root, "assets", "chained.ogg"), chainedStream);
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    manifest.assets.push({ id: "AUDIO-CHAINED", status: "draft", deliverable: "assets/chained.ogg" });
+    await writeFile(manifestPath, JSON.stringify(manifest));
+
+    const report = await buildAssetReport({ manifestPath, repositoryRoot: root });
+    const audio = report.assets.find((asset) => asset.id === "AUDIO-CHAINED")?.files[0]?.audio;
+    if (!audio) throw new Error("missing chained Ogg inspection result");
+    expect(audio).toMatchObject({ status: "unsupported", issue: "ogg_multiple_logical_streams_unsupported", durationSeconds: null });
+
+    const findings = inspectAssetFiles({
+      id: "AUDIO-CHAINED",
+      deliverable: "assets/chained.ogg",
+      declaredFormat: null,
+      files: [{ path: "assets/chained.ogg", sha256: "unused", bytes: chainedStream.byteLength, audio }],
+    });
+    expect(findings).toContainEqual(expect.objectContaining({ severity: "error", code: "unsupported_ogg_layout" }));
   });
 
   it.each([0, 312, 3840])("subtracts Opus pre-skip %i from the zero-origin playback duration", async (preSkip) => {
