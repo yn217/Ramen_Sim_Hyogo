@@ -36,11 +36,32 @@ describe("BALSIM01 determinism", () => {
 
   it("records the measurement conditions in the report", () => {
     const report = run(scenarioById("sim.30d.seed2"));
-    expect(report.measurement).toMatchObject({ scenarioId: "sim.30d.seed2", seed: 2, gameDays: 30, strategyId: "fair_price_top_menu" });
+    expect(report.measurement).toMatchObject({ scenarioId: "sim.30d.seed2", seed: 2, gameDays: 30, initialMoney: 1000, scenarioFlags: [], strategyId: "fair_price_top_menu" });
     expect(report.rulesVersion).toContain("cooking-prototype-0.2.0");
     expect(report.rulesVersion).toContain("customer-rules-v1");
     expect(report.rulesVersion).toContain("pricing-rules-v1");
     expect(report.measurement.dataHash).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("records initial money and scenario flags so reports retain the complete scenario inputs", () => {
+    const base = scenarioById("sim.30d.seed1");
+    const report = run(base);
+    const changedScenario = { ...base, initialMoney: base.initialMoney + 1, scenarioFlags: ["zero-stock-start"] };
+    const changed = run(changedScenario);
+
+    expect(changed.measurement).toMatchObject({
+      scenarioId: base.id,
+      seed: base.seed,
+      gameDays: base.gameDays,
+      initialMoney: base.initialMoney + 1,
+      scenarioFlags: ["zero-stock-start"],
+      strategyId: base.strategyId,
+    });
+    expect(changed.measurement).not.toEqual(report.measurement);
+    expect(changed.warnings).toContain("scenario_flags_unused:zero-stock-start");
+
+    changedScenario.scenarioFlags.push("mutated-after-report");
+    expect(changed.measurement.scenarioFlags).toEqual(["zero-stock-start"]);
   });
 
   it("changes the data hash when the simulation config changes", () => {
