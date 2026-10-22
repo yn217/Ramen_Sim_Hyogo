@@ -74,7 +74,7 @@ it("accepts story ingredient unlocks through the generic story-progress save por
   expect(port.read("story-slot")?.state.storyProgress?.unlockedIngredientIds).toContain("ingredient.onion");
 });
 
-it("allows generic story progress to complete an acquisition event but still rejects forged ingredient unlocks", () => {
+it("allows event-backed story unlocks without the optional mini-game and rejects unbacked unlocks", () => {
   const port = new MemorySavePort();
   const session = new GameSession(createNewGame(catalog, 10), port);
   const progress = {
@@ -87,6 +87,11 @@ it("allows generic story progress to complete an acquisition event but still rej
   expect(session.snapshot.storyProgress?.unlockedIngredientIds).toEqual([]);
   expect(port.read("story-slot")).not.toBeUndefined();
 
+  const eventUnlock = new GameSession(createNewGame(catalog, 10), new MemorySavePort());
+  expect(eventUnlock.commitStoryProgress({ ...progress, unlockedIngredientIds: ["ingredient.chicken_bones", "ingredient.noodles"] }, "event-unlock-slot"))
+    .toEqual({ ok: true });
+  expect(eventUnlock.snapshot.storyProgress?.unlockedIngredientIds).toEqual(["ingredient.chicken_bones", "ingredient.noodles"]);
+
   const legacyState = createNewGame(catalog, 10);
   legacyState.storyProgress = {
     completedEventIds: [], unlockedIngredientIds: ["ingredient.chicken_bones", "ingredient.noodles"],
@@ -96,10 +101,16 @@ it("allows generic story progress to complete an acquisition event but still rej
   expect(legacySession.commitStoryProgress({ ...progress, unlockedIngredientIds: [] }, "legacy-slot")).toEqual({ ok: true });
   expect(legacySession.snapshot.storyProgress?.completedEventIds).toContain("PRO001");
 
-  const forged = new GameSession(createNewGame(catalog, 10), new MemorySavePort());
+  const forgedPort = new MemorySavePort();
+  const forged = new GameSession(createNewGame(catalog, 10), forgedPort);
+  const before = forged.snapshot;
   expect(forged.commitStoryProgress({ ...progress, completedEventIds: [], occurrenceHistory: [], unlockedIngredientIds: ["ingredient.chicken_bones"] }, "forged-slot"))
-    .toEqual({ ok: true });
-  expect(forged.snapshot.storyProgress?.unlockedIngredientIds).toContain("ingredient.chicken_bones");
+    .toEqual({ ok: false, reason: "ingredient_unlock_event_required" });
+  expect(forged.snapshot).toEqual(before);
+  expect(forgedPort.read("forged-slot")).toBeUndefined();
+
+  expect(forged.commitStoryProgress({ ...progress, completedEventIds: ["UNKNOWN"], occurrenceHistory: ["UNKNOWN:once"], unlockedIngredientIds: ["ingredient.unknown"] }, "unknown-unlock-slot"))
+    .toEqual({ ok: false, reason: "ingredient_unlock_event_required" });
 });
 
 it("preserves already unlocked ingredients when a stale progress snapshot is saved", () => {

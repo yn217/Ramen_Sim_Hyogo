@@ -3,6 +3,8 @@ import { createNewGame } from "../../src/systems/shell/title-menu.js";
 import { MemorySavePort } from "../../src/systems/save/save.js";
 import { applyInput, completeSession, createSession, startSession, type MiniGameDefinition } from "../../src/systems/minigames/domain.js";
 import type { GameEvent } from "../../src/systems/events/event-engine.js";
+import storyEvents from "../../data/events/story-events.json" with { type: "json" };
+import { STORY_ACQUISITIONS } from "../../src/core/application/story-acquisition-catalog.js";
 
 const catalog = { offers: {}, ingredients: {}, techniques: {} };
 const definition: MiniGameDefinition<number> = {
@@ -24,6 +26,20 @@ const event: GameEvent = {
     { kind: "money", amount: 4 },
   ],
 };
+
+it("keeps optional-acquisition unlock mappings aligned with actual Story event rewards", () => {
+  const catalog = (storyEvents as { events: GameEvent[] }).events;
+  for (const acquisition of STORY_ACQUISITIONS) {
+    const source = catalog.find((candidate) => candidate.id === acquisition.eventId);
+    expect(source, `missing Story event ${acquisition.eventId}`).toBeDefined();
+    const rewards = new Set((source?.rewards ?? [])
+      .filter((reward) => reward.kind === "unlockIngredient")
+      .map((reward) => reward.id));
+    for (const ingredientId of Object.keys(acquisition.initialStock)) {
+      expect(rewards.has(ingredientId), `${acquisition.eventId} does not unlock ${ingredientId}`).toBe(true);
+    }
+  }
+});
 
 function completedSession(sessionId = "session-1") {
   const created = createSession(definition, sessionId, context);

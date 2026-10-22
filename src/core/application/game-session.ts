@@ -11,6 +11,7 @@ import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/s
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
 import { QuestService, type QuestFacts, type QuestView } from "../../systems/quests/quest-service.js";
 import { commitAcquisitionReward, emptyRewardLedger, type MiniGameContext, type MiniGameDefinition, type MiniGameResult, type MiniGameSession, type RewardPolicy } from "../../systems/minigames/domain.js";
+import { STORY_ACQUISITIONS } from "./story-acquisition-catalog.js";
 
 export class GameSession {
   private editor: RecipeEditor;
@@ -51,8 +52,16 @@ export class GameSession {
   commitStoryProgress(progress: EventState, slotId: string): { ok: true } | { ok: false; reason: string } {
     if (!slotId.trim()) return { ok: false, reason: "save_slot_required" };
     if (!Number.isSafeInteger(progress.money) || progress.money < 0) return { ok: false, reason: "invalid_story_money" };
-    const alreadyCompleted = new Set(this.state.storyProgress?.completedEventIds ?? []);
     const { money, ...storyProgress } = structuredClone(progress);
+    const alreadyUnlocked = new Set(this.state.storyProgress?.unlockedIngredientIds ?? []);
+    const unlocksBackedByCompletedEvents = new Set(
+      STORY_ACQUISITIONS
+        .filter((entry) => storyProgress.completedEventIds.includes(entry.eventId))
+        .flatMap((entry) => Object.keys(entry.initialStock)),
+    );
+    if (storyProgress.unlockedIngredientIds.some((id) => !alreadyUnlocked.has(id) && !unlocksBackedByCompletedEvents.has(id))) {
+      return { ok: false, reason: "ingredient_unlock_event_required" };
+    }
     // Normal progress saves are monotonic for ingredient unlocks. A deliberate new game uses a fresh GameSession.
     storyProgress.unlockedIngredientIds = [...new Set([
       ...(this.state.storyProgress?.unlockedIngredientIds ?? []),
