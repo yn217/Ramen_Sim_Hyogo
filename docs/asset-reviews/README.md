@@ -16,6 +16,20 @@ Related: #141, #142, #119. Snapshot inspected on 2026-10-22 by Codex B.
 
 `single_file_sha256` is the actual file hash when exactly one file was reported. `file_set_sha256` hashes UTF-8 `JSON.stringify(files)` from the existing reporter's sorted file records (`path`, `bytes`, `sha256`); it is not an image hash. Empty optional manifest fields are NOT_DECLARED, not assumed false or approved. Integration status means only that the manifest record exists at the pinned main commit.
 
+To reproduce this CSV from the pinned commit, run the exporter from a clean checkout of that commit. It verifies the manifest and every reported deliverable against the commit's Git tree, refuses untracked/modified/missing local candidates, writes only to stdout, and reads only PNG headers (never pixel content):
+
+```powershell
+node tools/assets/export-review-inventory.mjs --root . --manifest data/assets/asset-manifest.json --source-commit fd709b186e99373a187b6660b79c3b23af4be924
+```
+
+Redirect stdout to a file outside the repository if a saved copy is needed. PNG header fields are inspected only when the manifest deliverable itself is a single `.png` file; files contained in directory deliverables remain `NOT_INSPECTED`.
+
+The focused safety checks use Node's built-in test runner and need no dependency install:
+
+```powershell
+node --test tests/assets/export-review-inventory.test.mjs
+```
+
 Reproduce the physical report without changing source assets:
 
 ```powershell
