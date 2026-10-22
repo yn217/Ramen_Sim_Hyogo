@@ -33,5 +33,24 @@ it.each([{ order: regionIds }, { order: [...regionIds].reverse() }])("tracks the
   });
 
   expect(quest("quest.main.five_regions")).toMatchObject({ progress: 5, target: 5, status: "complete" });
+  expect(quest("quest.main.five_region_clears")).toMatchObject({ progress: 0, target: 5, status: "available" });
+  expect(quest("quest.main.five_land_entry").status).toBe("locked");
+
+  session.trackQuest("quest.main.five_region_clears");
+  const clears = ["AW002", "HA002", "SE002", "TA002", "TB002"];
+  if (order[0] !== regionIds[0]) clears.reverse();
+  clears.forEach((eventId, index) => {
+    // Test accepted event facts independently of the dialogue/objective UI.
+    expect(session.completeEvent({ id: eventId }, "regional-clear").applied).toBe(true);
+    expect(session.completeEvent({ id: eventId }, "regional-clear").applied).toBe(false);
+    expect(quest("quest.main.five_region_clears")).toMatchObject({ progress: index + 1, target: 5 });
+    if (index < 4) expect(quest("quest.main.five_land_entry").status).toBe("locked");
+    if (index === 1) {
+      session.save("regional-clears");
+      session = factory.start("continue", gameCatalog, "regional-clears");
+      expect(quest("quest.main.five_region_clears")).toMatchObject({ progress: 2, target: 5, status: "active" });
+    }
+  });
+  expect(quest("quest.main.five_region_clears")).toMatchObject({ progress: 5, target: 5, status: "complete" });
   expect(quest("quest.main.five_land_entry").status).toBe("available");
 });
