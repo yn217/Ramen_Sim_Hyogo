@@ -204,8 +204,20 @@ export class AudioService {
     this.reconcile();
     const current = this.bgmCurrent;
     if (current !== null && current.cueId === nextCueId) {
+      const owner = options.ownerScene;
+      if (current.ownerScene !== owner) {
+        if (owner === undefined) {
+          // A global request takes ownership away from any scene and invalidates its return path.
+          this.bgmStack.length = 0;
+        } else {
+          // Remember the previous owner even though the cue itself need not restart. This lets
+          // an overlay using the same music return ownership to the scene beneath it.
+          this.bgmStack.push({ cueId: current.cueId, ownerScene: current.ownerScene });
+        }
+        current.ownerScene = owner;
+      }
       // Browsers may reject play() asynchronously after the logical transition. Keep the
-      // current scene, but let the next user-driven request retry the same BGM.
+      // current owner, but let the next user-driven request retry the same BGM.
       if (current.handle === null) {
         current.handle = this.startBgmHandle(nextCueId);
         this.observeBgmFailure(current);
@@ -268,7 +280,12 @@ export class AudioService {
     if (current !== null && current.ownerScene === sceneId) {
       const previous = this.bgmStack.pop();
       if (previous !== undefined) {
-        this.switchBgm(previous.cueId, 0, previous.ownerScene);
+        if (previous.cueId === current.cueId) {
+          // Same-cue scene ownership is logical only; keep the live handle to avoid a restart.
+          current.ownerScene = previous.ownerScene;
+        } else {
+          this.switchBgm(previous.cueId, 0, previous.ownerScene);
+        }
       } else {
         this.killBgm(current);
         this.bgmCurrent = null;
