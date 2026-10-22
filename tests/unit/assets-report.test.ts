@@ -104,6 +104,55 @@ describe("ASSET03 deterministic report", () => {
     expect(gapAudio).toMatchObject({ status: "invalid", issue: "ogg_page_sequence_gap" });
   });
 
+  it.each([0, 312, 3840])("subtracts Opus pre-skip %i from the zero-origin playback duration", async (preSkip) => {
+    const { root, manifestPath } = await fixture();
+    const identification = Buffer.alloc(19);
+    identification.write("OpusHead");
+    identification[8] = 1;
+    identification[9] = 2;
+    identification.writeUInt16LE(preSkip, 10);
+    identification.writeUInt32LE(44100, 12);
+    const comment = Buffer.alloc(16);
+    comment.write("OpusTags");
+    const end = oggPage({ granule: 48000 + preSkip, sequence: 2, packet: Buffer.from([0]) });
+    end[5] = 4;
+    await writeFile(path.join(root, "assets", "sample.opus"), Buffer.concat([
+      oggPage({ granule: 0, sequence: 0, packet: identification }),
+      oggPage({ granule: 0, sequence: 1, packet: comment }),
+      end,
+    ]));
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    manifest.assets.push({ id: "OPUS", status: "draft", deliverable: "assets/sample.opus" });
+    await writeFile(manifestPath, JSON.stringify(manifest));
+
+    const report = await buildAssetReport({ manifestPath, repositoryRoot: root });
+    expect(report.assets.find((asset) => asset.id === "OPUS")?.files[0]?.audio).toMatchObject({
+      status: "inspected", codec: "opus", channelCount: 2, sampleRateHz: 48000, durationSeconds: 1,
+    });
+  });
+
+  it("rejects an Opus end granule below pre-skip", async () => {
+    const { root, manifestPath } = await fixture();
+    const identification = Buffer.alloc(19);
+    identification.write("OpusHead");
+    identification[8] = 1;
+    identification[9] = 2;
+    identification.writeUInt16LE(312, 10);
+    const end = oggPage({ granule: 311, sequence: 1, packet: Buffer.from([0]) });
+    end[5] = 4;
+    await writeFile(path.join(root, "assets", "invalid.opus"), Buffer.concat([
+      oggPage({ granule: 0, sequence: 0, packet: identification }), end,
+    ]));
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    manifest.assets.push({ id: "OPUS", status: "draft", deliverable: "assets/invalid.opus" });
+    await writeFile(manifestPath, JSON.stringify(manifest));
+
+    const report = await buildAssetReport({ manifestPath, repositoryRoot: root });
+    expect(report.assets.find((asset) => asset.id === "OPUS")?.files[0]?.audio).toMatchObject({
+      status: "invalid", issue: "invalid_opus_granule_position", durationSeconds: null,
+    });
+  });
+
   it("writes only an explicit in-repository output and refuses source overwrite", async () => {
     const { root, manifestPath } = await fixture();
     const outputPath = path.join(root, "build", "asset-report.json");

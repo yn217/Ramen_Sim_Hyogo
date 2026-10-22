@@ -76,6 +76,8 @@ export async function inspectOggAudio(filePath) {
   let channelCount = null;
   let sampleRateHz = null;
   let maxGranule = 0n;
+  let opusPreSkip = 0;
+  let endGranule = null;
   let sawPage = false;
   let streamSerial = null;
   let previousSequence = null;
@@ -93,6 +95,7 @@ export async function inspectOggAudio(filePath) {
     sawPage = true;
     const granule = page.readBigUInt64LE(6);
     if (granule !== 0xffffffffffffffffn && granule > maxGranule) maxGranule = granule;
+    if ((page[5] & 4) !== 0 && granule !== 0xffffffffffffffffn) endGranule = granule;
 
     if (codec) return;
     const segmentCount = page[26];
@@ -114,6 +117,7 @@ export async function inspectOggAudio(filePath) {
         } else if (packet.length >= 19 && packet.toString("ascii", 0, 8) === "OpusHead") {
           codec = "opus";
           channelCount = packet[9];
+          opusPreSkip = packet.readUInt16LE(10);
           sampleRateHz = 48000;
         } else {
           // Ogg Opus/Vorbis identification must be the first packet; don't infer from extension.
@@ -149,13 +153,17 @@ export async function inspectOggAudio(filePath) {
     if (!codec || codec === "unsupported" || !channelCount || !sampleRateHz) {
       return { status: "unsupported", container: "ogg", codec: codec ?? "unknown", channelCount, sampleRateHz, durationSeconds: null };
     }
+    // RFC 7845 section 4.3: zero-origin PCM position excludes encoder pre-skip.
+    // Cropped/nonzero-origin streams need packet timing analysis (not performed here).
+    const durationGranule = codec === "opus" ? (endGranule ?? maxGranule) : maxGranule;
+    if (codec === "opus" && durationGranule < BigInt(opusPreSkip)) throw new Error("invalid_opus_granule_position");
     return {
       status: "inspected",
       container: "ogg",
       codec,
       channelCount,
       sampleRateHz,
-      durationSeconds: Number(maxGranule) / sampleRateHz,
+      durationSeconds: Number(durationGranule - BigInt(codec === "opus" ? opusPreSkip : 0)) / sampleRateHz,
     };
   } catch (error) {
     return { status: "invalid", container: "ogg", codec, channelCount, sampleRateHz, durationSeconds: null, issue: error.message };
