@@ -9,6 +9,7 @@ import {
   inspectAssetFiles,
   inspectCompositeTuples,
   inspectDeclaredIntegrity,
+  parsePipelineArgs,
   parseDeclaredFormat,
   readPngHeader,
   runAssetPipeline,
@@ -201,6 +202,14 @@ describe("ASSET03 manifest content integrity", () => {
       files: [{ path: "assets/nsc901.png", sha256: "b".repeat(64), bytes: 1 }],
     });
     expect(findings.map((finding) => finding.code)).toEqual(["invalid_declared_sha256", "invalid_declared_bytes"]);
+  });
+});
+
+describe("ASSET03 pipeline CLI options", () => {
+  it("keeps alpha inspection on by default and supports a header-only mode", () => {
+    expect(parsePipelineArgs([]).includeAlphaStats).toBe(true);
+    expect(parsePipelineArgs(["--headers-only", "--root", "."]).includeAlphaStats).toBe(false);
+    expect(parsePipelineArgs(["--out-dir", "build/assets-check"]).outputDirectory).toBe("build/assets-check");
   });
 });
 

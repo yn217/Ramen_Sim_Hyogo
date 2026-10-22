@@ -331,12 +331,13 @@ async function writeReports(root, outputDirectory, result) {
   return written;
 }
 
-function parseArgs(args) {
-  const result = { manifestPath: "data/assets/asset-manifest.json", outputDirectory: null };
+export function parsePipelineArgs(args) {
+  const result = { manifestPath: "data/assets/asset-manifest.json", outputDirectory: null, includeAlphaStats: true };
   for (let index = 0; index < args.length; index += 1) {
     if (args[index] === "--root" && args[index + 1]) result.repositoryRoot = args[++index];
     else if (args[index] === "--manifest" && args[index + 1]) result.manifestPath = args[++index];
     else if (args[index] === "--out-dir" && args[index + 1]) result.outputDirectory = args[++index];
+    else if (args[index] === "--headers-only") result.includeAlphaStats = false;
     else throw new Error(`Unknown or incomplete argument: ${args[index]}`);
   }
   if (!result.repositoryRoot) result.repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -345,9 +346,9 @@ function parseArgs(args) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const options = parseArgs(process.argv.slice(2));
+    const options = parsePipelineArgs(process.argv.slice(2));
     const root = await realpath(options.repositoryRoot);
-    const result = await runAssetPipeline({ manifestPath: options.manifestPath, repositoryRoot: root });
+    const result = await runAssetPipeline({ manifestPath: options.manifestPath, repositoryRoot: root, includeAlphaStats: options.includeAlphaStats });
     if (options.outputDirectory) {
       process.stdout.write(`${(await writeReports(root, options.outputDirectory, result)).join("\n")}\n`);
     } else {
