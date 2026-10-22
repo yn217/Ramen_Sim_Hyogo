@@ -29,6 +29,8 @@ const event: GameEvent = {
 
 it("keeps optional-acquisition unlock mappings aligned with actual Story event rewards", () => {
   const catalog = (storyEvents as { events: GameEvent[] }).events;
+  const acquisitionEventIds = STORY_ACQUISITIONS.map((entry) => entry.eventId);
+  expect(new Set(acquisitionEventIds).size).toBe(acquisitionEventIds.length);
   for (const acquisition of STORY_ACQUISITIONS) {
     const source = catalog.find((candidate) => candidate.id === acquisition.eventId);
     expect(source, `missing Story event ${acquisition.eventId}`).toBeDefined();
@@ -37,6 +39,15 @@ it("keeps optional-acquisition unlock mappings aligned with actual Story event r
       .map((reward) => reward.id));
     for (const ingredientId of Object.keys(acquisition.initialStock)) {
       expect(rewards.has(ingredientId), `${acquisition.eventId} does not unlock ${ingredientId}`).toBe(true);
+    }
+    expect(Object.keys(acquisition.initialStock).sort()).toEqual([...rewards].sort());
+  }
+  for (const source of catalog) {
+    const unlocked = (source.rewards ?? []).filter((reward) => reward.kind === "unlockIngredient").map((reward) => reward.id);
+    if (unlocked.length) {
+      const acquisition = STORY_ACQUISITIONS.find((entry) => entry.eventId === source.id);
+      expect(acquisition, `missing optional acquisition mapping for ${source.id}`).toBeDefined();
+      expect(Object.keys(acquisition?.initialStock ?? {}).sort()).toEqual([...unlocked].sort());
     }
   }
 });

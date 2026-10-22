@@ -1,12 +1,15 @@
 import { GameSessionStoryProgressPort, STORY_GAME_SAVE_SLOT } from "../../src/ui/screens/game-session-story-progress-port.js";
 import { createNewGame } from "../../src/systems/shell/title-menu.js";
 import { MemorySavePort, type SavePort } from "../../src/systems/save/save.js";
-import type { StoryProgress } from "../../src/ui/screens/story-map-session.js";
+import { StoryMapSession, type StoryProgress } from "../../src/ui/screens/story-map-session.js";
+import storyEvents from "../../data/events/story-events.json" with { type: "json" };
+import type { GameEvent } from "../../src/systems/events/event-engine.js";
 import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
 import { prototypeCatalog, prototypeRecipes, prototypeRules } from "../../src/ui/cooking/prototype-data.js";
 
 const emptyCatalog = { offers: {}, ingredients: {}, techniques: {} };
-const progress = (money = 125, legacyOnionUnlock = false): StoryProgress => ({
+const prologueEvent = (storyEvents as { events: GameEvent[] }).events.find((event) => event.id === "PRO001")!;
+const legacyProgress = (money = 125, legacyOnionUnlock = false): StoryProgress => ({
   completedEventIds: ["PRO001"], unlockedIngredientIds: legacyOnionUnlock ? ["ingredient.onion"] : [], unlockedTechniqueIds: [], flags: ["story.prologue"], money,
   occurrenceHistory: ["PRO001:once"], ingredientUnlockGameDays: legacyOnionUnlock ? { "ingredient.onion": 1 } : {}, techniqueUnlockGameDays: {}, visitedRegions: { "region.suishin": { firstVisitedGameDay: 1, visitIds: ["visit:region.suishin"] } },
 });
@@ -20,19 +23,27 @@ function memoryStorage(initial: Record<string, string> = {}) {
   };
 }
 
-function adapter(savePort: SavePort, storage = memoryStorage()) {
-  return new GameSessionStoryProgressPort({ savePortFactory: () => savePort, legacyStorageFactory: () => storage });
+function adapter(savePort: SavePort, storage = memoryStorage(), initialMoney = 125) {
+  return new GameSessionStoryProgressPort({ savePortFactory: () => savePort, legacyStorageFactory: () => storage, initialMoney });
+}
+
+function advanceStory(story: GameSessionStoryProgressPort): StoryProgress {
+  const regions = ["region.aoko", "region.shionagi", "region.shirashio", "region.setsurei", "region.suishin"].map((id) => ({ id }));
+  const map = new StoryMapSession([prologueEvent], regions, story, { gameDay: 1, initialMoney: story.money });
+  expect(map.playEvent("PRO001").applied).toBe(true);
+  expect(map.visit("region.suishin").applied).toBe(true);
+  return map.state();
 }
 
 it("changes save identity on reload while keeping it stable during ordinary progress", () => {
   const story = adapter(new MemorySavePort());
-  expect(story.load()).toEqual({ status: "empty" });
+  const state = advanceStory(story);
   const firstIdentity = story.saveIdentity;
   expect(firstIdentity).toBe("story-slot-1:1");
-  expect(story.save(progress())).toEqual({ ok: true });
+  expect(story.save(state)).toEqual({ ok: true });
   expect(story.saveIdentity).toBe(firstIdentity);
 
-  expect(story.load()).toEqual({ status: "ok", state: progress() });
+  expect(story.load()).toEqual({ status: "ok", state });
   expect(story.saveIdentity).toBe("story-slot-1:2");
   expect(story.saveIdentity).not.toBe(firstIdentity);
 });
@@ -40,9 +51,8 @@ it("changes save identity on reload while keeping it stable during ordinary prog
 it("stores story progress and money together in the GameSession SavePort and reloads it", () => {
   const savePort = new MemorySavePort();
   const story = adapter(savePort);
-  expect(story.load()).toEqual({ status: "empty" });
-  expect(story.money).toBe(100);
-  expect(story.save(progress())).toEqual({ ok: true });
+  const state = advanceStory(story);
+  expect(story.money).toBe(125);
 
   const record = savePort.read(STORY_GAME_SAVE_SLOT)!;
   expect(record.state.inventory.money).toBe(125);
@@ -50,15 +60,14 @@ it("stores story progress and money together in the GameSession SavePort and rel
   expect(record.state.storyProgress).not.toHaveProperty("money");
 
   const resumed = adapter(savePort);
-  expect(resumed.load()).toEqual({ status: "ok", state: progress() });
+  expect(resumed.load()).toEqual({ status: "ok", state });
   expect(resumed.money).toBe(125);
 });
 
 it("persists the prologue tutorial milestone and skip in the same story SAVE01 slot", () => {
   const savePort = new MemorySavePort();
   const story = adapter(savePort);
-  story.load();
-  expect(story.save(progress())).toEqual({ ok: true });
+  advanceStory(story);
   expect(savePort.read(STORY_GAME_SAVE_SLOT)?.state.tutorialProgress?.completedStepIds).toContain("TUT01_PROLOGUE");
 
   story.setTutorialScene("cooking");
@@ -78,8 +87,7 @@ it("persists the prologue tutorial milestone and skip in the same story SAVE01 s
 it("records only committed story-kitchen commands and unlocks the saved map milestone after tasting", () => {
   const savePort = new MemorySavePort();
   const story = adapter(savePort);
-  story.load();
-  story.save(progress());
+  advanceStory(story);
   story.setTutorialScene("cooking");
   const cooking = new PrototypeCookingSession(prototypeRecipes.find((recipe) => recipe.id === "recipe.prototype.clear_chicken")!, {}, prototypeCatalog, prototypeRules, new Set(), "unlimited");
 
@@ -104,8 +112,7 @@ it("replaces only the story slot on new game and preserves the free-cooking save
   free.gameDay = 9;
   savePort.write("free-slot", { schemaVersion: 1, contentVersion: "phase-1", savedAt: new Date(0).toISOString(), state: free });
   const story = adapter(savePort);
-  story.load();
-  story.save(progress());
+  advanceStory(story);
 
   expect(story.reset({ completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 100 })).toEqual({ ok: true });
   expect(savePort.read(STORY_GAME_SAVE_SLOT)?.state).toMatchObject({ inventory: { money: 100 }, storyProgress: { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [] } });
@@ -115,10 +122,10 @@ it("replaces only the story slot on new game and preserves the free-cooking save
 it("copies a valid legacy story save into the canonical game slot without deleting the source", () => {
   const savePort = new MemorySavePort();
   const oldKey = "ramen-sim.story-map.v1:slot1";
-  const legacy = memoryStorage({ [oldKey]: JSON.stringify({ schemaVersion: 1, state: progress(77, true) }) });
+  const legacy = memoryStorage({ [oldKey]: JSON.stringify({ schemaVersion: 1, state: legacyProgress(77, true) }) });
   const story = adapter(savePort, legacy);
 
-  expect(story.load()).toEqual({ status: "ok", state: progress(77, true) });
+  expect(story.load()).toEqual({ status: "ok", state: legacyProgress(77, true) });
   expect(savePort.read(STORY_GAME_SAVE_SLOT)?.state.inventory.money).toBe(77);
   expect(legacy.getItem(oldKey)).not.toBeNull();
 });
@@ -132,10 +139,10 @@ it("requires explicit quarantine before replacing corrupt GameSession story data
   const story = adapter(savePort);
 
   expect(story.load()).toMatchObject({ status: "corrupt", reason: "invalid_lists" });
-  expect(story.save(progress())).toEqual({ ok: false, reason: "save_corrupt_requires_recovery" });
+  expect(story.save(legacyProgress())).toEqual({ ok: false, reason: "save_corrupt_requires_recovery" });
   story.quarantine();
   expect(savePort.quarantined.get(STORY_GAME_SAVE_SLOT)).toEqual(badRecord);
-  expect(story.save(progress())).toEqual({ ok: true });
+  expect(story.reset({ completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 125 })).toEqual({ ok: true });
   expect(savePort.read(STORY_GAME_SAVE_SLOT)?.state.inventory.money).toBe(125);
 });
 
@@ -144,8 +151,14 @@ it("does not mutate a GameSession when the atomic story-slot write fails", async
   const savePort: SavePort = { read: () => undefined, write: () => { throw new Error("disk_full"); }, listSlots: () => [] };
   const session = new GameSession(createNewGame(emptyCatalog, 50), savePort);
   const before = session.snapshot;
+  const event = prologueEvent;
+  const context = { completedDialogues: ["dialogue.PRO001"], gameDay: 1 };
+  const { EventEngine } = await import("../../src/systems/events/event-engine.js");
+  const progress = new EventEngine({ completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [], money: 50 })
+    .complete(event, "once", context).state;
 
-  expect(session.commitStoryProgress(progress(99), STORY_GAME_SAVE_SLOT)).toEqual({ ok: false, reason: "disk_full" });
+  expect(session.commitStoryProgress(progress, STORY_GAME_SAVE_SLOT, { eventId: event.id, occurrenceId: "once", context }))
+    .toEqual({ ok: false, reason: "disk_full" });
   expect(session.snapshot).toEqual(before);
 });
 
@@ -158,5 +171,5 @@ it("quarantines legacy corrupt JSON only when explicit recovery is requested", (
   expect(legacy.getItem(`${oldKey}.corrupt`)).toBeNull();
   story.quarantine();
   expect(legacy.getItem(`${oldKey}.corrupt`)).toBe("{broken");
-  expect(story.save(progress())).toEqual({ ok: true });
+  expect(story.reset({ completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 125 })).toEqual({ ok: true });
 });

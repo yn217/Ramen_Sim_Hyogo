@@ -2,6 +2,8 @@ import { GameSession } from "../../src/core/application/game-session.js";
 import { createNewGame } from "../../src/systems/shell/title-menu.js";
 import { MemorySavePort } from "../../src/systems/save/save.js";
 import { ExplorationService } from "../../src/systems/map/exploration-service.js";
+import { EventEngine, type EventCompletionProof } from "../../src/systems/events/event-engine.js";
+import { getStoryEvent } from "../../src/core/application/story-acquisition-catalog.js";
 
 const onion = { id: "onion", price: 2, flavor: { umami: 2, salt: 0, aroma: 3, texture: 2 }, compatibleTechniques: ["roast"] };
 const catalog = { offers: { onion: { id: "onion", ingredientId: "onion", unitPrice: 2 } }, ingredients: { onion }, techniques: {} };
@@ -61,36 +63,20 @@ it("keeps legacy events playable when their ingredient reward is already unlocke
   expect(session.snapshot.inventory.money).toBe(15);
 });
 
-it("accepts story ingredient unlocks through the generic story-progress save port", () => {
+it("validates canonical story rewards at the atomic story-progress save boundary", () => {
   const port = new MemorySavePort();
   const session = new GameSession(createNewGame(catalog, 10), port);
-  const progress = {
-    completedEventIds: ["AW001"], unlockedIngredientIds: ["ingredient.onion"], unlockedTechniqueIds: [],
-    flags: [], money: 10, occurrenceHistory: ["AW001:once"],
-  };
+  const event = getStoryEvent("PRO001")!;
+  const context = { completedDialogues: ["dialogue.PRO001"], gameDay: 1 };
+  const progress = new EventEngine({ completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [], money: 10 })
+    .complete(event, "once", context).state;
+  const proof: EventCompletionProof = { eventId: event.id, occurrenceId: "once", context };
 
-  expect(session.commitStoryProgress(progress, "story-slot")).toEqual({ ok: true });
-  expect(session.snapshot.storyProgress?.unlockedIngredientIds).toContain("ingredient.onion");
-  expect(port.read("story-slot")?.state.storyProgress?.unlockedIngredientIds).toContain("ingredient.onion");
-});
-
-it("allows event-backed story unlocks without the optional mini-game and rejects unbacked unlocks", () => {
-  const port = new MemorySavePort();
-  const session = new GameSession(createNewGame(catalog, 10), port);
-  const progress = {
-    completedEventIds: ["PRO001"], unlockedIngredientIds: [], unlockedTechniqueIds: [],
-    flags: [], money: 10, occurrenceHistory: ["PRO001:once"],
-  };
-
-  expect(session.commitStoryProgress(progress, "story-slot")).toEqual({ ok: true });
+  // The canonical prologue event grants its ingredients without creating or requiring a mini-game session.
+  expect(session.commitStoryProgress(progress, "story-slot", proof)).toEqual({ ok: true });
   expect(session.snapshot.storyProgress?.completedEventIds).toContain("PRO001");
-  expect(session.snapshot.storyProgress?.unlockedIngredientIds).toEqual([]);
-  expect(port.read("story-slot")).not.toBeUndefined();
-
-  const eventUnlock = new GameSession(createNewGame(catalog, 10), new MemorySavePort());
-  expect(eventUnlock.commitStoryProgress({ ...progress, unlockedIngredientIds: ["ingredient.chicken_bones", "ingredient.noodles"] }, "event-unlock-slot"))
-    .toEqual({ ok: true });
-  expect(eventUnlock.snapshot.storyProgress?.unlockedIngredientIds).toEqual(["ingredient.chicken_bones", "ingredient.noodles"]);
+  expect(session.snapshot.storyProgress?.unlockedIngredientIds).toEqual(["ingredient.chicken_bones", "ingredient.noodles"]);
+  expect(port.read("story-slot")?.state.storyProgress?.unlockedIngredientIds).toEqual(["ingredient.chicken_bones", "ingredient.noodles"]);
 
   const legacyState = createNewGame(catalog, 10);
   legacyState.storyProgress = {
@@ -98,19 +84,21 @@ it("allows event-backed story unlocks without the optional mini-game and rejects
     unlockedTechniqueIds: [], flags: [], occurrenceHistory: [],
   };
   const legacySession = new GameSession(legacyState, new MemorySavePort());
-  expect(legacySession.commitStoryProgress({ ...progress, unlockedIngredientIds: [] }, "legacy-slot")).toEqual({ ok: true });
+  const legacyProgress = new EventEngine({ ...legacyState.storyProgress, money: 10 }).complete(event, "once", context).state;
+  expect(legacySession.commitStoryProgress(legacyProgress, "legacy-slot", proof)).toEqual({ ok: true });
   expect(legacySession.snapshot.storyProgress?.completedEventIds).toContain("PRO001");
 
   const forgedPort = new MemorySavePort();
   const forged = new GameSession(createNewGame(catalog, 10), forgedPort);
   const before = forged.snapshot;
-  expect(forged.commitStoryProgress({ ...progress, completedEventIds: [], occurrenceHistory: [], unlockedIngredientIds: ["ingredient.chicken_bones"] }, "forged-slot"))
-    .toEqual({ ok: false, reason: "ingredient_unlock_event_required" });
+  expect(forged.commitStoryProgress(progress, "forged-slot"))
+    .toEqual({ ok: false, reason: "story_event_completion_required" });
+  expect(forged.commitStoryProgress(progress, "unverified-proof-slot", { ...proof, context: { gameDay: 1 } }))
+    .toEqual({ ok: false, reason: "story_event_objective_not_met" });
+  expect(forged.commitStoryProgress({ ...progress, unlockedIngredientIds: ["ingredient.fake"] }, "mismatched-proof-slot", proof))
+    .toEqual({ ok: false, reason: "story_event_transition_mismatch" });
   expect(forged.snapshot).toEqual(before);
   expect(forgedPort.read("forged-slot")).toBeUndefined();
-
-  expect(forged.commitStoryProgress({ ...progress, completedEventIds: ["UNKNOWN"], occurrenceHistory: ["UNKNOWN:once"], unlockedIngredientIds: ["ingredient.unknown"] }, "unknown-unlock-slot"))
-    .toEqual({ ok: false, reason: "ingredient_unlock_event_required" });
 });
 
 it("preserves already unlocked ingredients when a stale progress snapshot is saved", () => {

@@ -3,7 +3,7 @@ import type { GameState, CommandResult } from "../state/types.js";
 import { RecipeEditor, type RecipeCommand, type RecipeEditorState } from "../../systems/cooking/recipes/recipe-editor.js";
 import { RecipeHistory } from "../../systems/cooking/history/recipe-history.js";
 import { loadGame, saveGame, type SavePort, type SaveRecord } from "../../systems/save/save.js";
-import { EventEngine, type EventState, type GameEvent, type EventContext, type EventResult } from "../../systems/events/event-engine.js";
+import { EventEngine, type EventState, type GameEvent, type EventContext, type EventCompletionProof, type EventResult } from "../../systems/events/event-engine.js";
 import { ExplorationService, type RegionVisitResult } from "../../systems/map/exploration-service.js";
 import type { BasicStockRestockService } from "../../systems/trade/basic-stock-restock.js";
 import { TutorialService, type TutorialStep, type TutorialServiceOptions } from "../../systems/tutorial/tutorial-service.js";
@@ -11,7 +11,7 @@ import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/s
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
 import { QuestService, type QuestFacts, type QuestView } from "../../systems/quests/quest-service.js";
 import { commitAcquisitionReward, emptyRewardLedger, type MiniGameContext, type MiniGameDefinition, type MiniGameResult, type MiniGameSession, type RewardPolicy } from "../../systems/minigames/domain.js";
-import { STORY_ACQUISITIONS } from "./story-acquisition-catalog.js";
+import { getStoryEvent } from "./story-acquisition-catalog.js";
 
 export class GameSession {
   private editor: RecipeEditor;
@@ -49,24 +49,51 @@ export class GameSession {
   }
 
   /** Persist map-owned EventState and its wallet in one SavePort write; memory changes only after the write succeeds. */
-  commitStoryProgress(progress: EventState, slotId: string): { ok: true } | { ok: false; reason: string } {
+  commitStoryProgress(progress: EventState, slotId: string, completion?: EventCompletionProof): { ok: true } | { ok: false; reason: string } {
     if (!slotId.trim()) return { ok: false, reason: "save_slot_required" };
     if (!Number.isSafeInteger(progress.money) || progress.money < 0) return { ok: false, reason: "invalid_story_money" };
-    const { money, ...storyProgress } = structuredClone(progress);
-    const alreadyUnlocked = new Set(this.state.storyProgress?.unlockedIngredientIds ?? []);
-    const unlocksBackedByCompletedEvents = new Set(
-      STORY_ACQUISITIONS
-        .filter((entry) => storyProgress.completedEventIds.includes(entry.eventId))
-        .flatMap((entry) => Object.keys(entry.initialStock)),
-    );
-    if (storyProgress.unlockedIngredientIds.some((id) => !alreadyUnlocked.has(id) && !unlocksBackedByCompletedEvents.has(id))) {
-      return { ok: false, reason: "ingredient_unlock_event_required" };
+    const current = this.state.storyProgress ?? { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
+    const currentAsEventState = { ...structuredClone(current), money: this.state.inventory.money };
+    if (completion) {
+      if (!completion.eventId || !completion.occurrenceId.trim()) return { ok: false, reason: "invalid_story_event_completion" };
+      const event = getStoryEvent(completion.eventId);
+      if (!event) return { ok: false, reason: "unknown_story_event" };
+      const result = new EventEngine(currentAsEventState).complete(event, completion.occurrenceId, {
+        ...completion.context,
+        gameDay: this.state.gameDay,
+      });
+      if (!result.applied) return { ok: false, reason: `story_event_${result.reason}` };
+      if (JSON.stringify(result.state) !== JSON.stringify(progress)) return { ok: false, reason: "story_event_transition_mismatch" };
+    } else {
+      const monotonicLists: Array<keyof Pick<EventState, "completedEventIds" | "unlockedIngredientIds" | "unlockedTechniqueIds" | "flags" | "occurrenceHistory">> = [
+        "completedEventIds", "unlockedIngredientIds", "unlockedTechniqueIds", "flags", "occurrenceHistory",
+      ];
+      const addsUnverifiedFacts = monotonicLists.some((field) =>
+        (progress[field] ?? []).some((value) => !(currentAsEventState[field] ?? []).includes(value)),
+      );
+      const addsOrChangesUnlockDays = ([
+        [progress.ingredientUnlockGameDays ?? {}, currentAsEventState.ingredientUnlockGameDays ?? {}],
+        [progress.techniqueUnlockGameDays ?? {}, currentAsEventState.techniqueUnlockGameDays ?? {}],
+      ] as const).some(([incoming, existing]) => Object.entries(incoming).some(([id, day]) => existing[id] !== day));
+      if (progress.money !== currentAsEventState.money || addsUnverifiedFacts || addsOrChangesUnlockDays) {
+        return { ok: false, reason: "story_event_completion_required" };
+      }
     }
-    // Normal progress saves are monotonic for ingredient unlocks. A deliberate new game uses a fresh GameSession.
-    storyProgress.unlockedIngredientIds = [...new Set([
-      ...(this.state.storyProgress?.unlockedIngredientIds ?? []),
-      ...storyProgress.unlockedIngredientIds,
-    ])];
+    const { money, ...storyProgress } = structuredClone(progress);
+    // Map-only writes (e.g. region visits) may carry an old snapshot, but can never roll back event facts.
+    for (const field of ["completedEventIds", "unlockedIngredientIds", "unlockedTechniqueIds", "flags", "occurrenceHistory"] as const) {
+      storyProgress[field] = [...new Set([...(current[field] ?? []), ...(storyProgress[field] ?? [])])];
+    }
+    storyProgress.ingredientUnlockGameDays = { ...current.ingredientUnlockGameDays, ...storyProgress.ingredientUnlockGameDays };
+    storyProgress.techniqueUnlockGameDays = { ...current.techniqueUnlockGameDays, ...storyProgress.techniqueUnlockGameDays };
+    storyProgress.visitedRegions = { ...current.visitedRegions };
+    for (const [regionId, visit] of Object.entries(progress.visitedRegions ?? {})) {
+      const previous = storyProgress.visitedRegions[regionId];
+      storyProgress.visitedRegions[regionId] = previous ? {
+        firstVisitedGameDay: Math.min(previous.firstVisitedGameDay, visit.firstVisitedGameDay),
+        visitIds: [...new Set([...previous.visitIds, ...visit.visitIds])],
+      } : structuredClone(visit);
+    }
     const tutorialBefore = this.tutorial?.serialize();
     if (this.tutorial) {
       const previousEvents = new Set(this.state.storyProgress?.completedEventIds ?? []);

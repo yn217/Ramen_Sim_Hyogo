@@ -1,5 +1,5 @@
 import { EventEngine, type EventResult, type EventState, type GameEvent } from "../../systems/events/event-engine.js";
-import type { EventContext } from "../../systems/events/event-engine.js";
+import type { EventCompletionProof, EventContext } from "../../systems/events/event-engine.js";
 import type { StoryAcquisitionSession } from "../../core/application/story-acquisition-session.js";
 import type { HarvestTimingState } from "../../systems/minigames/harvest-timing.js";
 import { seasonalOccurrence, type RegionalSeasonData } from "../../systems/map/regional-seasons.js";
@@ -26,7 +26,7 @@ export interface StoryProgressPort {
   readonly saveIdentity?: string;
   createAcquisition?(event: GameEvent, context: EventContext): StoryAcquisitionSession<HarvestTimingState> | undefined;
   load(): StoryLoadResult;
-  save(state: StoryProgress): StorySaveResult;
+  save(state: StoryProgress, completion?: EventCompletionProof): StorySaveResult;
   /** Atomically replace the complete owning Story save with a fresh campaign. */
   reset?(state: StoryProgress): StorySaveResult;
   /** Keep a copy of unreadable data before it can be replaced. Called only after the player agreed to start fresh. */
@@ -220,17 +220,19 @@ export class StoryMapSession {
     const occurrence = this.options.calendar ? seasonalOccurrence((event as { repeat?: { mode?: string; season?: string; occurrenceKey?: string } }).repeat, this.options.calendar, this.gameDay) : null;
     if (occurrence && !occurrence.active) return { applied: false, reason: "not_in_season", state: before };
     // Story events and their ingredient unlocks always progress without requiring the optional mini-game.
-    const result = trial.complete(event, occurrence?.occurrenceId ?? "once", {
+    const occurrenceId = occurrence?.occurrenceId ?? "once";
+    const context: EventContext = {
       gameDay: this.gameDay,
       completedDialogues: event.dialogueId ? [event.dialogueId] : [],
       ...(facts ? { completedRecipeExperiments: facts.completedRecipeExperiments, completedContestEntries: facts.completedContestEntries } : {}),
-    });
+    };
+    const result = trial.complete(event, occurrenceId, context);
     if (!result.applied) return { applied: false, reason: result.reason, state: before };
-    return this.commit(before, trial.getState(), "applied");
+    return this.commit(before, trial.getState(), "applied", { eventId: event.id, occurrenceId, context });
   }
 
-  private commit(before: StoryProgress, next: StoryProgress, reason: "applied"): StoryMapCommandResult {
-    const saved = this.port.save(next);
+  private commit(before: StoryProgress, next: StoryProgress, reason: "applied", completion?: EventCompletionProof): StoryMapCommandResult {
+    const saved = this.port.save(next, completion);
     if (!saved.ok) {
       this.fail(saved.reason);
       return { applied: false, reason: "save_failed", state: before };

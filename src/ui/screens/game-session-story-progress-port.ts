@@ -1,6 +1,6 @@
 import { GameSession } from "../../core/application/game-session.js";
 import { createStoryHarvestAcquisition } from "../../core/application/story-harvest-acquisition.js";
-import type { GameEvent, EventContext } from "../../systems/events/event-engine.js";
+import type { GameEvent, EventCompletionProof, EventContext } from "../../systems/events/event-engine.js";
 import type { EventState } from "../../systems/events/event-engine.js";
 import { LocalStorageGameSavePort } from "../../systems/save/local-storage-game-save.js";
 import type { SavePort } from "../../systems/save/save.js";
@@ -133,10 +133,10 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
     return { status: "empty" };
   }
 
-  save(progress: StoryProgress): { ok: true } | { ok: false; reason: string } {
+  save(progress: StoryProgress, completion?: EventCompletionProof): { ok: true } | { ok: false; reason: string } {
     if (this.corruptSource) return { ok: false, reason: "save_corrupt_requires_recovery" };
     if (!this.session) return { ok: false, reason: "story_session_not_loaded" };
-    return this.session.commitStoryProgress(progress, this.slotId);
+    return this.session.commitStoryProgress(progress, this.slotId, completion);
   }
 
   /** Story kitchen host (see story-cooking-session.ts): kitchen state, stock and consumption live in this one session/save. */
