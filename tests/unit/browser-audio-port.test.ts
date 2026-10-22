@@ -9,10 +9,14 @@ class FakeAudio implements AudioElementPort {
   currentTime = 0;
   paused = false;
   ended: (() => void) | undefined;
+  failed: (() => void) | undefined;
   playCalls = 0;
   pauseCalls = 0;
   playResult: Promise<void> = Promise.resolve();
-  addEventListener(_type: "ended", listener: () => void): void { this.ended = listener; }
+  addEventListener(type: "ended" | "error", listener: () => void): void {
+    if (type === "ended") this.ended = listener;
+    else this.failed = listener;
+  }
   play(): Promise<void> { this.playCalls += 1; return this.playResult; }
   pause(): void { this.pauseCalls += 1; this.paused = true; }
 }
@@ -62,6 +66,34 @@ describe("BrowserAudioPlaybackPort", () => {
 
     expect(failures).toBe(1);
     expect(ended).toBe(1);
+    expect(element.pauseCalls).toBe(1);
+  });
+
+  it("reports asynchronous media load/decode errors and releases the element", () => {
+    const element = new FakeAudio();
+    const handle = new BrowserAudioPlaybackPort(() => "/audio/theme.ogg", () => element).start({ ...request, bus: "bgm", loop: true });
+    let failures = 0;
+    let ended = 0;
+    handle.setOnFailure?.(() => { failures += 1; });
+    handle.setOnEnded?.(() => { ended += 1; });
+
+    element.failed?.();
+
+    expect(failures).toBe(1);
+    expect(ended).toBe(1);
+    expect(element.pauseCalls).toBe(1);
+    expect(element.currentTime).toBe(0);
+  });
+
+  it("ignores a late media error after an intentional stop", () => {
+    const element = new FakeAudio();
+    const handle = new BrowserAudioPlaybackPort(() => "/audio/theme.ogg", () => element).start({ ...request, bus: "bgm", loop: true });
+    let failures = 0;
+    handle.setOnFailure?.(() => { failures += 1; });
+    handle.stop();
+    element.failed?.();
+
+    expect(failures).toBe(0);
     expect(element.pauseCalls).toBe(1);
   });
 });
