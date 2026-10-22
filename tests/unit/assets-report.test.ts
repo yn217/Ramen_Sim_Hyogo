@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -151,6 +151,18 @@ describe("ASSET03 deterministic report", () => {
     expect(report.assets.find((asset) => asset.id === "OPUS")?.files[0]?.audio).toMatchObject({
       status: "invalid", issue: "invalid_opus_granule_position", durationSeconds: null,
     });
+  });
+
+  it("refuses source overwrite through an in-repository directory alias", async () => {
+    const { root, manifestPath } = await fixture();
+    const source = path.join(root, "assets", "small.bin");
+    const original = await readFile(source);
+    const alias = path.join(root, "asset-alias");
+    await symlink(path.join(root, "assets"), alias, "junction");
+
+    await expect(writeAssetReport({ manifestPath, repositoryRoot: root, outputPath: path.join(alias, "small.bin") }))
+      .rejects.toThrow(/source file/i);
+    expect(await readFile(source)).toEqual(original);
   });
 
   it("writes only an explicit in-repository output and refuses source overwrite", async () => {

@@ -179,6 +179,7 @@ export async function writeAssetReport({ manifestPath, repositoryRoot, outputPat
   const sourcePaths = new Set([absoluteManifest]);
   for (const asset of report.assets) for (const file of asset.files) sourcePaths.add(path.resolve(root, file.path));
   if (sourcePaths.has(absoluteOutput)) throw new Error("Report output cannot overwrite the manifest or a delivered source file");
+  const canonicalSourcePaths = new Set(await Promise.all([...sourcePaths].map((source) => realpath(source))));
 
   await mkdir(path.dirname(absoluteOutput), { recursive: true });
   const parent = await realpath(path.dirname(absoluteOutput));
@@ -186,6 +187,7 @@ export async function writeAssetReport({ manifestPath, repositoryRoot, outputPat
   try {
     const outputStat = await lstat(absoluteOutput);
     if (outputStat.isSymbolicLink() || !outputStat.isFile()) throw new Error("Report output must be a regular non-symlink file");
+    if (canonicalSourcePaths.has(await realpath(absoluteOutput))) throw new Error("Report output cannot overwrite the manifest or a delivered source file");
   } catch (error) {
     if (error?.code !== "ENOENT") throw error;
   }
