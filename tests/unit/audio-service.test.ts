@@ -139,6 +139,28 @@ describe("BGM transitions", () => {
     service.disposeScene("festival");
     expect(service.snapshot().bgm?.cueId).toBe("bgm.b");
   });
+
+  it("stops a departed scene's outgoing BGM immediately and never restores it", () => {
+    const { service, port, clock } = makeService();
+    service.transitionBgm("bgm.a", 0, { ownerScene: "map" });
+    service.transitionBgm("bgm.b", 0, { ownerScene: "cooking" });
+    service.transitionBgm("bgm.event", 1000, { ownerScene: "festival" });
+    clock.advance(100);
+    expect(port.live().map((sound) => sound.request.assetId)).toEqual(["BGM_B", "BGM_E"]);
+
+    service.disposeScene("cooking");
+    service.disposeScene("cooking");
+
+    expect(port.started[1]?.stopped).toBe(1);
+    expect(port.live().map((sound) => sound.request.assetId)).toEqual(["BGM_E"]);
+    expect(service.snapshot().fadingBgm).toEqual([]);
+    expect(service.snapshot().bgm?.cueId).toBe("bgm.event");
+
+    service.disposeScene("festival");
+    expect(service.snapshot().bgm).toEqual({ cueId: "bgm.a", ownerScene: "map" });
+    expect(port.live().map((sound) => sound.request.assetId)).toEqual(["BGM_A"]);
+    expect(port.started[1]?.stopped).toBe(1);
+  });
 });
 
 describe("SFX control", () => {

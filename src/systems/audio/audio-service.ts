@@ -257,6 +257,10 @@ export class AudioService {
     for (const entry of [...this.sfxEntries]) {
       if (entry.ownerScene === sceneId) this.releaseSfx(entry);
     }
+    for (const track of this.bgmFading) {
+      if (track.ownerScene === sceneId) this.killBgm(track);
+    }
+    this.bgmFading = this.bgmFading.filter((track) => track.live);
     for (let i = this.bgmStack.length - 1; i >= 0; i--) {
       if (this.bgmStack[i]?.ownerScene === sceneId) this.bgmStack.splice(i, 1);
     }
