@@ -218,18 +218,6 @@ export function TasteStatList({ children }: { children: ReactNode }) {
   return <div className="taste-stat-list">{children}</div>;
 }
 
-export function BowlInfoPanel({ children }: { children: ReactNode }) {
-  return <div className="bowl-info-panel">{children}</div>;
-}
-
-export function FlavorMemoPanel({ children }: { children: ReactNode }) {
-  return <div className="flavor-memo-panel">{children}</div>;
-}
-
-export function IngredientCardGrid({ children }: { children: ReactNode }) {
-  return <div className="ingredient-palette-panel">{children}</div>;
-}
-
 export function RecipeInspectorPanel({ children, label }: { children: ReactNode; label: string }) {
   return <aside className="control-column" aria-label={label}>{children}</aside>;
 }
