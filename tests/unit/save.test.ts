@@ -62,6 +62,30 @@ it("does not create a save when the slot or source schema is invalid", () => {
   expect(port.read("bad-schema")).toBeUndefined();
 });
 
+it("rejects incomplete GameState before writing and preserves an existing slot", () => {
+  const port = new MemorySavePort();
+  saveGame(port, "slot", state());
+  const before = port.read("slot");
+  const invalidStates = [
+    null,
+    [],
+    { ...state(), catalog: null },
+    { ...state(), recipe: null },
+    { ...state(), recipe: { style: "ramen" } },
+    { ...state(), tasting: null },
+    { ...state(), appliedCommands: [] },
+    { ...state(), contentVersion: "" },
+    { ...state(), gameDay: 0 },
+    { ...state(), recipeRevision: -1 },
+  ] as unknown[];
+
+  for (const invalid of invalidStates) {
+    expect(() => saveGame(port, "slot", invalid as GameState)).toThrow("invalid_save_record");
+    expect(port.read("slot")).toEqual(before);
+  }
+  expect(port.listSlots()).toEqual(["slot"]);
+});
+
 it("validates finite shop stock on save and load while preserving unlimited stock", () => {
   const port = new MemorySavePort();
   const initial = { ...state(), shopStocks: { onion: 3, unlimited: null } };
