@@ -95,6 +95,10 @@ describe("StoryCookingSession (single story save, finite stock)", () => {
     const port = seededPort(savePort, { "ingredient.chicken_bones": 1, "ingredient.noodles": 0, "ingredient.scallion": 1 });
     const kitchen = open(deps(port, PROLOGUE));
     expect(kitchen.packStatus().missing).toEqual({ "ingredient.noodles": 1 });
+    expect(kitchen.preview().inventory).toMatchObject({
+      sufficient: false,
+      missing: { "ingredient.noodles": catalogue.ingredients.find((item) => item.id === "ingredient.noodles")!.referenceQuantityGrams },
+    });
     const before = JSON.stringify(record(savePort));
     expect(kitchen.confirmTasting("story-taste-1")).toEqual({ ok: false, reason: "insufficient_inventory:ingredient.noodles" });
     expect(JSON.stringify(record(savePort))).toBe(before);

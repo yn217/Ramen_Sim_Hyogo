@@ -602,6 +602,19 @@ it("rejects dragging an existing topping beyond the vessel without changing the 
   expect(session.snapshot).toEqual(before);
 });
 
+it("snapshots unlock permissions so caller Set mutations cannot change an active cooking session", () => {
+  const unlocks = new Set(["PRO001", "PRO002"]);
+  const recipe = structuredClone(recipes[0]!);
+  recipe.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(recipe, stock, catalogue, rules, unlocks);
+
+  unlocks.add("AW001");
+  expect(() => session.addTopping("ingredient.onion", 10)).toThrow("ingredient_locked:ingredient.onion");
+
+  unlocks.delete("PRO001");
+  expect(session.preview().evaluation.scores.taste).toBeGreaterThan(0);
+});
+
 it("keeps tasting commits outside recipe undo and rejects non-topping or locked additions", () => {
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
   const before = session.snapshot;
