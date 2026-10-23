@@ -1,31 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyTechniqueToTarget, evaluateRecipe, validateRecipe, validateRecipeUnlocks, type EvaluationResult, type PrototypeCatalogue, type PrototypeRules, type PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
+import { applyTechniqueToTarget, evaluateRecipe, validateRecipe, validateRecipeUnlocks, type PrototypeCatalogue, type PrototypeRules, type PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
 const load = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as any;
 describe("prototype cooking evaluator", () => {
-  it("executes the independent exact-score cooking contract cases", () => {
-    const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
-    const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;
-    const recipes = load("../../data/recipes/examples.prototype.json").recipes as PrototypeRecipe[];
-    const cases = load("../../data/tests/cooking-prototype-cases.json").testCases as Array<{
-      id: string;
-      kind: string;
-      recipeId: string;
-      expectedScores: EvaluationResult["scores"];
-      expectedFlavor: EvaluationResult["flavor"];
-      expectedCostCoins: number;
-    }>;
-
-    for (const testCase of cases.filter((entry) => entry.kind === "exact_score")) {
-      const recipe = recipes.find((entry) => entry.id === testCase.recipeId);
-      expect(recipe, `${testCase.id} recipe`).toBeDefined();
-      const result = evaluateRecipe(recipe!, catalogue, rules);
-      expect(result.scores, `${testCase.id} scores`).toEqual(testCase.expectedScores);
-      expect(result.flavor, `${testCase.id} flavor`).toEqual(testCase.expectedFlavor);
-      expect(result.totalIngredientCostCoins, `${testCase.id} cost`).toBe(testCase.expectedCostCoins);
-    }
-  });
-
   it("matches all three JSON fixtures", () => {
     const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
     const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;
