@@ -82,10 +82,12 @@ const validServiceDay = (value: unknown, day: number): value is ServiceDayResult
   const feedback = value.feedback as ServiceDayResult["feedback"];
   const servedQuantity = served.reduce((sum, order) => sum + order.quantity, 0);
   const feedbackDelta = feedback.reduce((sum, entry) => sum + entry.reputationDelta, 0);
+  const feedbackCounts = new Map<string, number>();
+  for (const entry of feedback) feedbackCounts.set(entry.orderId, (feedbackCounts.get(entry.orderId) ?? 0) + 1);
   return Number.isSafeInteger(servedQuantity) && servedQuantity === value.fameDelta &&
     Number.isSafeInteger(feedbackDelta) && feedbackDelta === value.reputationDelta &&
-    feedback.length === served.length &&
-    served.every((order) => feedback.filter((entry) => entry.orderId === order.orderId).length === 1);
+    feedback.length === served.length && feedbackCounts.size === served.length &&
+    served.every((order) => feedbackCounts.get(order.orderId) === 1);
 };
 const validShopDaySummary = (value: unknown, day: number): value is ShopDaySummary => isRecordObject(value) && value.gameDay === day &&
   (value.serviceStatus === "committed" || value.serviceStatus === "none") && validId(value.closeTransactionId) &&

@@ -235,6 +235,13 @@ it("validates shop service and closed-day ledgers before save and load", () => {
   };
   saveGame(port, "no-service", { ...state(), shopOperations: noServiceOperations });
   expect(loadGame(port, "no-service", 1)?.shopOperations).toEqual(noServiceOperations);
+  const corruptedNoService = {
+    ...noServiceOperations,
+    dayRecords: { 1: { ...noServiceOperations.dayRecords[1], fameAfter: 4 } },
+  };
+  expect(() => saveGame(port, "bad-no-service", { ...state(), shopOperations: corruptedNoService })).toThrow("invalid_save_record");
+  port.write("bad-no-service-load", { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: { ...state(), shopOperations: corruptedNoService } });
+  expect(() => loadGame(port, "bad-no-service-load", 1)).toThrow("invalid_save_record");
 });
 
 it("validates finite shop stock on save and load while preserving unlimited stock", () => {
