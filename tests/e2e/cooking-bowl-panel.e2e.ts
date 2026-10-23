@@ -1,4 +1,38 @@
 import { expect, test } from "@playwright/test";
+import ingredientSource from "../../data/ingredients/catalog.prototype.json" with { type: "json" };
+import techniqueSource from "../../data/techniques/catalog.prototype.json" with { type: "json" };
+import rulesSource from "../../data/balance/cooking-prototype-rules.json" with { type: "json" };
+import recipeSource from "../../data/recipes/examples.prototype.json" with { type: "json" };
+import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
+import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
+import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype-cooking-save.js";
+
+test("keeps the saved bowl and recipe when a smaller bowl cannot contain placed toppings", async ({ page }) => {
+  const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
+  const unlocked = new Set(catalogue.ingredients.map((item) => item.unlockEventId));
+  const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
+  recipe.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(recipe, {}, catalogue, rulesSource as PrototypeRules, unlocked, "unlimited");
+  session.addTopping("ingredient.scallion", 8, { x: 0.8, y: 0.5 });
+  const savedRecord = session.save(new MemoryPrototypeCookingSavePort(), "browser-prototype");
+  const storageKey = "ramen-sim-hyogo:prototype-cooking:browser-prototype";
+
+  await page.addInitScript(({ key, record }) => localStorage.setItem(key, JSON.stringify(record)), { key: storageKey, record: savedRecord });
+  await page.goto("/");
+  await page.getByRole("button", { name: "つづきから" }).click();
+  const tutorialSkip = page.getByRole("button", { name: "スキップ", exact: true });
+  if (await tutorialSkip.isVisible().catch(() => false)) await tutorialSkip.click();
+
+  await page.getByRole("button", { name: "器を変える" }).click();
+  await page.locator('.bowl-card[data-bowl="BWL002"]').click();
+  await expect(page.locator('[data-role="bowl-select"]')).toHaveCount(0);
+  const savedRecipe = await page.evaluate((key) => {
+    const raw = localStorage.getItem(key);
+    const record = raw ? JSON.parse(raw) as { state?: { recipe?: { vesselId?: string; slots?: Array<{ ingredientId?: string } | null> } } } : null;
+    return { vesselId: record?.state?.recipe?.vesselId, toppings: record?.state?.recipe?.slots?.filter(Boolean).map((slot) => slot?.ingredientId) ?? [] };
+  }, storageKey);
+  expect(savedRecipe).toEqual({ vesselId: "vessel.indigo_bowl", toppings: ["ingredient.scallion"] });
+});
 
 for (const [w, h] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
 test(`bowl panel ${w}x${h}: all registered bowls switch to a loaded vessel`, async ({ page }) => {
