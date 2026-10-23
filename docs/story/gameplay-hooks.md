@@ -2,9 +2,9 @@
 
 **現状はStoryマップ/会話の一部と、食材獲得用の収穫タイミングゲームがブラウザで動作する。** 全画面CGなど未実装の演出は残る。[実装仕様](../implementation/world-simulation.md) のEventEngine/DialogueRunner/SaveServiceと獲得セッションが本書に従ってイベントを再生する。
 
-## 2026-10-15 確定追加：Storyイベント開始の画面遷移、立ち絵／全画面CG、食材獲得ミニゲーム
+## 2026-10-15 記録：Storyイベント開始の画面遷移、立ち絵／全画面CG、食材獲得ミニゲーム
 
-> ユーザー要望：**イベント開始時に画面遷移のエフェクトを入れる**。通常会話は立ち絵、重要イベントは全画面CG。**Storyの新食材獲得はイベント中のミニゲームクリアを条件にする**。Free（自由制作）は全食材/全器が使える従来の無制限契約を維持する。追跡：[遷移 #41](https://github.com/yn217/Ramen_Sim_Hyogo/issues/41)、[立ち絵/CG #42](https://github.com/yn217/Ramen_Sim_Hyogo/issues/42)、[獲得ミニゲーム #43](https://github.com/yn217/Ramen_Sim_Hyogo/issues/43)。
+> 当初のユーザー要望には「Storyの新食材獲得はイベント中のミニゲームクリアを条件にする」とあったが、2026-10-21の確認で**AGENTS.md優先：ミニゲームは任意、Story進行とイベントによる食材解放はミニゲーム成否に依存しない**へ変更された。旧必須条件は廃止済み。現在のルールと実装状況は本書の「Story食材獲得：任意ミニゲームと追加ボーナス」およびIssue #43を参照する。Free（自由制作）は全食材/全器が使える無制限契約を維持する。追跡：[遷移 #41](https://github.com/yn217/Ramen_Sim_Hyogo/issues/41)、[立ち絵/CG #42](https://github.com/yn217/Ramen_Sim_Hyogo/issues/42)、[獲得ミニゲーム #43](https://github.com/yn217/Ramen_Sim_Hyogo/issues/43)。
 
 ### イベント開始演出（最優先）
 
