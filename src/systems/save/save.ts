@@ -1,4 +1,5 @@
 import type { GameState } from "../../core/state/types.js";
+import { validateRecipe } from "../cooking/domain.js";
 import { emptyShopOperations } from "../../core/state/shop-operations.js";
 import { isDayPhase } from "../day/game-calendar.js";
 import { TutorialService } from "../tutorial/tutorial-service.js";
@@ -10,6 +11,19 @@ export const KNOWN_SAVE_SCHEMA_VERSIONS = [LEGACY_SAVE_SCHEMA_VERSION, CURRENT_S
 const validTrackedQuestId = (value: unknown): boolean => value === undefined || value === null || (typeof value === "string" && value.trim() === value && value.length > 0);
 const isRecordObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+function hasRequiredGameStateShape(value: unknown): value is GameState {
+  if (!isRecordObject(value) || !isRecordObject(value.catalog) || !isRecordObject(value.recipe) || !isRecordObject(value.tasting) || !isRecordObject(value.appliedCommands)) return false;
+  if (!isRecordObject(value.catalog.offers) || !isRecordObject(value.catalog.ingredients) || !isRecordObject(value.catalog.techniques)) return false;
+  if (!Number.isSafeInteger(value.schemaVersion) || typeof value.contentVersion !== "string" || !value.contentVersion ||
+      !Number.isSafeInteger(value.gameDay) || (value.gameDay as number) < 1 ||
+      !Number.isSafeInteger(value.recipeRevision) || (value.recipeRevision as number) < 0) return false;
+  try {
+    validateRecipe(value.recipe as unknown as GameState["recipe"]);
+    return true;
+  } catch {
+    return false;
+  }
+}
 const validId = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.trim() === value;
 const validQuantityMap = (value: unknown): value is Record<string, number> =>
   typeof value === "object" && value !== null && !Array.isArray(value) &&
@@ -91,7 +105,7 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
   const record = port.read(slotId);
   if (record === undefined) return undefined;
   if (!isRecordObject(record)) throw new Error("invalid_save_record");
-  if (!isRecordObject(record.state)) throw new Error("invalid_save_record");
+  if (!hasRequiredGameStateShape(record.state)) throw new Error("invalid_save_record");
   const saveRecord = record as unknown as SaveRecord;
   if (typeof saveRecord.savedAt !== "string" || !Number.isFinite(Date.parse(saveRecord.savedAt))) throw new Error("invalid_save_record");
   if (!KNOWN_SAVE_SCHEMA_VERSIONS.includes(saveRecord.schemaVersion as typeof KNOWN_SAVE_SCHEMA_VERSIONS[number])) throw new Error("save_schema_version_mismatch");

@@ -181,7 +181,14 @@ it("rejects unknown legacy schemas and mismatched record payloads", () => {
 });
 
 it("reports structurally missing save records and states as invalid_save_record", () => {
-  const malformed: unknown[] = [null, {}, { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: null }];
+  const validRecord = { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: state() };
+  const malformed: unknown[] = [
+    null,
+    {},
+    { ...validRecord, state: null },
+    { ...validRecord, state: { ...state(), catalog: undefined } },
+    { ...validRecord, state: { ...state(), recipe: undefined } },
+  ];
   for (const value of malformed) {
     const port = {
       read: () => value as never,
