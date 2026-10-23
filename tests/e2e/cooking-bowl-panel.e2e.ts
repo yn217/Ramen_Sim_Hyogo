@@ -44,6 +44,18 @@ test(`bowl panel ${w}x${h}: all registered bowls switch to a loaded vessel`, asy
         await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
         await expect(dish).not.toHaveAttribute("data-vessel-error");
       }
+
+      await page.getByRole("button", { name: "器を変える" }).click();
+      await panel.locator('.bowl-card[data-bowl="BWL005"]').click();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.getByRole("button", { name: "つづきから" }).click();
+      const tutorialSkip = page.getByRole("button", { name: "スキップ", exact: true });
+      if (await tutorialSkip.isVisible().catch(() => false)) await tutorialSkip.click();
+      await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
+      await expect(dish).not.toHaveAttribute("data-vessel-error");
+      await page.getByRole("button", { name: "器を変える" }).click();
+      await expect(panel.locator('.bowl-card[data-bowl="BWL005"]')).toHaveAttribute("aria-pressed", "true");
+      await page.keyboard.press("Escape");
     }
 
     // Changing to the explicit tsukemen fixture changes vessel compatibility as well;
