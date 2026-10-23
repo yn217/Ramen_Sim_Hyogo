@@ -83,9 +83,9 @@ export class JournalService {
     const recipeHistory = state.recipeHistory ?? [];
     const regionIds = new Set(this.regions.map((region) => region.id));
     const entries: JournalEntry[] = [
-      ...this.ingredients.map((definition) => knowledgeEntry("ingredient", definition, unlockedIngredients.has(definition.id), state.storyProgress?.ingredientUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => recipeUsesIngredient(entry, definition.id)), this.ingredientRegions.get(definition.id) ?? [], Object.values(state.catalog.offers).filter((offer) => offer.ingredientId === definition.id))),
-      ...this.techniques.map((definition) => knowledgeEntry("technique", definition, unlockedTechniques.has(definition.id), state.storyProgress?.techniqueUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => Object.values(entry.recipe.appliedTechniques).includes(definition.id)), this.techniqueRegions.get(definition.id) ?? [], [])),
-      ...this.regions.map((definition) => knowledgeEntry("region", definition, Boolean(visitedRegions[definition.id]), visitedRegions[definition.id]?.firstVisitedGameDay, regionIds, recipeHistory.filter((entry) => (this.regionResourceIds.get(definition.id) ?? []).some((id) => recipeUsesIngredient(entry, id) || Object.values(entry.recipe.appliedTechniques).includes(id))), [], [])),
+      ...this.ingredients.map((definition, index) => knowledgeEntry("ingredient", definition, unlockedIngredients.has(definition.id), state.storyProgress?.ingredientUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => recipeUsesIngredient(entry, definition.id)), this.ingredientRegions.get(definition.id) ?? [], Object.values(state.catalog.offers).filter((offer) => offer.ingredientId === definition.id), index)),
+      ...this.techniques.map((definition, index) => knowledgeEntry("technique", definition, unlockedTechniques.has(definition.id), state.storyProgress?.techniqueUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => Object.values(entry.recipe.appliedTechniques).includes(definition.id)), this.techniqueRegions.get(definition.id) ?? [], [], index)),
+      ...this.regions.map((definition, index) => knowledgeEntry("region", definition, Boolean(visitedRegions[definition.id]), visitedRegions[definition.id]?.firstVisitedGameDay, regionIds, recipeHistory.filter((entry) => (this.regionResourceIds.get(definition.id) ?? []).some((id) => recipeUsesIngredient(entry, id) || Object.values(entry.recipe.appliedTechniques).includes(id))), [], [], index)),
       ...recipeHistory.flatMap((entry) => recipeEntries(entry)),
     ];
 
@@ -148,12 +148,14 @@ function knowledgeEntry(
   matchingRecipes: readonly RecipeHistoryEntry[],
   relatedRegionIds: readonly string[],
   matchingOffers: readonly { id: string; vendorId?: string }[],
+  lockedOrdinal: number,
 ): JournalEntry {
   const relatedLinks = unlocked ? linksForKnowledge(definition, regionIds, matchingRecipes, relatedRegionIds, matchingOffers) : [];
   return {
-    id: `${kind}:${definition.id}`,
+    // Locked catalog identifiers must not leak through devtools, search results, or UI keys.
+    id: unlocked ? `${kind}:${definition.id}` : `${kind}:undiscovered:${lockedOrdinal}`,
     kind,
-    sourceId: definition.id,
+    sourceId: unlocked ? definition.id : `undiscovered:${lockedOrdinal}`,
     ...(unlocked && discoveredAtGameDay !== undefined ? { discoveredAtGameDay } : {}),
     unlocked,
     titleKey: unlocked ? definition.nameKey : "journal.undiscovered",

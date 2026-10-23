@@ -47,16 +47,20 @@ const definitions = {
 it("shows explanations only after unlock and does not expose locked knowledge through search", () => {
   const service = new JournalService(definitions);
   const snapshot = state();
-  const locked = service.list(snapshot).find((entry) => entry.sourceId === "ingredient.crab")!;
+  const locked = service.list(snapshot, { kind: "ingredient" }).find((entry) => !entry.unlocked)!;
   expect(locked.unlocked).toBe(false);
+  expect(locked.id).toBe("ingredient:undiscovered:1");
+  expect(locked.sourceId).toBe("undiscovered:1");
   expect(locked.titleKey).toBe("journal.undiscovered");
   expect(locked.bodyKey).toBeUndefined();
   expect(locked.tags).toEqual([]);
-  expect(service.list(snapshot, { query: "crab" })).toEqual([]);
+  expect(service.list(snapshot, { query: "ingredient.crab" })).toEqual([]);
+  expect(JSON.stringify(locked)).not.toContain("ingredient.crab");
+  expect(JSON.stringify(locked)).not.toContain("journal.ingredient.crab");
   expect(service.list(snapshot, { query: "journal.ingredient.onion" })).toHaveLength(1);
   const regions = service.list(snapshot, { kind: "region" });
   expect(regions.find((entry) => entry.sourceId === "region.aoko")).toMatchObject({ unlocked: true, discoveredAtGameDay: 1, bodyKey: "journal.region.aoko" });
-  const undiscoveredRegion = regions.find((entry) => entry.sourceId === "region.shionagi")!;
+  const undiscoveredRegion = regions.find((entry) => !entry.unlocked)!;
   expect(undiscoveredRegion).toMatchObject({ unlocked: false, titleKey: "journal.undiscovered" });
   expect(undiscoveredRegion).not.toHaveProperty("bodyKey");
   expect(service.list(snapshot, { kind: "ingredient" }).find((entry) => entry.sourceId === "ingredient.onion")?.discoveredAtGameDay).toBe(2);
