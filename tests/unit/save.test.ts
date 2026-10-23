@@ -178,4 +178,7 @@ it("rejects unknown legacy schemas and mismatched record payloads", () => {
 
   port.write("mismatch", { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: { ...state(), contentVersion: "other" } });
   expect(() => loadGame(port, "mismatch", 1)).toThrow("invalid_save_record");
+
+  port.write("null-state", { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: null } as never);
+  expect(() => loadGame(port, "null-state", 1)).toThrow("invalid_save_record");
 });

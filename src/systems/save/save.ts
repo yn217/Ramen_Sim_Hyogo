@@ -87,10 +87,12 @@ export function saveGame(port: SavePort, slotId: string, state: GameState, now =
 export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: number): GameState | undefined {
   if (!slotId.trim()) throw new Error("save_slot_required");
   const record = port.read(slotId);
-  if (!record) return undefined;
+  if (record === undefined) return undefined;
+  if (typeof record !== "object" || record === null || Array.isArray(record)) throw new Error("invalid_save_record");
   if (typeof record.savedAt !== "string" || !Number.isFinite(Date.parse(record.savedAt))) throw new Error("invalid_save_record");
   if (!KNOWN_SAVE_SCHEMA_VERSIONS.includes(record.schemaVersion as typeof KNOWN_SAVE_SCHEMA_VERSIONS[number])) throw new Error("save_schema_version_mismatch");
   if (expectedSchemaVersion !== CURRENT_SAVE_SCHEMA_VERSION) throw new Error("unsupported_target_schema_version");
+  if (typeof record.state !== "object" || record.state === null || Array.isArray(record.state)) throw new Error("invalid_save_record");
   const state = structuredClone(record.state);
   if (!validTrackedQuestId(state.trackedQuestId)) throw new Error("invalid_save_record");
   if (!validInventory(state.inventory, record.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION)) throw new Error("invalid_save_record");
