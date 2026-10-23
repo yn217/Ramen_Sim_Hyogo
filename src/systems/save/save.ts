@@ -13,7 +13,7 @@ const isRecordObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 function hasRequiredGameStateShape(value: unknown): value is GameState {
   if (!isRecordObject(value) || !isRecordObject(value.catalog) || !isRecordObject(value.recipe) || !isRecordObject(value.tasting) || !isRecordObject(value.appliedCommands)) return false;
-  if (!isRecordObject(value.catalog.offers) || !isRecordObject(value.catalog.ingredients) || !isRecordObject(value.catalog.techniques)) return false;
+  if (!validOfferMap(value.catalog.offers) || !isRecordObject(value.catalog.ingredients) || !isRecordObject(value.catalog.techniques)) return false;
   if (!Number.isSafeInteger(value.schemaVersion) || typeof value.contentVersion !== "string" || !value.contentVersion ||
       !Number.isSafeInteger(value.gameDay) || (value.gameDay as number) < 1 ||
       !Number.isSafeInteger(value.recipeRevision) || (value.recipeRevision as number) < 0) return false;
@@ -25,6 +25,11 @@ function hasRequiredGameStateShape(value: unknown): value is GameState {
   }
 }
 const validId = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.trim() === value;
+const validOfferMap = (value: unknown): boolean =>
+  typeof value === "object" && value !== null && !Array.isArray(value) &&
+  Object.entries(value).every(([, offer]) =>
+    isRecordObject(offer) && validId(offer.id) &&
+    (offer.stock === undefined || offer.stock === null || (Number.isSafeInteger(offer.stock) && (offer.stock as number) >= 0)));
 const validQuantityMap = (value: unknown): value is Record<string, number> =>
   typeof value === "object" && value !== null && !Array.isArray(value) &&
   Object.entries(value).every(([id, quantity]) => validId(id) && Number.isSafeInteger(quantity) && quantity >= 0);
