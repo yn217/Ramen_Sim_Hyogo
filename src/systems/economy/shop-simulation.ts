@@ -119,17 +119,18 @@ export class ShopSimulation {
   constructor(config: ShopSimulationConfig) {
     this.pricing = config.pricing ?? DEFAULT_PRICING_RULES;
     this.unitCosts = { ...config.ingredientUnitCosts };
+    const menu = structuredClone(config.menu);
     for (const [ingredientId, cost] of Object.entries(this.unitCosts)) {
       if (!isSafeNonNegativeInt(cost)) throw new Error(`invalid_unit_cost:${ingredientId}`);
     }
-    this.menuById = new Map(config.menu.map((item) => [item.recipeId, item]));
-    for (const item of config.menu) {
+    this.menuById = new Map(menu.map((item) => [item.recipeId, item]));
+    for (const item of menu) {
       validatePrice(item.price, this.pricing);
       for (const ingredientId of Object.keys(item.requirements)) {
         if (!(ingredientId in this.unitCosts)) throw new Error(`missing_unit_cost:${ingredientId}`);
       }
     }
-    this.customers = new CustomerService(config.archetypes, config.menu, config.customerRules);
+    this.customers = new CustomerService(config.archetypes, menu, config.customerRules);
   }
 
   /** Cost of ingredients consumed on a day (minor units). Pure; used when closing a day. */
