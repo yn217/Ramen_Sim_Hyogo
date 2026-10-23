@@ -30,10 +30,14 @@ export function prototypeArrangementFootprintsFor(vesselId: string): Readonly<Re
 
 /** Resolves the footprint for the rendered asset before falling back to its ingredient variant. */
 export function prototypePlatingFootprintFor(slot: Pick<RecipeSlot, "ingredientId" | "variantState" | "visualAssetId">, vesselId?: string): PlatingFootprint {
-  const assetFootprint = slot.visualAssetId ? prototypeArrangementFootprints[`asset.${slot.visualAssetId}`] : undefined;
+  const assetFootprintKey = slot.visualAssetId ? `asset.${slot.visualAssetId}` : "";
+  const variantFootprintKey = `${slot.ingredientId}:${slot.variantState}`;
+  const assetFootprint = assetFootprintKey && Object.hasOwn(prototypeArrangementFootprints, assetFootprintKey)
+    ? prototypeArrangementFootprints[assetFootprintKey]
+    : undefined;
   const footprint = assetFootprint
-    ?? prototypeArrangementFootprints[`${slot.ingredientId}:${slot.variantState}`]
-    ?? prototypeArrangementFootprints[slot.ingredientId]
+    ?? (Object.hasOwn(prototypeArrangementFootprints, variantFootprintKey) ? prototypeArrangementFootprints[variantFootprintKey] : undefined)
+    ?? (Object.hasOwn(prototypeArrangementFootprints, slot.ingredientId) ? prototypeArrangementFootprints[slot.ingredientId] : undefined)
     ?? {
       width: prototypeFootprintCatalog.prototypeRenderBounds.width,
       height: prototypeFootprintCatalog.prototypeRenderBounds.height,
