@@ -51,6 +51,28 @@ it("reflows toppings on an incompatible bowl switch as one undoable recipe edit"
   expect(session.redo().recipe).toEqual(result.snapshot.recipe);
 });
 
+it("rejects a bowl switch atomically when a locked topping cannot fit", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const locked = session.snapshot.recipe.slots[0]!;
+  session.setToppingLocked(locked.slotId, true);
+  const before = session.snapshot;
+  const vesselId = "vessel.french_soup_plate";
+  const vessel = prototypeVesselForId(vesselId)!;
+
+  expect(() => session.setVessel(vesselId, {
+    layoutVersion: prototypeArrangementCatalog.layoutVersion,
+    mask: vessel.placementMask,
+    templates: prototypeArrangementCatalog.vessels[vesselId]!,
+    score: createArrangementGeometryScore({
+      footprints: prototypeArrangementFootprintsFor(vesselId),
+      vesselMask: vessel.placementMask,
+      resolution: 48,
+      weights: prototypeFootprintCatalog.geometryLossWeights,
+    }),
+  })).toThrow("no_valid_auto_arrangement");
+  expect(session.snapshot).toEqual(before);
+});
+
 it("edits broth source, broth volume, and noodles independently with history and save restoration", () => {
   const unlocked = new Set(["PRO001", "PRO002"]);
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked);

@@ -969,7 +969,11 @@ export function CookingWorkbenchScreen() {
       persistAndRefresh(session);
       emitFx({ type: "vessel_changed", vesselId });
       setBowlPanelOpen(false);
-    } catch { setNotice(text("proto.play.error.generic")); }
+    } catch (error) {
+      setNotice(error instanceof Error && error.message === "no_valid_auto_arrangement"
+        ? text("proto.play.error.vessel_arrangement")
+        : text("proto.play.error.generic"));
+    }
   }, [persistAndRefresh, text]);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<ZoomLevel>(100);
