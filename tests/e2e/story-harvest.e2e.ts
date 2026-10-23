@@ -63,6 +63,31 @@ test("a later regional event grants narrative rewards immediately and ingredient
   await expect(page.locator('[data-role="story.acquisition-retry"]')).toBeVisible();
   const rewardClose = page.locator('[data-role="story.reward-close"]');
   if (await rewardClose.isVisible().catch(() => false)) await rewardClose.click();
+
+  // Skipping the acquisition games must still allow the normal Story cooking route and stock rescue.
+  const kitchen = page.locator("main.kitchen-screen");
+  for (let attempt = 0; attempt < 12 && !(await kitchen.count()); attempt++) {
+    await page.locator('[data-region-id="region.aoko"]').click();
+    const challenge = page.locator('[data-role="map.detail"] button', { hasText: /^イベント$|料理で挑戦|大会へ/ }).first();
+    await challenge.click();
+    await readDialogue();
+  }
+  await expect(kitchen).toBeVisible();
+  await page.locator('.mock-nav-item[data-id="shop"]').click();
+  await expect(page.locator('[data-role="story.shop"]')).toBeVisible();
+  const rescuedNoodles = page.locator('[data-ingredient="ingredient.noodles"]');
+  await expect(rescuedNoodles).toHaveAttribute("data-owned", "0");
+  await page.locator('[data-role="story.rescue"]').click();
+  await expect(rescuedNoodles).toHaveAttribute("data-owned", "1");
+  await page.locator('[data-role="story.shop-close"]').click();
+  await expect(page.locator(".kitchen-taste")).toBeEnabled();
+  await page.locator(".kitchen-taste").click();
+  await page.locator('[data-role="tasting.skip"]').click();
+  await page.locator('[data-role="tasting.back"]').click();
+  await page.locator('.mock-nav-item[data-id="shop"]').click();
+  await expect(rescuedNoodles).toHaveAttribute("data-owned", "0");
+  await page.locator('[data-role="story.shop-close"]').click();
+
   await page.locator('[data-role="story.acquisition-retry"]').getByRole("button", { name: "獲得イベントに再挑戦", exact: true }).click();
   await expect(dialogue).toBeVisible();
   for (let step = 0; step < 60 && !(await scene.count()); step++) {
