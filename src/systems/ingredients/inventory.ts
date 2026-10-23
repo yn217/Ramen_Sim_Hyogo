@@ -26,7 +26,7 @@ const clone = (state: InventoryState): InventoryState => ({
 
 export function buyIngredients(state: InventoryState, transactionId: string, offer: IngredientOffer, quantity: number): InventoryState {
   if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error("invalid_quantity");
-  if (!transactionId) throw new Error("invalid_transaction_id");
+  if (typeof transactionId !== "string" || transactionId.length === 0 || transactionId.trim() !== transactionId) throw new Error("invalid_transaction_id");
   if (!Number.isSafeInteger(state.money) || state.money < 0) throw new Error("invalid_inventory_money");
   const previous = Object.hasOwn(state.appliedTransactions, transactionId) ? state.appliedTransactions[transactionId] : undefined;
   if (previous) {
@@ -46,6 +46,7 @@ export function buyIngredients(state: InventoryState, transactionId: string, off
 }
 
 export function consumeRecipe(state: InventoryState, transactionId: string, recipe: Recipe): InventoryState {
+  if (typeof transactionId !== "string" || transactionId.length === 0 || transactionId.trim() !== transactionId) throw new Error("invalid_transaction_id");
   const ingredientIds = [recipe.soup, recipe.noodles, recipe.tare, recipe.oil, ...recipe.toppings].filter((id): id is string => Boolean(id));
   const recipeFingerprint = JSON.stringify(recipe);
   const previous = Object.hasOwn(state.appliedTransactions, transactionId) ? state.appliedTransactions[transactionId] : undefined;

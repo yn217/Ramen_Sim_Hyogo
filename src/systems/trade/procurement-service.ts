@@ -86,18 +86,20 @@ export class CatalogProcurementService implements ProcurementService {
 
   purchase(state: GameState, request: PurchaseRequest): { state: GameState; result: PurchaseResult } {
     const { transactionId, offerId, quantity } = request;
-    if (typeof transactionId !== "string" || transactionId.trim().length === 0) return fail(state, "invalid_transaction_id");
-    const offer: IngredientOffer | undefined = Object.hasOwn(state.catalog.offers, offerId) ? state.catalog.offers[offerId] : undefined;
-    if (!offer) return fail(state, "conflict");
+    if (typeof transactionId !== "string" || transactionId.length === 0 || transactionId.trim() !== transactionId) return fail(state, "invalid_transaction_id");
     const previous = Object.hasOwn(state.inventory.appliedTransactions, transactionId)
       ? state.inventory.appliedTransactions[transactionId]
       : undefined;
     if (previous) {
       if (previous.kind !== "purchase" || previous.offerId !== offerId || previous.quantity !== quantity) return fail(state, "conflict");
-      const ingredientId = previous.ingredientId ?? offer.ingredientId;
+      const currentOffer: IngredientOffer | undefined = Object.hasOwn(state.catalog.offers, offerId) ? state.catalog.offers[offerId] : undefined;
+      const ingredientId = previous.ingredientId ?? currentOffer?.ingredientId;
+      if (!ingredientId) return fail(state, "conflict");
       return { state, result: { ok: true, receipt: { transactionId, cost: previous.cost, items: [{ id: ingredientId, quantity }] } } };
     }
 
+    const offer: IngredientOffer | undefined = Object.hasOwn(state.catalog.offers, offerId) ? state.catalog.offers[offerId] : undefined;
+    if (!offer) return fail(state, "conflict");
     if (!Number.isSafeInteger(quantity) || quantity <= 0) return fail(state, "invalid_quantity");
     const cost = offer.unitPrice * quantity;
     if (!Number.isSafeInteger(offer.unitPrice) || offer.unitPrice < 0 || !Number.isSafeInteger(cost)) return fail(state, "conflict");

@@ -31,3 +31,12 @@ it("treats inherited object property names as ordinary transaction IDs", () => {
   expect(consumed.quantities.onion).toBe(0);
   expect(consumeRecipe(consumed, "constructor", recipe)).toBe(consumed);
 });
+
+it("rejects padded transaction IDs before purchase or tasting can create invalid persisted keys", () => {
+  const offer = { id: "onion-offer", ingredientId: "onion", unitPrice: 2 };
+  const inventory = createInventory(10);
+  expect(() => buyIngredients(inventory, " padded-buy ", offer, 1)).toThrow("invalid_transaction_id");
+
+  const recipe = addTopping(emptyRecipe(), 0, "onion");
+  expect(() => consumeRecipe({ ...inventory, quantities: { onion: 1 } }, " padded-taste ", recipe)).toThrow("invalid_transaction_id");
+});
