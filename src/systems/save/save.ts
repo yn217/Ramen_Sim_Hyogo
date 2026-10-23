@@ -64,6 +64,31 @@ const validTastingState = (value: unknown): boolean => isRecordObject(value) &&
   (value.lastRecipeRevision === undefined || (Number.isSafeInteger(value.lastRecipeRevision) && (value.lastRecipeRevision as number) >= 0));
 const validCommandInputMap = (value: unknown): boolean => value === undefined || (isRecordObject(value) &&
   Object.entries(value).every(([id, fingerprint]) => validId(id) && typeof fingerprint === "string" && fingerprint.length > 0));
+const finiteNonNegative = (value: unknown): boolean => typeof value === "number" && Number.isFinite(value) && value >= 0;
+const validDayMapKey = (key: string): boolean => /^(?:[1-9]\d*)$/.test(key) && Number.isSafeInteger(Number(key));
+const validOrder = (value: unknown): boolean => isRecordObject(value) && validId(value.orderId) &&
+  validId(value.customerTypeId) && validId(value.recipeId) && Number.isSafeInteger(value.quantity) && (value.quantity as number) > 0;
+const validServiceDay = (value: unknown): boolean => isRecordObject(value) && validId(value.transactionId) &&
+  Array.isArray(value.served) && value.served.every(validOrder) && Array.isArray(value.unserved) && value.unserved.every(validOrder) &&
+  finiteNonNegative(value.revenue) && validQuantityMap(value.ingredientConsumed) &&
+  Array.isArray(value.feedback) && value.feedback.every((entry) => isRecordObject(entry) && validId(entry.orderId) && validId(entry.textKey) &&
+    typeof entry.reputationDelta === "number" && Number.isFinite(entry.reputationDelta)) &&
+  finiteNonNegative(value.fameDelta) && typeof value.reputationDelta === "number" && Number.isFinite(value.reputationDelta);
+const validShopDaySummary = (value: unknown, day: number): boolean => isRecordObject(value) && value.gameDay === day &&
+  (value.serviceStatus === "committed" || value.serviceStatus === "none") && validId(value.closeTransactionId) &&
+  (value.salesTransactionId === undefined || validId(value.salesTransactionId)) &&
+  [value.servedCount, value.unservedCount].every((count) => Number.isSafeInteger(count) && (count as number) >= 0) &&
+  finiteNonNegative(value.revenue) && finiteNonNegative(value.costOfGoods) && typeof value.profit === "number" && Number.isFinite(value.profit) &&
+  finiteNonNegative(value.fameBefore) && finiteNonNegative(value.fameAfter) &&
+  (value.reputationBefore === null || finiteNonNegative(value.reputationBefore)) && finiteNonNegative(value.reputationAfter) &&
+  typeof value.reputationDelta === "number" && Number.isFinite(value.reputationDelta) &&
+  isRecordObject(value.stockDelta) && Object.entries(value.stockDelta).every(([id, delta]) => validId(id) && typeof delta === "number" && Number.isFinite(delta) && delta <= 0) &&
+  Array.isArray(value.feedbackKeys) && value.feedbackKeys.every(validId);
+const validShopOperations = (value: unknown): boolean => isRecordObject(value) && finiteNonNegative(value.fame) && finiteNonNegative(value.reputation) &&
+  isRecordObject(value.serviceDays) && Object.entries(value.serviceDays).every(([key, record]) => validDayMapKey(key) && validServiceDay(record)) &&
+  (value.dayRecords === undefined || (isRecordObject(value.dayRecords) && Object.entries(value.dayRecords).every(([key, record]) =>
+    validDayMapKey(key) && validShopDaySummary(record, Number(key))))) &&
+  (value.phase === undefined || isDayPhase(value.phase));
 function hasRequiredGameStateShape(value: unknown): value is GameState {
   if (!isRecordObject(value) || !isRecordObject(value.catalog) || !isRecordObject(value.recipe) ||
       !validTastingState(value.tasting) || !isRecordObject(value.appliedCommands) ||
@@ -150,6 +175,7 @@ export function saveGame(port: SavePort, slotId: string, state: GameState, now =
   if (!validTrackedQuestId(savedState.trackedQuestId)) throw new Error("invalid_save_record");
   if (!validInventory(savedState.inventory)) throw new Error("invalid_save_record");
   if (savedState.shopStocks !== undefined && !validShopStockMap(savedState.shopStocks)) throw new Error("invalid_save_record");
+  if (savedState.shopOperations !== undefined && !validShopOperations(savedState.shopOperations)) throw new Error("invalid_save_record");
   if (savedState.tutorialProgress !== undefined) {
     try {
       savedState.tutorialProgress = TutorialService.deserialize(savedState.tutorialProgress);
@@ -192,17 +218,9 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
   }
   state.shopStocks ??= Object.fromEntries(Object.values(state.catalog.offers).map((offer) => [offer.id, offer.stock ?? null]));
   // Saves created before service days have no shopOperations; default it without touching money or stock (owned by inventory).
-  state.shopOperations ??= emptyShopOperations();
+  if (state.shopOperations === undefined) state.shopOperations = emptyShopOperations();
   const operations = state.shopOperations;
-  if (!Number.isFinite(operations.fame) || operations.fame < 0 || !Number.isFinite(operations.reputation) || operations.reputation < 0 || typeof operations.serviceDays !== "object" || operations.serviceDays === null) {
-    throw new Error("invalid_save_record");
-  }
-  // dayRecords is optional (absent in saves before CLOSE_DAY); only its shape is checked here.
-  if (operations.dayRecords !== undefined && (typeof operations.dayRecords !== "object" || operations.dayRecords === null || Array.isArray(operations.dayRecords))) {
-    throw new Error("invalid_save_record");
-  }
-  // phase is optional (absent in saves before ADVANCE_PHASE); when present it must be a known day phase.
-  if (operations.phase !== undefined && !isDayPhase(operations.phase)) throw new Error("invalid_save_record");
+  if (!validShopOperations(operations)) throw new Error("invalid_save_record");
   if (state.schemaVersion !== CURRENT_SAVE_SCHEMA_VERSION || state.contentVersion !== saveRecord.contentVersion) throw new Error("invalid_save_record");
   return state;
 }

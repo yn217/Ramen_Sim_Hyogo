@@ -144,6 +144,68 @@ it("validates cooking catalog entries on save and load without rejecting empty o
   expect(() => saveGame(port, "empty", state())).not.toThrow();
 });
 
+it("validates shop service and closed-day ledgers before save and load", () => {
+  const validOperations = {
+    fame: 3,
+    reputation: 4,
+    serviceDays: {
+      1: {
+        transactionId: "service-1",
+        served: [{ orderId: "order-1", customerTypeId: "local", recipeId: "shoyu", quantity: 1 }],
+        unserved: [],
+        revenue: 800,
+        ingredientConsumed: { noodle: 1 },
+        feedback: [{ orderId: "order-1", textKey: "feedback.good", reputationDelta: 1 }],
+        fameDelta: 2,
+        reputationDelta: 1,
+      },
+    },
+    dayRecords: {
+      1: {
+        gameDay: 1,
+        serviceStatus: "committed" as const,
+        salesTransactionId: "service-1",
+        closeTransactionId: "close-1",
+        servedCount: 1,
+        unservedCount: 0,
+        revenue: 800,
+        costOfGoods: 100,
+        profit: 700,
+        fameBefore: 1,
+        fameAfter: 3,
+        reputationBefore: 3,
+        reputationAfter: 4,
+        reputationDelta: 1,
+        stockDelta: { noodle: -1 },
+        feedbackKeys: ["feedback.good"],
+      },
+    },
+    phase: "explore" as const,
+  };
+  const port = new MemorySavePort();
+  saveGame(port, "slot", { ...state(), shopOperations: validOperations });
+  expect(loadGame(port, "slot", 1)?.shopOperations).toEqual(validOperations);
+  const before = port.read("slot");
+  const invalidOperations = [
+    null,
+    { ...validOperations, serviceDays: { 1: null } },
+    { ...validOperations, serviceDays: { day: validOperations.serviceDays[1] } },
+    { ...validOperations, serviceDays: { 1: { ...validOperations.serviceDays[1], served: [null] } } },
+    { ...validOperations, serviceDays: { 1: { ...validOperations.serviceDays[1], ingredientConsumed: { noodle: -1 } } } },
+    { ...validOperations, dayRecords: { 1: { ...validOperations.dayRecords[1], stockDelta: { noodle: 1 } } } },
+    { ...validOperations, dayRecords: { 2: validOperations.dayRecords[1] } },
+    { ...validOperations, phase: "dinner" },
+  ] as unknown[];
+
+  for (const shopOperations of invalidOperations) {
+    const invalidState = { ...state(), shopOperations } as unknown as GameState;
+    expect(() => saveGame(port, "slot", invalidState)).toThrow("invalid_save_record");
+    expect(port.read("slot")).toEqual(before);
+    port.write("corrupt", { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: invalidState });
+    expect(() => loadGame(port, "corrupt", 1)).toThrow("invalid_save_record");
+  }
+});
+
 it("validates finite shop stock on save and load while preserving unlimited stock", () => {
   const port = new MemorySavePort();
   const initial = { ...state(), shopStocks: { onion: 3, unlimited: null } };
