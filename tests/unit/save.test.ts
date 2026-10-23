@@ -192,8 +192,12 @@ it("validates shop service and closed-day ledgers before save and load", () => {
     { ...validOperations, serviceDays: { day: validOperations.serviceDays[1] } },
     { ...validOperations, serviceDays: { 1: { ...validOperations.serviceDays[1], served: [null] } } },
     { ...validOperations, serviceDays: { 1: { ...validOperations.serviceDays[1], ingredientConsumed: { noodle: -1 } } } },
+    { ...validOperations, serviceDays: { 1: { ...validOperations.serviceDays[1], feedback: [] } } },
+    { ...validOperations, serviceDays: { 1: { ...validOperations.serviceDays[1], feedback: [{ orderId: "other", textKey: "feedback.good", reputationDelta: 1 }] } } },
+    { ...validOperations, serviceDays: { 1: { ...validOperations.serviceDays[1], feedback: [{ orderId: "order-1", textKey: "feedback.good", reputationDelta: 2 }] } } },
     { ...validOperations, dayRecords: { 1: { ...validOperations.dayRecords[1], stockDelta: { noodle: 1 } } } },
     { ...validOperations, dayRecords: { 2: validOperations.dayRecords[1] } },
+    { ...validOperations, dayRecords: { 1: { ...validOperations.dayRecords[1], serviceStatus: "none", salesTransactionId: undefined } } },
     { ...validOperations, phase: "dinner" },
   ] as unknown[];
 
@@ -204,6 +208,33 @@ it("validates shop service and closed-day ledgers before save and load", () => {
     port.write("corrupt", { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: invalidState });
     expect(() => loadGame(port, "corrupt", 1)).toThrow("invalid_save_record");
   }
+
+  const noServiceOperations = {
+    fame: 3,
+    reputation: 4,
+    serviceDays: {},
+    dayRecords: {
+      1: {
+        gameDay: 1,
+        serviceStatus: "none" as const,
+        closeTransactionId: "close-1",
+        servedCount: 0,
+        unservedCount: 0,
+        revenue: 0,
+        costOfGoods: 0,
+        profit: 0,
+        fameBefore: 3,
+        fameAfter: 3,
+        reputationBefore: 4,
+        reputationAfter: 4,
+        reputationDelta: 0,
+        stockDelta: {},
+        feedbackKeys: [],
+      },
+    },
+  };
+  saveGame(port, "no-service", { ...state(), shopOperations: noServiceOperations });
+  expect(loadGame(port, "no-service", 1)?.shopOperations).toEqual(noServiceOperations);
 });
 
 it("validates finite shop stock on save and load while preserving unlimited stock", () => {

@@ -70,14 +70,23 @@ const validDayMapKey = (key: string): boolean => /^(?:[1-9]\d*)$/.test(key) && N
 const validOrder = (value: unknown): boolean => isRecordObject(value) && validId(value.orderId) &&
   validId(value.customerTypeId) && validId(value.recipeId) && Number.isSafeInteger(value.quantity) && (value.quantity as number) > 0;
 const safeNonNegativeInteger = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
-const validServiceDay = (value: unknown, day: number): value is ServiceDayResult => isRecordObject(value) && validId(value.transactionId) &&
-  value.transactionId.startsWith(`service:${day}:`) &&
-  Array.isArray(value.served) && value.served.every(validOrder) && Array.isArray(value.unserved) && value.unserved.every(validOrder) &&
-  safeNonNegativeInteger(value.revenue) && validQuantityMap(value.ingredientConsumed) &&
-  Array.isArray(value.feedback) && value.feedback.every((entry) => isRecordObject(entry) && validId(entry.orderId) && validId(entry.textKey) &&
-    typeof entry.reputationDelta === "number" && Number.isSafeInteger(entry.reputationDelta)) &&
-  safeNonNegativeInteger(value.fameDelta) && typeof value.reputationDelta === "number" && Number.isSafeInteger(value.reputationDelta) &&
-  value.served.reduce((sum, order) => sum + order.quantity, 0) === value.fameDelta;
+const validServiceDay = (value: unknown, day: number): value is ServiceDayResult => {
+  if (!isRecordObject(value) || !validId(value.transactionId) || !value.transactionId.startsWith(`service:${day}:`) ||
+      !Array.isArray(value.served) || !value.served.every(validOrder) || !Array.isArray(value.unserved) || !value.unserved.every(validOrder) ||
+      !safeNonNegativeInteger(value.revenue) || !validQuantityMap(value.ingredientConsumed) || !Array.isArray(value.feedback) ||
+      !value.feedback.every((entry) => isRecordObject(entry) && validId(entry.orderId) && validId(entry.textKey) &&
+        typeof entry.reputationDelta === "number" && Number.isSafeInteger(entry.reputationDelta)) ||
+      !safeNonNegativeInteger(value.fameDelta) || typeof value.reputationDelta !== "number" || !Number.isSafeInteger(value.reputationDelta)) return false;
+
+  const served = value.served as ServiceDayResult["served"];
+  const feedback = value.feedback as ServiceDayResult["feedback"];
+  const servedQuantity = served.reduce((sum, order) => sum + order.quantity, 0);
+  const feedbackDelta = feedback.reduce((sum, entry) => sum + entry.reputationDelta, 0);
+  return Number.isSafeInteger(servedQuantity) && servedQuantity === value.fameDelta &&
+    Number.isSafeInteger(feedbackDelta) && feedbackDelta === value.reputationDelta &&
+    feedback.length === served.length &&
+    served.every((order) => feedback.filter((entry) => entry.orderId === order.orderId).length === 1);
+};
 const validShopDaySummary = (value: unknown, day: number): value is ShopDaySummary => isRecordObject(value) && value.gameDay === day &&
   (value.serviceStatus === "committed" || value.serviceStatus === "none") && validId(value.closeTransactionId) &&
   (value.salesTransactionId === undefined || validId(value.salesTransactionId)) &&
@@ -109,7 +118,9 @@ const validShopOperations = (value: unknown): boolean => {
           Object.entries(consumed).some(([id, amount]) => stockDelta[id] !== -amount)) return false;
       if (record.feedbackKeys.length !== sales.feedback.length || record.feedbackKeys.some((key: string, index: number) => key !== sales.feedback[index]?.textKey)) return false;
     } else if (sales || record.salesTransactionId !== undefined || record.servedCount !== 0 || record.unservedCount !== 0 ||
-        record.revenue !== 0 || record.costOfGoods !== 0 || record.profit !== 0 || record.reputationDelta !== 0 || Object.keys(record.stockDelta).length > 0 || record.feedbackKeys.length > 0) {
+        record.revenue !== 0 || record.costOfGoods !== 0 || record.profit !== 0 || record.fameAfter !== record.fameBefore ||
+        record.reputationBefore === null || record.reputationAfter !== record.reputationBefore || record.reputationDelta !== 0 ||
+        Object.keys(record.stockDelta).length > 0 || record.feedbackKeys.length > 0) {
       return false;
     }
   }
