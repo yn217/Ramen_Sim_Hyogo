@@ -128,6 +128,28 @@ it("compares the selected saved recipe snapshots and returns detached score data
   expect(() => service.compare(snapshot, "draft", 0, 1)).toThrow("invalid_recipe_revision");
 });
 
+it("makes recipe evaluation-rule compatibility explicit instead of assuming legacy revisions match", () => {
+  const service = new JournalService(definitions);
+  const snapshot = state();
+  const original = snapshot.recipeHistory![0]!;
+  const withVersion = (id: string, revision: number, rulesVersion?: unknown) => Object.assign(
+    { ...original, id, revision },
+    rulesVersion === undefined ? {} : { rulesVersion },
+  ) as NonNullable<GameState["recipeHistory"]>[number];
+
+  snapshot.recipeHistory = [withVersion("draft@1", 1, "cook-rules-1"), withVersion("draft@2", 2, "cook-rules-1")];
+  expect(service.compare(snapshot, "draft", 1, 2).rulesVersionStatus).toBe("same");
+
+  snapshot.recipeHistory = [withVersion("draft@1", 1, "cook-rules-1"), withVersion("draft@2", 2, "cook-rules-2")];
+  expect(service.compare(snapshot, "draft", 1, 2).rulesVersionStatus).toBe("different");
+
+  snapshot.recipeHistory = [withVersion("draft@1", 1), withVersion("draft@2", 2, "cook-rules-2")];
+  expect(service.compare(snapshot, "draft", 1, 2).rulesVersionStatus).toBe("unknown");
+
+  snapshot.recipeHistory = [withVersion("draft@1", 1, "  "), withVersion("draft@2", 2, "cook-rules-2")];
+  expect(service.compare(snapshot, "draft", 1, 2).rulesVersionStatus).toBe("unknown");
+});
+
 it("creates a fresh idempotent command for retrying a saved recipe revision", () => {
   const service = new JournalService(definitions);
   expect(service.retryRecipe("retry-command", "draft", 1)).toEqual({

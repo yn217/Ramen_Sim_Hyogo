@@ -43,6 +43,8 @@ export interface JournalRecipeComparison {
   beforeRevision: number;
   afterRevision: number;
   changes: string[];
+  /** Older saved history may not carry evaluator provenance, so absence is not assumed to mean a match. */
+  rulesVersionStatus: "same" | "different" | "unknown";
   beforeScore?: TasteScore;
   afterScore?: TasteScore;
 }
@@ -108,10 +110,15 @@ export class JournalService {
     const before = history.find((entry) => entry.recipeId === recipeId && entry.revision === revisionA);
     const after = history.find((entry) => entry.recipeId === recipeId && entry.revision === revisionB);
     if (!before || !after) throw new Error("recipe_revision_not_found");
+    const beforeRulesVersion = historyRulesVersion(before);
+    const afterRulesVersion = historyRulesVersion(after);
     return {
       beforeRevision: revisionA,
       afterRevision: revisionB,
       changes: diffRecipes(before.recipe, after.recipe),
+      rulesVersionStatus: beforeRulesVersion === undefined || afterRulesVersion === undefined
+        ? "unknown"
+        : beforeRulesVersion === afterRulesVersion ? "same" : "different",
       ...(before.score ? { beforeScore: cloneScore(before.score) } : {}),
       ...(after.score ? { afterScore: cloneScore(after.score) } : {}),
     };
@@ -124,6 +131,11 @@ export class JournalService {
     if (!Number.isSafeInteger(revision) || revision < 1) throw new Error("invalid_recipe_revision");
     return { type: "RETRY_RECIPE", transactionId, recipeId, revision };
   }
+}
+
+function historyRulesVersion(entry: RecipeHistoryEntry): string | undefined {
+  const value = (entry as RecipeHistoryEntry & { rulesVersion?: unknown }).rulesVersion;
+  return typeof value === "string" && value.trim().length > 0 ? value : undefined;
 }
 
 function cloneScore(score: TasteScore): TasteScore {
