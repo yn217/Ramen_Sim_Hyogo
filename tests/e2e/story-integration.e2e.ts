@@ -37,6 +37,8 @@ test("real app: prologue -> map -> cooking event -> story kitchen (rescue, taste
   await page.locator('[data-role="story.rescue"]').click();
   await page.locator('[data-role="story.shop-close"]').click();
   await page.locator(".kitchen-taste").click();
+  await page.locator('[data-role="tasting.skip"]').click();
+  await page.locator('[data-role="tasting.back"]').click();
   await page.locator('.mock-nav-item[data-id="shop"]').click();
   await expect(page.locator('[data-role="story.facts.techniques"]')).toContainText("tech.clear_stock");
   await page.locator('[data-role="story.shop-close"]').click();

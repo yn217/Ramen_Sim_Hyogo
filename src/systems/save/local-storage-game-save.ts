@@ -1,5 +1,5 @@
 import type { EconomySavePort } from "./economy-save.js";
-import type { SavePort, SaveRecord } from "./save.js";
+import { CURRENT_SAVE_SCHEMA_VERSION, KNOWN_SAVE_SCHEMA_VERSIONS, loadGame, type SavePort, type SaveRecord } from "./save.js";
 
 /**
  * Web Storage adapters for the general GameState save and the economy/day save.
@@ -7,7 +7,9 @@ import type { SavePort, SaveRecord } from "./save.js";
  * Structural/schema validation belongs to the loaders, not to these adapters.
  */
 const GAME_PREFIX = "ramen-sim-hyogo:game:";
+const GAME_CORRUPT_PREFIX = "ramen-sim-hyogo:game-corrupt:";
 const ECONOMY_PREFIX = "ramen-sim-hyogo:economy:";
+const LEGACY_CORRUPT_SUFFIX = /\.corrupt(?:\.\d+)?$/;
 
 function resolveStorage(): Storage {
   try {
@@ -20,7 +22,12 @@ function resolveStorage(): Storage {
 
 function key(prefix: string, slotId: string): string {
   if (!slotId.trim()) throw new Error("save_slot_required");
-  return `${prefix}${encodeURIComponent(slotId)}`;
+  try {
+    return `${prefix}${encodeURIComponent(slotId)}`;
+  } catch {
+    // Lone UTF-16 surrogates cannot be encoded into a browser storage key.
+    throw new Error("save_slot_invalid");
+  }
 }
 
 function readText(storage: Storage, storageKey: string): string | undefined {
@@ -36,6 +43,28 @@ function writeText(storage: Storage, storageKey: string, text: string): void {
     storage.setItem(storageKey, text);
   } catch {
     throw new Error("save_storage_write_failed");
+  }
+}
+
+function isLegacyCorruptBackup(storage: Storage, storageKey: string): boolean {
+  if (!LEGACY_CORRUPT_SUFFIX.test(storageKey)) return false;
+  const text = storage.getItem(storageKey);
+  if (text === null) return false;
+  const sourceKey = storageKey.replace(LEGACY_CORRUPT_SUFFIX, "");
+  if (storage.getItem(sourceKey) === text) return true;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return true;
+    const record = parsed as SaveRecord;
+    // Preserve future-schema slots for forward-compatible recovery. For known
+    // schemas, use the real loader so parseable but structurally-invalid legacy
+    // quarantine copies are not presented as playable slots.
+    if (!KNOWN_SAVE_SCHEMA_VERSIONS.includes(record.schemaVersion as typeof KNOWN_SAVE_SCHEMA_VERSIONS[number])) return false;
+    const candidatePort: SavePort = { read: () => record, write: () => undefined, listSlots: () => [] };
+    loadGame(candidatePort, "legacy-backup-validation", CURRENT_SAVE_SCHEMA_VERSION);
+    return false;
+  } catch {
+    return true;
   }
 }
 
@@ -66,24 +95,31 @@ export class LocalStorageGameSavePort implements SavePort {
     const storageKey = key(GAME_PREFIX, slotId);
     const text = readText(this.storage, storageKey);
     if (text !== undefined) {
-      let backupKey = `${storageKey}.corrupt`;
+      let backupKey = key(GAME_CORRUPT_PREFIX, slotId);
       let suffix = 1;
-      while (this.storage.getItem(backupKey) !== null) backupKey = `${storageKey}.corrupt.${suffix++}`;
+      while (readText(this.storage, backupKey) !== undefined) backupKey = `${key(GAME_CORRUPT_PREFIX, slotId)}.${suffix++}`;
       writeText(this.storage, backupKey, text);
     }
   }
 
   listSlots(): string[] {
-    const slots: string[] = [];
+    const slots = new Set<string>();
     try {
       for (let i = 0; i < this.storage.length; i++) {
         const k = this.storage.key(i);
-        if (k?.startsWith(GAME_PREFIX) && !/\.corrupt(?:\.\d+)?$/.test(k.slice(GAME_PREFIX.length))) slots.push(decodeURIComponent(k.slice(GAME_PREFIX.length)));
+        if (k?.startsWith(GAME_PREFIX) && !isLegacyCorruptBackup(this.storage, k)) {
+          try {
+            const slotId = decodeURIComponent(k.slice(GAME_PREFIX.length));
+            if (slotId.trim()) slots.add(slotId);
+          } catch {
+            // Ignore malformed foreign storage keys instead of making slot listing unusable.
+          }
+        }
       }
     } catch {
       throw new Error("save_storage_read_failed");
     }
-    return slots.sort();
+    return [...slots].sort();
   }
 }
 

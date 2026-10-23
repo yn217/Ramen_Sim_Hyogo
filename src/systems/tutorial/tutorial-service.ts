@@ -121,6 +121,27 @@ export class TutorialService {
     this.recordFact(`event_completed\0${eventId}`);
   }
 
+  /** Returns the progress that would result from a committed event without mutating this service. */
+  withEventCompleted(progress: TutorialProgress, eventId: string): TutorialProgress {
+    if (!identifier(eventId)) throw new Error("invalid_tutorial_event_id");
+    const current = this.validateAgainstCatalog(progress);
+    const fact = `event_completed\0${eventId}`;
+    return { ...current, observedFacts: [...new Set([...(current.observedFacts ?? []), fact])] };
+  }
+
+  /** Completes an event-driven step in the same save transaction as its owning event. */
+  completeTriggeredEventStep(eventId: string, progress: TutorialProgress = this.progress): TutorialProgress {
+    const current = this.validateAgainstCatalog(progress);
+    const finished = new Set([...current.completedStepIds, ...current.skippedStepIds]);
+    const step = this.steps.find((item) => item.completion.type === "event_completed" && item.completion.key === eventId &&
+      !finished.has(item.id) && item.prerequisites.every((id) => finished.has(id)));
+    if (!step || !this.isSatisfied(step)) return this.serialize();
+    current.completedStepIds.push(step.id);
+    this.observedFacts.delete(`event_completed\0${eventId}`);
+    this.progress = { ...current, observedFacts: [...this.observedFacts] };
+    return this.serialize();
+  }
+
   /** UI confirmation is explicit, but cannot satisfy command/event completion contracts. */
   onUiConfirmed(key: string): void {
     if (!identifier(key)) throw new Error("invalid_tutorial_confirmation_key");
@@ -147,6 +168,7 @@ export class TutorialService {
     if (!step.skippable) throw new Error("tutorial_step_not_skippable");
     if (finished.has(stepId) || !step.prerequisites.every((id) => finished.has(id))) throw new Error("tutorial_step_not_ready");
     current.skippedStepIds.push(stepId);
+    this.observedFacts.delete(`${step.completion.type}\0${step.completion.key}`);
     this.progress = { ...current, observedFacts: [...this.observedFacts] };
     return this.serialize();
   }

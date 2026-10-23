@@ -1,0 +1,24 @@
+{
+  "id": "NSC002",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "openai_image_generation",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc002",
+  "sourceAssets": ["BWL023", "CMP007", "BRO009", "NDL015"],
+  "vesselId": "vessel.french_soup_plate",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO001",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v2",
+  "seed": null,
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 77, "top": 152, "rightExclusive": 1487, "bottomExclusive": 896 }
+  },
+  "bytes": 1510960,
+  "sha256": "61ecac35e6fbad7407fbe43a72600e71463e333cfc8fb52ad6fee02da6c541b4"
+}

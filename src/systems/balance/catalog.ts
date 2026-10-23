@@ -33,6 +33,15 @@ export function validateStoryUnlockCoverage(catalog: BalanceCatalog, seeds: Stor
   return issues;
 }
 
+/** Ensures every implemented balance ingredient points at a registered asset ID. */
+export function validateBalanceAssetReferences(catalog: BalanceCatalog, assetIds: ReadonlySet<string>): string[] {
+  const issues: string[] = [];
+  for (const [ingredientId, ingredient] of Object.entries(catalog.ingredients)) {
+    if (!assetIds.has(ingredient.imageId)) issues.push(`missing_balance_asset:${ingredientId}:${ingredient.imageId}`);
+  }
+  return issues;
+}
+
 const flavorKeys: readonly (keyof Flavor)[] = ["sweet", "salty", "sour", "bitter", "umami", "aroma", "fat"];
 const units: readonly Unit[] = ["g", "ml", "piece"];
 const techniqueKinds: readonly TechniqueStep["kind"][] = ["add", "multiply"];

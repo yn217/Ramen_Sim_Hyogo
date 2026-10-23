@@ -38,11 +38,13 @@ export type RepoVirtualName = (typeof REPO_VIRTUAL_NAMES)[number];
 export const REPO_LOCALE_FILES = [
   "contest",
   "cooking-prototype",
+  "harvest-minigame",
   "shared-ui",
   "shop-names",
   "shop-screen",
   "shop",
   "story",
+  "quests",
   "title",
   "title-errors",
   "ui",

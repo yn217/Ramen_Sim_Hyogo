@@ -59,5 +59,11 @@ function getBrowserStorage(): Storage {
 
 function storageKey(slotId: string): string {
   if (!slotId.trim()) throw new Error("save_slot_required");
-  return `${STORAGE_KEY_PREFIX}${encodeURIComponent(slotId)}`;
+  try {
+    return `${STORAGE_KEY_PREFIX}${encodeURIComponent(slotId)}`;
+  } catch {
+    // Lone UTF-16 surrogates cannot be encoded into a browser storage key.
+    // Normalize malformed external slot identifiers to the save boundary error.
+    throw new Error("save_slot_invalid");
+  }
 }

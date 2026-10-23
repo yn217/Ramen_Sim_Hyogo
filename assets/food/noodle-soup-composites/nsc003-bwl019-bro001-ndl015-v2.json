@@ -1,0 +1,31 @@
+{
+  "id": "NSC003",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc003",
+  "sourceAssets": ["NSC003-v1", "BWL019", "BRO001", "NDL015"],
+  "vesselId": "vessel.ivory_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO001",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v1",
+  "seed": null,
+  "geometryMaskAssetId": "NSC003",
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 63, "top": 102, "rightExclusive": 1502, "bottomExclusive": 906 }
+  },
+  "bytes": 1749483,
+  "sha256": "d4af0c254c4be7d58a192d1762924dbb039c3f7a56db50193d1046e00b40b538",
+  "reviewNotes": [
+    "One unified broth-and-noodle image; noodles are not separate from soup.",
+    "Dominant center strands are long, straight, dense and parallel; only the perimeter follows the oval perspective.",
+    "Runtime uses the NSC003 v1 liquid geometry mask to preserve registration to BWL019.",
+    "Visual fit in the running Pixi canvas remains to be reviewed; draft only, release and rights approval pending."
+  ]
+}

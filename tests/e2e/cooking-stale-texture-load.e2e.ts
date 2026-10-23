@@ -10,12 +10,12 @@ test("discards an older ingredient texture load after cooking state changes", as
   const rawTextureRequest = new Promise<void>((resolve) => { rawTextureRequested = resolve; });
   const roastedTextureRequest = new Promise<void>((resolve) => { roastedTextureRequested = resolve; });
 
-  await page.route("**/top001-oblique-v5.png", async (route) => {
+  await page.route("**/top001-oblique-v5*.png", async (route) => {
     rawTextureRequested();
     await rawTextureGate;
     await route.continue();
   });
-  await page.route("**/top002-oblique-v5.png", async (route) => {
+  await page.route("**/top002-oblique-v5*.png", async (route) => {
     roastedTextureRequested();
     await roastedTextureGate;
     await route.continue();

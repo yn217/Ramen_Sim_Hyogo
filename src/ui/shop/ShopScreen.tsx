@@ -4,9 +4,17 @@
  * The view is read from the injected controller on every render, and every
  * button goes through controller.submit. Domain state is never copied here.
  */
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameState } from "../../core/state/types.js";
 import type { ScreenSubmitResult, ShopScreenController, ShopSceneViewModel } from "../screens/shop-screens.js";
-import { ActionBar, NoticeList, useScreenSubmit } from "./screen-parts.js";
+import {
+  ActionBar,
+  CustomerStreet,
+  NoticeList,
+  useScreenSubmit,
+  type ActionFeedback,
+  type CustomerRushState,
+} from "./screen-parts.js";
 import "./shop-screens.css";
 import { useTranslate, type UiLocale } from "./use-translate.js";
 
@@ -20,10 +28,25 @@ export interface ShopScreenProps {
 
 export function ShopScreen({ locale, state, controller, onResult }: ShopScreenProps) {
   const { t, n } = useTranslate(locale);
-  const submit = useScreenSubmit(controller, onResult);
+  // Effect-only state: which action last succeeded, so its button can pulse.
+  const [feedback, setFeedback] = useState<ActionFeedback | null>(null);
+  const pressedRef = useRef<string | null>(null);
+  const handleResult = useCallback((result: ScreenSubmitResult) => {
+    const pressed = pressedRef.current;
+    if (result.ok && pressed !== null) {
+      setFeedback((previous) => ({ actionId: pressed, seq: (previous?.seq ?? 0) + 1 }));
+    }
+    onResult(result);
+  }, [onResult]);
+  const submitState = useScreenSubmit(controller, handleResult);
+  const press = useCallback((actionId: string) => {
+    pressedRef.current = actionId;
+    submitState.submit(actionId);
+  }, [submitState.submit]);
+  const submit = { ...submitState, submit: press };
   const view = controller.getView("shop", state);
   if (view.id !== "shop") return null;
-  return <ShopScreenBody view={view} t={t} n={n} submit={submit} />;
+  return <ShopScreenBody view={view} t={t} n={n} submit={submit} feedback={feedback} />;
 }
 
 type Translate = ReturnType<typeof useTranslate>["t"];
@@ -34,12 +57,35 @@ interface BodyProps {
   t: Translate;
   n: Format;
   submit: ReturnType<typeof useScreenSubmit>;
+  feedback: ActionFeedback | null;
 }
 
-function ShopScreenBody({ view, t, n, submit }: BodyProps) {
+/** Duration of the customer rush after a successful start-service action. */
+const RUSH_MS = 3000;
+
+function ShopScreenBody({ view, t, n, submit, feedback }: BodyProps) {
   const body = view.body;
   const forecast = body.forecast;
   const busy = submit.pendingActionId !== null || view.loading;
+  // Display only: the rush is a visual speed-up of the street, not a state change.
+  const [rush, setRush] = useState<CustomerRushState>({ key: 0, active: false });
+  const rushTimer = useRef<number | null>(null);
+  const handledSeq = useRef<number | null>(feedback?.seq ?? null);
+  useEffect(() => () => {
+    if (rushTimer.current !== null) window.clearTimeout(rushTimer.current);
+  }, []);
+  useEffect(() => {
+    const seq = feedback?.seq ?? null;
+    if (seq === handledSeq.current) return;
+    handledSeq.current = seq;
+    if (feedback === null || feedback.actionId !== "shop.startService") return;
+    if (rushTimer.current !== null) window.clearTimeout(rushTimer.current);
+    setRush((previous) => ({ key: previous.key + 1, active: true }));
+    rushTimer.current = window.setTimeout(() => {
+      rushTimer.current = null;
+      setRush((previous) => ({ key: previous.key + 1, active: false }));
+    }, RUSH_MS);
+  }, [feedback]);
   return (
     <section className="shop-screen shop-screen--shop" aria-labelledby="shop-screen-title">
       <header className="shop-screen__header">
@@ -62,8 +108,12 @@ function ShopScreenBody({ view, t, n, submit }: BodyProps) {
           <p className="shop-screen__empty">{t(body.emptyMenuKey)}</p>
         ) : (
           <ul className="shop-screen__menu">
-            {body.menu.map((row) => (
-              <li key={row.recipeId} className={`shop-screen__menu-row${row.soldOut ? " shop-screen__menu-row--soldout" : ""}`}>
+            {body.menu.map((row, index) => (
+              <li
+                key={row.recipeId}
+                className={`shop-screen__menu-row${row.soldOut ? " shop-screen__menu-row--soldout" : ""}`}
+                style={{ animationDelay: `${260 + index * 70}ms` }}
+              >
                 <h4 className="shop-screen__menu-name">{t(row.nameKey)}</h4>
                 <dl className="shop-screen__menu-figures">
                   <div><dt>{t("shop.menu.price")}</dt><dd>{t("shop.money.value", { amount: n(row.price) })}</dd></div>
@@ -132,6 +182,13 @@ function ShopScreenBody({ view, t, n, submit }: BodyProps) {
         errorKey={submit.errorKey}
         t={t}
         onPress={submit.submit}
+        feedback={feedback}
+      />
+      <CustomerStreet
+        available={forecast.status === "planned"}
+        totalCustomers={forecast.totalCustomers}
+        byArchetype={forecast.byArchetype}
+        rush={rush}
       />
     </section>
   );

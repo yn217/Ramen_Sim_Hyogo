@@ -57,7 +57,28 @@ describe("EventEngine", () => {
 
   it("rejects invalid money without changing state", () => {
     const engine = new EventEngine(state());
-    expect(engine.complete({ id: "BAD", rewards: [{ kind: "money", amount: Number.NaN }] }, "1").reason).toBe("invalid_reward");
-    expect(engine.getState().money).toBe(0);
+    for (const amount of [Number.NaN, 0.5, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
+      const result = engine.complete({ id: `BAD-${String(amount)}`, rewards: [{ kind: "money", amount }] }, `occ-${String(amount)}`);
+      expect(result.reason).toBe("invalid_reward");
+      expect(result.state.money).toBe(0);
+      expect(result.state.occurrenceHistory).toEqual([]);
+    }
+  });
+
+  it("rejects money rewards whose total would exceed the safe integer range", () => {
+    const engine = new EventEngine({ ...state(), money: Number.MAX_SAFE_INTEGER });
+    const result = engine.complete({ id: "OVERFLOW", rewards: [{ kind: "money", amount: 1 }] }, "overflow");
+    expect(result).toMatchObject({ applied: false, reason: "invalid_reward", state: { money: Number.MAX_SAFE_INTEGER, completedEventIds: [], occurrenceHistory: [] } });
+    expect(engine.getState().money).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
+  it("rejects combined safe rewards when their sum is unsafe", () => {
+    const engine = new EventEngine(state());
+    const result = engine.complete({ id: "SUM-OVERFLOW", rewards: [
+      { kind: "money", amount: Number.MAX_SAFE_INTEGER },
+      { kind: "money", amount: 1 },
+    ] }, "sum-overflow");
+    expect(result.reason).toBe("invalid_reward");
+    expect(engine.getState()).toMatchObject({ money: 0, completedEventIds: [], occurrenceHistory: [] });
   });
 });

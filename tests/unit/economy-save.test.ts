@@ -180,7 +180,7 @@ describe("economy save: idempotency after load", () => {
   });
 
   it("does not grant a minigame reward twice after load", () => {
-    const result = { sessionId: "mg-1", completed: true as const, score: 42 };
+    const result = { sessionId: "mg-1", gameId: "fishing", completed: true as const, score: 42 };
     const first = commitReward(emptyRewardLedger(), "reward:mg-1", result, "fishing", rewardPolicy);
     if (!first.ok) throw new Error("setup");
     const { calendar, shop } = committedNight();
@@ -191,6 +191,44 @@ describe("economy save: idempotency after load", () => {
     const second = commitReward(loaded.rewards, "reward:mg-1", result, "fishing", rewardPolicy);
     expect(second.ok && second.value.status).toBe("already_applied");
     if (second.ok) expect(second.value.ledger).toEqual(loaded.rewards);
+  });
+
+  it("migrates saved minigame results without game/context fields without changing their original game", () => {
+    const result = { sessionId: "mg-legacy", gameId: "fishing", completed: true as const, score: 42 };
+    const ledger = commitReward(emptyRewardLedger(), "reward:mg-legacy", result, "fishing", rewardPolicy);
+    if (!ledger.ok) throw new Error("setup");
+    const { calendar, shop } = committedNight();
+    const port = new MemoryEconomySavePort();
+    saveEconomyDayState(port, "slot", stateOf(shop, calendar, ledger.value.ledger), EXPECT, NOW);
+    const saved = JSON.parse(port.read("slot")!) as { state: { rewards: { records: Record<string, { result: Record<string, unknown> }> } } };
+    delete saved.state.rewards.records["reward:mg-legacy"]!.result.gameId;
+    port.write("slot", JSON.stringify(saved));
+
+    const loaded = loadEconomyDayState(port, "slot", EXPECT, shop.money)!;
+    expect(loaded.rewards.records["reward:mg-legacy"]?.result).toEqual({
+      sessionId: "mg-legacy",
+      gameId: "fishing",
+      completed: true,
+      score: 42,
+    });
+  });
+
+  it("persists and restores Story acquisition event/ingredient context with the reward transaction", () => {
+    const result = {
+      sessionId: "mg-story-1",
+      gameId: "gather.test",
+      context: { eventId: "PRO001", ingredientId: "ingredient.noodles" },
+      completed: true as const,
+      score: 10,
+    };
+    const ledger = commitReward(emptyRewardLedger(), "PRO001:gather:mg-story-1", result, "gather.test", rewardPolicy);
+    if (!ledger.ok) throw new Error("setup");
+    const { calendar, shop } = committedNight();
+    const port = new MemoryEconomySavePort();
+    saveEconomyDayState(port, "slot", stateOf(shop, calendar, ledger.value.ledger), EXPECT, NOW);
+
+    const loaded = loadEconomyDayState(port, "slot", EXPECT, shop.money)!;
+    expect(loaded.rewards.records["PRO001:gather:mg-story-1"]?.result).toEqual(result);
   });
 });
 
@@ -223,6 +261,8 @@ describe("economy save: version and schema checks", () => {
     const port = new MemoryEconomySavePort();
     expect(() => saveEconomyDayState(port, "", stateOf(shop, calendar), EXPECT)).toThrow("save_slot_required");
     expect(() => loadEconomyDayState(port, "", EXPECT, 0)).toThrow("save_slot_required");
+    expect(() => saveEconomyDayState(port, "   ", stateOf(shop, calendar), EXPECT)).toThrow("save_slot_required");
+    expect(() => loadEconomyDayState(port, "\t", EXPECT, 0)).toThrow("save_slot_required");
     expect(() => saveEconomyDayState(port, "slot", stateOf(shop, calendar), { ...EXPECT, rulesVersion: "" })).toThrow("invalid_save_expectation");
   });
 });

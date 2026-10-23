@@ -60,11 +60,34 @@ describe("StoryCookingSession (single story save, finite stock)", () => {
     expect(saved.inventory.quantities).toMatchObject({ "ingredient.chicken_bones": 4, "ingredient.noodles": 4, "ingredient.scallion": 4 });
     expect(saved.storyKitchenApplied?.["story-taste-1"]).toEqual({ "ingredient.chicken_bones": 1, "ingredient.noodles": 1, "ingredient.scallion": 1 });
 
-    // repeating the same tasting (double click, replay, second tab) consumes nothing more
+    // Replaying an old transaction cannot consume again or overwrite a newer kitchen draft.
     expect(kitchen.confirmTasting("story-taste-1").ok).toBe(true);
-    expect(port.commitKitchen({ cooking: kitchen.snapshot, consume: { "ingredient.noodles": 1 }, transactionId: "story-taste-1" })).toEqual({ ok: true, code: "already_applied" });
+    const latestKitchen = structuredClone(kitchen.snapshot);
+    latestKitchen.recipe.slots[0]!.placement.x = 0.61;
+    expect(port.commitKitchen({ cooking: latestKitchen, consume: {}, transactionId: null })).toEqual({ ok: true, code: "applied" });
+    expect(port.commitKitchen({ cooking: saved.storyCooking!, consume: { "ingredient.noodles": 1 }, transactionId: "story-taste-1" })).toEqual({ ok: true, code: "already_applied" });
     expect(record(savePort).inventory.quantities["ingredient.noodles"]).toBe(4);
     expect(record(savePort).storyCooking?.tastingHistory).toHaveLength(1);
+    expect(record(savePort).storyCooking?.recipe.slots[0]?.placement.x).toBe(0.61);
+
+    // The in-memory wrapper also resynchronizes to the authoritative committed kitchen after replay.
+    expect(kitchen.confirmTasting("story-taste-1").ok).toBe(true);
+    expect(kitchen.snapshot).toEqual(record(savePort).storyCooking);
+  });
+
+  it("requires a transaction id whenever story cooking consumes packs", () => {
+    const savePort = new MemorySavePort();
+    const port = seededPort(savePort);
+    const kitchen = open(deps(port, PROLOGUE));
+    const cooking = kitchen.snapshot;
+    const before = JSON.stringify(record(savePort));
+
+    expect(port.commitKitchen({ cooking, consume: { "ingredient.noodles": 1 }, transactionId: null }))
+      .toEqual({ ok: false, reason: "transaction_id_required" });
+    expect(port.commitKitchen({ cooking, consume: {}, transactionId: "   " }))
+      .toEqual({ ok: false, reason: "transaction_id_required" });
+    expect(JSON.stringify(record(savePort))).toBe(before);
+    expect(port.stock()["ingredient.noodles"]).toBe(5);
   });
 
   it("refuses to taste without enough packs and changes nothing", () => {
@@ -175,8 +198,10 @@ describe("story event + story kitchen together", () => {
     const story: StoryMapSession = new StoryMapSession((eventFile as { events: StoryMapSessionEvent[] }).events, (regionFile as { regions: { id: string }[] }).regions,
       createLocalStoragePort({ getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => void storage.set(k, v) }),
       { gameDay: 1, objectiveFacts: () => kitchen?.objectiveFacts() ?? { completedRecipeExperiments: [], completedContestEntries: [] } });
-    story.playEvent("PRO001");
-    story.playEvent("PRO002");
+    // Seed the state as if the real acquisition transactions had already committed.
+    story.adopt({ ...story.state(), completedEventIds: PROLOGUE, unlockedIngredientIds: [
+      "ingredient.chicken_bones", "ingredient.noodles", "ingredient.egg", "ingredient.scallion",
+    ] });
     kitchen = open(deps(port, story.state().completedEventIds as string[]));
 
     expect(story.playEvent("COOK005")).toMatchObject({ applied: false, reason: "objective_not_met" });

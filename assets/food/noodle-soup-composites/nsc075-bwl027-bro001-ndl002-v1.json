@@ -1,0 +1,14 @@
+{
+  "id": "NSC075", "version": 1, "status": "draft", "runtimeUse": true,
+  "releaseAllowed": false, "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc062_with_nsc012_broth_appearance_reference",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc075",
+  "sourceAssets": ["NSC062", "NSC012", "BWL027", "BRO001", "NDL002"],
+  "vesselId": "vessel.tamba_ware_bowl", "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO001", "noodleVisualAssetId": "NDL002",
+  "cameraVersion": "oblique-3q-v1", "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC012", "seed": null,
+  "canvas": { "width": 1562, "height": 1007, "format": "PNG RGBA", "alphaBoundsThreshold": 8, "alphaBounds": { "left": 109, "top": 136, "rightExclusive": 1470, "bottomExclusive": 864 } },
+  "bytes": 1276711, "sha256": "70983a20fca2c07a1fad8367744d18ef33392ce9a5fbaf6755b824d962407172",
+  "reviewNotes": ["Clear golden chicken broth and straight horizontal medium-thick noodles form one inseparable RGBA image.", "Draft only; visual acceptance, release and rights approval remain pending."]
+}

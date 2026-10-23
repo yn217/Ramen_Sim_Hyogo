@@ -1,0 +1,38 @@
+/* Bouncing "new event" badge on map regions. Display only. */
+.map-new-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #b8321f;
+  color: #fbf1d9;
+  border: 2px solid #c9993f;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 2;
+  animation: map-new-badge-bounce 900ms ease-in-out infinite alternate, map-new-badge-glow 1800ms ease-in-out infinite alternate;
+}
+
+@keyframes map-new-badge-bounce {
+  from { transform: translateY(0); }
+  to { transform: translateY(-6px); }
+}
+
+@keyframes map-new-badge-glow {
+  from { box-shadow: 0 0 0 0 rgba(184, 50, 31, 0); }
+  to { box-shadow: 0 0 10px 3px rgba(184, 50, 31, 0.55); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-new-badge { animation: none; }
+}
+
+[data-reduced-motion="true"] .map-new-badge {
+  animation: none;
+}

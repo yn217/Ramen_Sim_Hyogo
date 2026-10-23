@@ -5,7 +5,9 @@ import type { PrototypeRecipe, PrototypeRules } from "../../src/systems/cooking/
 import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
 import { autoArrangeRecipe, type ArrangementTemplate } from "../../src/systems/plating/auto/auto-arrange.js";
 import { loadArrangementTemplateCatalog } from "../../src/systems/plating/auto/template-catalog.js";
+import { createArrangementGeometryScore, createFootprintContainmentTester } from "../../src/systems/plating/geometry/arrangement-geometry.js";
 import type { EllipseMask } from "../../src/systems/plating/geometry/ellipse-mask.js";
+import { loadPrototypeFootprintCatalog, toPrototypePlatingFootprints } from "../../src/systems/plating/geometry/prototype-footprint-catalog.js";
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 const catalogue = loadPrototypeCatalog("data/ingredients/catalog.prototype.json", "data/techniques/catalog.prototype.json");
@@ -16,6 +18,8 @@ const unlocked = new Set(["PRO001", "PRO002", "AW001"]);
 const vesselData = readJson("data/dishes/vessels.prototype.json");
 const layoutData = readJson("data/dishes/auto-layouts.prototype.json");
 const vesselMasks = Object.fromEntries(vesselData.vessels.map((vessel: { id: string; placementMask: EllipseMask }) => [vessel.id, vessel.placementMask]));
+const footprintCatalog = loadPrototypeFootprintCatalog(readJson("data/dishes/ingredient-footprints.prototype.json"));
+const footprints = toPrototypePlatingFootprints(footprintCatalog);
 
 const templates = (): ArrangementTemplate[] => [
   { id: "candidate-a", placements: { 1: { x: 0.65, y: 0.5, rotationDeg: 0, scale: 1 } } },
@@ -42,6 +46,34 @@ it("selects the lowest supplied loss, preserves locked slots, and makes one undo
   expect(result.snapshot.recipe.slots[1]?.placement).toEqual({ ...templates()[1]!.placements[1], locked: false });
   expect(session.undo().recipe).toEqual(before.recipe);
   expect(session.redo().recipe).toEqual(result.snapshot.recipe);
+});
+
+it("uses the selected vessel mask and rejects auto-layouts whose visible topping spills over a shallow plate", () => {
+  const shallowPlateRecipe = structuredClone(recipe);
+  shallowPlateRecipe.vesselId = "vessel.french_soup_plate";
+  shallowPlateRecipe.slots[0]!.placement = { x: 0.6, y: 0.54, rotationDeg: 0, scale: 1, locked: false };
+  const session = new PrototypeCookingSession(shallowPlateRecipe, {}, catalogue, rules, unlocked);
+  const before = session.snapshot;
+  const score = Object.assign(
+    (_recipe: PrototypeRecipe, placements: Readonly<Record<number, { x: number; y: number; rotationDeg: number; scale: number; locked: boolean }>>) =>
+      placements[0]!.x < 0.6 ? 1 : 0,
+  );
+
+  const result = session.autoArrange({
+    layoutVersion: "wrong-default-mask",
+    // This broad mask models the old UI call, which always passed the default bowl geometry.
+    mask: { center: { x: 0.5, y: 0.5 }, radii: { x: 0.49, y: 0.49 } },
+    templates: [
+      { id: "spill-off-plate", placements: { 0: { x: 0.78, y: 0.54, rotationDeg: 0, scale: 1 } } },
+      { id: "inside-plate", placements: { 0: { x: 0.5, y: 0.54, rotationDeg: 0, scale: 1 } } },
+    ],
+    score,
+  });
+
+  expect(result.templateId).toBe("inside-plate");
+  expect(result.snapshot.recipe.slots[0]?.placement).toMatchObject({ x: 0.5, y: 0.54 });
+  expect(result.snapshot.revision).toBe(before.revision + 1);
+  expect(session.undo().recipe).toEqual(before.recipe);
 });
 
 it("arranges all twelve occupied topping slots while leaving a locked location fixed", () => {
@@ -101,6 +133,20 @@ it("does not create an edit when every occupied topping is locked", () => {
   expect(session.autoArrange({ ...options(), templates: [] })).toMatchObject({ snapshot: before, templateId: null, score: 0 });
 });
 
+it("rejects templates when an immutable locked topping is outside the selected vessel mask", () => {
+  const source = structuredClone(recipe);
+  source.slots[0]!.placement = { ...source.slots[0]!.placement, x: 0.99, y: 0.5, locked: true };
+  source.slots[1] = { ...structuredClone(source.slots[0]!), slotId: 1, placement: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false } };
+  const before = structuredClone(source);
+
+  expect(() => autoArrangeRecipe(source, {
+    ...options(),
+    templates: [{ id: "valid-unlocked-only", placements: { 1: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1 } } }],
+  })).toThrow("no_valid_auto_arrangement");
+  expect(source).toEqual(before);
+  expect(source.slots[0]?.placement).toMatchObject({ x: 0.99, locked: true });
+});
+
 it("loads the checked-in vessel templates and feeds them to the arrangement session", () => {
   const catalog = loadArrangementTemplateCatalog(layoutData, vesselMasks);
   const session = new PrototypeCookingSession(recipe, {}, catalogue, rules, unlocked);
@@ -115,6 +161,18 @@ it("loads the checked-in vessel templates and feeds them to the arrangement sess
   expect(result.snapshot.recipe.slots[0]?.placement).toMatchObject({ x: 0.7511, y: 0.5544, scale: 0.95 });
 });
 
+it("keeps every visible ingredient footprint inside both oblique-bowl layout templates", () => {
+  const catalog = loadArrangementTemplateCatalog(layoutData, vesselMasks);
+  const mask = vesselMasks["vessel.indigo_bowl"]!;
+  const contains = Object.values(footprints).map((footprint) => createFootprintContainmentTester(footprint, mask));
+
+  for (const template of catalog.vessels["vessel.indigo_bowl"]!) {
+    for (const candidate of Object.values(template.placements)) {
+      for (const fits of contains) expect(fits({ ...candidate, locked: false })).toBe(true);
+    }
+  }
+});
+
 it("rejects layout catalogs with unknown vessels, incomplete templates, or placements outside the vessel mask", () => {
   const unknownVessel = structuredClone(layoutData);
   unknownVessel.vessels[0].vesselId = "vessel.missing";
@@ -125,8 +183,33 @@ it("rejects layout catalogs with unknown vessels, incomplete templates, or place
   expect(() => loadArrangementTemplateCatalog(incomplete, vesselMasks)).toThrow("invalid_arrangement_template");
 
   const outside = structuredClone(layoutData);
-  outside.vessels[0].templates[0].placements[0].x = 0.99;
+  outside.vessels[0].templates[0].placements[0].x = 0.995;
   expect(() => loadArrangementTemplateCatalog(outside, vesselMasks)).toThrow("arrangement_placement_outside_mask");
+});
+
+it("keeps the cooking session and edit history unchanged when no alpha-feasible arrangement exists", () => {
+  const empty = structuredClone(recipe);
+  empty.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(empty, {}, catalogue, rules, unlocked);
+  session.addTopping("ingredient.scallion", 8);
+  const before = session.snapshot;
+  const spillScore = createArrangementGeometryScore({
+    footprints,
+    vesselMask: mask,
+    resolution: 20,
+    weights: footprintCatalog.geometryLossWeights,
+  });
+
+  expect(() => session.autoArrange({
+    layoutVersion: "session-spill-test",
+    mask,
+    templates: [
+      { id: "spill-right", placements: { 0: { x: 0.85, y: 0.5, rotationDeg: 0, scale: 1 } } },
+      { id: "spill-left", placements: { 0: { x: 0.15, y: 0.5, rotationDeg: 0, scale: 1 } } },
+    ],
+    score: spillScore,
+  })).toThrow("no_valid_auto_arrangement");
+  expect(session.snapshot).toEqual(before);
 });
 
 it("selects only arrangement templates whose centers occupy opaque bitmap vessel cells", () => {

@@ -51,20 +51,26 @@ export function buildQuestLogViewModel(
   const definitions = questsFromStoryEvents(events);
   const service = new QuestService(definitions);
   const tracked = service.track(trackedQuestId);
-  const byId = new Map(definitions.map((definition) => [definition.id, definition]));
-  const regionOf = new Map(events.map((event) => [`quest.${event.id}`, event.regionId]));
-  const rows = service.list(facts, tracked).map((view): QuestRowViewModel => {
-    const definition = byId.get(view.id)!;
+  return buildQuestLogViewModelFromViews(service.list(facts, tracked), t, lockedLabel);
+}
+
+/** Localize authoritative quest views from GameSession without recalculating progress in the UI. */
+export function buildQuestLogViewModelFromViews(
+  views: readonly QuestView[],
+  t: (key: string) => string,
+  lockedLabel = "???",
+): QuestLogViewModel {
+  const rows = views.map((view): QuestRowViewModel => {
     const hidden = view.status === "locked";
     return {
       id: view.id,
-      title: hidden ? lockedLabel : t(definition.titleKey),
-      summary: hidden ? "" : t(definition.descriptionKey),
+      title: hidden ? lockedLabel : t(view.titleKey),
+      summary: hidden ? "" : t(view.descriptionKey),
       status: view.status,
       progress: view.progress,
       target: view.target,
-      tracked: view.id === tracked,
-      regionId: regionOf.get(view.id),
+      tracked: view.status === "active",
+      regionId: view.regionId,
     };
   });
   const count = (status: QuestView["status"][]): number => rows.filter((row) => status.includes(row.status)).length;

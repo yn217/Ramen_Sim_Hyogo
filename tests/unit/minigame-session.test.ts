@@ -112,7 +112,7 @@ describe("minigame definition and session lifecycle", () => {
     const inputs = [hit(1, 5), miss(2), hit(3, 2), hit(4, 7)];
     const first = replaySession(tally, "s1", inputs);
     const second = replaySession(tally, "s1", inputs);
-    expect(first).toEqual({ ok: true, value: { sessionId: "s1", completed: true, score: 14 } });
+    expect(first).toEqual({ ok: true, value: { sessionId: "s1", gameId: "test.tally", completed: true, score: 14 } });
     expect(second).toEqual(first);
   });
 
@@ -122,7 +122,7 @@ describe("minigame definition and session lifecycle", () => {
     replaySession(tally, "other", [hit(1, 100), hit(2, 100), hit(3, 100)]);
     const b = replaySession(tally, "s9", inputs.map((input) => ({ ...input })));
     expect(a).toEqual(b);
-    expect(a).toEqual({ ok: true, value: { sessionId: "s9", completed: true, score: 6 } });
+    expect(a).toEqual({ ok: true, value: { sessionId: "s9", gameId: "test.tally", completed: true, score: 6 } });
   });
 
   it("keeps previous session snapshots untouched when inputs are applied", () => {
@@ -141,7 +141,7 @@ describe("minigame definition and session lifecycle", () => {
       ok: true,
       value: {
         session: expect.objectContaining({ status: "cancelled", sessionId: "s3" }),
-        result: { sessionId: "s3", completed: false },
+        result: { sessionId: "s3", gameId: "test.tally", completed: false },
       },
     });
 
@@ -149,7 +149,7 @@ describe("minigame definition and session lifecycle", () => {
     if (!midway.ok) throw new Error("setup");
     const cancelled = cancelSession(midway.value);
     if (!cancelled.ok) throw new Error("setup");
-    expect(cancelled.value.result).toEqual({ sessionId: "s1", completed: false });
+    expect(cancelled.value.result).toEqual({ sessionId: "s1", gameId: "test.tally", completed: false });
     expect(cancelled.value.result).not.toHaveProperty("score");
     expect(completeSession(tally, cancelled.value.session)).toEqual({ ok: false, code: "invalid_status" });
     expect(cancelSession(cancelled.value.session)).toEqual({ ok: false, code: "invalid_status" });

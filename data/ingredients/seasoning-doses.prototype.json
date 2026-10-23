@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "status": "prototype_balancing_only",
+  "masterVersion": "seasoning-dose-0.1.0",
+  "rulesVersion": "cooking-prototype-0.2.0",
+  "entries": [
+    {
+      "ingredientId": "ingredient.salt",
+      "doseGramsPerUse": 1,
+      "minCount": 0,
+      "maxCount": 3
+    }
+  ]
+}

@@ -40,6 +40,18 @@ it("quotes owned quantity, finite stock, total and failure reasons without mutat
   expect(initial.inventory.money).toBe(10);
 });
 
+it("does not resolve inherited object properties as catalog offers", () => {
+  const initial = game();
+  const service = new CatalogProcurementService();
+
+  for (const offerId of ["toString", "constructor", "__proto__"]) {
+    expect(service.quote(offerId, 1, initial)).toBeUndefined();
+    const result = service.purchase(initial, { transactionId: `unknown-${offerId}`, offerId, quantity: 1 });
+    expect(result.result).toEqual({ ok: false, reason: "conflict" });
+    expect(result.state).toBe(initial);
+  }
+});
+
 it.each([
   [{ stock: 1 }, 2, "out_of_stock"],
   [{ available: false }, 1, "locked"],
@@ -80,6 +92,26 @@ it("rejects invalid quantities and replays a persisted purchase without a second
   expect(replay.result).toMatchObject({ ok: true, code: "already_applied", events: [], receipt: { cost: 6 } });
   expect(replay.state.inventory).toEqual(first.state.inventory);
   expect(replay.state.shopStocks?.onion).toBe(2);
+});
+
+it.each(["", "   ", "\t\n"]) ("rejects an empty transaction ID (%j) before idempotency lookup without mutating state", (transactionId) => {
+  const initial = game();
+  const service = new CatalogProcurementService();
+  // Even a matching persisted key must not turn an invalid ID into a replay.
+  initial.inventory.appliedTransactions[transactionId] = {
+    kind: "purchase",
+    offerId: "onion",
+    ingredientId: "ingredient.onion",
+    quantity: 1,
+    cost: 3,
+  };
+  const before = structuredClone(initial);
+
+  const result = service.purchase(initial, { transactionId, offerId: "onion", quantity: 1 });
+
+  expect(result.result).toEqual({ ok: false, reason: "invalid_transaction_id" });
+  expect(result.state).toBe(initial);
+  expect(initial).toEqual(before);
 });
 
 it("preserves finite stock and the purchase receipt across save/load", () => {

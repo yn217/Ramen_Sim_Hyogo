@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildQuestLogViewModel, questsFromStoryEvents, type StoryEventLike } from "../../src/ui/screens/quest-log-view-model.js";
+import { buildQuestLogViewModel, buildQuestLogViewModelFromViews, questsFromStoryEvents, type StoryEventLike } from "../../src/ui/screens/quest-log-view-model.js";
 import events from "../../data/events/story-events.json" with { type: "json" };
 
 const noFacts = { completedEventIds: [], visitedRegionIds: [], submittedContestIds: [], recipeActions: [] };
@@ -36,5 +36,16 @@ describe("quest log view model (story events -> quests)", () => {
 
   it("rejects tracking an unknown quest", () => {
     expect(() => buildQuestLogViewModel(all, noFacts, t, "quest.NOPE")).toThrow("unknown_quest_id");
+  });
+
+  it("localizes GameSession quest views without recalculating progress", () => {
+    const vm = buildQuestLogViewModelFromViews([
+      { id: "quest.main.prologue", titleKey: "quest.main.prologue.title", descriptionKey: "quest.main.prologue.description", type: "main", progress: 0, target: 1, status: "active" },
+      { id: "quest.region", titleKey: "quest.region.title", descriptionKey: "quest.region.description", type: "regional", regionId: "region.aoko", progress: 0, target: 1, status: "locked" },
+    ], t);
+    expect(vm.rows[0]).toMatchObject({ title: "T:quest.main.prologue.title", summary: "T:quest.main.prologue.description", tracked: true, progress: 0, target: 1 });
+    expect(vm.rows[1]).toMatchObject({ title: "???", summary: "", tracked: false, regionId: "region.aoko" });
+    expect(vm.tracked?.id).toBe("quest.main.prologue");
+    expect(vm.counts).toEqual({ complete: 0, available: 1, locked: 1, total: 2 });
   });
 });

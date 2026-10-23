@@ -49,15 +49,19 @@ export class DataLoader {
 
   async load(spec: DataLoadSpec): Promise<DataLoadResult> {
     const issues: DataIssue[] = [];
-    const [ingredients, techniques, recipes, events, assets, ja, en] = await Promise.all([
-      this.read(spec.files.ingredients, "ingredients", issues),
-      this.read(spec.files.techniques, "techniques", issues),
-      this.read(spec.files.recipes, "recipes", issues),
-      this.read(spec.files.events, "events", issues),
-      this.read(spec.files.assetManifest, "assetManifest", issues),
-      this.read(spec.files.ja, "ja", issues),
-      this.read(spec.files.en, "en", issues),
+    const reads = await Promise.all([
+      this.read(spec.files.ingredients, "ingredients"),
+      this.read(spec.files.techniques, "techniques"),
+      this.read(spec.files.recipes, "recipes"),
+      this.read(spec.files.events, "events"),
+      this.read(spec.files.assetManifest, "assetManifest"),
+      this.read(spec.files.ja, "ja"),
+      this.read(spec.files.en, "en"),
     ]);
+    issues.push(...reads.flatMap((result) => result.issues));
+    const [ingredients, techniques, recipes, events, assets, ja, en] = reads.map((result) => result.value) as [
+      unknown, unknown, unknown, unknown, unknown, unknown, unknown,
+    ];
     if (issues.length > 0) return { ok: false, issues };
 
     const ingredientRecords = recordsOf(ingredients, "ingredients", spec.contentVersion, issues);
@@ -97,12 +101,14 @@ export class DataLoader {
     return { ok: true, bundle, warnings: issues };
   }
 
-  private async read(path: string, label: string, issues: DataIssue[]): Promise<unknown> {
+  private async read(path: string, label: string): Promise<{ value: unknown; issues: readonly DataIssue[] }> {
     try {
-      return await this.port.readJson(path);
+      return { value: await this.port.readJson(path), issues: [] };
     } catch (cause) {
-      issues.push(error("read_failed", label, `could not read ${path}: ${describe(cause)}`));
-      return undefined;
+      return {
+        value: undefined,
+        issues: [error("read_failed", label, `could not read ${path}: ${describe(cause)}`)],
+      };
     }
   }
 }

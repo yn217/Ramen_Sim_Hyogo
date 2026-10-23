@@ -38,6 +38,80 @@ it("persists event rewards atomically with the wallet and prevents duplicate rew
   expect(loaded.snapshot.inventory.money).toBe(15);
 });
 
+it("completes narrative rewards without granting a locked ingredient before optional acquisition", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  const before = session.snapshot;
+  const event = { id: "AW001", dialogueId: "dialogue.AW001", objective: { type: "dialogue_complete" as const }, rewards: [{ kind: "unlockIngredient" as const, id: "ingredient.onion" }] };
+
+  expect(session.completeEvent(event, "once", { completedDialogues: ["dialogue.AW001"] })).toMatchObject({ applied: true });
+  expect(session.snapshot.storyProgress?.completedEventIds).toContain("AW001");
+  expect(session.snapshot.storyProgress?.unlockedIngredientIds).not.toContain("ingredient.onion");
+  expect(session.snapshot).not.toEqual(before);
+});
+
+it("keeps legacy events playable when their ingredient reward is already unlocked", () => {
+  const port = new MemorySavePort();
+  const state = createNewGame(catalog, 10);
+  state.storyProgress = { completedEventIds: [], unlockedIngredientIds: ["ingredient.onion"], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
+  const session = new GameSession(state, port);
+  const event = { id: "AW001", rewards: [{ kind: "unlockIngredient" as const, id: "ingredient.onion" }, { kind: "money" as const, amount: 5 }] };
+
+  expect(session.completeEvent(event, "once").applied).toBe(true);
+  expect(session.snapshot.inventory.money).toBe(15);
+});
+
+it("rejects new ingredient unlocks submitted through the generic story-progress save port", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  const progress = {
+    completedEventIds: ["AW001"], unlockedIngredientIds: ["ingredient.onion"], unlockedTechniqueIds: [],
+    flags: [], money: 10, occurrenceHistory: ["AW001:once"],
+  };
+
+  expect(session.commitStoryProgress(progress, "story-slot")).toEqual({ ok: false, reason: "acquisition_required" });
+  expect(session.snapshot.storyProgress).toBeUndefined();
+  expect(port.read("story-slot")).toBeUndefined();
+});
+
+it("allows generic story progress to complete an acquisition event but still rejects forged ingredient unlocks", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  const progress = {
+    completedEventIds: ["PRO001"], unlockedIngredientIds: [], unlockedTechniqueIds: [],
+    flags: [], money: 10, occurrenceHistory: ["PRO001:once"],
+  };
+
+  expect(session.commitStoryProgress(progress, "story-slot")).toEqual({ ok: true });
+  expect(session.snapshot.storyProgress?.completedEventIds).toContain("PRO001");
+  expect(session.snapshot.storyProgress?.unlockedIngredientIds).toEqual([]);
+  expect(port.read("story-slot")).not.toBeUndefined();
+
+  const legacyState = createNewGame(catalog, 10);
+  legacyState.storyProgress = {
+    completedEventIds: [], unlockedIngredientIds: ["ingredient.chicken_bones", "ingredient.noodles"],
+    unlockedTechniqueIds: [], flags: [], occurrenceHistory: [],
+  };
+  const legacySession = new GameSession(legacyState, new MemorySavePort());
+  expect(legacySession.commitStoryProgress({ ...progress, unlockedIngredientIds: [] }, "legacy-slot")).toEqual({ ok: true });
+  expect(legacySession.snapshot.storyProgress?.completedEventIds).toContain("PRO001");
+
+  const forged = new GameSession(createNewGame(catalog, 10), new MemorySavePort());
+  expect(forged.commitStoryProgress({ ...progress, completedEventIds: [], occurrenceHistory: [], unlockedIngredientIds: ["ingredient.chicken_bones"] }, "forged-slot"))
+    .toEqual({ ok: false, reason: "acquisition_required" });
+});
+
+it("preserves already unlocked ingredients when a stale progress snapshot is saved", () => {
+  const port = new MemorySavePort();
+  const state = createNewGame(catalog, 10);
+  state.storyProgress = { completedEventIds: ["PRO001"], unlockedIngredientIds: ["ingredient.onion"], unlockedTechniqueIds: [], flags: [], occurrenceHistory: [] };
+  const session = new GameSession(state, port);
+  const stale = { completedEventIds: [], unlockedIngredientIds: [], unlockedTechniqueIds: [], flags: [], money: 10, occurrenceHistory: [] };
+
+  expect(session.commitStoryProgress(stale, "story-slot")).toEqual({ ok: true });
+  expect(session.snapshot.storyProgress?.unlockedIngredientIds).toContain("ingredient.onion");
+});
+
 it("connects edit, purchase, save and load without losing the draft", () => {
   const port = new MemorySavePort();
   const session = new GameSession(createNewGame(catalog, 10), port);
@@ -133,7 +207,7 @@ it("does not change state when tasting fails", () => {
   expect(session.snapshot.inventory).toEqual(before.inventory);
 });
 
-it("persists freely ordered region visits and first-unlock days through save/load", () => {
+it("persists freely ordered region visits and first technique-unlock days through save/load", () => {
   const port = new MemorySavePort();
   const exploration = new ExplorationService(["region.aoko", "region.shionagi", "region.shirashio", "region.setsurei", "region.suishin"].map((id) => ({ id })));
   const session = new GameSession(createNewGame(catalog, 10), port, exploration);
@@ -141,14 +215,14 @@ it("persists freely ordered region visits and first-unlock days through save/loa
   const visit = session.visitRegion("region.aoko", "visit-ao");
   expect(visit.applied).toBe(true);
   visit.state.visitedRegions!["region.aoko"]!.visitIds.push("external-mutation");
-  const reward = { id: "AWARD", rewards: [{ kind: "unlockIngredient" as const, id: "ingredient.onion" }] };
+  const reward = { id: "AWARD", rewards: [{ kind: "unlockTechnique" as const, id: "tech.roast_onion" }] };
   expect(session.completeEvent(reward, "award-once").applied).toBe(true);
-  expect(session.snapshot.storyProgress?.ingredientUnlockGameDays?.["ingredient.onion"]).toBe(1);
+  expect(session.snapshot.storyProgress?.techniqueUnlockGameDays?.["tech.roast_onion"]).toBe(1);
   session.save("world-slot");
   const loaded = GameSession.load(port, "world-slot", exploration);
   expect(loaded.snapshot.storyProgress?.visitedRegions?.["region.suishin"]?.firstVisitedGameDay).toBe(1);
   expect(loaded.snapshot.storyProgress?.visitedRegions?.["region.aoko"]?.firstVisitedGameDay).toBe(1);
   expect(loaded.snapshot.storyProgress?.visitedRegions?.["region.aoko"]?.visitIds).toEqual(["visit-ao"]);
-  expect(loaded.snapshot.storyProgress?.ingredientUnlockGameDays?.["ingredient.onion"]).toBe(1);
+  expect(loaded.snapshot.storyProgress?.techniqueUnlockGameDays?.["tech.roast_onion"]).toBe(1);
   expect(loaded.visitRegion("region.suishin", "visit-sui").reason).toBe("already_applied");
 });

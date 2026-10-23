@@ -1,0 +1,75 @@
+/* First-arrival name banner on the five-region map. Display only: pointer-events none so it never blocks region clicks. */
+.region-arrival {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  animation: region-arrival-fade 2200ms linear both;
+}
+
+.region-arrival__ribbon {
+  position: relative;
+  width: 100%;
+  padding: 0.9em 0;
+  background: rgba(58, 36, 16, 0.82);
+  border-top: 2px solid #c9993f;
+  border-bottom: 2px solid #c9993f;
+  clip-path: inset(0 100% 0 0);
+  animation: region-arrival-wipe 420ms ease-out forwards;
+  text-align: center;
+}
+
+.region-arrival__name {
+  display: inline-block;
+  color: #fbf1d9;
+  font-weight: 800;
+  font-size: clamp(1.5rem, 4.5vw, 3.25rem);
+  letter-spacing: 0.2em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6), 0 0 12px rgba(30, 16, 8, 0.5);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-40px);
+  animation: region-arrival-slide 500ms ease-out 150ms forwards;
+}
+
+@keyframes region-arrival-wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes region-arrival-slide {
+  from { opacity: 0; transform: translateX(-40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Whole banner holds for 1800ms, then fades out over the last 400ms (total 2200ms). */
+@keyframes region-arrival-fade {
+  0%, 81.8% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Reduced motion: no wipe or slide, the banner simply appears and fades. */
+@media (prefers-reduced-motion: reduce) {
+  .region-arrival__ribbon {
+    clip-path: none;
+    animation: none;
+  }
+  .region-arrival__name {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+}
+
+[data-reduced-motion="true"] .region-arrival__ribbon {
+  clip-path: none;
+  animation: none;
+}
+
+[data-reduced-motion="true"] .region-arrival__name {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}

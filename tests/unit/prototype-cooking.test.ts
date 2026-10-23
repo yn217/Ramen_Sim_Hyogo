@@ -48,6 +48,44 @@ describe("prototype cooking evaluator", () => {
     expect(() => validateRecipe(recipe, catalogue, rules)).toThrow("invalid_topping_placement");
   });
 
+  it("requires a non-empty vessel id without coupling scoring to renderer support", () => {
+    const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
+    const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;
+    const recipe = structuredClone(load("../../data/recipes/examples.prototype.json").recipes[0]) as PrototypeRecipe;
+    recipe.vesselId = "  ";
+    expect(() => validateRecipe(recipe, catalogue, rules)).toThrow("invalid_vessel_id");
+  });
+
+  it("rejects ingredients assigned to the wrong recipe component", () => {
+    const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
+    const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;
+    const source = load("../../data/recipes/examples.prototype.json").recipes[2] as PrototypeRecipe;
+
+    const wrongBrothSource = structuredClone(source);
+    wrongBrothSource.broth.sourceItems[0]!.ingredientId = "ingredient.octopus";
+    expect(() => evaluateRecipe(wrongBrothSource, catalogue, rules)).toThrow("ingredient_category_mismatch:broth_source");
+
+    const wrongSeasoning = structuredClone(source);
+    wrongSeasoning.seasonings[0]!.ingredientId = "ingredient.chicken_bones";
+    expect(() => evaluateRecipe(wrongSeasoning, catalogue, rules)).toThrow("ingredient_category_mismatch:seasoning");
+
+    const wrongNoodle = structuredClone(source);
+    wrongNoodle.noodles.ingredientId = "ingredient.onion";
+    expect(() => evaluateRecipe(wrongNoodle, catalogue, rules)).toThrow("ingredient_category_mismatch:noodle");
+  });
+
+  it("rejects technique targets that violate the fixed 12-slot topping invariant", () => {
+    const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
+    const recipe = structuredClone(load("../../data/recipes/examples.prototype.json").recipes[2]) as PrototypeRecipe;
+    const shortened = structuredClone(recipe);
+    shortened.slots.pop();
+    expect(() => applyTechniqueToTarget(shortened, { kind: "topping", slotId: 0 }, "tech.roast_onion", catalogue, new Set(["AW001"]))).toThrow("topping_slots_must_be_exactly_12");
+
+    const mismatchedSlot = structuredClone(recipe);
+    mismatchedSlot.slots[0]!.slotId = 1;
+    expect(() => applyTechniqueToTarget(mismatchedSlot, { kind: "topping", slotId: 0 }, "tech.roast_onion", catalogue, new Set(["AW001"]))).toThrow("slot_id_mismatch");
+  });
+
   it("derives flavor changes from the applied technique and actual quantity", () => {
     const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
     const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;

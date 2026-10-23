@@ -1,0 +1,137 @@
+/* Large reading text (#85): every rule is keyed on :root[data-large-text="true"].
+ * Only font-size / line-height (plus overflow-y on fixed-height text boxes) are changed,
+ * so layout regions keep their positions and sizes. Sizes are roughly 1.25x the originals,
+ * using the same calc(var(--u) * N) unit form. */
+
+/* ---- Dialogue window (DialogueBox.tsx) ----
+ * Inline style sets fontSize = calc(var(--u) * max(16, width * 0.02)); the default
+ * width gives ~20, so 25 is the 1.25x target. !important is required to beat the inline style. */
+:root[data-large-text="true"] .skin-dialogue-body {
+  font-size: calc(var(--u) * 25) !important;
+  line-height: 1.6 !important;
+}
+:root[data-large-text="true"] .skin-dialogue-body .skin-dialogue-text {
+  line-height: 1.6;
+}
+:root[data-large-text="true"] .skin-dialogue-speaker {
+  font-size: calc(var(--u) * 25) !important;
+}
+/* Choices use font: inherit, so they follow the body size; only the spacing is adjusted. */
+:root[data-large-text="true"] .skin-dialogue-choice {
+  line-height: 1.45;
+}
+
+/* ---- Kitchen: Koharu speech bubble (kitchen-stage.css) ----
+ * Bubble box is a fixed 180u height, so its own content may scroll rather than grow. */
+:root[data-large-text="true"] .ks-bubble {
+  overflow-y: auto;
+}
+:root[data-large-text="true"] .ks-bubble p {
+  font-size: calc(var(--u) * 30);
+  line-height: 1.5;
+}
+
+/* ---- Kitchen: hint box (kitchen-stage.css) ---- */
+:root[data-large-text="true"] .ks-hintbox h3 {
+  font-size: calc(var(--u) * 21);
+}
+:root[data-large-text="true"] .ks-hintbox p {
+  font-size: calc(var(--u) * 19);
+  line-height: 1.45;
+}
+
+/* ---- Tasting screen (tasting-presentation.css) ---- */
+:root[data-large-text="true"] .tasting-bubble {
+  font-size: calc(var(--u) * 30);
+  line-height: 1.5;
+}
+:root[data-large-text="true"] .tasting-bubble strong {
+  font-size: calc(var(--u) * 25);
+}
+:root[data-large-text="true"] .tasting-comment h3 {
+  font-size: calc(var(--u) * 25);
+}
+:root[data-large-text="true"] .tasting-comment p {
+  font-size: calc(var(--u) * 28);
+  line-height: 1.55;
+}
+:root[data-large-text="true"] .tasting-comment .tasting-trend {
+  font-size: calc(var(--u) * 26);
+  line-height: 1.5;
+}
+:root[data-large-text="true"] .tasting-comment .tasting-hint {
+  font-size: calc(var(--u) * 25);
+  line-height: 1.5;
+}
+:root[data-large-text="true"] .tasting-rank span {
+  font-size: calc(var(--u) * 28);
+  line-height: 1.4;
+}
+
+/* ---- Story reward popup (story-reward.css) ---- */
+:root[data-large-text="true"] .story-reward__title {
+  font-size: calc(var(--u) * 38);
+  line-height: 1.3;
+}
+:root[data-large-text="true"] .story-reward__kind {
+  font-size: calc(var(--u) * 20);
+}
+:root[data-large-text="true"] .story-reward__name {
+  font-size: calc(var(--u) * 20);
+  line-height: 1.35;
+}
+
+/* ---- Story transition title cards (story-transition.css) ---- */
+:root[data-large-text="true"] .story-transition__title {
+  font-size: calc(var(--u) * 68);
+  line-height: 1.3;
+}
+:root[data-large-text="true"] .story-transition__label {
+  font-size: calc(var(--u) * 32);
+}
+:root[data-large-text="true"] .story-transition__hint {
+  font-size: calc(var(--u) * 25);
+}
+:root[data-large-text="true"] .story-transition__cover[data-mode="cutin"] .story-transition__title {
+  font-size: calc(var(--u) * 58);
+}
+:root[data-large-text="true"] .story-transition__cover[data-preset="dramatic"] .story-transition__title {
+  font-size: calc(var(--u) * 75);
+}
+:root[data-large-text="true"] .story-transition__cover[data-preset="chapter_cg"] .story-transition__title {
+  font-size: calc(var(--u) * 90);
+}
+:root[data-large-text="true"] .story-transition__cover[data-preset="chapter_cg"] .story-transition__label {
+  font-size: calc(var(--u) * 30);
+}
+
+/* ---- Title screen (playable-app.css) ----
+ * Mode-card description and hero caption are small px values; raised to about 15px. */
+:root[data-large-text="true"] .mode-card-content p {
+  font-size: 15px;
+  line-height: 1.55;
+}
+:root[data-large-text="true"] .hero-caption {
+  font-size: 15px;
+}
+
+/* ---- Map: Koharu bubble (FiveRegionMapScreen.tsx, inline 21u) ---- */
+:root[data-large-text="true"] .map-bubble-text {
+  font-size: calc(var(--u) * 26) !important;
+}
+
+/* ---- Story conversation log (story-backlog.css; the list scrolls, so it may grow) ---- */
+:root[data-large-text="true"] .story-backlog-paper {
+  font-size: calc(var(--u) * 32);
+}
+:root[data-large-text="true"] .story-backlog-speaker {
+  font-size: calc(var(--u) * 28);
+}
+
+/* ---- Kitchen idle hint line (idle-nudge.css) ---- */
+:root[data-large-text="true"] .idle-nudge-line {
+  font-size: calc(var(--u) * 28);
+}
+:root[data-large-text="true"] .story-reward__koharu {
+  font-size: calc(var(--u) * 28);
+}

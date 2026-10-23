@@ -1,0 +1,31 @@
+{
+  "assetId": "CMP010",
+  "status": "draft",
+  "runtimeUse": false,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit",
+  "output": "assets/food/lookdev/vessel-hero-masters-20261018/cmp010-bwl019-straight-noodle-reference.png",
+  "canvas": { "width": 1562, "height": 1007, "channels": "RGBA" },
+  "sha256": "ee676bcc3b317cec88c5789513b9a36f1835bde04f5a967fbf89fa1f4fc9937d",
+  "bytes": 2041526,
+  "seed": null,
+  "vesselId": "vessel.ivory_bowl",
+  "vesselAssetId": "BWL019",
+  "soupAssetId": "BRO009",
+  "userReference": "ramen photo attached 2026-10-18; used only for noodle alignment",
+  "noodleArrangement": "straight, densely packed parallel strands through the center; bowl perspective establishes the outer curve",
+  "cameraVersion": "oblique-3q-v1",
+  "includedReferenceOnlyToppings": ["braised pork", "pea shoots/scallion"],
+  "sourceAssets": [
+    "assets/food/bowls/bwl002/bwl002-oblique-v1.png",
+    "assets/food/broths/bro001-oblique-v5.png"
+  ],
+  "promptDocument": "docs/assets/prompts/ramen-vessel-hero-masters-20261018.md#cmp010",
+  "reviewNotes": [
+    "Flattened completed-dish hero master; never load directly as runtime artwork.",
+    "Central noodle strands are straight and parallel; curved silhouette is confined to the food surface shaped by the vessel perspective.",
+    "Small isolated alpha-edge specks remain; retain draft and clean before any future approval.",
+    "Toppings are reference-only and not gameplay slot assets."
+  ]
+}

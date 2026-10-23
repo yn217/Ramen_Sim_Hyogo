@@ -34,6 +34,7 @@ import contestData from "../../../../data/contests/contests.json" with { type: "
 import seasonData from "../../../../data/map/region-seasonal-ingredients.json" with { type: "json" };
 import { prototypeCatalog, prototypeRecipes, prototypeRules } from "../../cooking/prototype-data.js";
 import "./cooking-preview.css";
+import "../../fx/fx.css";
 
 const storyImgs = import.meta.glob(["../../../../assets/backgrounds/bg001.png", "../../../../assets/characters/portraits/ch001/*.png"], { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const storyBg = Object.entries(storyImgs).find(([k]) => k.endsWith("bg001.png"))?.[1];
@@ -84,9 +85,12 @@ function QuestPreview({ lang }: { lang: PreviewLang }) {
   const vm = buildQuestLogViewModel(events, { completedEventIds: completed, visitedRegionIds: [], submittedContestIds: [], recipeActions: [] }, (k) => dict[k] ?? k, tracked);
   const ja = lang === "ja";
   return (
-    <div style={{ background: "#2a1a0e", width: px(1920), height: px(1080), display: "grid", placeItems: "center", overflow: "hidden" }}>
+    <div style={{ background: "#2a1a0e", width: px(1920), height: px(1080), display: "grid", placeItems: "center", overflow: "hidden", position: "relative" }}>
       <QuestLog vm={vm} width={940} labels={ja ? { title: "クエスト", complete: "達成", available: "受注可", locked: "未開放", tracking: "追跡中", track: "追跡" } : { title: "Quests", complete: "Done", available: "Available", locked: "Locked", tracking: "Tracking", track: "Track" }}
-        onTrack={(id) => { setTracked(id); const evId = id.replace("quest.", ""); setCompleted((c) => (c.includes(evId) ? c : [...c, evId])); }} />
+        onTrack={(id) => setTracked(id)} />
+      {/* Demo-only: completing a quest (tracking itself never completes anything; a completed quest is no longer "tracked"). */}
+      <button type="button" data-role="quest.preview-complete" disabled={!vm.tracked} style={{ position: "absolute", right: px(30), bottom: px(30), font: "inherit", fontSize: px(26), padding: `${px(8)} ${px(20)}` }}
+        onClick={() => { if (tracked) { const evId = tracked.replace("quest.", ""); setCompleted((c) => (c.includes(evId) ? c : [...c, evId])); } }}>{ja ? "追跡中を達成にする" : "Complete tracked"}</button>
     </div>
   );
 }

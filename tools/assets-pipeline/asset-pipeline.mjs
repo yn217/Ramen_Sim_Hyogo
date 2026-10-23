@@ -116,8 +116,9 @@ export function inspectAssetFiles({ id, deliverable, declaredFormat, files }) {
  * Runs the verification pipeline. Ports:
  * - decodeAlpha(bytes) -> {width,height,alpha}: pixel decoder (default: RGBA 8-bit PNG decoder)
  * - deriveMask(alpha,width,height) -> mask | null: optional occupancy-mask derivation
+ * - includeAlphaStats=false: validate PNG headers and dimensions without alpha statistics; an injected deriveMask still decodes pixels
  */
-export async function runAssetPipeline({ manifestPath, repositoryRoot, decodeAlpha = decodeRgbaPngAlpha, deriveMask = null }) {
+export async function runAssetPipeline({ manifestPath, repositoryRoot, decodeAlpha = decodeRgbaPngAlpha, deriveMask = null, includeAlphaStats = true }) {
   const root = await realpath(repositoryRoot);
   const manifestAbsolute = path.resolve(root, manifestPath);
   const manifest = JSON.parse(await readFile(manifestAbsolute, "utf8"));
@@ -143,10 +144,10 @@ export async function runAssetPipeline({ manifestPath, repositoryRoot, decodeAlp
         } catch (error) {
           inspection.error = error.message;
         }
-        if (inspection.header?.colorType === 6 && inspection.header.interlace === 0) {
+        if ((includeAlphaStats || deriveMask) && inspection.header?.colorType === 6 && inspection.header.interlace === 0) {
           try {
             const decoded = decodeAlpha(bytes);
-            inspection.alpha = alphaStats(decoded.alpha);
+            if (includeAlphaStats) inspection.alpha = alphaStats(decoded.alpha);
             if (deriveMask) inspection.mask = deriveMask(decoded.alpha, decoded.width, decoded.height);
           } catch (error) {
             findings.push({ id: entry.id, path: file.path, severity: "warning", code: "alpha_decode_failed", detail: error.message });

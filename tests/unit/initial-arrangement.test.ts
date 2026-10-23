@@ -18,7 +18,7 @@ describe("reset to initial arrangement", () => {
     session.addTopping("ingredient.scallion", 8, { x: 0.3, y: 0.3 });
     session.addTopping("ingredient.onion", 8, { x: 0.7, y: 0.7 });
     session.setToppingLocked(1, true);
-    session.setToppingPlacement(0, { x: 0.2, y: 0.8, rotationDeg: 0, scale: 1, locked: false });
+    session.setToppingPlacement(0, { x: 0.4, y: 0.6, rotationDeg: 0, scale: 1, locked: false });
     const before = session.snapshot.recipe;
     const depth = session.snapshot.undoRecipes.length;
 

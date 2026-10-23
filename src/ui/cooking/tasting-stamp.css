@@ -1,0 +1,35 @@
+/* Tasting "Improved!" stamp (display only). Pointer-events none; shown only in the result panel. */
+.tasting-stamp {
+  position: absolute;
+  top: calc(var(--u) * -18);
+  right: calc(var(--u) * -12);
+  z-index: 2;
+  pointer-events: none;
+  padding: calc(var(--u) * 4) calc(var(--u) * 12);
+  border: calc(var(--u) * 3) double #b8321f;
+  border-radius: calc(var(--u) * 8);
+  background: rgba(251, 241, 217, 0.9);
+  color: #b8321f;
+  font-size: calc(var(--u) * 28);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: rotate(-12deg);
+  transform-origin: center;
+  animation: tasting-stamp-in 360ms cubic-bezier(0.2, 1.4, 0.4, 1) 600ms both;
+}
+
+@keyframes tasting-stamp-in {
+  from { transform: rotate(-12deg) scale(2.2); opacity: 0; }
+  60% { transform: rotate(-12deg) scale(0.92); opacity: 1; }
+  to { transform: rotate(-12deg) scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasting-stamp { animation: none; opacity: 1; }
+}
+
+[data-reduced-motion="true"] .tasting-stamp {
+  animation: none;
+  opacity: 1;
+}

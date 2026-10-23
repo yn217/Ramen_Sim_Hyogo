@@ -15,6 +15,28 @@ it("round-trips a recipe draft without sharing mutable state", () => {
   expect(port.read("slot-1")?.savedAt).toBe("2026-10-12T00:00:00.000Z");
 });
 
+it("validates persisted tutorial progress on write and load while preserving pending committed facts", () => {
+  const port = new MemorySavePort();
+  const progress = {
+    version: 1,
+    completedStepIds: ["prologue"],
+    skippedStepIds: [],
+    observedFacts: ["command_observed\0ADD_TOPPING"],
+  };
+  saveGame(port, "tutorial", { ...state(), tutorialProgress: progress }, new Date("2026-10-12T00:00:00.000Z"));
+  expect(loadGame(port, "tutorial", 1)?.tutorialProgress).toEqual(progress);
+
+  expect(() => saveGame(port, "invalid-tutorial", { ...state(), tutorialProgress: { ...progress, version: 2 } })).toThrow("invalid_save_record");
+  expect(port.read("invalid-tutorial")).toBeUndefined();
+  expect(() => saveGame(port, "invalid-quest", { ...state(), trackedQuestId: "  " })).toThrow("invalid_save_record");
+  expect(port.read("invalid-quest")).toBeUndefined();
+
+  const record = port.read("tutorial")!;
+  record.state.tutorialProgress = { ...progress, completedStepIds: ["prologue", "prologue"] };
+  port.write("corrupt-tutorial", record);
+  expect(() => loadGame(port, "corrupt-tutorial", 1)).toThrow("invalid_save_record");
+});
+
 it("migrates a legacy schema 0 save while preserving transactional game state", () => {
   const port = new MemorySavePort();
   const legacy = state();
@@ -34,8 +56,119 @@ it("migrates a legacy schema 0 save while preserving transactional game state", 
 it("does not create a save when the slot or source schema is invalid", () => {
   const port = new MemorySavePort();
   expect(() => saveGame(port, "", state())).toThrow("save_slot_required");
+  expect(() => saveGame(port, "  ", state())).toThrow("save_slot_required");
+  expect(() => loadGame(port, "  ", 1)).toThrow("save_slot_required");
   expect(() => saveGame(port, "bad-schema", { ...state(), schemaVersion: 2 })).toThrow("save_schema_version_mismatch");
   expect(port.read("bad-schema")).toBeUndefined();
+});
+
+it("validates finite shop stock on save and load while preserving unlimited stock", () => {
+  const port = new MemorySavePort();
+  const initial = { ...state(), shopStocks: { onion: 3, unlimited: null } };
+  saveGame(port, "slot", initial);
+  expect(loadGame(port, "slot", 1)?.shopStocks).toEqual({ onion: 3, unlimited: null });
+  const before = port.read("slot");
+
+  for (const invalid of [
+    { onion: -1 },
+    { onion: 1.5 },
+    { onion: Number.NaN },
+    { onion: Number.MAX_SAFE_INTEGER + 1 },
+    { " ": 1 },
+    { onion: "unlimited" },
+  ]) {
+    expect(() => saveGame(port, "slot", { ...state(), shopStocks: invalid as unknown as NonNullable<GameState["shopStocks"]> })).toThrow("invalid_save_record");
+    expect(port.read("slot")).toEqual(before);
+  }
+
+  for (const invalid of [
+    { onion: -1 },
+    { onion: 1.5 },
+    { onion: Number.NaN },
+    { onion: Number.MAX_SAFE_INTEGER + 1 },
+    { " ": 1 },
+    { onion: "unlimited" },
+  ]) {
+    const valid = port.read("slot")!;
+    valid.state.shopStocks = invalid as unknown as NonNullable<GameState["shopStocks"]>;
+    port.write("corrupt-shop-stock", valid);
+    expect(() => loadGame(port, "corrupt-shop-stock", 1)).toThrow("invalid_save_record");
+  }
+});
+
+it("rejects invalid inventory totals on write without creating or replacing a save", () => {
+  const port = new MemorySavePort();
+  saveGame(port, "slot", state());
+  const before = port.read("slot");
+  const invalidStates = [
+    { ...state(), inventory: { ...createInventory(-1) } },
+    { ...state(), inventory: { ...createInventory(Number.MAX_SAFE_INTEGER + 1) } },
+    { ...state(), inventory: { ...createInventory(100), quantities: { onion: -1 } } },
+    { ...state(), inventory: { ...createInventory(100), quantities: { onion: 1.5 } } },
+    { ...state(), inventory: { ...createInventory(100), quantities: { " ": 1 } } },
+    { ...state(), inventory: { ...createInventory(100), nonTradeableQuantities: { onion: 1 } } },
+    { ...state(), inventory: { ...createInventory(100), nonTradeableQuantities: { " ": 0 } } },
+    { ...state(), inventory: { ...createInventory(100), quantities: { onion: 1 }, nonTradeableQuantities: { onion: 2 } } },
+  ] as GameState[];
+  for (const invalid of invalidStates) expect(() => saveGame(port, "slot", invalid)).toThrow("invalid_save_record");
+  expect(port.read("slot")).toEqual(before);
+  expect(port.listSlots()).toEqual(["slot"]);
+});
+
+it("rejects malformed transaction receipts and idempotency ledgers before writing", () => {
+  const port = new MemorySavePort();
+  saveGame(port, "slot", state());
+  const before = port.read("slot");
+  const malformedLedgers = [
+    { " ": { kind: "purchase", offerId: "onion", quantity: 1, cost: 3 } },
+    { buy: { kind: "purchase", offerId: "onion", quantity: 1, cost: -1 } },
+    { rescue: { kind: "basic-stock-restock", gameDay: 1, quantities: { onion: 0 } } },
+    { rescue: { kind: "basic-stock-restock", gameDay: 1, quantities: { " ": 1 } } },
+    { taste: { kind: "tasting", recipeFingerprint: "{}", ingredientIds: [" "] } },
+    { unknown: { kind: "unknown" } },
+  ];
+
+  for (const appliedTransactions of malformedLedgers) {
+    const invalid = { ...state(), inventory: { ...createInventory(100), appliedTransactions } } as GameState;
+    expect(() => saveGame(port, "slot", invalid)).toThrow("invalid_save_record");
+  }
+  expect(port.read("slot")).toEqual(before);
+  expect(port.listSlots()).toEqual(["slot"]);
+});
+
+it("rejects corrupt persisted inventory on load while allowing legacy saves without non-tradeable totals", () => {
+  const port = new MemorySavePort();
+  const validLegacy = state();
+  validLegacy.schemaVersion = 0;
+  validLegacy.inventory.quantities = { onion: 2 };
+  port.write("legacy", { schemaVersion: 0, contentVersion: validLegacy.contentVersion, savedAt: "2026-10-01T00:00:00.000Z", state: validLegacy });
+  expect(loadGame(port, "legacy", 1)?.inventory.quantities.onion).toBe(2);
+
+  const corrupt = state();
+  corrupt.inventory.money = -10;
+  port.write("corrupt-money", { schemaVersion: 1, contentVersion: corrupt.contentVersion, savedAt: "2026-10-01T00:00:00.000Z", state: corrupt });
+  expect(() => loadGame(port, "corrupt-money", 1)).toThrow("invalid_save_record");
+
+  corrupt.inventory.money = 100;
+  corrupt.inventory.quantities = { " ": 1 };
+  port.write("corrupt-stock", { schemaVersion: 1, contentVersion: corrupt.contentVersion, savedAt: "2026-10-01T00:00:00.000Z", state: corrupt });
+  expect(() => loadGame(port, "corrupt-stock", 1)).toThrow("invalid_save_record");
+
+  corrupt.inventory.quantities = {};
+  corrupt.inventory.appliedTransactions = { "broken-buy": { kind: "purchase", offerId: "onion", quantity: 1, cost: Number.NaN } };
+  port.write("corrupt-ledger", { schemaVersion: 1, contentVersion: corrupt.contentVersion, savedAt: "2026-10-01T00:00:00.000Z", state: corrupt });
+  expect(() => loadGame(port, "corrupt-ledger", 1)).toThrow("invalid_save_record");
+});
+
+it("initializes a missing idempotency ledger when migrating a legacy save", () => {
+  const port = new MemorySavePort();
+  const legacy = state();
+  legacy.schemaVersion = 0;
+  const { appliedTransactions: _legacyLedger, ...legacyInventory } = legacy.inventory;
+  legacy.inventory = legacyInventory as GameState["inventory"];
+  port.write("legacy-no-ledger", { schemaVersion: 0, contentVersion: legacy.contentVersion, savedAt: "2026-10-01T00:00:00.000Z", state: legacy });
+
+  expect(loadGame(port, "legacy-no-ledger", 1)?.inventory.appliedTransactions).toEqual({});
 });
 
 it("rejects unknown legacy schemas and mismatched record payloads", () => {

@@ -39,7 +39,22 @@ test("journal kind tabs filter the entries and quest rows can be tracked", async
   expect(regions).toBeGreaterThan(0);
   expect(regions).toBeLessThan(all);
   await page.goto("/ui-preview.html?screen=quests");
-  const second = page.locator('[data-role="quest.log"] button[data-status="available"], [data-role="quest.log"] button[data-status="active"]').first();
-  await second.click();
-  await expect(page.locator('[data-role="quest.tracked"]')).toBeVisible();
+  const log = page.locator('[data-role="quest.log"]');
+  const tracked = page.locator('[data-role="quest.tracked"]');
+  // PRO002 is the initially tracked, still unfinished quest; tracking does not complete anything.
+  const active = log.locator('button[data-status="active"]').first();
+  await expect(tracked).toBeVisible();
+  const completedBefore = await log.locator('button[data-status="complete"]').count();
+  await active.click();
+  await expect(tracked).toBeVisible();
+  expect(await log.locator('button[data-status="complete"]').count()).toBe(completedBefore);
+  // Completing the tracked quest ends its tracking (a finished quest is not "active") and unlocks the successor.
+  const lockedBefore = await log.locator('button[data-status="locked"]').count();
+  await page.locator('[data-role="quest.preview-complete"]').click();
+  await expect(tracked).toHaveCount(0);
+  expect(await log.locator('button[data-status="complete"]').count()).toBe(completedBefore + 1);
+  expect(await log.locator('button[data-status="locked"]').count()).toBeLessThan(lockedBefore);
+  // The unlocked successor can be tracked again.
+  await log.locator('button[data-status="available"]').first().click();
+  await expect(tracked).toBeVisible();
 });
