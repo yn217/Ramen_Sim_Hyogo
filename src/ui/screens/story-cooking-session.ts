@@ -2,6 +2,7 @@ import { PrototypeCookingSession } from "../../core/application/prototype-cookin
 import type { EvaluationResult, PrototypeCatalogue, PrototypeRecipe, PrototypeRules } from "../../systems/cooking/prototype/index.js";
 import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/session-state.js";
 import { MemoryPrototypeCookingSavePort } from "../../systems/save/prototype-cooking-save.js";
+import { previewPrototypeTasting } from "../../systems/ingredients/prototype-inventory.js";
 import { ContestJudge, type ContestDefinition, type ContestResult } from "../../systems/economy/contest-judge.js";
 import { missingPacks, packsRequired, type PackCount } from "./story-pack-inventory.js";
 import { recordContestResult, recordTechniqueUse } from "./story-objective-adapter.js";
@@ -73,7 +74,22 @@ export class StoryCookingSession {
   }
 
   /** Read-only: previewing never consumes, records or changes anything. */
-  preview(): ReturnType<PrototypeCookingSession["preview"]> { return hydrate(this.snapshotState, this.deps).preview(); }
+  preview(): ReturnType<PrototypeCookingSession["preview"]> {
+    const session = hydrate(this.snapshotState, this.deps);
+    const preview = session.preview();
+    const stock = this.deps.host.stock();
+    const inventory = {
+      ...session.snapshot.inventory,
+      quantitiesGrams: Object.fromEntries(this.deps.catalogue.ingredients.map((item) => [
+        item.id,
+        (stock[item.id] ?? 0) * item.referenceQuantityGrams,
+      ])),
+    };
+    return {
+      ...preview,
+      inventory: previewPrototypeTasting(inventory, this.snapshotState.recipe, this.deps.catalogue),
+    };
+  }
 
   /** Apply a draft edit atomically (no stock is consumed by editing). */
   edit<T>(operation: (session: PrototypeCookingSession) => T): StoryCookingResult<T> {
