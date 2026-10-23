@@ -87,6 +87,32 @@ it("rejects incomplete GameState before writing and preserves an existing slot",
   expect(port.listSlots()).toEqual(["slot"]);
 });
 
+it("validates nested tasting and command idempotency state on save and load", () => {
+  const port = new MemorySavePort();
+  saveGame(port, "slot", state());
+  const before = port.read("slot");
+  const invalidStates = [
+    { ...state(), tasting: { lastScore: null } },
+    { ...state(), tasting: { lastRecipeRevision: -1 } },
+    { ...state(), tasting: { lastScore: { total: 1, umami: 1, salt: 1, aroma: 1, texture: 1, diagnostics: [null] } } },
+    { ...state(), appliedCommands: { broken: null } },
+    { ...state(), appliedCommands: { malformed: { ok: true, code: "applied", events: [null] } } },
+    { ...state(), appliedCommands: { malformed: { ok: true, code: "applied", events: [], score: { total: "high" } } } },
+    { ...state(), commandInputs: { " ": "{}" } },
+    { ...state(), commandInputs: { buy: null } },
+  ] as unknown[];
+
+  for (const invalid of invalidStates) {
+    expect(() => saveGame(port, "slot", invalid as GameState)).toThrow("invalid_save_record");
+    expect(port.read("slot")).toEqual(before);
+  }
+
+  for (const invalid of invalidStates) {
+    port.write("corrupt", { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: invalid as GameState });
+    expect(() => loadGame(port, "corrupt", 1)).toThrow("invalid_save_record");
+  }
+});
+
 it("validates finite shop stock on save and load while preserving unlimited stock", () => {
   const port = new MemorySavePort();
   const initial = { ...state(), shopStocks: { onion: 3, unlimited: null } };
