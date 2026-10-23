@@ -36,6 +36,16 @@ test(`bowl panel ${w}x${h}: all registered bowls switch to a loaded vessel`, asy
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
 
+    if (w === 1280) {
+      for (const bowl of ["BWL002", "BWL003", "BWL004", "BWL005", "BWL006", "BWL008", "BWL009", "BWL010", "BWL001"]) {
+        await page.getByRole("button", { name: "器を変える" }).click();
+        await panel.locator(`.bowl-card[data-bowl="${bowl}"]`).click();
+        await expect(panel).toHaveCount(0);
+        await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
+        await expect(dish).not.toHaveAttribute("data-vessel-error");
+      }
+    }
+
     // Changing to the explicit tsukemen fixture changes vessel compatibility as well;
     // a ramen draft must never be silently converted by clicking a serving set.
     await page.getByRole("combobox", { name: "レシピ" }).selectOption("recipe.prototype.tsukemen_trial");
