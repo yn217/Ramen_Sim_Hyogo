@@ -158,7 +158,7 @@
   "proto.play.error.insufficient": "材料が足りません。具材追加は続けられますが、試食には不足分が必要です。",
   "proto.play.error.locked": "この食材・技法はまだ使えません。",
   "proto.play.error.outside": "器の盛り付け範囲から外れました。元の位置に戻しました。",
-  "proto.play.error.vessel_arrangement": "今の具材をこの器に収められません。具材の固定を解除するか、移動・削除してからお試しください。",
+  "proto.play.error.vessel_arrangement": "今の具材をこの器に収められません。具材を減らすか、別の器を選んでください。",
   "proto.play.error.generic": "操作を完了できませんでした。内容を確認してもう一度お試しください。",
   "proto.play.error.choose_onion": "ローストできるのは玉ねぎです。玉ねぎを選んでください。",
   "proto.play.settings_open": "設定",
