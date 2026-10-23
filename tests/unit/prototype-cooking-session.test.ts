@@ -3,7 +3,10 @@ import { expect, it } from "vitest";
 import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
 import { type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
+import { createArrangementGeometryScore, createFootprintContainmentTester } from "../../src/systems/plating/geometry/arrangement-geometry.js";
+import { prototypeArrangementFootprintsFor, prototypePlatingFootprintFor, prototypeVesselMaskFor } from "../../src/systems/plating/geometry/prototype-footprints.js";
 import { MemoryPrototypeCookingSavePort, loadPrototypeCooking, savePrototypeCooking } from "../../src/systems/save/prototype-cooking-save.js";
+import { prototypeArrangementCatalog, prototypeFootprintCatalog, prototypeVesselForId } from "../../src/ui/cooking/prototype-data.js";
 
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 const catalogue = loadPrototypeCatalog("data/ingredients/catalog.prototype.json", "data/techniques/catalog.prototype.json");
@@ -17,6 +20,35 @@ it("rejects whitespace-only prototype save slots at the shared save boundary", (
 
   expect(() => savePrototypeCooking(port, "  ", session.snapshot, catalogue, rules)).toThrow("save_slot_required");
   expect(() => loadPrototypeCooking(port, "  ", rules.rulesVersion)).toThrow("save_slot_required");
+});
+
+it("reflows toppings on an incompatible bowl switch as one undoable recipe edit", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const original = session.snapshot.recipe;
+  const slot = original.slots[0]!;
+  const vesselId = "vessel.french_soup_plate";
+  const vessel = prototypeVesselForId(vesselId)!;
+  const fitsTarget = createFootprintContainmentTester(prototypePlatingFootprintFor(slot, vesselId), prototypeVesselMaskFor(vesselId)!);
+  expect(fitsTarget(slot.placement)).toBe(false);
+
+  const result = session.setVessel(vesselId, {
+    layoutVersion: prototypeArrangementCatalog.layoutVersion,
+    mask: vessel.placementMask,
+    templates: prototypeArrangementCatalog.vessels[vesselId]!,
+    score: createArrangementGeometryScore({
+      footprints: prototypeArrangementFootprintsFor(vesselId),
+      vesselMask: vessel.placementMask,
+      resolution: 48,
+      weights: prototypeFootprintCatalog.geometryLossWeights,
+    }),
+  });
+
+  expect(result.snapshot.recipe.vesselId).toBe(vesselId);
+  expect(result.templateId).not.toBeNull();
+  const arranged = result.snapshot.recipe.slots[0]!;
+  expect(fitsTarget(arranged.placement)).toBe(true);
+  expect(session.undo().recipe).toEqual(original);
+  expect(session.redo().recipe).toEqual(result.snapshot.recipe);
 });
 
 it("edits broth source, broth volume, and noodles independently with history and save restoration", () => {

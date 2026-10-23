@@ -21,6 +21,18 @@ test(`bowl panel ${w}x${h}: all registered bowls switch to a loaded vessel`, asy
     const dish = page.locator(".dish-canvas");
     await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
     await expect(dish).not.toHaveAttribute("data-vessel-error");
+    await panel.locator('.bowl-card[data-bowl="BWL004"]').click();
+    await expect(panel).toHaveCount(0);
+    await expect(undo).toBeEnabled();
+    await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
+    await expect(dish).not.toHaveAttribute("data-vessel-error");
+    await page.getByRole("button", { name: "器を変える" }).click();
+    await expect(panel.locator('.bowl-card[data-bowl="BWL004"]')).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await undo.click();
+    await page.getByRole("button", { name: "器を変える" }).click();
+    await expect(panel.locator('.bowl-card[data-bowl="BWL001"]')).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
 

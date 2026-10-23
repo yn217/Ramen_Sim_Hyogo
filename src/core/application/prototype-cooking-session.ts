@@ -289,6 +289,30 @@ export class PrototypeCookingSession {
 
   autoArrange(options: AutoArrangeOptions): { snapshot: PrototypeCookingSnapshot; templateId: string | null; score: number } {
     const vesselId = this.state.recipe.vesselId;
+    const result = this.autoArrangeForVessel(this.state.recipe, options, vesselId);
+    const snapshot = JSON.stringify(result.recipe) === JSON.stringify(this.state.recipe) ? this.snapshot : this.setRecipe(result.recipe);
+    return { snapshot, templateId: result.templateId, score: result.score };
+  }
+
+  /** Changes tableware atomically, preserving valid placement and re-arranging only when needed. */
+  setVessel(vesselId: string, options: AutoArrangeOptions): { snapshot: PrototypeCookingSnapshot; templateId: string | null } {
+    if (vesselId === this.state.recipe.vesselId) return { snapshot: this.snapshot, templateId: null };
+    const candidate = { ...structuredClone(this.state.recipe), vesselId };
+    validateRecipe(candidate, this.catalogue, this.rules);
+    validateRecipeUnlocks(candidate, this.catalogue, this.unlockedEventIds);
+    const vesselMask = prototypeVesselMaskFor(vesselId);
+    const needsArrangement = vesselMask !== undefined && candidate.slots.some((slot) => {
+      if (!slot) return false;
+      return !createFootprintContainmentTester(prototypePlatingFootprintFor(slot, vesselId), vesselMask)(slot.placement);
+    });
+    if (!needsArrangement) return { snapshot: this.setRecipe(candidate), templateId: null };
+
+    const result = this.autoArrangeForVessel(candidate, options, vesselId);
+    if (result.templateId === null) throw new Error("no_valid_auto_arrangement");
+    return { snapshot: this.setRecipe(result.recipe), templateId: result.templateId };
+  }
+
+  private autoArrangeForVessel(recipe: PrototypeRecipe, options: AutoArrangeOptions, vesselId: string) {
     const vesselMask = prototypeVesselMaskFor(vesselId);
     const callerFeasibility = options.score.isFeasible;
     const score: AutoArrangeOptions["score"] = Object.assign(
@@ -308,15 +332,13 @@ export class PrototypeCookingSession {
         },
       },
     );
-    const result = autoArrangeRecipe(this.state.recipe, {
+    return autoArrangeRecipe(recipe, {
       ...options,
       // The selected recipe's vessel is authoritative; callers cannot accidentally arrange against
       // the default bowl mask after a vessel switch.
       mask: vesselMask ?? options.mask,
       score,
     });
-    const snapshot = JSON.stringify(result.recipe) === JSON.stringify(this.state.recipe) ? this.snapshot : this.setRecipe(result.recipe);
-    return { snapshot, templateId: result.templateId, score: result.score };
   }
 
   undo(): PrototypeCookingSnapshot {
