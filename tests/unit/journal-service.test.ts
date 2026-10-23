@@ -101,6 +101,29 @@ it("projects saved recipes and tasting diagnostics into searchable entries witho
   expect(snapshot).toEqual(before);
 });
 
+it("compares the selected saved recipe snapshots and returns detached score data", () => {
+  const service = new JournalService(definitions);
+  const snapshot = state();
+  const original = snapshot.recipeHistory![0]!;
+  const intermediate = structuredClone(original.recipe);
+  intermediate.toppings[1] = "ingredient.crab";
+  const finalRecipe = structuredClone(original.recipe);
+  snapshot.recipeHistory = [
+    original,
+    { ...original, id: "draft@2", revision: 2, recipe: intermediate, changes: ["topping:1"] },
+    { ...original, id: "draft@3", revision: 3, recipe: finalRecipe, changes: ["topping:1"] },
+  ];
+
+  const comparison = service.compare(snapshot, "draft", 1, 3);
+  expect(comparison).toMatchObject({ beforeRevision: 1, afterRevision: 3, changes: [], beforeScore: original.score, afterScore: original.score });
+  comparison.beforeScore!.diagnostics.push("caller mutation");
+  comparison.changes.push("caller mutation");
+  expect(original.score!.diagnostics).toEqual(["improve_umami"]);
+  expect(snapshot.recipeHistory![0]!.recipe.toppings[1]).toBeNull();
+  expect(() => service.compare(snapshot, "draft", 1, 4)).toThrow("recipe_revision_not_found");
+  expect(() => service.compare(snapshot, "draft", 0, 1)).toThrow("invalid_recipe_revision");
+});
+
 it("creates a fresh idempotent command for retrying a saved recipe revision", () => {
   const service = new JournalService(definitions);
   expect(service.retryRecipe("retry-command", "draft", 1)).toEqual({

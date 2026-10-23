@@ -24,7 +24,7 @@ interface RecipeComparison {
 }
 interface JournalService {
   list(state:GameState,filter?:{kind?:string;query?:string}):JournalEntry[];
-  compare(recipeId:string,revisionA:number,revisionB:number):RecipeComparison;
+  compare(state:GameState,recipeId:string,revisionA:number,revisionB:number):RecipeComparison;
   // Caller supplies a fresh idempotency key for this action.
   retryRecipe(transactionId:string,recipeId:string,revision:number):GameCommand;
 }

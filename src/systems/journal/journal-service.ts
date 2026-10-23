@@ -1,6 +1,8 @@
 import type { GameState } from "../../core/state/types.js";
 import type { GameCommand } from "../../core/state/commands.js";
 import type { RecipeHistoryEntry } from "../cooking/history/recipe-history.js";
+import { diffRecipes } from "../cooking/history/recipe-diff.js";
+import type { TasteScore } from "../cooking/domain.js";
 
 export type JournalKind = "recipe" | "ingredient" | "technique" | "region" | "tip";
 
@@ -35,6 +37,14 @@ export interface JournalEntry {
   bodyKey?: string;
   tags: string[];
   relatedLinks: JournalLink[];
+}
+
+export interface JournalRecipeComparison {
+  beforeRevision: number;
+  afterRevision: number;
+  changes: string[];
+  beforeScore?: TasteScore;
+  afterScore?: TasteScore;
 }
 
 export interface JournalFilter {
@@ -90,6 +100,23 @@ export class JournalService {
     }).map((entry) => ({ ...entry, tags: [...entry.tags], relatedLinks: entry.relatedLinks.map((link) => ({ ...link })) }));
   }
 
+  /** Compare the two selected immutable history snapshots, not the later snapshot's previous-change note. */
+  compare(state: GameState, recipeId: string, revisionA: number, revisionB: number): JournalRecipeComparison {
+    if (typeof recipeId !== "string" || !recipeId.trim()) throw new Error("invalid_recipe_id");
+    if (![revisionA, revisionB].every((revision) => Number.isSafeInteger(revision) && revision >= 1)) throw new Error("invalid_recipe_revision");
+    const history = state.recipeHistory ?? [];
+    const before = history.find((entry) => entry.recipeId === recipeId && entry.revision === revisionA);
+    const after = history.find((entry) => entry.recipeId === recipeId && entry.revision === revisionB);
+    if (!before || !after) throw new Error("recipe_revision_not_found");
+    return {
+      beforeRevision: revisionA,
+      afterRevision: revisionB,
+      changes: diffRecipes(before.recipe, after.recipe),
+      ...(before.score ? { beforeScore: cloneScore(before.score) } : {}),
+      ...(after.score ? { afterScore: cloneScore(after.score) } : {}),
+    };
+  }
+
   /** Build the idempotent application command used to resume a saved tasting revision as a new draft. */
   retryRecipe(transactionId: string, recipeId: string, revision: number): GameCommand {
     if (typeof transactionId !== "string" || transactionId.length === 0 || transactionId.trim() !== transactionId) throw new Error("invalid_transaction_id");
@@ -97,6 +124,10 @@ export class JournalService {
     if (!Number.isSafeInteger(revision) || revision < 1) throw new Error("invalid_recipe_revision");
     return { type: "RETRY_RECIPE", transactionId, recipeId, revision };
   }
+}
+
+function cloneScore(score: TasteScore): TasteScore {
+  return { ...score, diagnostics: [...score.diagnostics] };
 }
 
 function validateDefinitions(definitions: readonly JournalDefinition[]): JournalDefinition[] {
