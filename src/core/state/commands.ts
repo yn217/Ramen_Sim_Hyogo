@@ -40,12 +40,17 @@ export function dispatch(state: GameState, command: GameCommand, restock?: Basic
     let result: CommandResult;
     if (command.type === "BUY_INGREDIENTS") {
       const offer = Object.hasOwn(state.catalog.offers, command.offerId) ? state.catalog.offers[command.offerId] : undefined;
-      if (!offer) return { state, result: failure("offer_not_found") };
+      const hasPersistedPurchase = Object.hasOwn(next.inventory.appliedTransactions, key);
+      if (!offer && !hasPersistedPurchase) return { state, result: failure("offer_not_found") };
       const purchase = procurement.purchase(next, command);
       if (!purchase.result.ok) return { state, result: failure(purchase.result.reason) };
       Object.assign(next, purchase.state);
-      const event: DomainEvent = { type: "IngredientPurchased", transactionId: key, ingredientId: offer.ingredientId, quantity: command.quantity };
-      result = { ok: true, code: "applied", transactionId: key, events: [event], receipt: purchase.result.receipt };
+      const ingredientId = offer?.ingredientId ?? purchase.result.receipt.items[0]?.id;
+      if (!ingredientId) return { state, result: failure("conflict") };
+      const event: DomainEvent = { type: "IngredientPurchased", transactionId: key, ingredientId, quantity: command.quantity };
+      result = hasPersistedPurchase
+        ? { ok: true, code: "already_applied", transactionId: key, events: [], receipt: purchase.result.receipt }
+        : { ok: true, code: "applied", transactionId: key, events: [event], receipt: purchase.result.receipt };
     } else if (command.type === "BASIC_STOCK_RESTOCK") {
       if (!restock) return { state, result: failure("restock_policy_unavailable") };
       const outcome = restock.apply(state, state.gameDay);

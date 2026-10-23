@@ -16,6 +16,27 @@ describe("core state commands", () => {
     expect(retry.state.inventory.money).toBe(80);
   });
 
+  it("replays a persisted purchase after its offer is retired even without a command cache entry", () => {
+    const s = state();
+    s.inventory.money = 80;
+    s.inventory.quantities.pork = 3;
+    s.inventory.appliedTransactions["tx-retired"] = {
+      kind: "purchase", offerId: "pork", ingredientId: "pork", quantity: 2, cost: 20,
+    };
+    delete s.catalog.offers.pork;
+    const inventoryBefore = structuredClone(s.inventory);
+
+    const replay = dispatch(s, { type: "BUY_INGREDIENTS", transactionId: "tx-retired", offerId: "pork", quantity: 2 });
+
+    expect(replay.result).toMatchObject({
+      ok: true,
+      code: "already_applied",
+      events: [],
+      receipt: { transactionId: "tx-retired", cost: 20, items: [{ id: "pork", quantity: 2 }] },
+    });
+    expect(replay.state.inventory).toEqual(inventoryBefore);
+  });
+
   it("accepts inherited object property names as command transaction IDs", () => {
     const s = state();
     const applied = dispatch(s, { type: "BUY_INGREDIENTS", transactionId: "toString", offerId: "pork", quantity: 2 });
