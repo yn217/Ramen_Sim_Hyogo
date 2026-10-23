@@ -81,6 +81,37 @@ it("records an improved retasting as a comparable recipe revision and restores i
   expect(loaded.snapshot.recipeHistory?.[1]?.improvementReason).toBe("proto.cooking.improvement.add_aroma");
 });
 
+it("retries a saved recipe revision as a fresh draft without changing tasting history or inventory", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(createNewGame(catalog, 10), port);
+  session.dispatch({ type: "BUY_INGREDIENTS", transactionId: "retry-buy", offerId: "onion", quantity: 2 });
+  session.editRecipe({ type: "ADD_TOPPING", slot: 0, ingredientId: "onion" });
+  expect(session.dispatch({ type: "CONFIRM_TASTING", transactionId: "retry-taste", recipeId: "ramen-retry", recipeRevision: session.snapshot.recipeRevision }).ok).toBe(true);
+  session.editRecipe({ type: "ADD_TOPPING", slot: 1, ingredientId: "onion" });
+
+  const before = session.snapshot;
+  const draft = session.retryRecipe("ramen-retry", 1);
+  expect(draft.recipe.toppings[0]).toBe("onion");
+  expect(draft.recipe.toppings[1]).toBeNull();
+  expect(draft.recipeRevision).toBe(before.recipeRevision + 1);
+  expect(draft.tasting).toEqual({});
+  expect(draft.recipeEditorState?.undoStack).toEqual([]);
+  expect(draft.recipeHistory).toEqual(before.recipeHistory);
+  expect(draft.inventory).toEqual(before.inventory);
+
+  session.save("retry-slot");
+  const loaded = GameSession.load(port, "retry-slot");
+  expect(loaded.snapshot.recipe.toppings[0]).toBe("onion");
+  expect(loaded.snapshot.recipe.toppings[1]).toBeNull();
+  expect(loaded.snapshot.recipeHistory).toEqual(before.recipeHistory);
+  expect(loaded.snapshot.inventory).toEqual(before.inventory);
+});
+
+it("rejects retrying a recipe revision that is not in saved history", () => {
+  const session = new GameSession(createNewGame(catalog, 10), new MemorySavePort());
+  expect(() => session.retryRecipe("missing", 1)).toThrow("recipe_revision_not_found");
+});
+
 it("rejects an empty improvement localization key without consuming ingredients", () => {
   const port = new MemorySavePort();
   const session = new GameSession(createNewGame(catalog, 10), port);
