@@ -70,6 +70,7 @@ it("edits broth source, broth volume, and noodles independently with history and
 
 it("rejects a structurally incomplete cooking save with a stable error", () => {
   const port = new MemoryPrototypeCookingSavePort();
+  const validSession = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
   port.write("missing-inventory", {
     schemaVersion: 3,
     rulesVersion: rules.rulesVersion,
@@ -87,6 +88,15 @@ it("rejects a structurally incomplete cooking save with a stable error", () => {
     state: null as never,
   });
   expect(() => PrototypeCookingSession.load(port, "missing-state", catalogue, rules, new Set(["PRO001", "PRO002"])))
+    .toThrow("invalid_cooking_save");
+
+  port.write("malformed-recipe", {
+    schemaVersion: 3,
+    rulesVersion: rules.rulesVersion,
+    savedAt: "2026-10-21T00:00:00.000Z",
+    state: { ...validSession.snapshot, recipe: { style: "ramen" } } as never,
+  });
+  expect(() => PrototypeCookingSession.load(port, "malformed-recipe", catalogue, rules, new Set(["PRO001", "PRO002"])))
     .toThrow("invalid_cooking_save");
 });
 
