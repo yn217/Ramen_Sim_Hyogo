@@ -11,6 +11,17 @@ export const KNOWN_SAVE_SCHEMA_VERSIONS = [LEGACY_SAVE_SCHEMA_VERSION, CURRENT_S
 const validTrackedQuestId = (value: unknown): boolean => value === undefined || value === null || (typeof value === "string" && value.trim() === value && value.length > 0);
 const isRecordObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+const FLAVOR_AXES = ["umami", "salt", "aroma", "texture"] as const;
+const validFlavor = (value: unknown): boolean => isRecordObject(value) &&
+  FLAVOR_AXES.every((axis) => typeof value[axis] === "number" && Number.isFinite(value[axis]));
+const validIngredientMap = (value: unknown): boolean => isRecordObject(value) &&
+  Object.entries(value).every(([key, ingredient]) => isRecordObject(ingredient) && validId(key) && ingredient.id === key &&
+    typeof ingredient.price === "number" && Number.isFinite(ingredient.price) && ingredient.price >= 0 &&
+    validFlavor(ingredient.flavor) && Array.isArray(ingredient.compatibleTechniques) && ingredient.compatibleTechniques.every(validId));
+const validTechniqueMap = (value: unknown): boolean => isRecordObject(value) &&
+  Object.entries(value).every(([key, technique]) => isRecordObject(technique) && validId(key) && technique.id === key &&
+    isRecordObject(technique.flavorDelta) && Object.entries(technique.flavorDelta).every(([axis, delta]) =>
+      FLAVOR_AXES.includes(axis as typeof FLAVOR_AXES[number]) && typeof delta === "number" && Number.isFinite(delta)));
 const validTasteScore = (value: unknown): boolean => isRecordObject(value) &&
   [value.total, value.umami, value.salt, value.aroma, value.texture].every((score) => typeof score === "number" && Number.isFinite(score)) &&
   Array.isArray(value.diagnostics) && value.diagnostics.every((entry) => typeof entry === "string");
@@ -58,7 +69,7 @@ function hasRequiredGameStateShape(value: unknown): value is GameState {
       !validTastingState(value.tasting) || !isRecordObject(value.appliedCommands) ||
       !Object.entries(value.appliedCommands).every(([id, result]) => validId(id) && validCommandResult(result)) ||
       !validCommandInputMap(value.commandInputs)) return false;
-  if (!validOfferMap(value.catalog.offers) || !isRecordObject(value.catalog.ingredients) || !isRecordObject(value.catalog.techniques)) return false;
+  if (!validOfferMap(value.catalog.offers) || !validIngredientMap(value.catalog.ingredients) || !validTechniqueMap(value.catalog.techniques)) return false;
   if (!Number.isSafeInteger(value.schemaVersion) || typeof value.contentVersion !== "string" || !value.contentVersion.trim() ||
       !Number.isSafeInteger(value.gameDay) || (value.gameDay as number) < 1 ||
       !Number.isSafeInteger(value.recipeRevision) || (value.recipeRevision as number) < 0) return false;

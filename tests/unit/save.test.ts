@@ -113,6 +113,37 @@ it("validates nested tasting and command idempotency state on save and load", ()
   }
 });
 
+it("validates cooking catalog entries on save and load without rejecting empty or valid catalogs", () => {
+  const port = new MemorySavePort();
+  const validCatalog = {
+    offers: {},
+    ingredients: { onion: { id: "onion", price: 2, flavor: { umami: 2, salt: 0, aroma: 3, texture: 2 }, compatibleTechniques: ["roast"] } },
+    techniques: { roast: { id: "roast", flavorDelta: { aroma: 1 } } },
+  };
+  saveGame(port, "valid", { ...state(), catalog: validCatalog });
+  expect(loadGame(port, "valid", 1)?.catalog).toEqual(validCatalog);
+  const before = port.read("valid");
+  const invalidCatalogs = [
+    { ...validCatalog, ingredients: { broken: null } },
+    { ...validCatalog, ingredients: { onion: { ...validCatalog.ingredients.onion, id: "other" } } },
+    { ...validCatalog, ingredients: { onion: { ...validCatalog.ingredients.onion, price: Number.NaN } } },
+    { ...validCatalog, ingredients: { onion: { ...validCatalog.ingredients.onion, flavor: { ...validCatalog.ingredients.onion.flavor, aroma: "strong" } } } },
+    { ...validCatalog, ingredients: { onion: { ...validCatalog.ingredients.onion, compatibleTechniques: [null] } } },
+    { ...validCatalog, techniques: { broken: null } },
+    { ...validCatalog, techniques: { roast: { ...validCatalog.techniques.roast, flavorDelta: { aroma: "strong" } } } },
+    { ...validCatalog, techniques: { roast: { ...validCatalog.techniques.roast, flavorDelta: { unknownAxis: 1 } } } },
+  ] as unknown[];
+
+  for (const catalog of invalidCatalogs) {
+    expect(() => saveGame(port, "valid", { ...state(), catalog: catalog as GameState["catalog"] })).toThrow("invalid_save_record");
+    expect(port.read("valid")).toEqual(before);
+    port.write("corrupt", { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: { ...state(), catalog: catalog as GameState["catalog"] } });
+    expect(() => loadGame(port, "corrupt", 1)).toThrow("invalid_save_record");
+  }
+
+  expect(() => saveGame(port, "empty", state())).not.toThrow();
+});
+
 it("validates finite shop stock on save and load while preserving unlimited stock", () => {
   const port = new MemorySavePort();
   const initial = { ...state(), shopStocks: { onion: 3, unlimited: null } };
