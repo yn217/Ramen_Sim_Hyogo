@@ -10,12 +10,18 @@ class FakeAudio implements AudioElementPort {
   paused = false;
   ended: (() => void) | undefined;
   failed: (() => void) | undefined;
+  removedListeners: Array<{ type: "ended" | "error"; listener: () => void }> = [];
   playCalls = 0;
   pauseCalls = 0;
   playResult: Promise<void> = Promise.resolve();
   addEventListener(type: "ended" | "error", listener: () => void): void {
     if (type === "ended") this.ended = listener;
     else this.failed = listener;
+  }
+  removeEventListener(type: "ended" | "error", listener: () => void): void {
+    this.removedListeners.push({ type, listener });
+    if (type === "ended" && this.ended === listener) this.ended = undefined;
+    if (type === "error" && this.failed === listener) this.failed = undefined;
   }
   play(): Promise<void> { this.playCalls += 1; return this.playResult; }
   pause(): void { this.pauseCalls += 1; this.paused = true; }
@@ -36,6 +42,7 @@ describe("BrowserAudioPlaybackPort", () => {
     handle.stop();
     handle.stop();
     expect(element.pauseCalls).toBe(1);
+    expect(element.removedListeners.map(({ type }) => type)).toEqual(["ended", "error"]);
   });
 
   it("fails closed when no approved asset URL is resolved", () => {
@@ -95,5 +102,21 @@ describe("BrowserAudioPlaybackPort", () => {
 
     expect(failures).toBe(0);
     expect(element.pauseCalls).toBe(1);
+    expect(element.failed).toBeUndefined();
+  });
+
+  it("releases ended and failure callbacks when stopped after natural completion", () => {
+    const element = new FakeAudio();
+    const handle = new BrowserAudioPlaybackPort(() => "/audio/click.ogg", () => element).start(request);
+    let ended = 0;
+    handle.setOnEnded?.(() => { ended += 1; });
+
+    element.ended?.();
+    expect(ended).toBe(1);
+    handle.stop();
+
+    expect(element.ended).toBeUndefined();
+    expect(element.failed).toBeUndefined();
+    expect(element.removedListeners.map(({ type }) => type)).toEqual(["ended", "error"]);
   });
 });
