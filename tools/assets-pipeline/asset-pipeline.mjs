@@ -120,6 +120,7 @@ export function inspectAssetFiles({ id, deliverable, declaredFormat, files }) {
 export function inspectCompositeTuples(assets) {
   if (!Array.isArray(assets)) return [];
   const byId = new Map(assets.filter((asset) => typeof asset?.id === "string").map((asset) => [asset.id, asset]));
+  const cyclicSupersessionIds = findCyclicSupersessionIds(assets, byId);
   const groups = new Map();
   for (const asset of assets) {
     if (typeof asset?.id !== "string" ||
@@ -132,12 +133,18 @@ export function inspectCompositeTuples(assets) {
     groups.get(key).assets.push(asset);
   }
 
-  const findings = [];
+  const findings = [...cyclicSupersessionIds].sort(compare).map((id) => ({
+    id,
+    path: null,
+    severity: "error",
+    code: "cyclic_composite_supersession",
+    detail: `composite supersession chain for ${id} contains a cycle`,
+  }));
   for (const { tuple, assets: candidates } of groups.values()) {
     const key = compositeTupleKey(tuple);
     const current = candidates.filter((asset) => {
       const replacement = typeof asset.supersededByAssetId === "string" ? byId.get(asset.supersededByAssetId) : undefined;
-      return asset.runtimeUse === true || !replacement || compositeTupleKey(compositeTuple(replacement)) !== key;
+      return asset.runtimeUse === true || cyclicSupersessionIds.has(asset.id) || !replacement || compositeTupleKey(compositeTuple(replacement)) !== key;
     });
     if (current.length < 2) continue;
     const runtimeCandidates = current.filter((asset) => asset.runtimeUse === true);
@@ -151,6 +158,31 @@ export function inspectCompositeTuples(assets) {
     });
   }
   return findings.sort((left, right) => compare(left.id ?? "", right.id ?? ""));
+}
+
+function findCyclicSupersessionIds(assets, byId) {
+  const cyclicIds = new Set();
+  for (const start of assets) {
+    if (typeof start?.id !== "string" || typeof start.vesselId !== "string" ||
+        typeof start.soupVisualAssetId !== "string" || typeof start.noodleVisualAssetId !== "string") continue;
+    const path = [];
+    const pathIndex = new Map();
+    let current = start;
+    while (current && typeof current.id === "string") {
+      const cycleStart = pathIndex.get(current.id);
+      if (cycleStart !== undefined) {
+        for (const id of path.slice(cycleStart)) cyclicIds.add(id);
+        break;
+      }
+      pathIndex.set(current.id, path.length);
+      path.push(current.id);
+      if (typeof current.supersededByAssetId !== "string") break;
+      const replacement = byId.get(current.supersededByAssetId);
+      if (!replacement || compositeTupleKey(compositeTuple(replacement)) !== compositeTupleKey(compositeTuple(current))) break;
+      current = replacement;
+    }
+  }
+  return cyclicIds;
 }
 
 /** Checks manifest-declared content identity against the bytes already hashed by the report. */
