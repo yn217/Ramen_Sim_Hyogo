@@ -11,7 +11,7 @@ import type { PrototypeCookingSnapshot } from "../../systems/cooking/prototype/s
 import type { ShopSimulation } from "../../systems/economy/shop-simulation.js";
 import { QuestService, type QuestFacts, type QuestView } from "../../systems/quests/quest-service.js";
 import { commitAcquisitionReward, emptyRewardLedger, type MiniGameContext, type MiniGameDefinition, type MiniGameResult, type MiniGameSession, type RewardPolicy } from "../../systems/minigames/domain.js";
-import { getStoryEvent } from "./story-acquisition-catalog.js";
+import { findStoryAcquisition, getStoryEvent } from "./story-acquisition-catalog.js";
 
 export class GameSession {
   private editor: RecipeEditor;
@@ -110,10 +110,18 @@ export class GameSession {
         this.tutorial.completeTriggeredEventStep("MAP_REGION_VISITED");
       }
     }
+    const pendingAcquisitionEventIds = new Set(this.state.storyPendingAcquisitionEventIds ?? []);
+    if (completion && findStoryAcquisition(completion.eventId)) {
+      const bonusAlreadyClaimed = Object.values(this.state.storyAcquisitionRewards?.records ?? {})
+        .some((record) => record.result.context?.eventId === completion.eventId);
+      if (bonusAlreadyClaimed) pendingAcquisitionEventIds.delete(completion.eventId);
+      else pendingAcquisitionEventIds.add(completion.eventId);
+    }
     const next: GameState = {
       ...this.state,
       inventory: { ...this.state.inventory, money },
       storyProgress,
+      storyPendingAcquisitionEventIds: [...pendingAcquisitionEventIds],
       ...(this.tutorial ? { tutorialProgress: this.tutorial.serialize() } : {}),
     };
     try {
@@ -256,6 +264,7 @@ export class GameSession {
       inventory: { ...this.state.inventory, money, quantities, nonTradeableQuantities },
       storyProgress,
       storyAcquisitionRewards: committed.value.ledger,
+      storyPendingAcquisitionEventIds: (this.state.storyPendingAcquisitionEventIds ?? []).filter((eventId) => eventId !== event.id),
       ...(tutorialProgress ? { tutorialProgress } : {}),
     };
     try {

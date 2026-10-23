@@ -40,6 +40,13 @@ test("a later regional event grants narrative rewards immediately and ingredient
   const dialogue = page.locator('[data-role="story.dialogue"]');
   const acquisitionChoice = page.locator('[data-role="story.acquisition-choice"]');
   const scene = page.locator("section", { has: page.getByRole("heading", { name: "収穫タイミング", exact: true }) });
+  const readDialogue = async () => {
+    for (let step = 0; step < 50 && await dialogue.count(); step++) {
+      const choice = dialogue.locator(".skin-dialogue-choice").first();
+      if (await choice.count()) await choice.click();
+      else await page.locator('[data-role="story.dialogue.next"]').click();
+    }
+  };
   for (let step = 0; step < 60 && !(await scene.count()); step++) {
     if (await acquisitionChoice.isVisible().catch(() => false)) {
       await acquisitionChoice.getByRole("button", { name: "ミニゲームに挑戦", exact: true }).click();
@@ -156,6 +163,15 @@ test("Story prologue continues when optional harvest games are skipped and rewar
   await expect(page.locator('[data-role="map.five"]')).toBeVisible();
   expect((await read()).state.storyProgress.completedEventIds).toEqual(expect.arrayContaining(["PRO001", "PRO002", "PRO003"]));
   expect((await read()).state.storyProgress.flags).toContain("flag.regions_open");
+  expect((await read()).state.storyPendingAcquisitionEventIds).toEqual(["PRO001", "PRO002"]);
+
+  // The retry queue belongs to the saved Story slot, not the mounted map component.
+  await page.reload();
+  await page.getByRole("button", { name: /ストーリーを選ぶ/ }).click();
+  await page.getByRole("button", { name: "続きから" }).click();
+  await expect(page.locator('[data-role="map.five"]')).toBeVisible();
+  await expect(page.locator('[data-role="story.acquisition-retry"]')).toBeVisible();
+  expect((await read()).state.storyPendingAcquisitionEventIds).toEqual(["PRO001", "PRO002"]);
 
   const rewardClose = page.locator('[data-role="story.reward-close"]');
   if (await rewardClose.isVisible().catch(() => false)) await rewardClose.click();
@@ -176,6 +192,26 @@ test("Story prologue continues when optional harvest games are skipped and rewar
   const awarded = await read();
   expect(awarded.state.inventory.quantities).toMatchObject({ "ingredient.egg": 3, "ingredient.scallion": 3 });
   expect(awarded.state.storyProgress.flags).toContain("flag.regions_open");
+  const nextRewardClose = page.locator('[data-role="story.reward-close"]');
+  if (await nextRewardClose.isVisible().catch(() => false)) await nextRewardClose.click();
+
+  // Claiming the later skipped event must leave the earlier skipped event available.
+  const retryEarlier = page.locator('[data-role="story.acquisition-retry"]');
+  await expect(retryEarlier).toBeVisible();
+  await retryEarlier.getByRole("button", { name: "獲得イベントに再挑戦", exact: true }).click();
+  await expect(dialogue).toBeVisible();
+  await readDialogue();
+  await expect(acquisitionChoice).toBeVisible();
+  await acquisitionChoice.getByRole("button", { name: "ミニゲームに挑戦", exact: true }).click();
+  await expect(scene).toBeVisible();
+  await scene.getByRole("button", { name: "開始", exact: true }).click();
+  for (let hit = 0; hit < 3; hit++) {
+    await page.clock.runFor(625);
+    await scene.getByRole("button", { name: "収穫", exact: true }).click();
+  }
+  await scene.getByRole("button", { name: "獲得を確定", exact: true }).click();
+  expect((await read()).state.inventory.quantities).toMatchObject({ "ingredient.chicken_bones": 3, "ingredient.noodles": 3 });
+  expect((await read()).state.storyPendingAcquisitionEventIds).toEqual([]);
 });
 
 for (const mapping of acquisitionMappings) {

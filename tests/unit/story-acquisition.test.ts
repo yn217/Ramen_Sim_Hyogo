@@ -66,7 +66,9 @@ function completedSession(sessionId = "session-1") {
 
 it("adds optional bonus stock after normal event unlocks without replaying event rewards, once after reload", () => {
   const port = new MemorySavePort();
-  const session = new GameSession(createNewGame(catalog, 10), port);
+  const initial = createNewGame(catalog, 10);
+  initial.storyPendingAcquisitionEventIds = ["PRO001"];
+  const session = new GameSession(initial, port);
   expect(session.completeEvent(event, "once", { completedDialogues: ["dialogue.PRO001"] }).applied).toBe(true);
   expect(session.snapshot.inventory.money).toBe(14);
   expect(session.snapshot.storyProgress?.unlockedIngredientIds).toContain(context.ingredientId);
@@ -90,11 +92,13 @@ it("adds optional bonus stock after normal event unlocks without replaying event
   expect(session.snapshot.storyProgress?.unlockedIngredientIds).toContain(context.ingredientId);
   expect(session.snapshot.inventory.money).toBe(14);
   expect(session.snapshot.storyProgress?.completedEventIds).toEqual(["PRO001"]);
+  expect(session.snapshot.storyPendingAcquisitionEventIds).toEqual([]);
   expect(session.commitStoryAcquisition(input)).toEqual({ ok: true, code: "already_applied" });
   expect(session.snapshot.inventory.quantities[context.ingredientId]).toBe(3);
 
   const loaded = GameSession.load(port, "story");
   expect(loaded.snapshot.inventory.quantities[context.ingredientId]).toBe(3);
+  expect(loaded.snapshot.storyPendingAcquisitionEventIds).toEqual([]);
   expect(loaded.commitStoryAcquisition(input)).toEqual({ ok: true, code: "already_applied" });
   expect(loaded.snapshot.inventory.quantities[context.ingredientId]).toBe(3);
 });

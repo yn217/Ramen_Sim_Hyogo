@@ -64,6 +64,19 @@ it("stores story progress and money together in the GameSession SavePort and rel
   expect(resumed.money).toBe(125);
 });
 
+it("persists unclaimed optional acquisition events across a Story save reload", () => {
+  const savePort = new MemorySavePort();
+  const story = adapter(savePort);
+  advanceStory(story);
+
+  expect(story.pendingAcquisitionEventIds()).toEqual(["PRO001"]);
+  expect(savePort.read(STORY_GAME_SAVE_SLOT)?.state.storyPendingAcquisitionEventIds).toEqual(["PRO001"]);
+
+  const resumed = adapter(savePort);
+  expect(resumed.load().status).toBe("ok");
+  expect(resumed.pendingAcquisitionEventIds()).toEqual(["PRO001"]);
+});
+
 it("persists the prologue tutorial milestone and skip in the same story SAVE01 slot", () => {
   const savePort = new MemorySavePort();
   const story = adapter(savePort);

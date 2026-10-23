@@ -56,6 +56,7 @@ export class GameSessionStoryProgressPort implements StoryProgressPort {
   get money(): number { return this.session?.snapshot.inventory.money ?? this.options.initialMoney ?? STORY_INITIAL_MONEY; }
   get completedEventIds(): string[] { return [...(this.session?.snapshot.storyProgress?.completedEventIds ?? [])]; }
   get gameDay(): number { return this.session?.snapshot.gameDay ?? 1; }
+  pendingAcquisitionEventIds(): string[] { return [...(this.session?.snapshot.storyPendingAcquisitionEventIds ?? [])]; }
 
   createAcquisition(event: GameEvent, context: EventContext) {
     if (this.corruptSource || !this.session) return undefined;

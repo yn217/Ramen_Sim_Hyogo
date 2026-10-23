@@ -33,6 +33,8 @@ export interface GameState {
   storyKitchenApplied?: Record<string, Record<string, number>>;
   /** Verified Story ingredient-acquisition mini-game rewards, committed with unlock and stock. */
   storyAcquisitionRewards?: RewardLedger;
+  /** Completed Story events whose optional ingredient bonus has not yet been claimed. */
+  storyPendingAcquisitionEventIds?: string[];
   tutorialProgress?: TutorialProgress;
   /** Single optional QUEST01 tracking target. Quest views remain derived from persisted game facts. */
   trackedQuestId?: string | null;

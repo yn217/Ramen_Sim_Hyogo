@@ -24,6 +24,8 @@ export type StorySaveResult = { ok: true } | { ok: false; reason: string };
 export interface StoryProgressPort {
   /** Stable save identity used by display-only UI effects to distinguish a slot reload from gameplay progress. */
   readonly saveIdentity?: string;
+  /** Event IDs with a persisted optional acquisition bonus that has not been claimed. */
+  pendingAcquisitionEventIds?(): string[];
   createAcquisition?(event: GameEvent, context: EventContext): StoryAcquisitionSession<HarvestTimingState> | undefined;
   load(): StoryLoadResult;
   save(state: StoryProgress, completion?: EventCompletionProof): StorySaveResult;
