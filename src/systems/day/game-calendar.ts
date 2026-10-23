@@ -53,10 +53,18 @@ export interface CalendarState {
   workLocks: string[];
   /** requestId of the last phase transition applied on this day. */
   lastRequestId: string | null;
+  /** Accepted phase requests across days, so delayed retries remain idempotent after save/load or day close. */
+  appliedPhaseRequests?: AppliedPhaseRequest[];
   /** gameDay -> transactionId used to close it. */
   closedDays: Record<number, string>;
   /** gameDay -> result record for days whose service has finished. */
   dayRecords: Record<number, DayRecord>;
+}
+
+export interface AppliedPhaseRequest {
+  readonly requestId: string;
+  readonly gameDay: number;
+  readonly expected: DayPhase;
 }
 
 export type CalendarCode = "applied" | "already_applied";
@@ -76,7 +84,7 @@ export const FIRST_GAME_DAY = 1;
 
 export function createCalendar(gameDay: number = FIRST_GAME_DAY): CalendarState {
   if (!Number.isSafeInteger(gameDay) || gameDay < 1) throw new Error("invalid_day");
-  return { gameDay, phase: "explore", workLocks: [], lastRequestId: null, closedDays: {}, dayRecords: {} };
+  return { gameDay, phase: "explore", workLocks: [], lastRequestId: null, appliedPhaseRequests: [], closedDays: {}, dayRecords: {} };
 }
 
 /** Adds a work lock. Idempotent: locking the same id twice keeps one entry. */
@@ -106,7 +114,14 @@ export function advancePhase(
   state: CalendarState,
   request: { requestId: string; gameDay: number; expected: DayPhase },
 ): CalendarResult {
+  const priorRequest = state.appliedPhaseRequests?.find((entry) => entry.requestId === request.requestId);
+  if (priorRequest) {
+    return priorRequest.gameDay === request.gameDay && priorRequest.expected === request.expected
+      ? { ok: true, state, code: "already_applied" }
+      : { ok: false, state, reason: "conflict" };
+  }
   if (request.gameDay !== state.gameDay) return { ok: false, state, reason: "wrong_day" };
+  // Compatibility with older in-memory states and saves that only stored the most recent ID.
   if (state.lastRequestId === request.requestId) return { ok: true, state, code: "already_applied" };
   if (state.workLocks.length > 0) return { ok: false, state, reason: "work_in_progress" };
   if (state.phase !== request.expected) return { ok: false, state, reason: "wrong_phase" };
@@ -115,7 +130,12 @@ export function advancePhase(
   return {
     ok: true,
     code: "applied",
-    state: { ...state, phase: next, lastRequestId: request.requestId },
+    state: {
+      ...state,
+      phase: next,
+      lastRequestId: request.requestId,
+      appliedPhaseRequests: [...(state.appliedPhaseRequests ?? []), { requestId: request.requestId, gameDay: request.gameDay, expected: state.phase }],
+    },
   };
 }
 
@@ -147,6 +167,7 @@ export function closeDay(
       phase: "explore",
       workLocks: [],
       lastRequestId: null,
+      appliedPhaseRequests: state.appliedPhaseRequests ?? [],
       closedDays: { ...state.closedDays, [request.gameDay]: request.transactionId },
       dayRecords: state.dayRecords,
     },

@@ -5,7 +5,7 @@
  * - Shop state WITHOUT money (stock quantities, fame, reputation, serviceDays).
  *   Money is owned only by GameState.inventory. It is never written here, and
  *   load receives it from the caller so there is never a second purse.
- * - CalendarState (gameDay, phase, closedDays, dayRecords, lastRequestId)
+ * - CalendarState (gameDay, phase, closedDays, dayRecords, lastRequestId, applied phase requests)
  * - RewardLedger (minigame rewards keyed by transactionId)
  * - PersistedAudioVolumes (BGM/SFX only; see audio-settings.ts)
  *
@@ -45,7 +45,7 @@
  * - The stored text is not rewritten on load. It upgrades on the next save.
  */
 import type { PersistedAudioVolumes } from "../audio/audio-settings.js";
-import type { CalendarState, DayPhase, DayRecord } from "../day/game-calendar.js";
+import type { AppliedPhaseRequest, CalendarState, DayPhase, DayRecord } from "../day/game-calendar.js";
 import type { CustomerRules, Order, ServiceDayResult, ShopState } from "../economy/customer-service.js";
 import type { PricingRules } from "../economy/shop-simulation.js";
 import type { RewardLedger, RewardRecord } from "../minigames/domain.js";
@@ -398,12 +398,13 @@ function parseCalendar(value: unknown): CalendarState {
   if (typeof o.phase !== "string" || !DAY_PHASES.includes(o.phase as DayPhase)) fail("invalid_calendar");
   if (o.lastRequestId !== undefined && o.lastRequestId !== null && typeof o.lastRequestId !== "string") fail("invalid_calendar");
   const lastRequestId = typeof o.lastRequestId === "string" ? o.lastRequestId : null;
+  const gameDay = o.gameDay;
+  const appliedPhaseRequests = parseAppliedPhaseRequests(o.appliedPhaseRequests, gameDay);
   const closedDays = dayMap(o.closedDays, "invalid_calendar", (entry) => {
     if (!isNonEmptyStr(entry)) fail("invalid_calendar");
     return entry;
   });
   const dayRecords = dayMap(o.dayRecords, "invalid_calendar", parseDayRecord);
-  const gameDay = o.gameDay;
   for (const day of Object.keys(closedDays)) {
     if (Number(day) >= gameDay) fail("invalid_calendar");
   }
@@ -411,7 +412,21 @@ function parseCalendar(value: unknown): CalendarState {
     if (Number(day) > gameDay) fail("invalid_calendar");
   }
   // workLocks are session-scoped and never persisted; any stored value is ignored.
-  return { gameDay, phase: o.phase as DayPhase, workLocks: [], lastRequestId, closedDays, dayRecords };
+  return { gameDay, phase: o.phase as DayPhase, workLocks: [], lastRequestId, appliedPhaseRequests, closedDays, dayRecords };
+}
+
+function parseAppliedPhaseRequests(value: unknown, currentDay: number): AppliedPhaseRequest[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) fail("invalid_calendar");
+  const seen = new Set<string>();
+  return value.map((entry: unknown) => {
+    const request = requireObj(entry, "invalid_calendar");
+    if (!isNonEmptyStr(request.requestId) || seen.has(request.requestId)) fail("invalid_calendar");
+    if (!isSafeInt(request.gameDay) || request.gameDay < 1 || request.gameDay > currentDay) fail("invalid_calendar");
+    if (request.expected !== "explore" && request.expected !== "research") fail("invalid_calendar");
+    seen.add(request.requestId);
+    return { requestId: request.requestId, gameDay: request.gameDay, expected: request.expected };
+  });
 }
 
 function parseLedger(value: unknown): RewardLedger {

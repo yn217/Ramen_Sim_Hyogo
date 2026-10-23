@@ -162,6 +162,22 @@ describe("economy save: round trip", () => {
 });
 
 describe("economy save: idempotency after load", () => {
+  it("preserves earlier phase request IDs so a delayed retry stays idempotent after load", () => {
+    const start = createCalendar();
+    const first = advancePhase(start, { requestId: "explore-request", gameDay: 1, expected: "explore" });
+    if (!first.ok) throw new Error("setup");
+    const second = advancePhase(first.state, { requestId: "research-request", gameDay: 1, expected: "research" });
+    if (!second.ok) throw new Error("setup");
+
+    const shop = stocked(10, 10);
+    const port = new MemoryEconomySavePort();
+    saveEconomyDayState(port, "slot", stateOf(shop, second.state), EXPECT, NOW);
+    const loaded = loadEconomyDayState(port, "slot", EXPECT, shop.money)!;
+    const replay = advancePhase(loaded.calendar, { requestId: "explore-request", gameDay: 1, expected: "explore" });
+
+    expect(replay).toEqual({ ok: true, state: loaded.calendar, code: "already_applied" });
+  });
+
   it("returns already_applied for the same service night after load", () => {
     const { sim, calendar, shop } = committedNight();
     const port = new MemoryEconomySavePort();
