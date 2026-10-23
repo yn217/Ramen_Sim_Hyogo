@@ -75,6 +75,7 @@ it("rejects incomplete GameState before writing and preserves an existing slot",
     { ...state(), tasting: null },
     { ...state(), appliedCommands: [] },
     { ...state(), contentVersion: "" },
+    { ...state(), contentVersion: "   " },
     { ...state(), gameDay: 0 },
     { ...state(), recipeRevision: -1 },
   ] as unknown[];

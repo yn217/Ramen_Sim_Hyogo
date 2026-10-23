@@ -14,7 +14,7 @@ const isRecordObject = (value: unknown): value is Record<string, unknown> =>
 function hasRequiredGameStateShape(value: unknown): value is GameState {
   if (!isRecordObject(value) || !isRecordObject(value.catalog) || !isRecordObject(value.recipe) || !isRecordObject(value.tasting) || !isRecordObject(value.appliedCommands)) return false;
   if (!validOfferMap(value.catalog.offers) || !isRecordObject(value.catalog.ingredients) || !isRecordObject(value.catalog.techniques)) return false;
-  if (!Number.isSafeInteger(value.schemaVersion) || typeof value.contentVersion !== "string" || !value.contentVersion ||
+  if (!Number.isSafeInteger(value.schemaVersion) || typeof value.contentVersion !== "string" || !value.contentVersion.trim() ||
       !Number.isSafeInteger(value.gameDay) || (value.gameDay as number) < 1 ||
       !Number.isSafeInteger(value.recipeRevision) || (value.recipeRevision as number) < 0) return false;
   try {
