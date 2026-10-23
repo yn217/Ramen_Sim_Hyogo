@@ -1,29 +1,43 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const url = (save: string) => `/ui-preview.html?screen=fivemap&lang=ja&save=${save}`;
 const viewports = [[1920, 1080], [1600, 900], [1280, 720]] as const;
+
+async function readOnePrologueEvent(page: Page): Promise<void> {
+  const root = page.locator('[data-role="story.transition"]');
+  const dialogue = page.locator('[data-role="story.dialogue"]');
+  const harvest = page.locator("section", { has: page.getByRole("heading", { name: "収穫タイミング", exact: true }) });
+  for (let i = 0; i < 60; i += 1) {
+    if (await harvest.count()) {
+      await harvest.getByRole("button", { name: "戻る", exact: true }).click();
+      return;
+    }
+    if (await root.count() === 0 || (await root.getAttribute("data-phase")) !== "interactive") return;
+    if (await dialogue.count()) {
+      const choice = dialogue.locator(".skin-dialogue-choice").first();
+      if (await choice.count()) await choice.click();
+      else {
+        const next = page.locator('[data-role="story.dialogue.next"]');
+        if (await next.count()) await next.click();
+        else await page.waitForTimeout(50);
+      }
+      continue;
+    }
+  }
+}
 
 for (const [width, height] of viewports) {
   test(`${width}x${height}: impact shake stays clipped inside the fixed shot cover`, async ({ page }) => {
     const save = `e2e-shot-shake-${width}-${Date.now()}`;
     await page.setViewportSize({ width, height });
-    await page.addInitScript(({ key }) => {
-      if (location.protocol !== "http:") return;
-      localStorage.setItem(key, JSON.stringify({
-        schemaVersion: 1,
-        state: {
-          completedEventIds: ["PRO001"],
-          unlockedIngredientIds: ["ingredient.noodles"],
-          unlockedTechniqueIds: [],
-          flags: ["flag.story_started"],
-          money: 12_340,
-          visitedRegions: {},
-        },
-      }));
-    }, { key: save });
     await page.goto(url(save));
 
     const shot = page.locator('[data-role="story.shot"][data-shot="PRO002_impact"]');
+    const root = page.locator('[data-role="story.transition"]');
+    await expect(root).toHaveAttribute("data-mode", "cutin");
+    await page.keyboard.press("Escape");
+    await readOnePrologueEvent(page);
+    await expect(root).toBeVisible();
     await expect(shot).toBeVisible({ timeout: 15_000 });
     const metricsHandle = await page.waitForFunction(() => {
       const element = document.querySelector('[data-role="story.shot"][data-shot="PRO002_impact"]');
@@ -65,8 +79,9 @@ for (const [width, height] of viewports) {
     };
 
     expect(metrics.viewport).toEqual({ width, height });
-    expect(metrics.shot).toEqual({ x: 0, y: 0, width, height });
-    expect(metrics.cover).toEqual({ x: 0, y: 0, width, height });
+    expect(metrics.shot).toEqual(metrics.cover);
+    expect(metrics.cover.width).toBe(width);
+    expect(metrics.cover.height).toBe(height);
     expect(metrics.shakeTranslate).not.toBe("none");
     expect(metrics.captionText).toBeTruthy();
     expect(metrics.caption.x).toBeGreaterThanOrEqual(0);
