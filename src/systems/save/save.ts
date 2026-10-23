@@ -1,6 +1,7 @@
 import type { GameState } from "../../core/state/types.js";
 import { validateRecipe } from "../cooking/domain.js";
-import { emptyShopOperations } from "../../core/state/shop-operations.js";
+import { emptyShopOperations, type ShopDaySummary } from "../../core/state/shop-operations.js";
+import type { ServiceDayResult } from "../economy/customer-service.js";
 import { isDayPhase } from "../day/game-calendar.js";
 import { TutorialService } from "../tutorial/tutorial-service.js";
 
@@ -68,27 +69,52 @@ const finiteNonNegative = (value: unknown): boolean => typeof value === "number"
 const validDayMapKey = (key: string): boolean => /^(?:[1-9]\d*)$/.test(key) && Number.isSafeInteger(Number(key));
 const validOrder = (value: unknown): boolean => isRecordObject(value) && validId(value.orderId) &&
   validId(value.customerTypeId) && validId(value.recipeId) && Number.isSafeInteger(value.quantity) && (value.quantity as number) > 0;
-const validServiceDay = (value: unknown): boolean => isRecordObject(value) && validId(value.transactionId) &&
+const safeNonNegativeInteger = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+const validServiceDay = (value: unknown, day: number): value is ServiceDayResult => isRecordObject(value) && validId(value.transactionId) &&
+  value.transactionId.startsWith(`service:${day}:`) &&
   Array.isArray(value.served) && value.served.every(validOrder) && Array.isArray(value.unserved) && value.unserved.every(validOrder) &&
-  finiteNonNegative(value.revenue) && validQuantityMap(value.ingredientConsumed) &&
+  safeNonNegativeInteger(value.revenue) && validQuantityMap(value.ingredientConsumed) &&
   Array.isArray(value.feedback) && value.feedback.every((entry) => isRecordObject(entry) && validId(entry.orderId) && validId(entry.textKey) &&
-    typeof entry.reputationDelta === "number" && Number.isFinite(entry.reputationDelta)) &&
-  finiteNonNegative(value.fameDelta) && typeof value.reputationDelta === "number" && Number.isFinite(value.reputationDelta);
-const validShopDaySummary = (value: unknown, day: number): boolean => isRecordObject(value) && value.gameDay === day &&
+    typeof entry.reputationDelta === "number" && Number.isSafeInteger(entry.reputationDelta)) &&
+  safeNonNegativeInteger(value.fameDelta) && typeof value.reputationDelta === "number" && Number.isSafeInteger(value.reputationDelta) &&
+  value.served.reduce((sum, order) => sum + order.quantity, 0) === value.fameDelta;
+const validShopDaySummary = (value: unknown, day: number): value is ShopDaySummary => isRecordObject(value) && value.gameDay === day &&
   (value.serviceStatus === "committed" || value.serviceStatus === "none") && validId(value.closeTransactionId) &&
   (value.salesTransactionId === undefined || validId(value.salesTransactionId)) &&
-  [value.servedCount, value.unservedCount].every((count) => Number.isSafeInteger(count) && (count as number) >= 0) &&
-  finiteNonNegative(value.revenue) && finiteNonNegative(value.costOfGoods) && typeof value.profit === "number" && Number.isFinite(value.profit) &&
-  finiteNonNegative(value.fameBefore) && finiteNonNegative(value.fameAfter) &&
-  (value.reputationBefore === null || finiteNonNegative(value.reputationBefore)) && finiteNonNegative(value.reputationAfter) &&
-  typeof value.reputationDelta === "number" && Number.isFinite(value.reputationDelta) &&
-  isRecordObject(value.stockDelta) && Object.entries(value.stockDelta).every(([id, delta]) => validId(id) && typeof delta === "number" && Number.isFinite(delta) && delta <= 0) &&
+  [value.servedCount, value.unservedCount, value.revenue, value.costOfGoods, value.fameBefore, value.fameAfter, value.reputationAfter]
+    .every(safeNonNegativeInteger) && Number.isSafeInteger(value.profit) && Number.isSafeInteger(value.reputationDelta) &&
+  (value.reputationBefore === null || safeNonNegativeInteger(value.reputationBefore)) &&
+  isRecordObject(value.stockDelta) && Object.entries(value.stockDelta).every(([id, delta]) => validId(id) && Number.isSafeInteger(delta) && (delta as number) <= 0) &&
   Array.isArray(value.feedbackKeys) && value.feedbackKeys.every(validId);
-const validShopOperations = (value: unknown): boolean => isRecordObject(value) && finiteNonNegative(value.fame) && finiteNonNegative(value.reputation) &&
-  isRecordObject(value.serviceDays) && Object.entries(value.serviceDays).every(([key, record]) => validDayMapKey(key) && validServiceDay(record)) &&
-  (value.dayRecords === undefined || (isRecordObject(value.dayRecords) && Object.entries(value.dayRecords).every(([key, record]) =>
-    validDayMapKey(key) && validShopDaySummary(record, Number(key))))) &&
-  (value.phase === undefined || isDayPhase(value.phase));
+const validShopOperations = (value: unknown): boolean => {
+  if (!isRecordObject(value) || !safeNonNegativeInteger(value.fame) || !safeNonNegativeInteger(value.reputation) || !isRecordObject(value.serviceDays) ||
+      !Object.entries(value.serviceDays).every(([key, record]) => validDayMapKey(key) && validServiceDay(record, Number(key))) ||
+      (value.phase !== undefined && !isDayPhase(value.phase))) return false;
+  if (value.dayRecords === undefined) return true;
+  if (!isRecordObject(value.dayRecords)) return false;
+  for (const [key, record] of Object.entries(value.dayRecords)) {
+    const day = Number(key);
+    if (!validDayMapKey(key) || !validShopDaySummary(record, day)) return false;
+    const sales = value.serviceDays[key] as ServiceDayResult | undefined;
+    if (record.serviceStatus === "committed") {
+      if (!sales || !validServiceDay(sales, day) || record.salesTransactionId !== sales.transactionId ||
+          record.servedCount !== sales.served.reduce((sum: number, order: { quantity: number }) => sum + order.quantity, 0) ||
+          record.unservedCount !== sales.unserved.reduce((sum: number, order: { quantity: number }) => sum + order.quantity, 0) ||
+          record.revenue !== sales.revenue || record.fameAfter - record.fameBefore !== sales.fameDelta ||
+          record.reputationDelta !== sales.reputationDelta || record.profit !== record.revenue - record.costOfGoods ||
+          (record.reputationBefore !== null && record.reputationAfter !== Math.max(0, record.reputationBefore + record.reputationDelta))) return false;
+      const consumed = sales.ingredientConsumed;
+      const stockDelta = record.stockDelta;
+      if (Object.keys(consumed).length !== Object.keys(stockDelta).length ||
+          Object.entries(consumed).some(([id, amount]) => stockDelta[id] !== -amount)) return false;
+      if (record.feedbackKeys.length !== sales.feedback.length || record.feedbackKeys.some((key: string, index: number) => key !== sales.feedback[index]?.textKey)) return false;
+    } else if (sales || record.salesTransactionId !== undefined || record.servedCount !== 0 || record.unservedCount !== 0 ||
+        record.revenue !== 0 || record.costOfGoods !== 0 || record.profit !== 0 || record.reputationDelta !== 0 || Object.keys(record.stockDelta).length > 0 || record.feedbackKeys.length > 0) {
+      return false;
+    }
+  }
+  return true;
+};
 function hasRequiredGameStateShape(value: unknown): value is GameState {
   if (!isRecordObject(value) || !isRecordObject(value.catalog) || !isRecordObject(value.recipe) ||
       !validTastingState(value.tasting) || !isRecordObject(value.appliedCommands) ||
