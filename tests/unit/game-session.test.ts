@@ -2,6 +2,7 @@ import { GameSession } from "../../src/core/application/game-session.js";
 import { createNewGame } from "../../src/systems/shell/title-menu.js";
 import { MemorySavePort } from "../../src/systems/save/save.js";
 import { ExplorationService } from "../../src/systems/map/exploration-service.js";
+import { JournalService } from "../../src/systems/journal/journal-service.js";
 
 const onion = { id: "onion", price: 2, flavor: { umami: 2, salt: 0, aroma: 3, texture: 2 }, compatibleTechniques: ["roast"] };
 const catalog = { offers: { onion: { id: "onion", ingredientId: "onion", unitPrice: 2 } }, ingredients: { onion }, techniques: {} };
@@ -164,7 +165,10 @@ it("retries a saved recipe revision as a fresh draft without changing tasting hi
   session.editRecipe({ type: "ADD_TOPPING", slot: 1, ingredientId: "onion" });
 
   const before = session.snapshot;
-  const draft = session.retryRecipe("ramen-retry", 1);
+  const journal = new JournalService({ ingredients: [], techniques: [] });
+  const command = journal.retryRecipe("retry-recipe-1", "ramen-retry", 1);
+  expect(session.dispatch(command)).toMatchObject({ ok: true, code: "applied" });
+  const draft = session.snapshot;
   expect(draft.recipe.toppings[0]).toBe("onion");
   expect(draft.recipe.toppings[1]).toBeNull();
   expect(draft.recipeRevision).toBe(before.recipeRevision + 1);
@@ -172,6 +176,9 @@ it("retries a saved recipe revision as a fresh draft without changing tasting hi
   expect(draft.recipeEditorState?.undoStack).toEqual([]);
   expect(draft.recipeHistory).toEqual(before.recipeHistory);
   expect(draft.inventory).toEqual(before.inventory);
+
+  expect(session.dispatch(command)).toMatchObject({ ok: true, code: "already_applied" });
+  expect(session.snapshot).toEqual(draft);
 
   session.save("retry-slot");
   const loaded = GameSession.load(port, "retry-slot");
@@ -183,7 +190,10 @@ it("retries a saved recipe revision as a fresh draft without changing tasting hi
 
 it("rejects retrying a recipe revision that is not in saved history", () => {
   const session = new GameSession(createNewGame(catalog, 10), new MemorySavePort());
-  expect(() => session.retryRecipe("missing", 1)).toThrow("recipe_revision_not_found");
+  const before = session.snapshot;
+  const command = new JournalService({ ingredients: [], techniques: [] }).retryRecipe("missing-retry", "missing", 1);
+  expect(session.dispatch(command)).toMatchObject({ ok: false, code: "recipe_revision_not_found" });
+  expect(session.snapshot).toEqual(before);
 });
 
 it("rejects an empty improvement localization key without consuming ingredients", () => {

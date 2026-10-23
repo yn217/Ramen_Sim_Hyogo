@@ -268,25 +268,12 @@ export class GameSession {
     return this.snapshot;
   }
 
-  /** Restore a saved tasting revision as a fresh editable draft without replaying its costs or changing history. */
-  retryRecipe(recipeId: string, revision: number): GameState {
-    const entry = new RecipeHistory(this.state.recipeHistory).get(recipeId, revision);
-    if (!entry) throw new Error("recipe_revision_not_found");
-
-    this.editor = new RecipeEditor(entry.recipe);
-    this.state = {
-      ...this.state,
-      recipe: this.editor.state.recipe,
-      recipeRevision: this.state.recipeRevision + 1,
-      recipeEditorState: this.editor.state,
-      tasting: {},
-    };
-    return this.snapshot;
-  }
-
   dispatch(command: GameCommand): CommandResult {
     const dispatched = dispatch(this.state, command, this.restock, this.shopSimulation);
     if (dispatched.result.ok) {
+      if (command.type === "RETRY_RECIPE" && dispatched.result.code === "applied" && dispatched.state.recipeEditorState) {
+        this.editor = GameSession.restoreEditor(dispatched.state.recipeEditorState);
+      }
       this.state = dispatched.state;
       this.state = { ...this.state, recipeEditorState: this.editor.state };
       if (dispatched.result.code === "applied") this.tutorial?.onCommandCommitted(command);

@@ -1,4 +1,5 @@
 import type { GameState } from "../../core/state/types.js";
+import type { GameCommand } from "../../core/state/commands.js";
 import type { RecipeHistoryEntry } from "../cooking/history/recipe-history.js";
 
 export type JournalKind = "recipe" | "ingredient" | "technique" | "region" | "tip";
@@ -87,6 +88,14 @@ export class JournalService {
       return [entry.sourceId, entry.titleKey, entry.bodyKey ?? "", ...entry.tags]
         .some((value) => value.toLocaleLowerCase().includes(query));
     }).map((entry) => ({ ...entry, tags: [...entry.tags], relatedLinks: entry.relatedLinks.map((link) => ({ ...link })) }));
+  }
+
+  /** Build the idempotent application command used to resume a saved tasting revision as a new draft. */
+  retryRecipe(transactionId: string, recipeId: string, revision: number): GameCommand {
+    if (!transactionId.trim()) throw new Error("invalid_transaction_id");
+    if (!recipeId.trim()) throw new Error("invalid_recipe_id");
+    if (!Number.isSafeInteger(revision) || revision < 1) throw new Error("invalid_recipe_revision");
+    return { type: "RETRY_RECIPE", transactionId, recipeId, revision };
   }
 }
 

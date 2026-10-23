@@ -101,6 +101,18 @@ it("projects saved recipes and tasting diagnostics into searchable entries witho
   expect(snapshot).toEqual(before);
 });
 
+it("creates a fresh idempotent command for retrying a saved recipe revision", () => {
+  const service = new JournalService(definitions);
+  expect(service.retryRecipe("retry-command", "draft", 1)).toEqual({
+    type: "RETRY_RECIPE",
+    transactionId: "retry-command",
+    recipeId: "draft",
+    revision: 1,
+  });
+  expect(() => service.retryRecipe(" ", "draft", 1)).toThrow("invalid_transaction_id");
+  expect(() => service.retryRecipe("retry-command", "draft", 0)).toThrow("invalid_recipe_revision");
+});
+
 it("rejects duplicate or incomplete knowledge definitions", () => {
   expect(() => new JournalService({ ingredients: [definitions.ingredients[0]!, definitions.ingredients[0]!], techniques: [] })).toThrow("invalid_journal_definition");
   expect(() => new JournalService({ ingredients: [{ id: "", nameKey: "" }], techniques: [] })).toThrow("invalid_journal_definition");
