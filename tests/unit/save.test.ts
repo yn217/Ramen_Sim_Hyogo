@@ -179,3 +179,15 @@ it("rejects unknown legacy schemas and mismatched record payloads", () => {
   port.write("mismatch", { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: { ...state(), contentVersion: "other" } });
   expect(() => loadGame(port, "mismatch", 1)).toThrow("invalid_save_record");
 });
+
+it("reports structurally missing save records and states as invalid_save_record", () => {
+  const malformed: unknown[] = [null, {}, { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: null }];
+  for (const value of malformed) {
+    const port = {
+      read: () => value as never,
+      write: () => undefined,
+      listSlots: () => ["broken"],
+    };
+    expect(() => loadGame(port, "broken", 1)).toThrow("invalid_save_record");
+  }
+});
