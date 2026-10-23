@@ -43,6 +43,7 @@ export class PrototypeCookingSession {
     // Keep authorization stable for this session, just as recipe and inventory inputs are copied.
     this.unlockedEventIds = new Set(unlockedEventIds);
     validateRecipe(recipe, catalogue, rules);
+    validateRecipePlating(recipe);
     const initialRecipe = structuredClone(recipe);
     if (initialRecipe.seasonings.length === 0) initialRecipe.seasoningDoseMasterVersion ??= CURRENT_SEASONING_DOSE_MASTER_VERSION;
     this.state = { inventoryPolicy, recipe: initialRecipe, inventory: createPrototypeInventory(initialInventoryGrams), tastingHistory: [], undoRecipes: [], redoRecipes: [], revision: 0 };
@@ -76,6 +77,7 @@ export class PrototypeCookingSession {
   private restore(snapshot: PrototypeCookingSnapshot): void {
     if (snapshot.inventoryPolicy !== "finite" && snapshot.inventoryPolicy !== "unlimited") throw new Error("invalid_inventory_policy");
     validateRecipe(snapshot.recipe, this.catalogue, this.rules);
+    validateRecipePlating(snapshot.recipe);
     validateRecipeUnlocks(snapshot.recipe, this.catalogue, this.unlockedEventIds);
     if (!Number.isSafeInteger(snapshot.revision) || snapshot.revision < 0) throw new Error("invalid_cooking_revision");
     for (const [ingredientId, quantity] of Object.entries(snapshot.inventory.quantitiesGrams)) {
@@ -94,6 +96,7 @@ export class PrototypeCookingSession {
       if (!entry.transactionId || historyTransactions.has(entry.transactionId) || !entry.rulesVersion || entry.evaluation.rulesVersion !== entry.rulesVersion ||
           !Object.hasOwn(snapshot.inventory.appliedTransactions, entry.transactionId)) throw new Error("invalid_tasting_history");
       validateRecipe(entry.recipe, this.catalogue, this.rules);
+      validateRecipePlating(entry.recipe);
       validateRecipeUnlocks(entry.recipe, this.catalogue, this.unlockedEventIds);
       const transaction = snapshot.inventory.appliedTransactions[entry.transactionId]!;
       const expectedRequirements = recipeRequirements(entry.recipe);
@@ -112,6 +115,7 @@ export class PrototypeCookingSession {
     const redoRecipes = snapshot.redoRecipes ?? [];
     for (const previous of [...undoRecipes, ...redoRecipes]) {
       validateRecipe(previous, this.catalogue, this.rules);
+      validateRecipePlating(previous);
       validateRecipeUnlocks(previous, this.catalogue, this.unlockedEventIds);
     }
     this.state = { ...structuredClone(snapshot), tastingHistory: structuredClone(tastingHistory), undoRecipes: structuredClone(undoRecipes), redoRecipes: structuredClone(redoRecipes) };
@@ -119,6 +123,7 @@ export class PrototypeCookingSession {
 
   setRecipe(recipe: PrototypeRecipe): PrototypeCookingSnapshot {
     validateRecipe(recipe, this.catalogue, this.rules);
+    validateRecipePlating(recipe);
     validateRecipeUnlocks(recipe, this.catalogue, this.unlockedEventIds);
     if (JSON.stringify(recipe) === JSON.stringify(this.state.recipe)) return this.snapshot;
     const nextRecipe = structuredClone(recipe);
@@ -405,6 +410,18 @@ export class PrototypeCookingSession {
   private requireSeasoning(index: number) {
     if (!Number.isInteger(index) || index < 0 || index >= this.state.recipe.seasonings.length) throw new Error("seasoning_index_out_of_range");
     return this.state.recipe.seasonings[index]!;
+  }
+}
+
+/** Keep every committed topping footprint inside its selected vessel, including on vessel changes and save restore. */
+function validateRecipePlating(recipe: PrototypeRecipe): void {
+  const vesselMask = prototypeVesselMaskFor(recipe.vesselId);
+  if (!vesselMask) return;
+  for (const slot of recipe.slots) {
+    if (!slot) continue;
+    if (!createFootprintContainmentTester(prototypePlatingFootprintFor(slot, recipe.vesselId), vesselMask)(slot.placement)) {
+      throw new Error("topping_outside_vessel");
+    }
   }
 }
 

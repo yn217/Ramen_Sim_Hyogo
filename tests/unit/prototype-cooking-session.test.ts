@@ -602,6 +602,17 @@ it("rejects dragging an existing topping beyond the vessel without changing the 
   expect(session.snapshot).toEqual(before);
 });
 
+it("rejects switching to a vessel that cannot contain the current topping layout", () => {
+  const recipe = structuredClone(recipes[0]!);
+  recipe.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(recipe, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  session.addTopping("ingredient.scallion", 8, { x: 0.8, y: 0.5 });
+  const beforeSwitch = session.snapshot;
+
+  expect(() => session.setRecipe({ ...beforeSwitch.recipe, vesselId: "vessel.ivory_bowl" })).toThrow("topping_outside_vessel");
+  expect(session.snapshot).toEqual(beforeSwitch);
+});
+
 it("snapshots unlock permissions so caller Set mutations cannot change an active cooking session", () => {
   const unlocks = new Set(["PRO001", "PRO002"]);
   const recipe = structuredClone(recipes[0]!);
