@@ -59,6 +59,17 @@ describe("LocalStorage save adapters", () => {
     expect(game.listSlots()).toEqual(["null-record"]);
     expect(() => loadGame(game, "null-record", 1)).toThrow("invalid_save_record");
   });
+  it("rejects malformed legacy offers read from persisted JSON", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    const record = validSaveRecord();
+    record.schemaVersion = 0;
+    record.state.schemaVersion = 0;
+    record.state.catalog.offers = { broken: null } as unknown as GameState["catalog"]["offers"];
+    storage.setItem("ramen-sim-hyogo:game:bad-offer", JSON.stringify(record));
+
+    expect(() => loadGame(game, "bad-offer", 1)).toThrow("invalid_save_record");
+  });
   it("ignores malformed encoded foreign keys while listing valid slots", () => {
     const storage = new FakeStorage();
     const game = new LocalStorageGameSavePort(storage);
