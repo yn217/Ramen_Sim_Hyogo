@@ -92,7 +92,7 @@ export class JournalService {
 
   /** Build the idempotent application command used to resume a saved tasting revision as a new draft. */
   retryRecipe(transactionId: string, recipeId: string, revision: number): GameCommand {
-    if (!transactionId.trim()) throw new Error("invalid_transaction_id");
+    if (typeof transactionId !== "string" || transactionId.length === 0 || transactionId.trim() !== transactionId) throw new Error("invalid_transaction_id");
     if (!recipeId.trim()) throw new Error("invalid_recipe_id");
     if (!Number.isSafeInteger(revision) || revision < 1) throw new Error("invalid_recipe_revision");
     return { type: "RETRY_RECIPE", transactionId, recipeId, revision };

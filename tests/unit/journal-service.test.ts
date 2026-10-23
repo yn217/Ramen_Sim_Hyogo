@@ -110,6 +110,8 @@ it("creates a fresh idempotent command for retrying a saved recipe revision", ()
     revision: 1,
   });
   expect(() => service.retryRecipe(" ", "draft", 1)).toThrow("invalid_transaction_id");
+  expect(() => service.retryRecipe(" retry-command", "draft", 1)).toThrow("invalid_transaction_id");
+  expect(() => service.retryRecipe("retry-command ", "draft", 1)).toThrow("invalid_transaction_id");
   expect(() => service.retryRecipe("retry-command", "draft", 0)).toThrow("invalid_recipe_revision");
 });
 
