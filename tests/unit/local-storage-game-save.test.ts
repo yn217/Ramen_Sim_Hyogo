@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LocalStorageEconomySavePort, LocalStorageGameSavePort } from "../../src/systems/save/local-storage-game-save.js";
+import { loadGame } from "../../src/systems/save/save.js";
 import { emptyRecipe } from "../../src/systems/cooking/domain.js";
 import { createInventory } from "../../src/systems/ingredients/inventory.js";
 import type { GameState } from "../../src/core/state/types.js";
@@ -49,6 +50,14 @@ describe("LocalStorage save adapters", () => {
     expect(game.listSlots()).toEqual(["a/ü", "b"]);
     storage.setItem("ramen-sim-hyogo:game:bad", "{nope");
     expect(() => game.read("bad")).toThrow("save_json_invalid");
+  });
+  it("rejects valid JSON with a null record instead of treating the slot as missing", () => {
+    const storage = new FakeStorage();
+    const game = new LocalStorageGameSavePort(storage);
+    storage.setItem("ramen-sim-hyogo:game:null-record", "null");
+
+    expect(game.listSlots()).toEqual(["null-record"]);
+    expect(() => loadGame(game, "null-record", 1)).toThrow("invalid_save_record");
   });
   it("ignores malformed encoded foreign keys while listing valid slots", () => {
     const storage = new FakeStorage();
