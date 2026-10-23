@@ -19,6 +19,15 @@ it("rejects whitespace-only prototype save slots at the shared save boundary", (
   expect(() => loadPrototypeCooking(port, "  ", rules.rulesVersion)).toThrow("save_slot_required");
 });
 
+it("rejects a null persisted prototype save record with the stable invalid-save error", () => {
+  const port = {
+    read: () => null as never,
+    write: () => undefined,
+  };
+
+  expect(() => loadPrototypeCooking(port, "null-record", rules.rulesVersion)).toThrow("invalid_cooking_save");
+});
+
 it("edits broth source, broth volume, and noodles independently with history and save restoration", () => {
   const unlocked = new Set(["PRO001", "PRO002"]);
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked);
