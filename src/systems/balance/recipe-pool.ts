@@ -38,6 +38,9 @@ export interface PoolEntry {
 
 type Rng = () => number;
 
+/** The checked-in simulation uses 200 candidates; cap public requests at 5x that size. */
+export const MAX_RECIPE_POOL_SIZE = 1_000;
+
 const pick = <T>(items: readonly T[], rng: Rng): T => {
   if (items.length === 0) throw new Error("empty_pick_source");
   return items[Math.floor(rng() * items.length)]!;
@@ -166,7 +169,7 @@ export function generateRecipePool(
   // This is a public generator as well as a simulator helper. Validate before
   // entering the loop so Infinity/fractional counts cannot hang or silently
   // produce a pool whose length differs from the requested count.
-  if (!Number.isSafeInteger(count) || count < 0) throw new Error("invalid_pool_count");
+  if (!Number.isSafeInteger(count) || count < 0 || count > MAX_RECIPE_POOL_SIZE) throw new Error("invalid_pool_count");
   for (const category of ["broth_source", "noodle", "seasoning", "topping"]) {
     if (idsByCategory(catalogue, category).length === 0) throw new Error(`pool_requires_category:${category}`);
   }
