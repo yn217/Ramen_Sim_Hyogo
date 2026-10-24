@@ -71,6 +71,9 @@ it("rejects a bowl switch atomically when a locked topping cannot fit", () => {
     }),
   })).toThrow("no_valid_auto_arrangement");
   expect(session.snapshot).toEqual(before);
+  expect(session.undo().recipe.slots[locked.slotId]?.placement.locked).toBe(false);
+  expect(session.snapshot.recipe.vesselId).toBe(before.recipe.vesselId);
+  expect(session.redo().recipe).toEqual(before.recipe);
 });
 
 it("edits broth source, broth volume, and noodles independently with history and save restoration", () => {
