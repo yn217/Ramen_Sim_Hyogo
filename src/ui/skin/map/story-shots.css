@@ -1,5 +1,6 @@
 /* Event shot player (Issue #94). The frame fills the transition cover; captions sit above the bottom 25% dialogue-safe area. */
 .story-shot { position: absolute; inset: 0; overflow: hidden; z-index: 2; pointer-events: none; background: #120a05; }
+.story-shot__shake { position: absolute; inset: 0; }
 .story-shot__frame { position: absolute; inset: 0; transform-origin: 50% 50%; animation: story-shot-camera var(--shot-ms, 600ms) cubic-bezier(.2,.7,.3,1) both, story-shot-cut 140ms ease-out both; }
 @keyframes story-shot-camera {
   from { transform: translate(0, 0) scale(var(--scale-from, 1)); }
@@ -54,11 +55,11 @@
   .story-shot__frame, .story-shot__caption, .rough i { animation: none !important; }
 }
 
-/* Impact shots: brief screen shake plus a white flash (display only). */
-.story-shot[data-phase="impact"] { animation: story-shot-shake 320ms cubic-bezier(.36,.07,.19,.97) both; }
+/* Impact shots shake only the inner picture; the fixed cover continues to hide the layers beneath it. */
+.story-shot[data-phase="impact"] .story-shot__shake { animation: story-shot-shake 320ms cubic-bezier(.36,.07,.19,.97) both; }
 .story-shot[data-phase="impact"]::after { content: ""; position: absolute; inset: 0; background: #fff; pointer-events: none; animation: story-shot-flash 260ms ease-out both; }
-@keyframes story-shot-shake { 10%, 90% { transform: translate(-1%, 0); } 20%, 80% { transform: translate(1.4%, .4%); } 30%, 50%, 70% { transform: translate(-2%, -.6%); } 40%, 60% { transform: translate(2%, .6%); } }
+@keyframes story-shot-shake { 10%, 90% { translate: -1% 0; } 20%, 80% { translate: 1.4% .4%; } 30%, 50%, 70% { translate: -2% -.6%; } 40%, 60% { translate: 2% .6%; } }
 @keyframes story-shot-flash { from { opacity: .7; } to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .story-shot[data-phase="impact"], .story-shot[data-phase="impact"]::after { animation: none !important; } .story-shot[data-phase="impact"]::after { opacity: 0; } }
-[data-reduced-motion="true"] .story-shot[data-phase="impact"], [data-reduced-motion="true"] .story-shot[data-phase="impact"]::after { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .story-shot[data-phase="impact"] .story-shot__shake, .story-shot[data-phase="impact"]::after { animation: none !important; } .story-shot[data-phase="impact"]::after { opacity: 0; } }
+[data-reduced-motion="true"] .story-shot[data-phase="impact"] .story-shot__shake, [data-reduced-motion="true"] .story-shot[data-phase="impact"]::after { animation: none !important; }
 [data-reduced-motion="true"] .story-shot[data-phase="impact"]::after { opacity: 0; }
