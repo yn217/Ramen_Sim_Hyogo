@@ -113,6 +113,28 @@ it("validates nested tasting and command idempotency state on save and load", ()
   }
 });
 
+it("rejects command replay records whose transaction identities disagree while preserving event-less records", () => {
+  const port = new MemorySavePort();
+  saveGame(port, "slot", state());
+  const before = port.read("slot");
+  const validEventless = { ok: true as const, code: "applied" as const, transactionId: "tx-a", events: [] as never[] };
+  expect(() => saveGame(port, "eventless", { ...state(), appliedCommands: { "tx-a": validEventless } })).not.toThrow();
+  expect(loadGame(port, "eventless", 1)?.appliedCommands["tx-a"]).toEqual(validEventless);
+
+  const malformedResults = [
+    { "tx-a": { ok: true, code: "applied", transactionId: "tx-b", events: [] } },
+    { "tx-a": { ok: true, code: "applied", transactionId: "tx-a", events: [{ type: "RecipeTasted", transactionId: "tx-b", recipeId: "r1", scoreId: "tx-b:score" }] } },
+    { "tx-a": { ok: true, code: "applied", transactionId: "tx-a", events: [], receipt: { transactionId: "tx-b", cost: 1, items: [{ id: "ingredient.onion", quantity: 1 }] } } },
+  ];
+
+  for (const appliedCommands of malformedResults) {
+    expect(() => saveGame(port, "slot", { ...state(), appliedCommands } as unknown as GameState)).toThrow("invalid_save_record");
+    expect(port.read("slot")).toEqual(before);
+    port.write("corrupt", { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: { ...state(), appliedCommands } as unknown as GameState });
+    expect(() => loadGame(port, "corrupt", 1)).toThrow("invalid_save_record");
+  }
+});
+
 it("validates cooking catalog entries on save and load without rejecting empty or valid catalogs", () => {
   const port = new MemorySavePort();
   const validCatalog = {
