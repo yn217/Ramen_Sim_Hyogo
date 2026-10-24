@@ -13,6 +13,17 @@ describe("prototype mass inventory", () => {
     const next = confirmPrototypeTasting(state, "tx", r);
     expect(next.quantitiesGrams).toEqual({ stock: 0, noodle: 0, salt: 0 });
   });
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])("rejects invalid initial inventory quantity %s", (quantity) => {
+    expect(() => createPrototypeInventory({ stock: quantity })).toThrow("invalid_inventory_quantity");
+  });
+  it("does not treat a non-finite owned quantity as sufficient for tasting", () => {
+    const state = createPrototypeInventory({ stock: 500, noodle: 120, salt: 5 });
+    state.quantitiesGrams.stock = Number.NaN;
+
+    expect(() => previewPrototypeTasting(state, recipe())).toThrow("invalid_inventory_quantity");
+    expect(() => confirmPrototypeTasting(state, "invalid-stock", recipe())).toThrow("invalid_inventory_quantity");
+    expect(state.appliedTransactions).toEqual({});
+  });
   it("replays idempotently and rejects a conflicting payload", () => {
     const state = createPrototypeInventory({ stock: 500, noodle: 120, salt: 5 });
     const r = recipe(); const next = confirmPrototypeTasting(state, "tx", r);
