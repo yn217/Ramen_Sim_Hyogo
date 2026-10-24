@@ -19,6 +19,13 @@ describe("prototype mass inventory", () => {
     expect(confirmPrototypeTasting(next, "tx", r)).toBe(next);
     expect(() => confirmPrototypeTasting(next, "tx", recipe({ id: "other" }))).toThrow("transaction_mismatch");
   });
+  it.each(["", " ", "\t\n"])("rejects a blank tasting transaction ID (%j) without changing inventory", (transactionId) => {
+    const state = createPrototypeInventory({ stock: 500, noodle: 120, salt: 5 });
+
+    expect(() => confirmPrototypeTasting(state, transactionId, recipe())).toThrow("transaction_id_required");
+    expect(state.quantitiesGrams).toEqual({ stock: 500, noodle: 120, salt: 5 });
+    expect(state.appliedTransactions).toEqual({});
+  });
   it("leaves the original state unchanged when grams are insufficient", () => {
     const state = createPrototypeInventory({ stock: 499, noodle: 120, salt: 5 });
     expect(() => confirmPrototypeTasting(state, "tx", recipe())).toThrow("insufficient_inventory:stock");

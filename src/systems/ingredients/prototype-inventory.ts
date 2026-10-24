@@ -54,6 +54,7 @@ export function previewPrototypeTasting(state: PrototypeInventoryState, recipe: 
 }
 
 export function confirmPrototypeTasting(state: PrototypeInventoryState, transactionId: string, recipe: PrototypeRecipe, catalogue?: PrototypeCatalogue, unlimited = false): PrototypeInventoryState {
+  if (typeof transactionId !== "string" || !transactionId.trim()) throw new Error("transaction_id_required");
   const recipeFingerprint = fingerprint(recipe);
   const previous = Object.hasOwn(state.appliedTransactions, transactionId) ? state.appliedTransactions[transactionId] : undefined;
   if (previous) {
