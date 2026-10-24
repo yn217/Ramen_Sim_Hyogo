@@ -6,8 +6,6 @@ import { expect, test, type Page } from "@playwright/test";
  * the story save never touches the free-cooking save, tasting consumes packs once, and resume keeps everything.
  */
 const SIZES = [{ width: 1920, height: 1080 }, { width: 1600, height: 900 }, { width: 1280, height: 720 }] as const;
-const SHOTS = "docs/ui-skin/screenshots/integration";
-
 const dialogue = (page: Page) => page.locator('[data-role="story.dialogue"]');
 async function readToEnd(page: Page): Promise<void> {
   for (let step = 0; step < 120 && (await dialogue(page).count()) > 0; step += 1) {
@@ -39,7 +37,7 @@ const KITCHEN_CONTROLS = [".kitchen-taste", ".kitchen-save", ".dish-canvas", ".k
 async function checkKitchenLayout(page: Page, name: string): Promise<void> {
   await expectNoPageScroll(page);
   for (const selector of KITCHEN_CONTROLS) await expectInsideViewport(page, selector);
-  await page.screenshot({ path: `${SHOTS}/${name}-${page.viewportSize()!.width}x${page.viewportSize()!.height}.png` });
+  await page.screenshot({ path: test.info().outputPath(`${name}-${page.viewportSize()!.width}x${page.viewportSize()!.height}.png`) });
 }
 
 test("free cooking journey at 1920x1080, 1600x900 and 1280x720: drop lands under the pointer, taste, save, reload", async ({ page }) => {
