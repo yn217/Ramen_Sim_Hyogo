@@ -163,6 +163,10 @@ export function generateRecipePool(
   rng: Rng,
   portionGrid: readonly number[],
 ): PoolEntry[] {
+  // This is a public generator as well as a simulator helper. Validate before
+  // entering the loop so Infinity/fractional counts cannot hang or silently
+  // produce a pool whose length differs from the requested count.
+  if (!Number.isSafeInteger(count) || count < 0) throw new Error("invalid_pool_count");
   for (const category of ["broth_source", "noodle", "seasoning", "topping"]) {
     if (idsByCategory(catalogue, category).length === 0) throw new Error(`pool_requires_category:${category}`);
   }
