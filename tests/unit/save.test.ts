@@ -179,3 +179,45 @@ it("rejects unknown legacy schemas and mismatched record payloads", () => {
   port.write("mismatch", { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: { ...state(), contentVersion: "other" } });
   expect(() => loadGame(port, "mismatch", 1)).toThrow("invalid_save_record");
 });
+
+it("reports structurally missing save records and states as invalid_save_record", () => {
+  const validRecord = { schemaVersion: 1, contentVersion: "phase-1", savedAt: "2026-10-01T00:00:00.000Z", state: state() };
+  const malformed: unknown[] = [
+    null,
+    {},
+    { ...validRecord, state: null },
+    { ...validRecord, state: { ...state(), catalog: undefined } },
+    { ...validRecord, state: { ...state(), recipe: undefined } },
+  ];
+  for (const value of malformed) {
+    const port = {
+      read: () => value as never,
+      write: () => undefined,
+      listSlots: () => ["broken"],
+    };
+    expect(() => loadGame(port, "broken", 1)).toThrow("invalid_save_record");
+  }
+});
+
+it("rejects malformed legacy offer entries before deriving shop stocks", () => {
+  const malformedOffers: unknown[] = [
+    { broken: null },
+    { broken: {} },
+    { broth: { id: "broth", stock: "unlimited" } },
+  ];
+
+  for (const offers of malformedOffers) {
+    const legacy = state();
+    legacy.schemaVersion = 0;
+    legacy.catalog = { ...legacy.catalog, offers: offers as GameState["catalog"]["offers"] };
+    const port = new MemorySavePort();
+    port.write("broken-offers", {
+      schemaVersion: 0,
+      contentVersion: legacy.contentVersion,
+      savedAt: "2026-10-01T00:00:00.000Z",
+      state: legacy,
+    });
+
+    expect(() => loadGame(port, "broken-offers", 1)).toThrow("invalid_save_record");
+  }
+});

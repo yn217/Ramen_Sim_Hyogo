@@ -1,4 +1,5 @@
 import type { GameState } from "../../core/state/types.js";
+import { validateRecipe } from "../cooking/domain.js";
 import { emptyShopOperations } from "../../core/state/shop-operations.js";
 import { isDayPhase } from "../day/game-calendar.js";
 import { TutorialService } from "../tutorial/tutorial-service.js";
@@ -8,7 +9,27 @@ export const CURRENT_SAVE_SCHEMA_VERSION = 1;
 export const LEGACY_SAVE_SCHEMA_VERSION = 0;
 export const KNOWN_SAVE_SCHEMA_VERSIONS = [LEGACY_SAVE_SCHEMA_VERSION, CURRENT_SAVE_SCHEMA_VERSION] as const;
 const validTrackedQuestId = (value: unknown): boolean => value === undefined || value === null || (typeof value === "string" && value.trim() === value && value.length > 0);
+const isRecordObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+function hasRequiredGameStateShape(value: unknown): value is GameState {
+  if (!isRecordObject(value) || !isRecordObject(value.catalog) || !isRecordObject(value.recipe) || !isRecordObject(value.tasting) || !isRecordObject(value.appliedCommands)) return false;
+  if (!validOfferMap(value.catalog.offers) || !isRecordObject(value.catalog.ingredients) || !isRecordObject(value.catalog.techniques)) return false;
+  if (!Number.isSafeInteger(value.schemaVersion) || typeof value.contentVersion !== "string" || !value.contentVersion ||
+      !Number.isSafeInteger(value.gameDay) || (value.gameDay as number) < 1 ||
+      !Number.isSafeInteger(value.recipeRevision) || (value.recipeRevision as number) < 0) return false;
+  try {
+    validateRecipe(value.recipe as unknown as GameState["recipe"]);
+    return true;
+  } catch {
+    return false;
+  }
+}
 const validId = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.trim() === value;
+const validOfferMap = (value: unknown): boolean =>
+  typeof value === "object" && value !== null && !Array.isArray(value) &&
+  Object.entries(value).every(([, offer]) =>
+    isRecordObject(offer) && validId(offer.id) &&
+    (offer.stock === undefined || offer.stock === null || (Number.isSafeInteger(offer.stock) && (offer.stock as number) >= 0)));
 const validQuantityMap = (value: unknown): value is Record<string, number> =>
   typeof value === "object" && value !== null && !Array.isArray(value) &&
   Object.entries(value).every(([id, quantity]) => validId(id) && Number.isSafeInteger(quantity) && quantity >= 0);
@@ -87,15 +108,18 @@ export function saveGame(port: SavePort, slotId: string, state: GameState, now =
 export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: number): GameState | undefined {
   if (!slotId.trim()) throw new Error("save_slot_required");
   const record = port.read(slotId);
-  if (!record) return undefined;
-  if (typeof record.savedAt !== "string" || !Number.isFinite(Date.parse(record.savedAt))) throw new Error("invalid_save_record");
-  if (!KNOWN_SAVE_SCHEMA_VERSIONS.includes(record.schemaVersion as typeof KNOWN_SAVE_SCHEMA_VERSIONS[number])) throw new Error("save_schema_version_mismatch");
+  if (record === undefined) return undefined;
+  if (!isRecordObject(record)) throw new Error("invalid_save_record");
+  if (!hasRequiredGameStateShape(record.state)) throw new Error("invalid_save_record");
+  const saveRecord = record as unknown as SaveRecord;
+  if (typeof saveRecord.savedAt !== "string" || !Number.isFinite(Date.parse(saveRecord.savedAt))) throw new Error("invalid_save_record");
+  if (!KNOWN_SAVE_SCHEMA_VERSIONS.includes(saveRecord.schemaVersion as typeof KNOWN_SAVE_SCHEMA_VERSIONS[number])) throw new Error("save_schema_version_mismatch");
   if (expectedSchemaVersion !== CURRENT_SAVE_SCHEMA_VERSION) throw new Error("unsupported_target_schema_version");
-  const state = structuredClone(record.state);
+  const state = structuredClone(saveRecord.state);
   if (!validTrackedQuestId(state.trackedQuestId)) throw new Error("invalid_save_record");
-  if (!validInventory(state.inventory, record.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION)) throw new Error("invalid_save_record");
+  if (!validInventory(state.inventory, saveRecord.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION)) throw new Error("invalid_save_record");
   if (state.shopStocks !== undefined && !validShopStockMap(state.shopStocks)) throw new Error("invalid_save_record");
-  if (record.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION) {
+  if (saveRecord.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION) {
     state.schemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
     state.inventory.appliedTransactions ??= {};
     state.recipeHistory ??= [];
@@ -122,6 +146,6 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
   }
   // phase is optional (absent in saves before ADVANCE_PHASE); when present it must be a known day phase.
   if (operations.phase !== undefined && !isDayPhase(operations.phase)) throw new Error("invalid_save_record");
-  if (state.schemaVersion !== CURRENT_SAVE_SCHEMA_VERSION || state.contentVersion !== record.contentVersion) throw new Error("invalid_save_record");
+  if (state.schemaVersion !== CURRENT_SAVE_SCHEMA_VERSION || state.contentVersion !== saveRecord.contentVersion) throw new Error("invalid_save_record");
   return state;
 }
