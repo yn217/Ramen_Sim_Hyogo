@@ -15,6 +15,7 @@ export interface StoryMapNotices {
   prologueLater: string;
   resumePrologue: string;
   retryAcquisition: string;
+  unavailableAcquisitionRetry: string;
   playAcquisition: string;
   skipAcquisition: string;
   acquisitionOptional: string;
@@ -56,6 +57,7 @@ export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
     startFresh: "新しく始める", keepAsIs: "そのままにする", close: "閉じる", prologueLater: "あとで読む",
     resumePrologue: "プロローグを再開",
     retryAcquisition: "獲得イベントに再挑戦",
+    unavailableAcquisitionRetry: "一部の獲得イベントはこのセーブ形式で再挑戦できません。記録は保持されています。利用可能なイベントから再挑戦できます。",
     playAcquisition: "ミニゲームに挑戦",
     skipAcquisition: "今回は進む",
     acquisitionOptional: "ミニゲームは任意です。挑戦しなくてもストーリーは進み、解放された食材は仕入れられます。成功すると初回在庫が追加でもらえます。",
@@ -77,6 +79,7 @@ export const STORY_MAP_NOTICES: Record<StoryMapLang, StoryMapNotices> = {
     startFresh: "Start fresh", keepAsIs: "Leave it", close: "Close", prologueLater: "Read later",
     resumePrologue: "Resume prologue",
     retryAcquisition: "Retry ingredient event",
+    unavailableAcquisitionRetry: "Some saved ingredient-event retries are not recognized by this version. Their records are preserved; available retries can still be played.",
     playAcquisition: "Play mini-game",
     skipAcquisition: "Continue story",
     acquisitionOptional: "This mini-game is optional. The story continues and unlocked ingredients remain available to buy if you skip it. Win to earn bonus starting stock.",

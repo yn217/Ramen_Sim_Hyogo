@@ -214,6 +214,53 @@ test("Story prologue continues when optional harvest games are skipped and rewar
   expect((await read()).state.storyPendingAcquisitionEventIds).toEqual([]);
 });
 
+test("an unknown pending acquisition id does not hide an earlier valid retry", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const legacyKey = "ramen-sim.story-map.v1:slot1";
+  const priorProgress = {
+    completedEventIds: ["PRO001", "PRO002", "PRO003"],
+    unlockedIngredientIds: ["ingredient.chicken_bones", "ingredient.noodles", "ingredient.egg", "ingredient.scallion"],
+    unlockedTechniqueIds: [], flags: ["flag.regions_open"], money: 100,
+    occurrenceHistory: ["PRO001:once", "PRO002:once", "PRO003:once"],
+    ingredientUnlockGameDays: {}, techniqueUnlockGameDays: {}, visitedRegions: {},
+  };
+  await page.addInitScript(({ key, state }) => localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, state })), { key: legacyKey, state: priorProgress });
+  await page.goto("/");
+  await page.getByRole("button", { name: /ストーリーを選ぶ/ }).click();
+  await page.getByRole("button", { name: "続きから" }).click();
+  await expect(page.locator('[data-role="map.five"]')).toBeVisible();
+
+  const saveKey = "ramen-sim-hyogo:game:story-slot-1";
+  await page.evaluate(({ key }) => {
+    const raw = localStorage.getItem(key);
+    if (!raw) throw new Error("story save missing");
+    const record = JSON.parse(raw);
+    record.state.storyPendingAcquisitionEventIds = ["PRO001", "UNKNOWN_EVENT"];
+    localStorage.setItem(key, JSON.stringify(record));
+  }, { key: saveKey });
+  await page.reload();
+  await page.getByRole("button", { name: /ストーリーを選ぶ/ }).click();
+  await page.getByRole("button", { name: "続きから" }).click();
+
+  const retry = page.locator('[data-role="story.acquisition-retry"]');
+  await expect(retry).toBeVisible();
+  await expect(retry.locator('[data-role="story.acquisition-retry-warning"]')).toBeVisible();
+  await expect(retry.getByRole("button", { name: "獲得イベントに再挑戦", exact: true })).toBeEnabled();
+  const saved = await page.evaluate(({ key }) => JSON.parse(localStorage.getItem(key) ?? "null"), { key: saveKey });
+  expect(saved.state.storyPendingAcquisitionEventIds).toEqual(["PRO001", "UNKNOWN_EVENT"]);
+
+  await retry.getByRole("button", { name: "獲得イベントに再挑戦", exact: true }).click();
+  await expect(page.locator('[data-role="story.dialogue"]')).toBeVisible();
+  for (let step = 0; step < 50 && await page.locator('[data-role="story.dialogue"]').count(); step++) {
+    const dialogue = page.locator('[data-role="story.dialogue"]');
+    const choice = dialogue.locator(".skin-dialogue-choice").first();
+    if (await choice.count()) await choice.click();
+    else await page.locator('[data-role="story.dialogue.next"]').click();
+  }
+  await expect(page.locator('[data-role="story.acquisition-choice"]')).toBeVisible();
+  await expect(page.locator('[data-role="story.acquisition-choice"]')).toContainText("鶏ガラ");
+});
+
 for (const mapping of acquisitionMappings) {
   const storyEvent = eventsById.get(mapping.eventId)!;
   test(`${mapping.eventId} commits its three-pack harvest through the Story map`, async ({ page }) => {
