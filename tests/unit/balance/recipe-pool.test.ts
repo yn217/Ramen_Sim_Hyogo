@@ -22,4 +22,11 @@ describe("BALSIM01 recipe pool input contract", () => {
       expect(() => generate(count)).toThrow("invalid_pool_count");
     },
   );
+
+  it.each([-0.01, 1, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects random source values outside [0, 1): %s",
+    (value) => {
+      expect(() => generateRecipePool(catalogue, rules, 1, () => value, [1])).toThrow("invalid_pool_random_value");
+    },
+  );
 });
