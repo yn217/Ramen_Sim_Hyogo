@@ -55,4 +55,6 @@ test("played state: add toppings, roast, taste and save on the new layout (scree
   await expect(page.locator(".tasting-history li")).toHaveCount(1);
   await expect(page.locator(".dish-canvas")).toHaveAttribute("data-dish-assets-loaded", "true");
   await expect(page.locator(".dish-canvas")).not.toHaveAttribute("data-texture-error");
+  await page.getByRole("button", { name: /^02 潮凪の玉ねぎ/ }).click();
+  await expect(page.getByRole("button", { name: "ロースト（1回押す）" })).toBeDisabled();
 });
