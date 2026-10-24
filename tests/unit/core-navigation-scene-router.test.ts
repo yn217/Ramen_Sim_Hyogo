@@ -42,6 +42,38 @@ describe("SceneRouter transitions", () => {
     expect(router.modes.layers).toEqual([]);
   });
 
+  it("does not let caller mutation of a pushed layer change pointer routing or bypass a modal", () => {
+    const router = new SceneRouter({ initial: "cooking" });
+    const modal = { kind: "modal" as const, id: "settings", backdrop: "opaque" as const };
+    expect(router.modes.push(modal)).toEqual({ ok: true });
+
+    (modal as { kind: string; id: string; backdrop: string }).kind = "overlay";
+    modal.id = "renamed-outside";
+
+    expect(router.modes.hasModal).toBe(true);
+    expect(router.modes.routePointer()).toEqual({ target: "modal", layerId: "settings" });
+    expect(router.navigate("tasting")).toEqual({ ok: false, code: "modal_open" });
+    expect(router.popLayer("settings")).toEqual({ ok: true });
+  });
+
+  it("returns detached layer snapshots so mutating an inspected layer cannot change the stack", () => {
+    const router = new SceneRouter({ initial: "cooking" });
+    router.pushModal("settings");
+
+    const top = router.modes.top as { kind: string; id: string; backdrop: string };
+    top.kind = "overlay";
+    top.id = "renamed-top";
+    const listed = router.modes.layers[0] as { kind: string; id: string; backdrop: string };
+    listed.kind = "overlay";
+    listed.id = "renamed-list";
+    const topModal = router.modes.topModal as { kind: string; id: string; backdrop: string };
+    topModal.id = "renamed-modal";
+
+    expect(router.modes.layers).toEqual([{ kind: "modal", id: "settings", backdrop: "opaque" }]);
+    expect(router.modes.routePointer()).toEqual({ target: "modal", layerId: "settings" });
+    expect(router.popLayer("settings")).toEqual({ ok: true });
+  });
+
   it("overlays do not block navigation", () => {
     const router = new SceneRouter({ initial: "cooking" });
     router.pushOverlay("dish-effect");
