@@ -47,7 +47,7 @@ ${labels.notReady}`]));
         />
       </div>
       <div className="ingredient-palette-panel">
-        <div className="ingredient-card-grid" role="group" aria-label={labels.selectIngredient}>
+        <div key={category} className="ingredient-card-grid" role="group" aria-label={labels.selectIngredient}>
           {view.items.map((card) => (
             <MockIngredientCard key={card.id} id={card.id} name={card.name} {...(card.imageSrc ? { imageSrc: card.imageSrc } : {})} amount={card.amount} draggable={card.draggable} selected={card.selected} locked={card.locked} lockedLabel={skinText("cooking.ingredient.locked")} onSelect={card.onSelect} />
           ))}

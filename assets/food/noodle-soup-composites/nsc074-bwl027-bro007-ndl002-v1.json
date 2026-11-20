@@ -1,0 +1,14 @@
+{
+  "id": "NSC074", "version": 1, "status": "draft", "runtimeUse": true,
+  "releaseAllowed": false, "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc062_with_nsc068_broth_appearance_reference",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc074",
+  "sourceAssets": ["NSC062", "NSC068", "BWL027", "BRO007", "NDL002"],
+  "vesselId": "vessel.tamba_ware_bowl", "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO007", "noodleVisualAssetId": "NDL002",
+  "cameraVersion": "oblique-3q-v1", "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC012", "seed": null,
+  "canvas": { "width": 1562, "height": 1007, "format": "PNG RGBA", "alphaBoundsThreshold": 8, "alphaBounds": { "left": 90, "top": 104, "rightExclusive": 1482, "bottomExclusive": 875 } },
+  "bytes": 1234779, "sha256": "13eb42bd51ff0dfbf0625766ab9ae35fd02a97eadb0423d89f34cb7e40e2b228",
+  "reviewNotes": ["Smooth pale ivory vegetable potage and straight horizontal medium-thick center noodles form one inseparable RGBA image.", "Draft only; visual acceptance, release and rights approval remain pending."]
+}

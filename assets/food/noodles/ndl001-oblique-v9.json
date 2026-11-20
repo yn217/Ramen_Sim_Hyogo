@@ -1,0 +1,25 @@
+{
+  "id": "NDL014",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "asset": "assets/food/noodles/ndl001-oblique-v9.png",
+  "canvas": {
+    "width": 1619,
+    "height": 971,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": {
+      "left": 82,
+      "top": 191,
+      "rightExclusive": 1568,
+      "bottomExclusive": 874
+    }
+  },
+  "sha256": "d96a2822db6e38231a373072070ab9fa62b9cc1607c0c32a9b9b973cf6afcfab",
+  "bytes": 1266398,
+  "sourceAssets": ["NDL013", "BWL017"],
+  "cameraVersion": "oblique-3q-v2",
+  "licenseStatus": "pending",
+  "notes": "New draft arrangement refinement based on the user's noodle alignment reference; NDL001/NDL012/NDL013 are preserved. Not approved for distribution."
+}

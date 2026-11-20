@@ -1,37 +1,106 @@
-import { useRef, type ReactNode } from "react";
+import "../fx/gauge-fx.css";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
-/**
- * Mockup-style controls drawn with CSS and inline SVG (no bitmap, no baked text): round preview buttons, action buttons and
- * flat status gauges. Provisional, not approved as final art; labels come from localization via props.
- */
-export type RoundIcon = "swapVessel" | "sparkle" | "refresh" | "inspect";
+const INTEGER_TEXT = /^-?\d+$/;
+const COUNT_MS = 450;
+const RIPPLE_MS = 650;
 
-const ICON_PATH: Record<RoundIcon, ReactNode> = {
-  swapVessel: <><path d="M6 14h20a10 8 0 0 1-20 0z" fill="currentColor" /><path d="M8 7l-4 4 4 4M24 7l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></>,
-  sparkle: <path d="M16 3l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="currentColor" />,
-  refresh: <path d="M25 16a9 9 0 1 1-3-6.7M25 5v6h-6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />,
-  inspect: <><circle cx="14" cy="14" r="8" fill="none" stroke="currentColor" strokeWidth="2.6" /><path d="M20 20l8 8" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></>,
-};
-
-export function MockRoundButton({ icon, ariaLabel, disabled, onPress }: { icon: RoundIcon; ariaLabel: string; disabled?: boolean; onPress?: () => void }) {
-  return (
-    <button type="button" className="mock-round" aria-label={ariaLabel} title={ariaLabel} disabled={disabled} onClick={onPress}>
-      <svg viewBox="0 0 32 32" width="60%" height="60%" aria-hidden="true">{ICON_PATH[icon]}</svg>
-    </button>
-  );
+/** True when the user prefers reduced motion, or the element sits inside a reduced-motion subtree. */
+function prefersReducedMotion(el: Element | null): boolean {
+  if (el?.closest('[data-reduced-motion="true"]')) return true;
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function MockActionButton({ tone, label, ariaLabel, disabled, onPress, className = "" }: { tone: "taste" | "save" | "sale"; label: string; ariaLabel?: string; disabled?: boolean; onPress?: () => void; className?: string }) {
-  return <button type="button" className={`mock-action mock-action-${tone} ${className}`} aria-label={ariaLabel ?? label} disabled={disabled} onClick={onPress}>{label}</button>;
+/**
+ * Mockup-style controls drawn with CSS (no bitmap, no baked text): action buttons, flat status gauges and ingredient cards. Provisional, not approved as final art; labels come from localization via props.
+ */
+export function MockActionButton({ tone, label, ariaLabel, disabled, disabledReason, onPress, className = "" }: { tone: "taste" | "save" | "sale"; label: string; ariaLabel?: string; disabled?: boolean; /** Why the button is unavailable (tooltip and description); shown only while disabled. */ disabledReason?: string; onPress?: () => void; className?: string }) {
+  const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
+  const nextRippleId = useRef(0);
+  const rippleTimers = useRef<number[]>([]);
+
+  useEffect(() => () => { rippleTimers.current.forEach((timer) => window.clearTimeout(timer)); rippleTimers.current = []; }, []);
+
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (!disabled && !prefersReducedMotion(event.currentTarget)) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      // Keyboard clicks (detail 0) have no pointer position: ripple from the centre.
+      const x = event.detail === 0 ? rect.width / 2 : event.clientX - rect.left;
+      const y = event.detail === 0 ? rect.height / 2 : event.clientY - rect.top;
+      nextRippleId.current += 1;
+      const id = nextRippleId.current;
+      setRipples((current) => [...current, { id, x, y }]);
+      const timer = window.setTimeout(() => {
+        setRipples((current) => current.filter((ripple) => ripple.id !== id));
+        rippleTimers.current = rippleTimers.current.filter((item) => item !== timer);
+      }, RIPPLE_MS);
+      rippleTimers.current.push(timer);
+    }
+    onPress?.();
+  };
+
+  return <button type="button" className={`mock-action mock-action-${tone} ${className}`} aria-label={ariaLabel ?? label} disabled={disabled} title={disabled ? disabledReason : undefined} data-disabled-reason={disabled && disabledReason ? "true" : undefined} onClick={handleClick}>{label}{ripples.map((ripple) => <span key={ripple.id} className="mock-ripple" aria-hidden="true" style={{ left: ripple.x, top: ripple.y }} />)}</button>;
 }
 
 export function FlatGauge({ label, value, valueText, tone }: { label: string; value: number; valueText: string; tone: "red" | "amber" | "blue" | "purple" | "green" }) {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const last = useRef<{ value: number; text: string } | null>(null);
+  // Intermediate count-up text; null means show valueText exactly.
+  const [counting, setCounting] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    const prev = last.current;
+    last.current = { value, text: valueText };
+    // No animation on first render.
+    if (prev === null || (prev.value === value && prev.text === valueText)) return undefined;
+    const el = rootRef.current;
+    if (!el || prefersReducedMotion(el)) {
+      setCounting(null);
+      return undefined;
+    }
+
+    const direction: "up" | "down" | null = value > prev.value ? "up" : value < prev.value ? "down" : null;
+    if (direction) {
+      // Restart the CSS sheen and marker animations (remove, reflow, re-add).
+      el.removeAttribute("data-change");
+      void el.offsetWidth;
+      el.setAttribute("data-change", direction);
+    }
+
+    if (!INTEGER_TEXT.test(prev.text) || !INTEGER_TEXT.test(valueText)) {
+      setCounting(null);
+      return undefined;
+    }
+    const from = Number(prev.text);
+    const to = Number(valueText);
+    if (from === to) {
+      setCounting(null);
+      return undefined;
+    }
+
+    setCounting(String(from));
+    const start = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / COUNT_MS);
+      if (t >= 1) {
+        setCounting(null);
+        return;
+      }
+      const eased = 1 - Math.pow(1 - t, 3);
+      setCounting(String(Math.round(from + (to - from) * eased)));
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value, valueText]);
+
   return (
-    <div className="flat-gauge" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={valueText} data-tone={tone}>
+    <div ref={rootRef} className="flat-gauge" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={valueText} data-tone={tone}>
       <span className="flat-gauge-label">{label}</span>
       <span className="flat-gauge-track"><span className="flat-gauge-fill" style={{ width: `${pct}%` }} /></span>
-      <span className="flat-gauge-value">{valueText}</span>
+      <span className="flat-gauge-value">{counting ?? valueText}</span>
     </div>
   );
 }

@@ -1,0 +1,33 @@
+{
+  "id": "NSC058",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc006_with_nsc054_noodle_arrangement_reference",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc058",
+  "sourceAssets": ["NSC006", "NSC054", "BWL019", "BRO003", "NDL002"],
+  "vesselId": "vessel.ivory_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO003",
+  "noodleVisualAssetId": "NDL002",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "seed": null,
+  "geometryMaskAssetId": "NSC003",
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 61, "top": 81, "rightExclusive": 1502, "bottomExclusive": 914 }
+  },
+  "bytes": 1586821,
+  "sha256": "222a52e0d8fc2a2b655d36971ff5bee2d589f6d9d3a773f2d734d4ce9548ba42",
+  "reviewNotes": [
+    "The creamy tonkotsu broth and straight-center medium-thick noodles form one inseparable RGBA image.",
+    "The central noodle strands are long and parallel along the ivory bowl's long axis; NSC003 constrains the image to the BWL019 liquid surface in Pixi.",
+    "Pixi runtime visual acceptance remains pending; draft only, release and rights approval pending."
+  ]
+}

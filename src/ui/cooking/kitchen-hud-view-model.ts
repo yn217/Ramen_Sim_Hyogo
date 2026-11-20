@@ -8,7 +8,7 @@ import { describeStoryDay } from "../screens/story-day.js";
  */
 export type KitchenHudSource =
   | { kind: "free" }
-  | { kind: "story"; gameDay: number; money: number; calendar: RegionalSeasonData["calendar"] };
+  | { kind: "story"; gameDay: number; money: number; calendar: RegionalSeasonData["calendar"]; /** Localized current story goal, when one is open. */ goalTitle?: string | undefined };
 
 export interface KitchenHud {
   mode: "free" | "story";
@@ -18,6 +18,8 @@ export interface KitchenHud {
   /** Top-right plate; the coin art is only shown for story money. */
   right: string;
   showCoin: boolean;
+  /** Story only: the localized current goal (Issue #82). */
+  goal?: string;
 }
 
 export function describeKitchenHud(source: KitchenHudSource, t: (key: string) => string): KitchenHud {
@@ -29,5 +31,6 @@ export function describeKitchenHud(source: KitchenHudSource, t: (key: string) =>
     subtitle: `${t(`proto.hud.season.${day.season}`)} ${day.dayOfSeason}/${day.seasonLengthDays}`,
     right: t("proto.hud.story_money").replace("{amount}", String(source.money)),
     showCoin: true,
+    ...(source.goalTitle ? { goal: t("proto.hud.story_goal").replace("{goal}", source.goalTitle) } : {}),
   };
 }

@@ -22,8 +22,8 @@ function paeth(left, above, upperLeft) {
   return leftDistance <= aboveDistance && leftDistance <= cornerDistance ? left : aboveDistance <= cornerDistance ? above : upperLeft;
 }
 
-/** Decode alpha bytes from a non-interlaced, 8-bit RGBA PNG without changing the input. */
-export function decodeRgbaPngAlpha(input) {
+/** Decode RGBA bytes from a non-interlaced, 8-bit RGBA PNG without changing the input. */
+export function decodeRgbaPng(input) {
   const png = Buffer.isBuffer(input) ? input : Buffer.from(input);
   if (png.length < PNG_SIGNATURE.length || !png.subarray(0, 8).equals(PNG_SIGNATURE)) throw new Error("invalid_png_signature");
 
@@ -105,7 +105,13 @@ export function decodeRgbaPngAlpha(input) {
       rgba[rowStart + x] = (raw + predictor) & 0xff;
     }
   }
-  const alpha = new Uint8Array(width * height);
-  for (let pixel = 0; pixel < alpha.length; pixel += 1) alpha[pixel] = rgba[pixel * 4 + 3];
-  return { width, height, alpha };
+  return { width, height, rgba };
+}
+
+/** Decode alpha bytes from a non-interlaced, 8-bit RGBA PNG without changing the input. */
+export function decodeRgbaPngAlpha(input) {
+  const decoded = decodeRgbaPng(input);
+  const alpha = new Uint8Array(decoded.width * decoded.height);
+  for (let pixel = 0; pixel < alpha.length; pixel += 1) alpha[pixel] = decoded.rgba[pixel * 4 + 3];
+  return { width: decoded.width, height: decoded.height, alpha };
 }

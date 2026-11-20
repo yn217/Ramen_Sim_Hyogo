@@ -1,0 +1,14 @@
+{
+  "id": "NSC068", "version": 1, "status": "draft", "runtimeUse": true,
+  "releaseAllowed": false, "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc065",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc068",
+  "sourceAssets": ["NSC065", "BWL019", "BRO007", "NDL002"],
+  "vesselId": "vessel.ivory_bowl", "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO007", "noodleVisualAssetId": "NDL002",
+  "cameraVersion": "oblique-3q-v1", "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC003", "seed": null,
+  "canvas": { "width": 1562, "height": 1007, "format": "PNG RGBA", "alphaBoundsThreshold": 8, "alphaBounds": { "left": 54, "top": 75, "rightExclusive": 1512, "bottomExclusive": 902 } },
+  "bytes": 1621692, "sha256": "95308fbfe15903d7d7c216f91a56823017677806bb976983f9cb5e11036c021a",
+  "reviewNotes": ["Pale creamy vegetable potage and straight medium-thick center noodles are one inseparable RGBA image.", "Draft only; visual acceptance, release and rights approval remain pending."]
+}

@@ -61,6 +61,22 @@ it("does not reject transparent sprite padding that crosses the rim", () => {
   expect(contains(placement(0.78, 0.5))).toBe(true); // occupied half stays inside; transparent half does not
 });
 
+it("uses the actual visual asset footprint before an ingredient fallback", () => {
+  const item = structuredClone(recipe.slots.find((slot) => slot !== null)!);
+  item.visualAssetId = "TOP028";
+  const slots = Array.from({ length: 12 }, (_, slotId) => slotId === 0 ? { ...item, slotId } : null);
+  const leftHalf: PlatingFootprint = { mask: { width: 2, height: 2, rows: ["10", "10"] }, width: 0.4, height: 0.2 };
+  const full: PlatingFootprint = { mask: { width: 2, height: 2, rows: ["11", "11"] }, width: 0.4, height: 0.2 };
+  const result = measureArrangementGeometry(
+    slots,
+    { 0: placement(0.85, 0.5) },
+    { "asset.TOP028": leftHalf, [item.ingredientId]: full },
+    vessel,
+    20,
+  );
+  expect(result.outsideVesselCells).toBe(0);
+});
+
 it("uses only explicit weights and caller-resolved allowed-overlap pairs", () => {
   const geometry = { resolution: 20, outsideVesselCells: 3, overlapCells: 16, pairOverlaps: { "0:1": 16 } };
   expect(scoreArrangementGeometryLoss(geometry, { overlap: 2, outsideVessel: 5 })).toBe(47);
@@ -86,4 +102,30 @@ it("connects measured occupied-pixel collisions to the deterministic auto-arrang
   const result = autoArrangeRecipe(source, { layoutVersion: "geometry-test-1", mask: vessel, templates: candidates, score });
   expect(result.templateId).toBe("separated");
   expect(result.score).toBe(0);
+});
+
+it("rejects auto-arrangements when every center is inside but every visible footprint crosses the vessel", () => {
+  const source = structuredClone(recipe);
+  const item = structuredClone(source.slots.find((slot) => slot !== null)!);
+  source.slots = Array.from({ length: 12 }, () => null);
+  source.slots[0] = { ...item, slotId: 0, placement: placement(0.5, 0.5) };
+  const edge = placement(0.85, 0.5);
+  const candidates: ArrangementTemplate[] = [
+    { id: "spill-right", placements: { 0: edge } },
+    { id: "spill-left", placements: { 0: placement(0.15, 0.5) } },
+  ];
+  const score = createArrangementGeometryScore({
+    footprints: { [item.ingredientId]: footprint }, vesselMask: vessel, resolution: 20,
+    weights: { overlap: 1, outsideVessel: 10 },
+  });
+
+  // Both anchor points pass the ellipse test and both receive finite weighted losses,
+  // but neither visible topping footprint fits inside the vessel.
+  expect(candidates.every((candidate) => {
+    const point = candidate.placements[0]!;
+    const outsideLoss = score(source, { 0: { ...point, locked: false } });
+    return point.x >= 0.1 && point.x <= 0.9 && outsideLoss > 0;
+  })).toBe(true);
+  expect(() => autoArrangeRecipe(source, { layoutVersion: "spill-test", mask: vessel, templates: candidates, score }))
+    .toThrow("no_valid_auto_arrangement");
 });

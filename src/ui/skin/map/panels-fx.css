@@ -1,0 +1,112 @@
+/* Visual polish for the journal, quest log and fixed side panels. Display only:
+   animates transform/opacity/filter, never layout, and every decorative layer is pointer-events:none. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---- Journal ---- */
+  /* Page-turn when the kind tab changes (the list is re-keyed on the active tab). */
+  .fx-journal-list {
+    animation: fx-page-turn 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    transform-origin: left center;
+  }
+  /* Staggered entry reveal driven by the --i index set on each row. */
+  .fx-journal-entry {
+    animation: fx-panel-rise 380ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 45ms);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+  .fx-journal-entry:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(90, 52, 23, 0.22);
+  }
+  .fx-journal-tab {
+    transition: transform 120ms ease, filter 120ms ease;
+  }
+  .fx-journal-tab:hover {
+    filter: brightness(1.08);
+  }
+  .fx-journal-tab:active {
+    transform: scale(0.96);
+  }
+
+  /* ---- Quest log ---- */
+  .fx-quest-item {
+    animation: fx-panel-rise 360ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 50ms);
+  }
+  .fx-quest-row {
+    position: relative;
+    transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+  }
+  .fx-quest-row:not(:disabled):hover {
+    transform: translateX(2px);
+    filter: brightness(1.04);
+  }
+  .fx-quest-row:not(:disabled):active {
+    transform: scale(0.985);
+  }
+  /* Tracked-quest marker: pops in on mount, then glows gently. */
+  .fx-track-mark {
+    position: absolute;
+    right: 0.6em;
+    top: 50%;
+    width: 0.7em;
+    height: 0.7em;
+    margin-top: -0.35em;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffe08a 0%, #e8b64a 60%, rgba(232, 182, 74, 0) 100%);
+    pointer-events: none;
+    animation: fx-track-pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both, fx-track-glow 1.8s ease-in-out 420ms infinite;
+  }
+  /* Completed-quest check stamp: slams in and settles. */
+  .fx-check-stamp {
+    display: inline-block;
+    animation: fx-stamp 460ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+
+  /* ---- Fixed side panels ---- */
+  .fx-panel-enter {
+    animation: fx-panel-slide-in 520ms cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
+  }
+  .fx-press {
+    transition: transform 120ms ease, filter 120ms ease;
+  }
+  .fx-press:hover {
+    filter: brightness(1.08) drop-shadow(0 1px 2px rgba(255, 240, 200, 0.5));
+  }
+  .fx-press:active {
+    transform: translateY(1px) scale(0.97);
+  }
+}
+
+@keyframes fx-page-turn {
+  from { opacity: 0; transform: perspective(900px) rotateY(-10deg) translateX(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fx-panel-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fx-track-pop {
+  from { opacity: 0; transform: scale(0.2); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes fx-track-glow {
+  0%, 100% { box-shadow: 0 0 2px 0 rgba(255, 214, 110, 0.5); }
+  50% { box-shadow: 0 0 8px 3px rgba(255, 214, 110, 0.9); }
+}
+
+@keyframes fx-stamp {
+  0% { opacity: 0; transform: scale(1.7) rotate(-14deg); }
+  60% { opacity: 1; transform: scale(0.92) rotate(3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes fx-panel-slide-in {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: none; }
+}
+/* Keyboard focus for journal kind buttons and quest rows (inline styles set no outline). */
+.fx-journal-tab:focus-visible, .fx-quest-row:focus-visible { outline: calc(var(--u) * 4) solid #f2c466; outline-offset: calc(var(--u) * 3); }

@@ -5,7 +5,7 @@ test("palette: category chips filter by attribute, soup/noodle cards do not take
   await page.goto("/");
   await page.getByRole("button", { name: /ラーメン制作モード（自由制作）/ }).click();
   const cards = page.locator(".ingredient-card");
-  const counter = page.locator(".dish-heading .slot-counter");
+  const counter = page.locator(".slot-counter");
   await expect(cards).toHaveCount(6);
   await expect(page.locator(".palette-pager")).toContainText("1/1");
 
@@ -28,5 +28,5 @@ test("palette: category chips filter by attribute, soup/noodle cards do not take
   const aroma = page.getByRole("tab", { name: /香味油/ });
   await expect(aroma).toBeDisabled();
   await expect(aroma).toContainText("準備中");
-  await page.screenshot({ path: "docs/ui-skin/screenshots/cooking-ui2/palette-chips-1920x1080.png" });
+  await page.screenshot({ path: test.info().outputPath("palette-chips-1920x1080.png") });
 });

@@ -15,12 +15,17 @@ export class LocalStoragePrototypeCookingSavePort implements PrototypeCookingSav
       throw new Error("save_storage_read_failed");
     }
     if (serialized === null) return undefined;
+    let parsed: unknown;
     try {
-      // Structural/schema/evaluation checks intentionally belong to PrototypeCookingSession.load.
-      return JSON.parse(serialized) as PrototypeCookingSaveRecord;
+      parsed = JSON.parse(serialized);
     } catch {
       throw new Error("save_json_invalid");
     }
+    // The UI checks for an existing record before calling the session loader. Reject scalar/null JSON here
+    // so a corrupt slot cannot be mistaken for an empty slot and silently replaced by a new recipe.
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid_cooking_save");
+    // Nested structure, schema, and evaluation checks belong to PrototypeCookingSession.load.
+    return parsed as PrototypeCookingSaveRecord;
   }
 
   write(slotId: string, record: PrototypeCookingSaveRecord): void {
@@ -59,5 +64,11 @@ function getBrowserStorage(): Storage {
 
 function storageKey(slotId: string): string {
   if (!slotId.trim()) throw new Error("save_slot_required");
-  return `${STORAGE_KEY_PREFIX}${encodeURIComponent(slotId)}`;
+  try {
+    return `${STORAGE_KEY_PREFIX}${encodeURIComponent(slotId)}`;
+  } catch {
+    // Lone UTF-16 surrogates cannot be encoded into a browser storage key.
+    // Normalize malformed external slot identifiers to the save boundary error.
+    throw new Error("save_slot_invalid");
+  }
 }

@@ -1,0 +1,25 @@
+{
+  "id": "BWL021",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "asset": "assets/food/bowls/bwl003/bwl003-oblique-v1.png",
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": {
+      "left": 29,
+      "top": 15,
+      "rightExclusive": 1535,
+      "bottomExclusive": 997
+    }
+  },
+  "sha256": "d7e9ab712ed692d768e45c98059ab42c0a6cbf3e4a819e1d2ffb74aba7655ad6",
+  "bytes": 2253804,
+  "sourceAssets": ["BWL003", "BWL017"],
+  "cameraVersion": "oblique-3q-v1",
+  "licenseStatus": "pending",
+  "notes": "Draft oblique camera derivative of the dark charcoal handmade-glaze BWL003 bowl. Generated transparent background; camera derived from BWL017. Masks and fit remain provisional; original top-down files are preserved."
+}

@@ -1,0 +1,14 @@
+{
+  "id": "NSC067", "version": 1, "status": "draft", "runtimeUse": true,
+  "releaseAllowed": false, "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc065",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc067",
+  "sourceAssets": ["NSC065", "BWL019", "BRO006", "NDL002"],
+  "vesselId": "vessel.ivory_bowl", "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO006", "noodleVisualAssetId": "NDL002",
+  "cameraVersion": "oblique-3q-v1", "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC003", "seed": null,
+  "canvas": { "width": 1562, "height": 1007, "format": "PNG RGBA", "alphaBoundsThreshold": 8, "alphaBounds": { "left": 55, "top": 75, "rightExclusive": 1512, "bottomExclusive": 900 } },
+  "bytes": 1711655, "sha256": "dac448d1273226fdad818f6151c71bd4d028fcb72c06e75d3a5fb5471ec22fc5",
+  "reviewNotes": ["Pale golden miso broth and straight medium-thick center noodles are one inseparable RGBA image.", "Draft only; visual acceptance, release and rights approval remain pending."]
+}

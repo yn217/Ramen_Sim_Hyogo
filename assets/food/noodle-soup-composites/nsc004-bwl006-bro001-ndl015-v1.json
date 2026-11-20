@@ -1,0 +1,32 @@
+{
+  "id": "NSC004",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_hero_master",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc004",
+  "sourceAssets": ["BWL006", "CMP011", "BRO009", "NDL015"],
+  "vesselId": "vessel.divided_platter",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO001",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-platter-v1",
+  "renderFitMode": "vessel-canvas",
+  "seed": null,
+  "canvas": {
+    "width": 1254,
+    "height": 1254,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 46, "top": 322, "rightExclusive": 1232, "bottomExclusive": 1007 }
+  },
+  "bytes": 1152521,
+  "sha256": "557fc0fecc8ebb681e0711f3ffd3a100043e2bb519023624c6fabc49a2915024",
+  "reviewNotes": [
+    "One inseparable PNG contains the main noodle-and-broth food surface plus the small broth-only well; no independent noodle or soup layer is used.",
+    "The straight parallel noodle bed occupies only the large left basin; the separate upper-right broth pool stays aligned to its well. Interactive toppings remain separate.",
+    "Pixi fits the full authored vessel canvas so the multiple food regions align together; draft rendering and placement require visual inspection.",
+    "Draft only; release and rights approval are pending."
+  ]
+}

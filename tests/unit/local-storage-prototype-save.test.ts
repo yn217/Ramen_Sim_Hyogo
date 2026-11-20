@@ -68,6 +68,23 @@ it("reports corrupt JSON distinctly and rejects empty slot identifiers", () => {
   expect(() => port.write("", record())).toThrow("save_slot_required");
 });
 
+it("does not present a persisted JSON null as an absent save slot", () => {
+  const storage = new TestStorage();
+  const port = new LocalStoragePrototypeCookingSavePort(storage);
+  storage.setItem("ramen-sim-hyogo:prototype-cooking:null-record", "null");
+
+  expect(() => port.read("null-record")).toThrow("invalid_cooking_save");
+});
+
+it("normalizes malformed UTF-16 slot identifiers", () => {
+  const port = new LocalStoragePrototypeCookingSavePort(new TestStorage());
+  const malformed = "slot-\uD800";
+
+  expect(() => port.read(malformed)).toThrow("save_slot_invalid");
+  expect(() => port.write(malformed, record())).toThrow("save_slot_invalid");
+  expect(() => port.remove(malformed)).toThrow("save_slot_invalid");
+});
+
 it("resolves browser localStorage only for the constructor default", () => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   try {

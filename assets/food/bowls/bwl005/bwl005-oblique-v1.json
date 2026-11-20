@@ -1,0 +1,25 @@
+{
+  "id": "BWL025",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "asset": "assets/food/bowls/bwl005/bwl005-oblique-v1.png",
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": {
+      "left": 48,
+      "top": 135,
+      "rightExclusive": 1515,
+      "bottomExclusive": 914
+    }
+  },
+  "sha256": "c8d5b79d200272a9a72519ee5e1050efccf8997d457b1dc61e493248d2d42df8",
+  "bytes": 1251097,
+  "sourceAssets": ["BWL005", "BWL017"],
+  "cameraVersion": "oblique-3q-v1",
+  "licenseStatus": "pending",
+  "notes": "Draft camera derivative of BWL005 preserving the white flat-plate identity and restrained gold rim. True transparent background; vessel geometry and foreground mask are provisional and require Pixi review. Original top-down plate assets remain unchanged."
+}

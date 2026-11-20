@@ -15,6 +15,6 @@ for (const [w, h] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
       expect(b.y, `slot ${i} top`).toBeGreaterThanOrEqual(box.y);
     }
     await expect(page.locator(".ks-right .flat-gauge").first()).toBeInViewport();
-    await page.screenshot({ path: `docs/ui-skin/screenshots/cooking-ui2/right-panel-${w}x${h}.png` });
+    await page.screenshot({ path: test.info().outputPath(`right-panel-${w}x${h}.png`) });
   });
 }

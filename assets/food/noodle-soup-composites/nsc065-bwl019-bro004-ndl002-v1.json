@@ -1,0 +1,33 @@
+{
+  "id": "NSC065",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc050",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc065",
+  "sourceAssets": ["NSC050", "BWL019", "BRO004", "NDL002"],
+  "vesselId": "vessel.ivory_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO004",
+  "noodleVisualAssetId": "NDL002",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC003",
+  "seed": null,
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 52, "top": 77, "rightExclusive": 1511, "bottomExclusive": 899 }
+  },
+  "bytes": 1689529,
+  "sha256": "9da41809b443b8e07ed50dbc0ae55e7e5d5398b9c159afd2a2aa53ec28e17cf7",
+  "reviewNotes": [
+    "The pale-amber seafood dashi broth and straight-center medium-thick noodles form one inseparable RGBA image.",
+    "Center strands remain straight and parallel; the transparent asset is constrained to the BWL019 liquid contour with NSC003.",
+    "Draft only; visual acceptance, release, and rights approval remain pending."
+  ]
+}

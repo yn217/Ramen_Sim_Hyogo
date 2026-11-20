@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useDialogFocus } from "../shared/useDialogFocus.js";
 import type { BowlOption } from "./bowl-registry.js";
 
 export interface BowlSelectPanelProps {
@@ -16,16 +17,13 @@ export interface BowlSelectPanelProps {
 /** Registered bowls with names and previews. Unsupported bowls are shown but cannot be chosen. */
 export function BowlSelectPanel({ title, closeLabel, preparingLabel, currentLabel, options, name, previewUrl, onSelect, onClose }: BowlSelectPanelProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } };
-    window.addEventListener("keydown", onKey, true);
-    return () => { window.removeEventListener("keydown", onKey, true); opener?.focus?.(); };
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // Esc, Tab wrap and focus return (shared contract); initial focus on Close.
+  useDialogFocus(dialogRef, onClose);
+  useEffect(() => { closeRef.current?.focus(); }, []);
   return (
     <div className="zoom-backdrop" data-role="bowl-select-backdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="zoom-dialog bowl-select mock-frame mock-panel" role="dialog" aria-modal="true" aria-label={title} data-role="bowl-select">
+      <div ref={dialogRef} className="zoom-dialog bowl-select mock-frame mock-panel" role="dialog" aria-modal="true" aria-label={title} data-role="bowl-select">
         <header className="zoom-header"><strong>{title}</strong><button ref={closeRef} type="button" className="secondary-button zoom-close" onClick={onClose}>{closeLabel}</button></header>
         <ul className="bowl-grid">
           {options.map((option) => {

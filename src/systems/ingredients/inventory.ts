@@ -28,7 +28,7 @@ export function buyIngredients(state: InventoryState, transactionId: string, off
   if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error("invalid_quantity");
   if (!transactionId) throw new Error("invalid_transaction_id");
   if (!Number.isSafeInteger(state.money) || state.money < 0) throw new Error("invalid_inventory_money");
-  const previous = state.appliedTransactions[transactionId];
+  const previous = Object.hasOwn(state.appliedTransactions, transactionId) ? state.appliedTransactions[transactionId] : undefined;
   if (previous) {
     if (previous.kind !== "purchase" || previous.offerId !== offer.id || previous.quantity !== quantity) throw new Error("transaction_mismatch");
     return state;
@@ -41,14 +41,14 @@ export function buyIngredients(state: InventoryState, transactionId: string, off
   const next = clone(state);
   next.money -= cost;
   next.quantities[offer.ingredientId] = owned + quantity;
-  next.appliedTransactions[transactionId] = { kind: "purchase", offerId: offer.id, quantity, cost, ingredientId: offer.ingredientId };
+  next.appliedTransactions = { ...next.appliedTransactions, [transactionId]: { kind: "purchase", offerId: offer.id, quantity, cost, ingredientId: offer.ingredientId } };
   return next;
 }
 
 export function consumeRecipe(state: InventoryState, transactionId: string, recipe: Recipe): InventoryState {
   const ingredientIds = [recipe.soup, recipe.noodles, recipe.tare, recipe.oil, ...recipe.toppings].filter((id): id is string => Boolean(id));
   const recipeFingerprint = JSON.stringify(recipe);
-  const previous = state.appliedTransactions[transactionId];
+  const previous = Object.hasOwn(state.appliedTransactions, transactionId) ? state.appliedTransactions[transactionId] : undefined;
   if (previous) {
     if (previous.kind !== "tasting" || previous.recipeFingerprint !== recipeFingerprint) throw new Error("transaction_mismatch");
     return state;
@@ -65,6 +65,6 @@ export function consumeRecipe(state: InventoryState, transactionId: string, reci
     next.quantities[id] = (next.quantities[id] ?? 0) - count;
     next.nonTradeableQuantities![id] = Math.max(0, (next.nonTradeableQuantities![id] ?? 0) - count);
   }
-  next.appliedTransactions[transactionId] = { kind: "tasting", recipeFingerprint, ingredientIds };
+  next.appliedTransactions = { ...next.appliedTransactions, [transactionId]: { kind: "tasting", recipeFingerprint, ingredientIds } };
   return next;
 }

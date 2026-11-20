@@ -71,6 +71,30 @@ describe("BGM transitions", () => {
     expect(port.started.filter((s) => s.request.assetId === "BGM_A")).toHaveLength(1);
   });
 
+  it("transfers same-cue ownership to the new scene so disposing the old scene keeps music alive", () => {
+    const { service, port } = makeService();
+    service.transitionBgm("bgm.a", 0, { ownerScene: "map" });
+    service.transitionBgm("bgm.a", 0, { ownerScene: "cooking" });
+
+    service.disposeScene("map");
+
+    expect(service.snapshot().bgm).toEqual({ cueId: "bgm.a", ownerScene: "cooking" });
+    expect(port.started).toHaveLength(1);
+    expect(port.live().map((sound) => sound.request.assetId)).toEqual(["BGM_A"]);
+  });
+
+  it("restores the underlying owner without restarting a same-cue scene overlay", () => {
+    const { service, port } = makeService();
+    service.transitionBgm("bgm.a", 0, { ownerScene: "cooking" });
+    service.transitionBgm("bgm.a", 0, { ownerScene: "dialogue" });
+
+    service.disposeScene("dialogue");
+
+    expect(service.snapshot().bgm).toEqual({ cueId: "bgm.a", ownerScene: "cooking" });
+    expect(port.started).toHaveLength(1);
+    expect(port.live().map((sound) => sound.request.assetId)).toEqual(["BGM_A"]);
+  });
+
   it("retries the current BGM after an asynchronous browser start failure", () => {
     const { service, port } = makeService();
     service.transitionBgm("bgm.a", 0);
@@ -138,6 +162,28 @@ describe("BGM transitions", () => {
     service.transitionBgm("bgm.b", 0);
     service.disposeScene("festival");
     expect(service.snapshot().bgm?.cueId).toBe("bgm.b");
+  });
+
+  it("stops a departed scene's outgoing BGM immediately and never restores it", () => {
+    const { service, port, clock } = makeService();
+    service.transitionBgm("bgm.a", 0, { ownerScene: "map" });
+    service.transitionBgm("bgm.b", 0, { ownerScene: "cooking" });
+    service.transitionBgm("bgm.event", 1000, { ownerScene: "festival" });
+    clock.advance(100);
+    expect(port.live().map((sound) => sound.request.assetId)).toEqual(["BGM_B", "BGM_E"]);
+
+    service.disposeScene("cooking");
+    service.disposeScene("cooking");
+
+    expect(port.started[1]?.stopped).toBe(1);
+    expect(port.live().map((sound) => sound.request.assetId)).toEqual(["BGM_E"]);
+    expect(service.snapshot().fadingBgm).toEqual([]);
+    expect(service.snapshot().bgm?.cueId).toBe("bgm.event");
+
+    service.disposeScene("festival");
+    expect(service.snapshot().bgm).toEqual({ cueId: "bgm.a", ownerScene: "map" });
+    expect(port.live().map((sound) => sound.request.assetId)).toEqual(["BGM_A"]);
+    expect(port.started[1]?.stopped).toBe(1);
   });
 });
 
@@ -248,6 +294,26 @@ describe("one-shot lifecycle", () => {
     port.started[0]?.ended?.();
     expect(service.snapshot().activeSfx).toEqual([]);
     expect(port.started[0]?.stopped).toBe(1);
+  });
+});
+
+describe("service disposal", () => {
+  it("is terminal and idempotent: no playback can restart after dispose", () => {
+    const { service, port } = makeService();
+    service.transitionBgm("bgm.a", 0);
+    const sfx = service.play("sfx.drop");
+
+    service.dispose();
+    service.dispose();
+    service.transitionBgm("bgm.b", 0);
+    const lateSfx = service.play("sfx.bubble");
+    lateSfx.stop();
+    sfx.stop();
+    service.update();
+
+    expect(port.started).toHaveLength(2);
+    expect(port.started.map((entry) => entry.stopped)).toEqual([1, 1]);
+    expect(service.snapshot()).toMatchObject({ bgm: null, fadingBgm: [], activeSfx: [] });
   });
 });
 

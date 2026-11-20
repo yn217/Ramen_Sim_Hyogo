@@ -1,0 +1,23 @@
+/* Quest log open motion. Display only: animates transform/opacity on the panel root, never layout.
+   Entry cascade (.fx-quest-item) and check stamp (.fx-check-stamp) live in panels-fx.css. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Notebook-style open: the panel unfolds from its top edge. */
+  .fx-quest-log {
+    animation: fx-quest-open 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    transform-origin: top center;
+  }
+}
+
+/* Explicit app setting: no panel open motion, and no entry/stamp/marker motion either. */
+[data-reduced-motion="true"] .fx-quest-log,
+[data-reduced-motion="true"] .fx-quest-item,
+[data-reduced-motion="true"] .fx-check-stamp,
+[data-reduced-motion="true"] .fx-track-mark {
+  animation: none !important;
+}
+
+@keyframes fx-quest-open {
+  from { opacity: 0; transform: scaleY(0.9); }
+  to { opacity: 1; transform: none; }
+}

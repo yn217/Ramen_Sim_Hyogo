@@ -1,0 +1,28 @@
+{
+  "id": "CMP011",
+  "status": "draft",
+  "runtimeUse": false,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit",
+  "promptDocument": "docs/assets/prompts/ramen-vessel-hero-masters-20261018.md#cmp011",
+  "sourceAssets": ["BWL006", "BRO009", "NDL015"],
+  "vesselId": "vessel.divided_platter",
+  "surfaceRegion": "main",
+  "cameraVersion": "oblique-platter-v1",
+  "seed": null,
+  "canvas": {
+    "width": 1254,
+    "height": 1254,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 11, "top": 266, "rightExclusive": 1253, "bottomExclusive": 972 }
+  },
+  "bytes": 1339494,
+  "sha256": "9ab496d87fd3df1e2b8a9c5332b052a677f796c0192cafe61147708ee0bfa323",
+  "reviewNotes": [
+    "Preserves BWL006's three recessed compartments and oblique view; the large left well contains broth and straight parallel center noodles, and the upper-right well contains broth only.",
+    "The pork and scallions are reference-only and will be removed from the interactive runtime composite.",
+    "A few detached alpha-edge flecks remain; draft look-development master only."
+  ]
+}

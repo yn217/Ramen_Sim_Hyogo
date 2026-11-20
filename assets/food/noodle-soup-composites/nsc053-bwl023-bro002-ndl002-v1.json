@@ -1,0 +1,33 @@
+{
+  "id": "NSC053",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "deterministic_rgba_composite_nsc020_paitan_with_nsc052_straight_noodles_clipped_to_nsc002",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc053",
+  "sourceAssets": ["NSC020", "NSC052", "NSC002", "BWL023", "BRO002", "NDL002"],
+  "vesselId": "vessel.french_soup_plate",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO002",
+  "noodleVisualAssetId": "NDL002",
+  "cameraVersion": "oblique-3q-v2",
+  "renderFitMode": "liquid-surface",
+  "seed": null,
+  "geometryMaskAssetId": "NSC002",
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 79, "top": 145, "rightExclusive": 1487, "bottomExclusive": 897 }
+  },
+  "bytes": 2080603,
+  "sha256": "a6aca510d8bc4bda1caa8a8049bd1ffce2694320c0a1d2ec2add2383e5da1922",
+  "reviewNotes": [
+    "Chicken-paitan broth and aligned straight-center medium-thick noodles are one inseparable RGBA image.",
+    "The exact shallow-plate liquid mask clips the composite and preserves the BWL023 contour; the noodle center remains straight and parallel.",
+    "Pixi runtime visual acceptance remains pending; draft only, release and rights approval pending."
+  ]
+}

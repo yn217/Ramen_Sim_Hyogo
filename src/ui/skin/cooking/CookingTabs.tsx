@@ -41,7 +41,6 @@ export function CookingTabs({ selected, onSelect, t, tabWidth = 150 }: CookingTa
             role="tab"
             id={`cooking-tab-${id}`}
             aria-selected={active}
-            aria-controls={`cooking-panel-${id}`}
             tabIndex={active ? 0 : -1}
             data-state={active ? "selected" : "normal"}
             style={{ width: designWidth(tabWidth), padding: 0, border: 0, background: "none", cursor: "pointer", color: "var(--skin-text-light)" }}

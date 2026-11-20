@@ -3,6 +3,7 @@ import { evaluateRecipe, type PrototypeCatalogue, type PrototypeRecipe, type Pro
 import type { MassInventory } from "../../ingredients/prototype-inventory.js";
 import type { ArrangementTemplate, AutoArrangeOptions } from "../../plating/auto/auto-arrange.js";
 import { containsNormalizedMaskPoint, type NormalizedPlatingMask } from "../../plating/geometry/normalized-mask.js";
+import { prototypeVesselMaskFor } from "../../plating/geometry/prototype-footprints.js";
 import { MemoryPrototypeCookingSavePort } from "../../save/prototype-cooking-save.js";
 import { createSeededRandom, type SeededRandom } from "./prng.js";
 
@@ -36,7 +37,7 @@ export interface CookingScenarioResult {
 }
 
 /** Domain rejections the generator may legitimately trigger; any other exception is reported as a violation. */
-const EXPECTED_REJECTIONS = /^(topping_slots_full|invalid_quantity|topping_slot_empty|topping_slot_out_of_range|ingredient_not_topping|technique_not_compatible|technique_locked|technique_target_out_of_range|technique_slot_out_of_range|ingredient_not_in_slot|invalid_topping_placement)/;
+const EXPECTED_REJECTIONS = /^(topping_slots_full|invalid_quantity|topping_slot_empty|topping_slot_out_of_range|ingredient_not_topping|technique_not_compatible|technique_locked|technique_target_out_of_range|technique_slot_out_of_range|ingredient_not_in_slot|invalid_topping_placement|topping_outside_vessel)/;
 
 const occupiedSlots = (recipe: PrototypeRecipe): number[] => recipe.slots.flatMap((slot, index) => (slot ? [index] : []));
 const fingerprint = (value: unknown): string => JSON.stringify(value);
@@ -104,16 +105,28 @@ export function runCookingScenario(seed: number, deps: CookingScenarioDeps, step
       } else if (operation === "place" && occupied.length > 0) {
         const slotId = random.pick(occupied);
         const current = before.recipe.slots[slotId]!.placement;
-        session.setToppingPlacement(slotId, { x: random.next(), y: random.next(), rotationDeg: random.int(-30, 31), scale: 0.5 + random.next(), locked: current.locked });
+        const moved = { x: random.next(), y: random.next(), rotationDeg: random.int(-30, 31), scale: 0.5 + random.next(), locked: current.locked };
+        if (current.locked) {
+          // A locked topping must refuse to move (locked_slot_immutable); the refusal is the property, not an unexpected exception.
+          try {
+            session.setToppingPlacement(slotId, moved);
+            fail(step, operation, "locked_slot_immutable", `locked slot ${slotId} accepted a move`);
+          } catch (error) {
+            if (!(error instanceof Error) || error.message !== "topping_locked") fail(step, operation, "locked_slot_immutable", `unexpected rejection: ${String(error)}`);
+            else if (fingerprint(session.snapshot.recipe) !== fingerprint(before.recipe)) fail(step, operation, "rejected_operation_is_atomic", "locked move changed the recipe");
+          }
+        } else session.setToppingPlacement(slotId, moved);
       } else if (operation === "arrange") {
         const result = session.autoArrange(options);
         const after = result.snapshot.recipe;
+        // The recipe's own vessel is the authority (the session ignores the caller's mask); containment is judged against it.
+        const authoritativeMask = prototypeVesselMaskFor(after.vesselId) ?? deps.arrangement.mask;
         for (const slotId of occupied) {
           const slot = before.recipe.slots[slotId]!;
           if (slot.placement.locked && fingerprint(after.slots[slotId]?.placement) !== fingerprint(slot.placement)) {
             fail(step, operation, "locked_slot_immutable", `slot ${slotId} moved while locked`);
           }
-          if (!slot.placement.locked && !containsNormalizedMaskPoint(deps.arrangement.mask, after.slots[slotId]!.placement)) {
+          if (!slot.placement.locked && !containsNormalizedMaskPoint(authoritativeMask, after.slots[slotId]!.placement)) {
             fail(step, operation, "arrangement_inside_vessel", `slot ${slotId} left the vessel mask`);
           }
         }

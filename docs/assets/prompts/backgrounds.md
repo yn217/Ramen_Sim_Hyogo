@@ -1,8 +1,8 @@
 # 背景・ロケーション — 生成・制作プロンプト
 
-すべて制作待ち。各プロンプトは独立して使う。共通仕様は [制作仕様](../production-spec.md) を参照。
+BG001–BG015は制作待ち。BG017は画像生成済みでStoryの収穫画面に仮接続済み（配布承認ではない）。各プロンプトは独立して使う。共通仕様は [制作仕様](../production-spec.md) を参照。
 
-合計 **15 件**。
+合計 **16 件**。
 
 ---
 
@@ -304,4 +304,23 @@ Art direction: Original hand-drawn 2D fantasy ramen-adventure game art: delicate
 Target deliverable: PNG or WebP 1920x1080; layers/source separately.
 
 Quality constraints / negative prompt: No character sprites, no dialogue box or menus, no legible signs or logos, no watermark; preserve open space for overlays.
+```
+
+<a id="bg017"></a>
+
+## BG017 — 淡路の玉ねぎ畑・収穫時
+
+- **優先度:** P1 / **状態:** draft（画像生成済み・ゲーム内プロトタイプで使用中、配布承認ではない）
+- **保存先:** `assets/backgrounds/bg017.png`
+- **形式:** PNG / 16:9 landscape
+- **生成方法:** Built-in ImageGen。キャラクターを含まないオリジナル環境背景。
+
+```text
+Use case: illustration-story
+Asset type: full-bleed 16:9 background illustration for an interactive PixiJS harvest-timing mini-game.
+Primary request: an original painterly 2D game background of a peaceful onion farm beside a small Hyogo harbor at golden hour.
+Scene/backdrop: green onion rows with a few ripe golden onions visible in soil, wooden farm shed, calm coastal inlet, distant fishing boats and hills.
+Composition/framing: wide 16:9, slightly elevated eye-level. Keep the center horizontal band visually calm and mid-value so a timing gauge and target ingredient remain readable; scenic details toward outer edges.
+Style/medium: polished original painterly Japanese game environment art.
+Constraints: environment only; no people, characters, text, interface, frame, logos, or watermark.
 ```

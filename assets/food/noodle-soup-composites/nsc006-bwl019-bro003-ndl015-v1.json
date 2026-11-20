@@ -1,0 +1,33 @@
+{
+  "id": "NSC006",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc005",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc006",
+  "sourceAssets": ["BWL019", "CMP010", "BRO009", "NDL015", "NSC005", "BRO003"],
+  "vesselId": "vessel.ivory_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO003",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v1",
+  "renderFitMode": "liquid-surface",
+  "geometryMaskAssetId": "NSC003",
+  "seed": null,
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 62, "top": 82, "rightExclusive": 1500, "bottomExclusive": 911 }
+  },
+  "bytes": 1665105,
+  "sha256": "bc04b90a45385556a0d177809abfaef8baf3e1f2591a84f14e893355691a91b7",
+  "reviewNotes": [
+    "Derived from the same BWL019 integrated noodle bed used by the broth variants; broth is rendered inseparably with noodles.",
+    "Tonkotsu appearance uses warm pale cream broth with fine emulsified foam and restrained oil sheen; center noodles remain straight and parallel.",
+    "Pixi clips this integrated soup/noodle image to NSC003's shared BWL019 liquid silhouette; internal soup and noodle pixels remain one inseparable asset.",
+    "Draft only; visual acceptance, release, and rights approval are pending."
+  ]
+}

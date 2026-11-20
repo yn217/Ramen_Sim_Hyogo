@@ -1,0 +1,130 @@
+/* Story event transition cover (Issue #41/#42, fx). Sized in the same design units (--u) as the rest of the map screen.
+   Base rules are the held, on-screen state. Keyframes only animate the entry (covering) and the exit (revealing), so leaving a
+   phase never snaps an element back to its starting pose. */
+.story-transition { position: absolute; inset: 0; z-index: 25; }
+.story-transition__content { position: absolute; inset: 0; }
+.story-transition__cover {
+  position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; pointer-events: auto; cursor: pointer; overflow: hidden;
+  background: radial-gradient(ellipse at center, rgba(52, 28, 12, .92), rgba(20, 10, 4, .97)); opacity: 0;
+}
+.story-transition__cover[data-phase="preloading"] { opacity: 0; }
+.story-transition__cover[data-phase="covering"] { animation: story-cover-in var(--cover-ms, 200ms) ease-out forwards; }
+.story-transition__cover[data-phase="scene-switch"] { opacity: 1; }
+.story-transition__cover[data-phase="revealing"] { animation: story-cover-out var(--reveal-ms, 200ms) ease-in forwards; }
+.story-transition__hint { position: absolute; right: calc(var(--u) * 32); bottom: calc(var(--u) * 24); font-size: calc(var(--u) * 20); color: rgba(255, 244, 228, .75); }
+
+/* ---- Title card (all presets) ---- */
+.story-transition__card { position: relative; z-index: 2; text-align: center; color: #fff4e4; font-weight: 700; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); padding: 0 calc(var(--u) * 60); }
+.story-transition__label { display: block; font-size: calc(var(--u) * 26); letter-spacing: .2em; color: #f0c060; margin-bottom: calc(var(--u) * 12); animation: story-label-in 420ms cubic-bezier(.2, .8, .2, 1) 200ms both; }
+.story-transition__title { display: block; font-size: calc(var(--u) * 54); line-height: 1.3; }
+.story-transition__word { display: inline-block; white-space: nowrap; }
+.story-transition__char { display: inline-block; animation: story-char-in 260ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(240ms + var(--i) * var(--step, 24ms)); }
+.story-transition__rule { display: none; }
+@keyframes story-cover-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes story-cover-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes story-label-in { from { opacity: 0; transform: translateX(-2.5em) } to { opacity: 1; transform: none } }
+@keyframes story-char-in { from { opacity: 0; transform: translateY(.6em) scale(.8) } to { opacity: 1; transform: none } }
+
+/* ---- cutin (discovery): diagonal band wipes in, speed lines, sparkle burst, band wipes out ---- */
+.story-transition__cover[data-mode="cutin"] { background: rgba(8, 4, 2, .62); }
+.story-transition__cover[data-mode="cutin"] .story-transition__title { font-size: calc(var(--u) * 46); }
+.story-transition__band { display: none; }
+.story-transition__cover[data-mode="cutin"] .story-transition__band {
+  display: block; position: absolute; left: -15%; right: -15%; top: 34%; height: 30%; overflow: hidden; pointer-events: none;
+  transform: rotate(-7deg);
+  background: linear-gradient(90deg, #5c120c 0%, #b8321f 35%, #d9562c 62%, #7a1a10 100%);
+  box-shadow: 0 0 0 calc(var(--u) * 3) rgba(240, 192, 96, .9), 0 calc(var(--u) * 10) calc(var(--u) * 30) rgba(0, 0, 0, .55);
+}
+.story-transition__cover[data-mode="cutin"] .story-transition__band::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(var(--u) * 90), rgba(255, 240, 220, .22) calc(var(--u) * 90) calc(var(--u) * 92), transparent calc(var(--u) * 92) calc(var(--u) * 170));
+  animation: story-speed 900ms linear infinite;
+}
+.story-transition__cover[data-mode="cutin"][data-phase="covering"] .story-transition__band { animation: story-band-in var(--cover-ms, 220ms) cubic-bezier(.7, 0, .2, 1) both; }
+.story-transition__cover[data-mode="cutin"][data-phase="revealing"] .story-transition__band { animation: story-band-out var(--reveal-ms, 240ms) cubic-bezier(.7, 0, .2, 1) both; }
+.story-transition__spark { display: none; }
+.story-transition__cover[data-mode="cutin"] .story-transition__spark {
+  display: block; position: absolute; left: 50%; top: 49%; width: calc(var(--u) * 18); height: calc(var(--u) * 5); margin: calc(var(--u) * -2.5) 0 0 calc(var(--u) * -9);
+  border-radius: 4px; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, rgba(255, 250, 220, 0), #fff4c0 60%, #f0c060);
+  box-shadow: 0 0 calc(var(--u) * 8) #f0c060;
+  animation: story-spark 560ms ease-out var(--d, 240ms) both;
+}
+@keyframes story-band-in { from { transform: translateX(-120%) rotate(-7deg) } to { transform: translateX(0) rotate(-7deg) } }
+@keyframes story-band-out { from { transform: translateX(0) rotate(-7deg) } to { transform: translateX(120%) rotate(-7deg) } }
+@keyframes story-speed { from { background-position: 0 0 } to { background-position: calc(var(--u) * 170) 0 } }
+@keyframes story-spark {
+  0% { opacity: 0; transform: rotate(var(--a)) translateX(0) }
+  25% { opacity: 1 }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(calc(var(--u) * 240)) }
+}
+
+/* ---- dramatic: dark vignette closes in, title rises with a slight zoom ---- */
+.story-transition__cover[data-preset="dramatic"] { background: rgba(6, 3, 2, .72); box-shadow: inset 0 0 22vmin 8vmin #000; }
+.story-transition__cover[data-preset="dramatic"][data-phase="covering"] { animation: story-vignette-in var(--cover-ms, 160ms) ease-in both; }
+.story-transition__cover[data-preset="dramatic"] .story-transition__card { animation: story-title-rise 900ms cubic-bezier(.2, .7, .2, 1) both; }
+.story-transition__cover[data-preset="dramatic"] .story-transition__title { font-size: calc(var(--u) * 60); }
+@keyframes story-vignette-in {
+  from { opacity: 0; box-shadow: inset 0 0 0 0 #000 }
+  to { opacity: 1; box-shadow: inset 0 0 22vmin 8vmin #000 }
+}
+@keyframes story-title-rise { from { opacity: 0; transform: translateY(calc(var(--u) * 18)) scale(1.08) } to { opacity: 1; transform: none } }
+
+/* ---- chapter_cg (and fullscreen look): curtains close, big chapter title with a drawn underline, grain + light leak ---- */
+.story-transition__cover[data-preset="chapter_cg"] { background: transparent; }
+.story-transition__cover[data-preset="chapter_cg"][data-phase="covering"],
+.story-transition__cover[data-preset="chapter_cg"][data-phase="revealing"] { animation: none; opacity: 1; }
+.story-transition__cover[data-preset="chapter_cg"] .story-transition__title { font-size: calc(var(--u) * 72); letter-spacing: .12em; }
+.story-transition__cover[data-preset="chapter_cg"] .story-transition__label { font-size: calc(var(--u) * 24); }
+.story-transition__curtain { display: none; }
+.story-transition__cover[data-preset="chapter_cg"] .story-transition__curtain { display: block; position: absolute; top: 0; bottom: 0; width: 50%; }
+.story-transition__curtain--left {
+  left: 0; background: linear-gradient(90deg, #0c0810 0%, #1e1024 75%, #3a1c2a 100%); box-shadow: inset -3px 0 0 rgba(240, 192, 96, .85);
+}
+.story-transition__curtain--right {
+  right: 0; background: linear-gradient(270deg, #0c0810 0%, #1e1024 75%, #3a1c2a 100%); box-shadow: inset 3px 0 0 rgba(240, 192, 96, .85);
+}
+.story-transition__cover[data-preset="chapter_cg"][data-phase="covering"] .story-transition__curtain--left { animation: story-curtain-in-l var(--cover-ms, 280ms) cubic-bezier(.6, 0, .2, 1) both; }
+.story-transition__cover[data-preset="chapter_cg"][data-phase="covering"] .story-transition__curtain--right { animation: story-curtain-in-r var(--cover-ms, 280ms) cubic-bezier(.6, 0, .2, 1) both; }
+.story-transition__cover[data-preset="chapter_cg"][data-phase="revealing"] .story-transition__curtain--left { animation: story-curtain-out-l var(--reveal-ms, 320ms) cubic-bezier(.6, 0, .2, 1) both; }
+.story-transition__cover[data-preset="chapter_cg"][data-phase="revealing"] .story-transition__curtain--right { animation: story-curtain-out-r var(--reveal-ms, 320ms) cubic-bezier(.6, 0, .2, 1) both; }
+.story-transition__cover[data-preset="chapter_cg"] .story-transition__rule {
+  display: block; width: 100%; max-width: calc(var(--u) * 420); height: calc(var(--u) * 3); margin: calc(var(--u) * 14) auto 0;
+  background: linear-gradient(90deg, transparent, #f0c060 20%, #f0c060 80%, transparent);
+  animation: story-rule-draw 800ms cubic-bezier(.2, .8, .2, 1) 320ms both;
+}
+.story-transition__cover[data-preset="chapter_cg"]::after,
+.story-transition__cover[data-mode="fullscreen_cg"]::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: screen; opacity: .55;
+  background:
+    radial-gradient(ellipse 60% 50% at 85% 10%, rgba(255, 170, 90, .38), transparent 70%),
+    radial-gradient(circle, rgba(255, 255, 255, .09) 0 1px, transparent 1.5px) 0 0 / calc(var(--u) * 4) calc(var(--u) * 4);
+  animation: story-grain 480ms steps(4) infinite;
+}
+@keyframes story-curtain-in-l { from { transform: translateX(-102%) } to { transform: none } }
+@keyframes story-curtain-in-r { from { transform: translateX(102%) } to { transform: none } }
+@keyframes story-curtain-out-l { from { transform: none } to { transform: translateX(-102%) } }
+@keyframes story-curtain-out-r { from { transform: none } to { transform: translateX(102%) } }
+@keyframes story-rule-draw { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+@keyframes story-grain {
+  0% { transform: translate(0, 0) }
+  25% { transform: translate(-2%, 1%) }
+  50% { transform: translate(1%, -2%) }
+  75% { transform: translate(-1%, 2%) }
+  100% { transform: translate(0, 0) }
+}
+
+/* ---- dialogue: a quick soft iris (no title card) ---- */
+.story-transition__cover[data-preset="dialogue"][data-phase="covering"] { animation: story-iris-in var(--cover-ms, 140ms) ease-out forwards; }
+.story-transition__cover[data-preset="dialogue"][data-phase="revealing"] { animation: story-iris-out var(--reveal-ms, 180ms) ease-in forwards; }
+@keyframes story-iris-in { from { opacity: 1; clip-path: circle(0% at 50% 50%) } to { opacity: 1; clip-path: circle(150% at 50% 50%) } }
+@keyframes story-iris-out { from { opacity: 1; clip-path: circle(150% at 50% 50%) } to { opacity: 1; clip-path: circle(0% at 50% 50%) } }
+
+/* Reduced motion: the component already starts "interactive", so nothing is shown; this keeps any leftover cover static too. */
+@media (prefers-reduced-motion: reduce) {
+  .story-transition,
+  .story-transition *,
+  .story-transition *::before,
+  .story-transition *::after { animation: none !important; transition: none !important; }
+  .story-transition__spark { display: none !important; }
+}

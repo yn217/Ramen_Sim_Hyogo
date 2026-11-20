@@ -1,0 +1,15 @@
+/* Story shop day result (#10). Display only: the numbers are the saved service record. Cream paper, brass rim. */
+.story-service-result { display: grid; gap: .4rem; padding: .7rem .9rem; border: 3px solid #c9993f; border-radius: 10px; background: #fbf1d9; color: #3a2410; animation: story-service-in .32s ease-out both; }
+.story-service-result__title { font-size: 1.05em; }
+.story-service-result__stats { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 0; }
+.story-service-result__stats div { display: flex; gap: .35rem; align-items: baseline; }
+.story-service-result__stats dt { font-size: .85em; color: #7a4a22; }
+.story-service-result__stats dd { margin: 0; font-weight: 800; font-size: 1.15em; }
+.story-service-result__label { font-size: .85em; color: #7a4a22; }
+.story-service-result__voices { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.story-service-result__voices li { padding: .2rem .6rem; border-radius: 999px; background: #fff8e6; border: 1px solid #e0c48a; animation: story-service-voice .3s ease-out both; animation-delay: calc(var(--i, 0) * 120ms + 200ms); }
+@keyframes story-service-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes story-service-voice { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .story-service-result, .story-service-result__voices li { animation: none !important; } }
+[data-reduced-motion="true"] .story-service-result, [data-reduced-motion="true"] .story-service-result__voices li { animation: none !important; }
+.story-service-result__note { margin: 0; font-size: .85em; color: #8a2a12; }

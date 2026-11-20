@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "status": "prototype",
+  "generationBackend": null,
+  "plans": [
+    {
+      "eventId": "PRO002",
+      "sceneId": "PRO002_peak",
+      "usage": "fullscreen_cg",
+      "phase": "accident_peak",
+      "narrative": {
+        "before": "小春が新しい鶏だしを作り終える。",
+        "exactMoment": "小春の手を離れた金属のお玉が回転し、空のボウルへ安全に着地する。",
+        "cause": "小春がだしを作る勢いでお玉を飛ばしてしまう。",
+        "action": "小春が驚いて手を伸ばす。",
+        "reaction": "先輩は着地したお玉と小春に反応し、だしの味見へ話をつなぐ。",
+        "after": "だしが少し薄いと分かり、小春は記録して再挑戦する。"
+      },
+      "composition": {
+        "canvas": [1920, 1080],
+        "shotSize": "medium_wide",
+        "angle": "gentle_three_quarter",
+        "foreground": "お玉の飛行経路と、着地先の空のボウル。お玉は一つで柄と匙が連続する。",
+        "midground": "驚いて手を伸ばす主人公の抽象シルエット。",
+        "background": "湯気の立つ波灯亭の厨房と、反応する先輩の抽象シルエット。",
+        "eyeFlow": ["回転するお玉", "空のボウル", "主人公の驚き", "先輩の反応"],
+        "dialogueSafeRegion": "bottom 25 percent",
+        "mustRemainVisible": ["お玉全体", "空のボウル", "主人公の顔と手", "先輩の反応"]
+      },
+      "assetId": null,
+      "approvedCharacterReferenceIds": [],
+      "rightsStatus": "pending",
+      "promptRevision": "candidate-01",
+      "promptSource": "data/assets/event-art-plans.prototype.json#PRO002_peak",
+      "productionPrompt": "Create an original 16:9 hand-painted 2D narrative-game event illustration of a harmless kitchen mishap at a warm coastal ramen shop. Capture the precise instant after a metal ladle leaves the young cook's hand and spins toward an empty bowl; the cook reaches in surprise while a senior mentor reacts from the kitchen background. The ladle must land safely in the empty bowl, matching the scripted event; do not show the mentor catching it. Use clear foreground/midground/background separation and a gentle three-quarter camera. The ladle, empty bowl, protagonist's silhouette gesture, and mentor's reaction must remain legible above the bottom 25 percent reserved for dialogue UI. Until character image rights are cleared, depict all people only as non-identifiable anonymous silhouettes with no distinctive face, costume, hair, or likeness. One connected ladle, no injury, no tragedy, no extra protagonists. Clean 1920x1080 illustration only: no text, UI, logo, border, watermark, or baked dialogue.",
+      "generator": null,
+      "model": null,
+      "seed": null,
+      "outputPath": null,
+      "imageSha256": null,
+      "approval": "not_reviewed"
+    },
+    {
+      "eventId": "AW002",
+      "sceneId": "AW002_peak",
+      "usage": "fullscreen_cg",
+      "phase": "comic_accident_peak",
+      "narrative": {
+        "before": "小春とONEが潮凪の漁港で元気なタコを観察する。",
+        "exactMoment": "タコの触腕が小春の手袋をつかみ、作業台の方向へ引く。",
+        "cause": "小春がタコへ手を近づけすぎる。",
+        "action": "小春の手袋と腕が触腕に引かれ、小春が驚く。",
+        "reaction": "同行者ONEが同じ出来事を見て反応する。",
+        "after": "手袋を取り戻し、下ごしらえ済みのタコを料理に使う。"
+      },
+      "composition": {
+        "canvas": [1920, 1080],
+        "shotSize": "medium_wide",
+        "angle": "oblique_three_quarter",
+        "foreground": "触腕が手袋をつかむ接点と漁港作業台。",
+        "midground": "驚いて腕を引かれる主人公の抽象シルエット。",
+        "background": "同じ動作を見る同行者の抽象シルエット、港の船と作業道具。",
+        "eyeFlow": ["タコの触腕", "つかまれた手袋", "主人公の驚き", "同行者の反応"],
+        "dialogueSafeRegion": "bottom 25 percent",
+        "mustRemainVisible": ["触腕と手袋の接点", "主人公の顔と引かれた腕", "同行者の反応"]
+      },
+      "assetId": null,
+      "approvedCharacterReferenceIds": [],
+      "rightsStatus": "pending",
+      "promptRevision": "candidate-01",
+      "promptSource": "data/assets/event-art-plans.prototype.json#AW002_peak",
+      "productionPrompt": "Create an original 16:9 hand-painted 2D narrative-game illustration at a fictional island fishing-harbor worktable. Capture the exact gentle comic accident: one octopus tentacle clearly grips a loose work glove and pulls it; the young cook's gloved arm extends toward the tentacle in a startled pose. A companion reacts to this same action in the background. Keep the glove-to-tentacle contact as the visual center, with readable foreground, midground, and harbor background. Preserve the bottom 25 percent for dialogue UI without covering the people silhouettes, glove, or tentacle. Until character image rights are cleared, depict all people only as non-identifiable anonymous silhouettes with no distinctive face, costume, hair, or likeness. No horror, injury, extra tentacles attached to people, generic seafood festival, posed smiles, text, UI, logo, border, or watermark. Clean 1920x1080 illustration only.",
+      "generator": null,
+      "model": null,
+      "seed": null,
+      "outputPath": null,
+      "imageSha256": null,
+      "approval": "not_reviewed"
+    }
+  ]
+}

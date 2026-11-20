@@ -1,0 +1,36 @@
+{
+  "id": "NSC023",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc004_bwl006_bro001_ndl015",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc023",
+  "sourceAssets": ["NSC004", "BWL006", "BRO002", "NDL015"],
+  "vesselId": "vessel.divided_platter",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO002",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-platter-v1",
+  "renderFitMode": "vessel-canvas",
+  "renderScale": 0.92,
+  "renderOffsetY": -0.024,
+  "geometryMaskAssetId": "NSC004",
+  "seed": null,
+  "canvas": {
+    "width": 1254,
+    "height": 1254,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 56, "top": 323, "rightExclusive": 1229, "bottomExclusive": 1045 }
+  },
+  "bytes": 1108661,
+  "sha256": "1737b8f383e12a8b91308260336cba53ed2c5b451f3b0956dd441c48dadfa3f2",
+  "reviewNotes": [
+    "One inseparable image contains BRO002 broth and NDL015 noodles in the main compartment, plus broth-only in the upper-right well; the lower-right well remains empty.",
+    "Uses the NSC004 whole-vessel alpha shape as a canvas-aligned geometry mask to clip isolated generated alpha noise and preserve compartment boundaries.",
+    "Pixi render verified with BWL006's normalized curved front-occlusion path; the bowl basin remains filled and the lower-right compartment stays empty.",
+    "Draft only; human visual acceptance, release, and rights approval remain pending."
+  ]
+}

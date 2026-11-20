@@ -128,7 +128,9 @@ export class StoryCookingSession {
       const consume = transactionId === null ? {} : packsRequired(cooking.recipe, this.deps.catalogue);
       const committed = this.deps.host.commitKitchen({ cooking, consume, transactionId });
       if (!committed.ok) return { ok: false, reason: committed.reason };
-      this.snapshotState = cooking;
+      this.snapshotState = committed.code === "already_applied"
+        ? this.deps.host.readKitchen() ?? this.snapshotState
+        : cooking;
       return { ok: true, value };
     } catch (error) {
       return { ok: false, reason: error instanceof Error ? error.message : "story_cooking_edit_failed" };

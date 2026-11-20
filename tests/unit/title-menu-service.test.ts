@@ -2,10 +2,21 @@ import { expect, it } from "vitest";
 import { GameSessionFactory } from "../../src/core/application/game-session-factory.js";
 import { TitleMenuService } from "../../src/systems/shell/title-menu-service.js";
 import { MemorySavePort, saveGame, type SavePort, type SaveRecord } from "../../src/systems/save/save.js";
+import { LocalStorageGameSavePort } from "../../src/systems/save/local-storage-game-save.js";
 import { createNewGame } from "../../src/systems/shell/title-menu.js";
 
 const catalog = { offers: {}, ingredients: {}, techniques: {} };
 const serviceFor = (saves: SavePort) => new TitleMenuService(saves, new GameSessionFactory({ savePort: saves, initialMoney: 0 }), catalog);
+
+class FakeLocalStorage implements Storage {
+  private readonly values = new Map<string, string>();
+  get length(): number { return this.values.size; }
+  clear(): void { this.values.clear(); }
+  getItem(key: string): string | null { return this.values.get(key) ?? null; }
+  key(index: number): string | null { return [...this.values.keys()][index] ?? null; }
+  removeItem(key: string): void { this.values.delete(key); }
+  setItem(key: string, value: string): void { this.values.set(key, value); }
+}
 
 it("lists zero and valid save slots without mutating saves", async () => {
   const saves = new MemorySavePort();
@@ -13,6 +24,22 @@ it("lists zero and valid save slots without mutating saves", async () => {
   expect(await service.listSlots()).toEqual([]);
   saveGame(saves, "slot-a", createNewGame(catalog), new Date("2026-10-12T00:00:00.000Z"));
   expect(await service.listSlots()).toEqual([{ slotId: "slot-a", valid: true, updatedAt: "2026-10-12T00:00:00.000Z" }]);
+});
+
+it("shows and continues a valid slot whose name resembles a legacy corrupt backup", async () => {
+  const storage = new FakeLocalStorage();
+  const saves = new LocalStorageGameSavePort(storage);
+  const saved = createNewGame(catalog);
+  saved.gameDay = 8;
+  saveGame(saves, "story.corrupt", saved, new Date("2026-10-20T00:00:00.000Z"));
+  storage.setItem("ramen-sim-hyogo:game:story", "{broken");
+  saves.quarantine("story");
+
+  const menu = serviceFor(saves);
+  expect(await menu.listSlots()).toContainEqual({ slotId: "story.corrupt", valid: true, updatedAt: "2026-10-20T00:00:00.000Z" });
+  const result = await menu.execute({ kind: "continue", requestId: "continue-suffix-slot", saveSlotId: "story.corrupt" });
+  expect(result).toMatchObject({ ok: true, scene: "game" });
+  if (result.ok) expect(result.session?.snapshot.gameDay).toBe(8);
 });
 
 it("reports corrupted and unreadable saves as unavailable with a reason", async () => {

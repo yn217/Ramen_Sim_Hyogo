@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "CMP002",
+  "status": "draft",
+  "purpose": "Visual alignment reference only; do not load as a runtime dish texture.",
+  "compositeAsset": "assets/food/lookdev/ramen-oblique-sample-20261014-v2.png",
+  "canvas": {
+    "width": 1561,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "transparentBackgroundVerified": true,
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": {
+      "left": 15,
+      "top": 15,
+      "rightExclusive": 1544,
+      "bottomExclusive": 999
+    }
+  },
+  "cameraVersion": "oblique-3q-v2",
+  "composition": [
+    "BWL017 wide shallow ivory and cobalt vessel",
+    "inset clear chicken broth with visible inner wall",
+    "compact fine noodles partly immersed in the center",
+    "small scallion garnish",
+    "near rim occludes the front edge of the food"
+  ],
+  "sourceAssets": [
+    "BWL017",
+    "BRO009",
+    "NDL006",
+    "TOP027"
+  ],
+  "sourceLayersSeparated": false,
+  "runtimeUse": false,
+  "productionMethod": "openai_image_generation",
+  "licenseStatus": "pending",
+  "releaseAllowed": false,
+  "sha256": "ac0053451340139b8260e38fffacb332caf0f5cd381d28da01013cf04a03a1dc",
+  "bytes": 2081707,
+  "prompt": "Use Image 1 as the authoritative BWL017 empty bowl silhouette, pattern, framing and three-quarter oblique camera. Image 2 is only a reference for food volume and layer depth from an older different bowl. Preserve the wide shallow 1.55:1 bowl unchanged. Add a modest amount of clear golden chicken broth fully inside the recessed basin and inset from the inner rim, leaving a visible cream inner-wall band. Add one compact small nest of thin fine noodles at center, partly immersed, and only a small pinch of green scallion. Let the near blue rim overlap the near food edge. Preserve true transparency outside the bowl. No other toppings, utensils, table, backdrop, UI, lettering, character, props or watermark.",
+  "notes": "CMP002 updates CMP001 to the active BWL017 bowl silhouette. It is a flattened alignment target; it is not pixel-registered source art and does not replace Pixi's independently rendered layers. Compare broth inset, noodle footprint, near-rim occlusion and transparent boundaries against a browser capture before editing vessel geometry."
+}

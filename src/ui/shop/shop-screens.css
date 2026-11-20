@@ -1,7 +1,8 @@
 /*
  * Shop and day-result screens. Colors are tokens on :root so light and dark
- * schemes share the same layout. Motion is limited to the reduced-motion
- * fallback below; there is no decorative animation.
+ * schemes share the same layout. Motion is decorative only: transform and
+ * opacity, pointer-events: none, absolutely positioned effect layers, and no
+ * layout change. Everything is switched off under prefers-reduced-motion.
  */
 :root {
   --shop-bg: #fbf7f0;
@@ -185,6 +186,8 @@
 }
 
 .shop-screen__actions {
+  position: relative;
+  z-index: 1;
   margin-top: 16px;
 }
 
@@ -239,11 +242,535 @@
   margin: 4px 0;
 }
 
+/* ---- Effects (display only) ----
+ * `backwards` fill: the start frame applies during the delay, then the element
+ * returns to its normal style so hover and press transforms keep working. */
+
+@keyframes shop-fx-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shop-fx-slam {
+  0% { opacity: 0; transform: scale(1.6) rotate(-6deg); }
+  60% { opacity: 1; transform: scale(0.92) rotate(1deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes shop-fx-flash {
+  0% { opacity: 0.5; transform: scale(0.96); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+
+@keyframes shop-fx-pop {
+  0% { opacity: 0; transform: translate(-50%, 6px); }
+  25% { opacity: 1; transform: translate(-50%, -6px); }
+  100% { opacity: 0; transform: translate(-50%, -26px); }
+}
+
+@keyframes shop-fx-sparkle {
+  0% { opacity: 0; transform: scale(0) rotate(0deg); }
+  40% { opacity: 1; transform: scale(1.2) rotate(45deg); }
+  100% { opacity: 0; transform: scale(0.5) rotate(90deg); }
+}
+
+@keyframes shop-fx-coin-in {
+  0% { opacity: 0; transform: scale(0.2); }
+  70% { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Shop: panels stagger in; menu rows get an inline delay from ShopScreen. */
+.shop-screen--shop > .shop-screen__panel {
+  animation: shop-fx-rise 460ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.shop-screen--shop > .shop-screen__panel:nth-child(2) { animation-delay: 0ms; }
+.shop-screen--shop > .shop-screen__panel:nth-child(3) { animation-delay: 90ms; }
+.shop-screen--shop > .shop-screen__panel:nth-child(4) { animation-delay: 180ms; }
+
+.shop-screen__menu-row {
+  animation: shop-fx-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.shop-screen__menu-row:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+}
+
+.shop-screen__button {
+  transition: transform 120ms ease, box-shadow 160ms ease;
+}
+
+.shop-screen__button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+}
+
+.shop-screen__button:active:not(:disabled) {
+  transform: scale(0.94);
+  box-shadow: none;
+}
+
+/* Feedback layers on the pressed action. Positioned inside the item, so no layout shift. */
+.shop-screen__action-item {
+  position: relative;
+}
+
+.shop-fx-flash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--shop-accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: shop-fx-flash 520ms ease-out forwards;
+}
+
+.shop-fx-pop {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  font-weight: 700;
+  color: var(--shop-accent);
+  pointer-events: none;
+  opacity: 0;
+  white-space: nowrap;
+  animation: shop-fx-pop 700ms ease-out forwards;
+}
+
+/* Day result: headline slam, row reveal, count-up targets, coin sparkle, reaction dots. */
+.shop-fx-rise {
+  animation: shop-fx-rise 480ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.shop-fx-slam {
+  animation: shop-fx-slam 520ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+
+.shop-fx-money {
+  position: relative;
+}
+
+.shop-fx-sparkle {
+  position: absolute;
+  top: -6px;
+  right: -12px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6c8 0%, #f2c46d 45%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  animation: shop-fx-sparkle 800ms ease-out backwards;
+}
+
+.shop-fx-reaction {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.2em;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: var(--shop-accent);
+  pointer-events: none;
+  animation: shop-fx-coin-in 360ms ease-out backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shop-screen,
   .shop-screen * {
     transition: none !important;
     animation: none !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Decorative layers are hidden; the static text and counts remain. */
+  .shop-fx-flash,
+  .shop-fx-pop,
+  .shop-fx-sparkle,
+  .shop-fx-reaction {
+    display: none !important;
+  }
+}
+
+/* ---- End-of-day sequence (DayResultScreen). All layers are decorative:
+   absolutely positioned, pointer-events none, aria-hidden in the markup. ---- */
+
+.shop-screen--result {
+  position: relative;
+  isolation: isolate;
+}
+
+.shop-fx-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, #f08a3c 0%, #8e4a9e 50%, #1d2b64 100%);
+  background-size: 100% 200%;
+  opacity: 0;
+  animation: shop-fx-sky 1600ms ease-out both;
+}
+
+.shop-fx-noren {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  height: 52px;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, #1f2a4d 0 26px, #2e3d6b 26px 30px);
+  border-bottom: 6px solid #c8892a;
+  animation: shop-fx-noren-drop 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.shop-fx-lantern {
+  position: absolute;
+  top: 64px;
+  z-index: -1;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle, #fff3c4 0%, #ffb347 40%, rgba(255, 160, 60, 0) 72%);
+  animation:
+    shop-fx-lantern-on 500ms ease-out 800ms forwards,
+    shop-fx-lantern-flicker 1600ms ease-in-out 1300ms 3 alternate;
+}
+
+.shop-fx-lantern--left {
+  left: 14px;
+}
+
+.shop-fx-lantern--right {
+  right: 14px;
+}
+
+.shop-fx-night {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, #0a1030 0%, #1b2a5e 55%, #2a3d80 100%);
+  animation: shop-fx-night-fall 450ms ease-in both;
+}
+
+.shop-fx-moon {
+  position: absolute;
+  top: 18%;
+  right: 14%;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fffbe6 0%, #e8e2c0 70%);
+  box-shadow: 0 0 24px rgba(255, 250, 220, 0.5);
+  animation: shop-fx-moon-rise 450ms ease-out backwards;
+}
+
+.shop-fx-star {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation: shop-fx-twinkle 240ms ease-in-out backwards;
+}
+
+.shop-fx-burst {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.shop-fx-burst__coin {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6c8 0%, #f2c46d 60%, #c8892a 100%);
+  opacity: 0;
+  animation: shop-fx-burst-coin 700ms ease-out backwards;
+}
+
+.shop-fx-puff {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(150, 150, 160, 0.75) 0%, rgba(150, 150, 160, 0) 70%);
+  animation: shop-fx-puff 900ms ease-out backwards;
+}
+
+@keyframes shop-fx-sky {
+  from { background-position: 0% 0%; opacity: 0; }
+  to { background-position: 0% 100%; opacity: 0.35; }
+}
+
+@keyframes shop-fx-noren-drop {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes shop-fx-lantern-on {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes shop-fx-lantern-flicker {
+  from { opacity: 0.8; }
+  to { opacity: 1; }
+}
+
+@keyframes shop-fx-night-fall {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes shop-fx-moon-rise {
+  from { transform: translateY(60vh); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes shop-fx-twinkle {
+  0% { opacity: 0.2; }
+  50% { opacity: 1; }
+  100% { opacity: 0.5; }
+}
+
+@keyframes shop-fx-burst-coin {
+  from { transform: translate(0, 0) scale(0.4); opacity: 0; }
+  25% { opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+}
+
+@keyframes shop-fx-puff {
+  from { transform: scale(0.3); opacity: 0; }
+  40% { opacity: 0.8; }
+  to { transform: scale(2.2); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-fx-sky,
+  .shop-fx-noren,
+  .shop-fx-lantern,
+  .shop-fx-night,
+  .shop-fx-burst,
+  .shop-fx-puff {
+    display: none !important;
+  }
+}
+
+/* Customer street (decorative) is an overlay band, not a layout block.
+   Placement choice: it is absolutely positioned against the bottom edge of the
+   shop screen root and painted at z-index -1 inside the root's stacking context
+   (see .shop-screen--shop). That puts it behind the opaque panels, so it reads as
+   a background strip in the gaps, and behind the action bar (z-index 1), so the
+   buttons always stay on top. pointer-events: none keeps every click going through.
+   No measured action-bar height is needed, and the street never covers controls. */
+.shop-screen--shop {
+  position: relative;
+  isolation: isolate;
+}
+
+.shop-street {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  height: 96px;
+  container-type: inline-size;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 8px;
+  opacity: 0.9;
+  background: linear-gradient(to bottom, transparent 0 62%, rgba(120, 90, 60, 0.18) 62%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+}
+
+.shop-street__counter {
+  position: absolute;
+  left: 16cqw;
+  width: 14cqw;
+  bottom: 0;
+  height: 26px;
+  border-radius: 4px 4px 0 0;
+  background: #8a5a2b;
+}
+
+.shop-street__lane {
+  position: absolute;
+  inset: 0;
+}
+
+.shop-street__figure {
+  position: absolute;
+  left: 0;
+  bottom: 22px;
+  width: 34px;
+  height: 58px;
+  animation: shop-street-walk 8s linear infinite;
+}
+
+.shop-street__body {
+  position: absolute;
+  inset: 0;
+  animation: shop-street-bob 0.6s ease-in-out infinite alternate;
+}
+
+.shop-street__hat {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.shop-street__head {
+  position: absolute;
+  top: 14px;
+  left: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.shop-street__hair {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 9px;
+  border-radius: 50% 50% 0 0 / 70% 70% 0 0;
+}
+
+.shop-street__shirt {
+  position: absolute;
+  top: 38px;
+  left: 4px;
+  width: 26px;
+  height: 20px;
+  border-radius: 10px 10px 4px 4px;
+}
+
+.shop-street__bubble {
+  position: absolute;
+  left: 18px;
+  top: -26px;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 3px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  opacity: 0;
+  animation: shop-street-bubble 8s linear infinite;
+  animation-delay: inherit;
+}
+
+.shop-street__heart {
+  position: absolute;
+  left: 4px;
+  top: -10px;
+  color: #e5484d;
+  font-size: 15px;
+  opacity: 0;
+  animation: shop-street-heart 8s linear infinite;
+  animation-delay: inherit;
+}
+
+.shop-street__coin {
+  position: absolute;
+  bottom: 56px;
+  color: #e0a800;
+  font-size: 14px;
+  opacity: 0;
+  animation: shop-street-coin 0.9s ease-out infinite;
+}
+
+/* Rush: the lane is remounted with this class, so the cycle restarts at double speed. */
+.shop-street--rush .shop-street__figure,
+.shop-street--rush .shop-street__bubble,
+.shop-street--rush .shop-street__heart {
+  animation-duration: 4s;
+}
+
+/* Timeline (one cycle): enter from the right (3-25%), wait at the counter with
+   the order bubble (25-55%), heart pops as they leave, exit left (55-85%), then reset offstage. */
+@keyframes shop-street-walk {
+  0% { transform: translateX(104cqw); opacity: 0; }
+  3% { transform: translateX(104cqw); opacity: 1; }
+  25% { transform: translateX(var(--stop)); opacity: 1; }
+  55% { transform: translateX(var(--stop)); opacity: 1; }
+  85% { transform: translateX(-12cqw); opacity: 1; }
+  92% { transform: translateX(-12cqw); opacity: 0; }
+  100% { transform: translateX(104cqw); opacity: 0; }
+}
+
+@keyframes shop-street-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-3px); }
+}
+
+@keyframes shop-street-bubble {
+  0%, 22% { opacity: 0; transform: scale(0.6); }
+  27%, 52% { opacity: 1; transform: scale(1); }
+  57%, 100% { opacity: 0; transform: scale(0.8); }
+}
+
+@keyframes shop-street-heart {
+  0%, 52% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  56% { opacity: 1; transform: translate(0, 0) scale(1); }
+  80%, 100% { opacity: 0; transform: translate(-8px, -28px) scale(1.2); }
+}
+
+@keyframes shop-street-coin {
+  0% { opacity: 0; transform: translateY(8px) scale(0.5); }
+  30% { opacity: 1; transform: translateY(-6px) scale(1); }
+  100% { opacity: 0; transform: translateY(-30px) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-street__figure,
+  .shop-street__body,
+  .shop-street__bubble,
+  .shop-street__heart,
+  .shop-street__coin {
+    animation: none !important;
+  }
+
+  .shop-street__figure {
+    opacity: 1;
+    transform: translateX(var(--stop));
+  }
+
+  .shop-street__bubble {
+    opacity: 1;
+  }
+
+  .shop-street__heart,
+  .shop-street__coin {
+    display: none;
   }
 }

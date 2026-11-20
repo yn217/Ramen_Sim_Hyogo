@@ -1,0 +1,25 @@
+{
+  "id": "NDL011",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "asset": "assets/food/noodles/ndl001-oblique-v6.png",
+  "canvas": {
+    "width": 1536,
+    "height": 1024,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": {
+      "left": 58,
+      "top": 124,
+      "rightExclusive": 1480,
+      "bottomExclusive": 927
+    }
+  },
+  "sha256": "1ad7e77127d016d27985c699f9aee9f5263d7f9b52e9035135b3c650a7354ded",
+  "bytes": 1716110,
+  "sourceAssets": ["NDL001", "BWL017"],
+  "cameraVersion": "oblique-3q-v2",
+  "licenseStatus": "pending",
+  "notes": "Aligned fine noodle strands inspired by the user's parallel-noodle reference. Kept as a versioned draft; old noodle art remains intact."
+}

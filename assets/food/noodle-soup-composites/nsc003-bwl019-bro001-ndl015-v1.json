@@ -1,0 +1,30 @@
+{
+  "id": "NSC003",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_hero_master",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc003",
+  "sourceAssets": ["BWL019", "CMP010", "BRO009", "NDL015"],
+  "vesselId": "vessel.ivory_bowl",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO001",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v1",
+  "seed": null,
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 63, "top": 105, "rightExclusive": 1505, "bottomExclusive": 902 }
+  },
+  "bytes": 1740451,
+  "sha256": "377e81444d4d54de6324533901f86afa563105ccceabd1aa21a8cebe70782f08",
+  "reviewNotes": [
+    "One unified broth-and-noodle image; noodles are not separate from soup.",
+    "Straight parallel center strands follow the user's photo reference; the outer bowl-shaped silhouette comes from perspective.",
+    "Visual fit against BWL019 in Pixi and interactive browser review remain pending.",
+    "Draft only; release and rights approval are pending."
+  ]
+}

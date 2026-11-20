@@ -33,7 +33,7 @@ export class BasicStockRestockService {
     if (!Number.isSafeInteger(gameDay) || gameDay < 1) return { state, result: { ok: false, code: "invalid_game_day" } };
     const requirements = Object.entries(this.policy.requiredRecipeQuantities);
     const dailyKey = `basic-stock-restock:${gameDay}`;
-    const prior = state.inventory.appliedTransactions[dailyKey];
+    const prior = Object.hasOwn(state.inventory.appliedTransactions, dailyKey) ? state.inventory.appliedTransactions[dailyKey] : undefined;
     if (prior) {
       if (prior.kind !== "basic-stock-restock" || prior.gameDay !== gameDay) return { state, result: { ok: false, code: "invalid_inventory" } };
       return { state, result: { ok: true, code: "already_restocked", quantities: {} } };
@@ -65,7 +65,10 @@ export class BasicStockRestockService {
       next.inventory.quantities[id] = (next.inventory.quantities[id] ?? 0) + amount;
       next.inventory.nonTradeableQuantities[id] = (next.inventory.nonTradeableQuantities[id] ?? 0) + amount;
     }
-    next.inventory.appliedTransactions[dailyKey] = { kind: "basic-stock-restock", gameDay, quantities: { ...deficits } };
+    next.inventory.appliedTransactions = {
+      ...next.inventory.appliedTransactions,
+      [dailyKey]: { kind: "basic-stock-restock", gameDay, quantities: { ...deficits } },
+    };
     return { state: next, result: { ok: true, code: "restocked", quantities: deficits } };
   }
 }

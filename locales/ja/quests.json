@@ -1,0 +1,28 @@
+{
+  "quest": {
+    "main": {
+      "prologue": {
+        "title": "港町での出会い",
+        "description": "序章の出来事を最後まで見届けよう。"
+      },
+      "five_regions": {
+        "title": "五国をめぐる旅",
+        "description": "順番は自由。兵庫の五つの地域をすべて訪れよう。"
+      },
+      "five_region_clears": {
+        "title": "五国の挑戦を乗り越える",
+        "description": "順番は自由。五つの地域の物語を達成しよう。"
+      },
+      "five_land_entry": {
+        "title": "五国ラーメン大会へ",
+        "description": "五つの地域の物語を達成したら、ラーメンを大会に出品しよう。"
+      }
+    },
+    "cooking": {
+      "roast_onion": {
+        "title": "玉ねぎをロースト",
+        "description": "玉ねぎにローストを一度適用して、料理を試食しよう。"
+      }
+    }
+  }
+}

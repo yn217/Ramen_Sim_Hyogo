@@ -23,6 +23,10 @@ export interface QuestFacts {
 
 export interface QuestView {
   id: string;
+  titleKey: string;
+  descriptionKey: string;
+  type: QuestDefinition["type"];
+  regionId?: string;
   progress: number;
   target: number;
   status: "locked" | "available" | "active" | "complete";
@@ -31,7 +35,9 @@ export interface QuestView {
 const QUEST_TYPES = new Set<QuestDefinition["type"]>(["main", "regional", "cooking", "festival", "daily"]);
 
 export class QuestService {
-  constructor(private readonly definitions: readonly QuestDefinition[]) {
+  private readonly definitions: readonly QuestDefinition[];
+
+  constructor(definitions: readonly QuestDefinition[]) {
     if (!Array.isArray(definitions)) throw new Error("invalid_quest_catalog");
     const ids = new Set<string>();
     for (const quest of definitions) {
@@ -84,11 +90,16 @@ export class QuestService {
       if (visiting.has(id)) throw new Error("quest_dependency_cycle");
       if (visited.has(id)) return;
       visiting.add(id);
-      this.definitions.find((quest) => quest.id === id)!.prerequisiteIds.forEach(visit);
+      definitions.find((quest) => quest.id === id)!.prerequisiteIds.forEach(visit);
       visiting.delete(id);
       visited.add(id);
     };
     ids.forEach(visit);
+    this.definitions = definitions.map((quest: QuestDefinition) => ({
+      ...quest,
+      conditions: quest.conditions.map((condition) => ({ ...condition })),
+      prerequisiteIds: [...quest.prerequisiteIds],
+    }));
   }
 
   list(facts: QuestFacts, trackedQuestId: string | null = null): QuestView[] {
@@ -108,7 +119,17 @@ export class QuestService {
       }
       const unlocked = quest.prerequisiteIds.every((id) => build(this.definitions.find((item) => item.id === id)!).status === "complete");
       const status = !unlocked ? "locked" : progress === target ? "complete" : trackedQuestId === quest.id ? "active" : "available";
-      const view: QuestView = { id: quest.id, progress, target, status };
+      const regionCondition = quest.conditions.find((condition) => condition.kind === "regionVisit");
+      const view: QuestView = {
+        id: quest.id,
+        titleKey: quest.titleKey,
+        descriptionKey: quest.descriptionKey,
+        type: quest.type,
+        ...(regionCondition ? { regionId: regionCondition.regionId } : {}),
+        progress,
+        target,
+        status,
+      };
       views.set(quest.id, view);
       return view;
     };

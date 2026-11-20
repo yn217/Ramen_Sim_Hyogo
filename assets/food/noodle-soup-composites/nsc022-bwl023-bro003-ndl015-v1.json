@@ -1,0 +1,33 @@
+{
+  "id": "NSC022",
+  "version": 1,
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "licenseStatus": "pending",
+  "productionMethod": "built_in_image_generation_reference_edit_from_nsc002_bwl023_bro001_ndl015",
+  "promptDocument": "docs/assets/prompts/noodle-soup-composites.md#nsc022",
+  "sourceAssets": ["NSC002", "BWL023", "BRO003", "NDL015"],
+  "vesselId": "vessel.french_soup_plate",
+  "surfaceRegion": "main",
+  "soupVisualAssetId": "BRO003",
+  "noodleVisualAssetId": "NDL015",
+  "cameraVersion": "oblique-3q-v2",
+  "renderFitMode": "liquid-surface",
+  "seed": null,
+  "geometryMaskAssetId": "NSC002",
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": { "left": 70, "top": 126, "rightExclusive": 1490, "bottomExclusive": 887 }
+  },
+  "bytes": 1486609,
+  "sha256": "394bc5e959d29f74b9bd6ddad04ba602aa2985054bd6ba56cf8e69408f462e24",
+  "reviewNotes": [
+    "BRO003 pork-bone broth and NDL015 straight-center noodles are a single inseparable image.",
+    "Runtime uses NSC002 as the shallow-plate clipping mask; generated alpha silhouette needs visual acceptance in the composed renderer.",
+    "Draft only, release and rights approval pending."
+  ]
+}

@@ -3,6 +3,32 @@ import { expect, test } from "@playwright/test";
 const url = "/ui-preview.html?screen=storykitchen&seed=prologue&lang=ja";
 const owned = async (page: import("@playwright/test").Page, id: string) => Number(await page.locator(`[data-ingredient="${id}"]`).getAttribute("data-owned"));
 
+test("story pantry changes money or stock only after purchase confirmation", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(url);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  const stockBefore = await owned(page, "ingredient.noodles");
+  const moneyBefore = Number((await page.locator('[data-role="story.money"]').innerText()).replace(/\D/g, ""));
+
+  await page.locator('[data-role="story.buy.ingredient.noodles"]').click();
+  const dialog = page.locator('[data-role="story.purchase-confirm"]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('[data-role="story.purchase-summary"]')).toContainText("1パック");
+  expect(await owned(page, "ingredient.noodles")).toBe(stockBefore);
+  expect(Number((await page.locator('[data-role="story.money"]').innerText()).replace(/\D/g, ""))).toBe(moneyBefore);
+
+  await dialog.locator('[data-role="story.purchase-confirm.cancel"]').click();
+  await expect(dialog).toHaveCount(0);
+  expect(await owned(page, "ingredient.noodles")).toBe(stockBefore);
+
+  await page.locator('[data-role="story.buy.ingredient.noodles"]').click();
+  await page.locator('[data-role="story.purchase-confirm.accept"]').click();
+  expect(await owned(page, "ingredient.noodles")).toBe(stockBefore + 1);
+  expect(Number((await page.locator('[data-role="story.money"]').innerText()).replace(/\D/g, ""))).toBeLessThan(moneyBefore);
+  await expect(page.locator('[data-role="story.purchase-confirm"]')).toHaveCount(0);
+});
+
 test("story kitchen: rescue packs -> taste -> facts -> contest entry -> end day -> reload keeps everything", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(url);

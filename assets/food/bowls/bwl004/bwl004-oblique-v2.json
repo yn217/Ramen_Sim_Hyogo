@@ -1,0 +1,25 @@
+{
+  "id": "BWL023",
+  "status": "draft",
+  "runtimeUse": true,
+  "releaseAllowed": false,
+  "asset": "assets/food/bowls/bwl004/bwl004-oblique-v2.png",
+  "canvas": {
+    "width": 1562,
+    "height": 1007,
+    "format": "PNG RGBA",
+    "alphaBoundsThreshold": 8,
+    "alphaBounds": {
+      "left": 5,
+      "top": 86,
+      "rightExclusive": 1558,
+      "bottomExclusive": 963
+    }
+  },
+  "sha256": "7e792822481631f2e30aa6c225353af0e94a9fca2d236dfdacb79253b4d477cd",
+  "bytes": 1738945,
+  "sourceAssets": ["BWL004", "BWL017"],
+  "cameraVersion": "oblique-3q-v2",
+  "licenseStatus": "pending",
+  "notes": "Draft camera derivative of BWL004 retaining its scalloped ivory plate and gold trim. Four detached alpha components from ImageGen output were cleared while preserving the largest connected plate silhouette. Masks and fit remain provisional; top-down original is unchanged."
+}

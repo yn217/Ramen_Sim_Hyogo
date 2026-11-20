@@ -1,8 +1,38 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyTechniqueToTarget, evaluateRecipe, validateRecipe, validateRecipeUnlocks, type PrototypeCatalogue, type PrototypeRules, type PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
+import { applyTechniqueToTarget, evaluateRecipe, validateRecipe, validateRecipeUnlocks, type EvaluationResult, type PrototypeCatalogue, type PrototypeRules, type PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
 const load = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as any;
 describe("prototype cooking evaluator", () => {
+  it("executes the independent exact-score cooking contract cases", () => {
+    const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
+    const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;
+    const recipes = load("../../data/recipes/examples.prototype.json").recipes as PrototypeRecipe[];
+    const cases = load("../../data/tests/cooking-prototype-cases.json").testCases as Array<{
+      id: string;
+      kind: string;
+      recipeId: string;
+      expectedScores: EvaluationResult["scores"];
+      expectedFlavor: EvaluationResult["flavor"];
+      expectedCostCoins: number;
+    }>;
+
+    const exactScoreCases = cases.filter((entry) => entry.kind === "exact_score");
+    expect(exactScoreCases.map((entry) => entry.id).sort()).toEqual([
+      "score_clear_chicken",
+      "score_roasted_onion",
+      "score_sea_breeze",
+    ]);
+
+    for (const testCase of exactScoreCases) {
+      const recipe = recipes.find((entry) => entry.id === testCase.recipeId);
+      expect(recipe, `${testCase.id} recipe`).toBeDefined();
+      const result = evaluateRecipe(recipe!, catalogue, rules);
+      expect(result.scores, `${testCase.id} scores`).toEqual(testCase.expectedScores);
+      expect(result.flavor, `${testCase.id} flavor`).toEqual(testCase.expectedFlavor);
+      expect(result.totalIngredientCostCoins, `${testCase.id} cost`).toBe(testCase.expectedCostCoins);
+    }
+  });
+
   it("matches all three JSON fixtures", () => {
     const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
     const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;
@@ -46,6 +76,44 @@ describe("prototype cooking evaluator", () => {
     const recipe = structuredClone(load("../../data/recipes/examples.prototype.json").recipes[0]) as PrototypeRecipe;
     (recipe.slots[0]!.placement as unknown as { locked: unknown }).locked = "true";
     expect(() => validateRecipe(recipe, catalogue, rules)).toThrow("invalid_topping_placement");
+  });
+
+  it("requires a non-empty vessel id without coupling scoring to renderer support", () => {
+    const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
+    const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;
+    const recipe = structuredClone(load("../../data/recipes/examples.prototype.json").recipes[0]) as PrototypeRecipe;
+    recipe.vesselId = "  ";
+    expect(() => validateRecipe(recipe, catalogue, rules)).toThrow("invalid_vessel_id");
+  });
+
+  it("rejects ingredients assigned to the wrong recipe component", () => {
+    const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
+    const rules = load("../../data/balance/cooking-prototype-rules.json") as PrototypeRules;
+    const source = load("../../data/recipes/examples.prototype.json").recipes[2] as PrototypeRecipe;
+
+    const wrongBrothSource = structuredClone(source);
+    wrongBrothSource.broth.sourceItems[0]!.ingredientId = "ingredient.octopus";
+    expect(() => evaluateRecipe(wrongBrothSource, catalogue, rules)).toThrow("ingredient_category_mismatch:broth_source");
+
+    const wrongSeasoning = structuredClone(source);
+    wrongSeasoning.seasonings[0]!.ingredientId = "ingredient.chicken_bones";
+    expect(() => evaluateRecipe(wrongSeasoning, catalogue, rules)).toThrow("ingredient_category_mismatch:seasoning");
+
+    const wrongNoodle = structuredClone(source);
+    wrongNoodle.noodles.ingredientId = "ingredient.onion";
+    expect(() => evaluateRecipe(wrongNoodle, catalogue, rules)).toThrow("ingredient_category_mismatch:noodle");
+  });
+
+  it("rejects technique targets that violate the fixed 12-slot topping invariant", () => {
+    const catalogue = { ingredients: load("../../data/ingredients/catalog.prototype.json").ingredients, techniques: load("../../data/techniques/catalog.prototype.json").techniques } as PrototypeCatalogue;
+    const recipe = structuredClone(load("../../data/recipes/examples.prototype.json").recipes[2]) as PrototypeRecipe;
+    const shortened = structuredClone(recipe);
+    shortened.slots.pop();
+    expect(() => applyTechniqueToTarget(shortened, { kind: "topping", slotId: 0 }, "tech.roast_onion", catalogue, new Set(["AW001"]))).toThrow("topping_slots_must_be_exactly_12");
+
+    const mismatchedSlot = structuredClone(recipe);
+    mismatchedSlot.slots[0]!.slotId = 1;
+    expect(() => applyTechniqueToTarget(mismatchedSlot, { kind: "topping", slotId: 0 }, "tech.roast_onion", catalogue, new Set(["AW001"]))).toThrow("slot_id_mismatch");
   });
 
   it("derives flavor changes from the applied technique and actual quantity", () => {

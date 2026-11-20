@@ -15,7 +15,7 @@ for (const [w, h] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
     await tabs.nth(3).click();
     await expect(tabs.nth(3)).toHaveAttribute("data-state", "selected");
     await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-    await page.screenshot({ path: `docs/ui-skin/screenshots/cooking-ui2/step-tabs-${w}x${h}.png` });
+    await page.screenshot({ path: test.info().outputPath(`step-tabs-${w}x${h}.png`) });
 
     await tabs.nth(3).focus();
     await page.keyboard.press("ArrowLeft");

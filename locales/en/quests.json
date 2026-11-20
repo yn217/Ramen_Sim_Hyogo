@@ -1,0 +1,28 @@
+{
+  "quest": {
+    "main": {
+      "prologue": {
+        "title": "A Meeting in the Harbor Town",
+        "description": "See the prologue event through to its conclusion."
+      },
+      "five_regions": {
+        "title": "Journey Across the Five Regions",
+        "description": "Visit all five regions of Hyogo in any order."
+      },
+      "five_region_clears": {
+        "title": "Meet the Five Regions' Challenges",
+        "description": "Complete the stories of all five regions in any order."
+      },
+      "five_land_entry": {
+        "title": "Enter the Five Lands Ramen Contest",
+        "description": "After completing all five regional stories, submit a ramen to the contest."
+      }
+    },
+    "cooking": {
+      "roast_onion": {
+        "title": "Roast an Onion",
+        "description": "Apply the roast technique to an onion once, then taste the dish."
+      }
+    }
+  }
+}

@@ -3,13 +3,30 @@ import { expect, it } from "vitest";
 import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
 import { type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { loadPrototypeCatalog } from "../../src/systems/cooking/prototype/node-loader.js";
-import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype-cooking-save.js";
+import { MemoryPrototypeCookingSavePort, loadPrototypeCooking, savePrototypeCooking } from "../../src/systems/save/prototype-cooking-save.js";
 
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 const catalogue = loadPrototypeCatalog("data/ingredients/catalog.prototype.json", "data/techniques/catalog.prototype.json");
 const rules = json("data/balance/cooking-prototype-rules.json") as PrototypeRules;
 const recipes = json("data/recipes/examples.prototype.json").recipes as PrototypeRecipe[];
 const stock = { "ingredient.chicken_bones": 300, "ingredient.noodles": 360, "ingredient.scallion": 20, "ingredient.onion": 60, "ingredient.octopus": 30, "ingredient.salt": 2 };
+
+it("rejects whitespace-only prototype save slots at the shared save boundary", () => {
+  const port = new MemoryPrototypeCookingSavePort();
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+
+  expect(() => savePrototypeCooking(port, "  ", session.snapshot, catalogue, rules)).toThrow("save_slot_required");
+  expect(() => loadPrototypeCooking(port, "  ", rules.rulesVersion)).toThrow("save_slot_required");
+});
+
+it("rejects a null persisted prototype save record with the stable invalid-save error", () => {
+  const port = {
+    read: () => null as never,
+    write: () => undefined,
+  };
+
+  expect(() => loadPrototypeCooking(port, "null-record", rules.rulesVersion)).toThrow("invalid_cooking_save");
+});
 
 it("edits broth source, broth volume, and noodles independently with history and save restoration", () => {
   const unlocked = new Set(["PRO001", "PRO002"]);
@@ -51,6 +68,50 @@ it("edits broth source, broth volume, and noodles independently with history and
   expect(loaded.snapshot.recipe.noodles).toEqual(edited.noodles);
 });
 
+it("rejects a structurally incomplete cooking save with a stable error", () => {
+  const port = new MemoryPrototypeCookingSavePort();
+  const validSession = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  port.write("missing-inventory", {
+    schemaVersion: 3,
+    rulesVersion: rules.rulesVersion,
+    savedAt: "2026-10-21T00:00:00.000Z",
+    state: { recipe: recipes[0] } as never,
+  });
+
+  expect(() => PrototypeCookingSession.load(port, "missing-inventory", catalogue, rules, new Set(["PRO001", "PRO002"])))
+    .toThrow("invalid_cooking_save");
+
+  port.write("missing-state", {
+    schemaVersion: 3,
+    rulesVersion: rules.rulesVersion,
+    savedAt: "2026-10-21T00:00:00.000Z",
+    state: null as never,
+  });
+  expect(() => PrototypeCookingSession.load(port, "missing-state", catalogue, rules, new Set(["PRO001", "PRO002"])))
+    .toThrow("invalid_cooking_save");
+
+  port.write("malformed-recipe", {
+    schemaVersion: 3,
+    rulesVersion: rules.rulesVersion,
+    savedAt: "2026-10-21T00:00:00.000Z",
+    state: { ...validSession.snapshot, recipe: { style: "ramen" } } as never,
+  });
+  expect(() => PrototypeCookingSession.load(port, "malformed-recipe", catalogue, rules, new Set(["PRO001", "PRO002"])))
+    .toThrow("invalid_cooking_save");
+});
+
+it("rejects a blank vessel id atomically before editing or persisting the recipe", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const before = session.snapshot;
+  const malformed = structuredClone(before.recipe);
+  malformed.vesselId = " ";
+  expect(() => session.setRecipe(malformed)).toThrow("invalid_vessel_id");
+  expect(session.snapshot).toEqual(before);
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "vessel-validation");
+  expect(PrototypeCookingSession.load(port, "vessel-validation", catalogue, rules, new Set(["PRO001", "PRO002"])).snapshot).toEqual(before);
+});
+
 it("edits broth, noodles, and seasonings through category-safe atomic APIs", () => {
   const unlocked = new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]);
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked);
@@ -59,7 +120,7 @@ it("edits broth, noodles, and seasonings through category-safe atomic APIs", () 
   session.setNoodleIngredient("ingredient.noodles");
   session.addSeasoning("ingredient.salt", 1.5);
   expect(session.addSeasoning("ingredient.salt", 2).recipe.seasonings).toHaveLength(1);
-  expect(session.setSeasoningQuantity(0, 2).recipe.seasonings[0]).toEqual({ ingredientId: "ingredient.salt", quantityGrams: 2, techniqueId: "" });
+  expect(session.setSeasoningQuantity(0, 2).recipe.seasonings[0]).toEqual({ ingredientId: "ingredient.salt", quantityGrams: 2, techniqueId: "", doseMasterVersion: "seasoning-dose-0.1.0" });
   session.removeSeasoning(0);
   expect(session.snapshot.recipe.seasonings).toEqual([]);
 
@@ -76,6 +137,145 @@ it("rejects duplicate seasoning additions over the 5g total atomically", () => {
   const before = session.snapshot;
 
   expect(() => session.addSeasoning("ingredient.salt", 2.1)).toThrow("invalid_quantity");
+  expect(session.snapshot).toEqual(before);
+});
+
+it("normalizes legacy duplicate seasoning lines in one undoable explicit edit", () => {
+  const unlocked = new Set(["PRO001", "PRO002", "HA001"]);
+  const legacyRecipe = structuredClone(recipes[0]!);
+  legacyRecipe.seasonings = [
+    { ingredientId: "ingredient.salt", quantityGrams: 0.4, techniqueId: "" },
+    { ingredientId: "ingredient.salt", quantityGrams: 0.5, techniqueId: "" },
+  ];
+  const removalSession = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, unlocked);
+  const removed = removalSession.removeSeasoning(0);
+  expect(removed.recipe.seasonings).toEqual([]);
+  expect(removed.undoRecipes).toHaveLength(1);
+  removalSession.undo();
+  expect(removalSession.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+
+  const session = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, unlocked);
+
+  const edited = session.setSeasoningQuantity(1, 2);
+  expect(edited.recipe.seasonings).toEqual([{ ingredientId: "ingredient.salt", quantityGrams: 2, techniqueId: "", doseMasterVersion: "seasoning-dose-0.1.0" }]);
+  expect(edited.undoRecipes).toHaveLength(1);
+  session.undo();
+  expect(session.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+  session.redo();
+  expect(session.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
+  session.removeSeasoning(0);
+  expect(session.snapshot.recipe.seasonings).toEqual([]);
+});
+
+it("preserves all duplicate legacy grams when explicitly adding to a seasoning", () => {
+  const legacyRecipe = structuredClone(recipes[0]!);
+  legacyRecipe.seasonings = [
+    { ingredientId: "ingredient.salt", quantityGrams: 0.4, techniqueId: "" },
+    { ingredientId: "ingredient.salt", quantityGrams: 0.5, techniqueId: "" },
+  ];
+  const session = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, new Set(["PRO001", "PRO002", "HA001"]));
+  const edited = session.addSeasoning("ingredient.salt", 0.2);
+  expect(edited.recipe.seasonings).toEqual([
+    { ingredientId: "ingredient.salt", quantityGrams: 1.1, techniqueId: "", doseMasterVersion: "seasoning-dose-0.1.0" },
+  ]);
+  session.undo();
+  expect(session.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+});
+
+it("preserves a fractional seasoning through save, reload, and preview until an explicit count edit", () => {
+  const unlocked = new Set(["PRO001", "PRO002", "HA001"]);
+  const legacyRecipe = structuredClone(recipes[0]!);
+  delete legacyRecipe.seasoningDoseMasterVersion;
+  legacyRecipe.seasonings = [{ ingredientId: "ingredient.salt", quantityGrams: 0.9, techniqueId: "" }];
+  const port = new MemoryPrototypeCookingSavePort();
+  const session = new PrototypeCookingSession(legacyRecipe, stock, catalogue, rules, unlocked);
+  session.save(port, "legacy-dose");
+
+  const loaded = PrototypeCookingSession.load(port, "legacy-dose", catalogue, rules, unlocked);
+  const beforePreview = loaded.snapshot;
+  const legacyPreview = loaded.preview();
+  expect(loaded.snapshot).toEqual(beforePreview);
+  expect(loaded.snapshot.recipe.seasonings[0]?.quantityGrams).toBe(0.9);
+  expect(legacyPreview.inventory.requirements["ingredient.salt"]).toBe(0.9);
+
+  const explicitEdit = loaded.setSeasoningQuantity(0, 1);
+  expect(explicitEdit.revision).toBe(beforePreview.revision + 1);
+  expect(explicitEdit.recipe.seasonings[0]?.doseMasterVersion).toBe("seasoning-dose-0.1.0");
+  const changedPreview = loaded.preview();
+  expect(changedPreview.inventory.requirements["ingredient.salt"]).toBe(1);
+  const committed = loaded.confirmTasting("legacy-dose-taste");
+  expect(committed).toEqual(changedPreview.evaluation);
+  expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.salt"]).toBe(1);
+  loaded.confirmTasting("legacy-dose-taste");
+  expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.salt"]).toBe(1);
+  loaded.undo();
+  expect(loaded.snapshot.recipe.seasonings[0]?.doseMasterVersion).toBeUndefined();
+  expect(loaded.snapshot.recipe.seasonings[0]?.quantityGrams).toBe(0.9);
+  loaded.redo();
+  expect(loaded.snapshot.recipe.seasonings[0]?.doseMasterVersion).toBe("seasoning-dose-0.1.0");
+});
+
+it("records a new dose-master version when explicitly confirming a same-gram legacy count", () => {
+  const recipeWithoutDoseVersion = structuredClone(recipes[0]!);
+  delete recipeWithoutDoseVersion.seasoningDoseMasterVersion;
+  recipeWithoutDoseVersion.seasonings = [{ ingredientId: "ingredient.salt", quantityGrams: 1, techniqueId: "" }];
+  const session = new PrototypeCookingSession(recipeWithoutDoseVersion, stock, catalogue, rules, new Set(["PRO001", "PRO002", "HA001"]));
+
+  const migrated = session.setSeasoningQuantity(0, 1);
+  expect(migrated.revision).toBe(1);
+  expect(migrated.recipe.seasonings[0]?.quantityGrams).toBe(1);
+  expect(migrated.recipe.seasonings[0]?.doseMasterVersion).toBe("seasoning-dose-0.1.0");
+  session.undo();
+  expect(session.snapshot.recipe.seasonings[0]?.doseMasterVersion).toBeUndefined();
+});
+
+it("updates only the explicitly edited seasoning master version across undo, redo, and save", () => {
+  const extendedCatalogue = structuredClone(catalogue);
+  const salt = extendedCatalogue.ingredients.find((item) => item.id === "ingredient.salt")!;
+  extendedCatalogue.ingredients.push({ ...salt, id: "ingredient.pepper" });
+  const legacyRecipe = structuredClone(recipes[0]!);
+  delete legacyRecipe.seasoningDoseMasterVersion;
+  legacyRecipe.seasonings = [
+    { ingredientId: "ingredient.salt", quantityGrams: 0.9, techniqueId: "" },
+    { ingredientId: "ingredient.pepper", quantityGrams: 0.7, techniqueId: "", doseMasterVersion: "seasoning-dose-0.0.1" },
+  ];
+  const unlocked = new Set(["PRO001", "PRO002", "HA001"]);
+  const session = new PrototypeCookingSession(legacyRecipe, stock, extendedCatalogue, rules, unlocked);
+  const edited = session.setSeasoningQuantity(0, 1);
+  expect(edited.recipe.seasonings).toEqual([
+    { ingredientId: "ingredient.salt", quantityGrams: 1, techniqueId: "", doseMasterVersion: "seasoning-dose-0.1.0" },
+    { ingredientId: "ingredient.pepper", quantityGrams: 0.7, techniqueId: "", doseMasterVersion: "seasoning-dose-0.0.1" },
+  ]);
+  session.undo();
+  expect(session.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+  session.redo();
+  expect(session.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
+
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "mixed-seasoning-versions");
+  const restored = PrototypeCookingSession.load(port, "mixed-seasoning-versions", extendedCatalogue, rules, unlocked);
+  expect(restored.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
+  expect(restored.preview().inventory.requirements).toMatchObject({ "ingredient.salt": 1, "ingredient.pepper": 0.7 });
+
+  restored.undo();
+  expect(restored.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+  restored.save(port, "mixed-seasoning-versions");
+  const undoRestored = PrototypeCookingSession.load(port, "mixed-seasoning-versions", extendedCatalogue, rules, unlocked);
+  expect(undoRestored.snapshot.recipe.seasonings).toEqual(legacyRecipe.seasonings);
+  undoRestored.redo();
+  expect(undoRestored.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
+  undoRestored.save(port, "mixed-seasoning-versions");
+  const redoRestored = PrototypeCookingSession.load(port, "mixed-seasoning-versions", extendedCatalogue, rules, unlocked);
+  expect(redoRestored.snapshot.recipe.seasonings).toEqual(edited.recipe.seasonings);
+  expect(redoRestored.preview().inventory.requirements).toMatchObject({ "ingredient.salt": 1, "ingredient.pepper": 0.7 });
+});
+
+it("keeps revision, tasting result, and edit history unchanged when replacing a recipe with itself", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  session.confirmTasting("same-recipe-taste");
+  const before = session.snapshot;
+
+  expect(session.setRecipe(structuredClone(before.recipe))).toEqual(before);
   expect(session.snapshot).toEqual(before);
 });
 
@@ -110,6 +310,39 @@ it("plays preview then confirms a tasting with exactly one gram-based inventory 
   session.confirmTasting("taste-1");
   expect(session.snapshot.tastingHistory).toHaveLength(1);
   expect(session.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
+});
+
+it("rejects a tasting replay that reuses its transaction ID with a different improvement reason", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  session.confirmTasting("reason-bound-taste", "proto.cooking.improvement.add_aroma");
+  const committed = session.snapshot;
+
+  expect(() => session.confirmTasting("reason-bound-taste", "proto.cooking.improvement.add_texture"))
+    .toThrow("transaction_mismatch");
+  expect(session.confirmTasting("reason-bound-taste", "proto.cooking.improvement.add_aroma").scores)
+    .toEqual(committed.lastEvaluation?.scores);
+  expect(session.snapshot).toEqual(committed);
+});
+
+it.each(["finite", "unlimited"] as const)("keeps a %s tasting save recoverable when callers modify the returned evaluation", (policy) => {
+  const unlocked = new Set(["PRO001", "PRO002"]);
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked, policy);
+  const result = session.confirmTasting("isolated-result");
+  const committed = session.snapshot;
+
+  result.scores.taste += 1;
+  result.flavor.umami += 1;
+  result.topDiagnostic.axis = "caller-owned";
+  result.totalIngredientCostCoins += 1;
+
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "isolated-result");
+  const loaded = PrototypeCookingSession.load(port, "isolated-result", catalogue, rules, unlocked);
+  expect(session.snapshot).toEqual(committed);
+  expect(loaded.snapshot).toEqual(committed);
+  expect(loaded.confirmTasting("isolated-result")).toEqual(committed.lastEvaluation);
+  expect(loaded.snapshot.inventory).toEqual(committed.inventory);
+  expect(loaded.snapshot.tastingHistory).toHaveLength(1);
 });
 
 it("exposes localized tasting feedback only after confirmation without changing score or inventory", () => {
@@ -151,6 +384,27 @@ it("restores an edited recipe, consumed grams, last tasting and transaction idem
   expect(loaded.snapshot.tastingHistory[0]?.rulesVersion).toBe(rules.rulesVersion);
   expect(loaded.confirmTasting("persisted-taste").scores.taste).toBe(77);
   expect(loaded.snapshot.inventory.quantitiesGrams["ingredient.chicken_bones"]).toBe(200);
+});
+
+it("saves and restores tasting requirements for ingredient IDs matching inherited properties", () => {
+  const topping = catalogue.ingredients.find((item) => item.category === "topping")!;
+  const reservedTopping = { ...topping, id: "toString" };
+  const reservedCatalogue = { ...catalogue, ingredients: [...catalogue.ingredients, reservedTopping] };
+  const reservedRecipe = structuredClone(recipes[0]!);
+  const slotId = reservedRecipe.slots.findIndex((slot) => slot !== null);
+  const slot = reservedRecipe.slots[slotId]!;
+  reservedRecipe.slots[slotId] = { ...slot, ingredientId: reservedTopping.id, portion: slot.quantityGrams / reservedTopping.referenceQuantityGrams };
+  const unlocked = new Set(["PRO001", "PRO002", "AW001", "AW002", "HA001"]);
+  const initialStock = { ...stock, [reservedTopping.id]: slot.quantityGrams };
+  const session = new PrototypeCookingSession(reservedRecipe, initialStock, reservedCatalogue, rules, unlocked);
+
+  session.confirmTasting("reserved-ingredient-id");
+  expect(session.snapshot.inventory.quantitiesGrams.toString).toBe(0);
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "reserved-ingredient-id");
+  const restored = PrototypeCookingSession.load(port, "reserved-ingredient-id", reservedCatalogue, rules, unlocked);
+  expect(restored.snapshot.tastingHistory[0]?.evaluation).toEqual(session.snapshot.tastingHistory[0]?.evaluation);
+  expect(restored.snapshot.inventory.appliedTransactions["reserved-ingredient-id"]?.requirements.toString).toBe(slot.quantityGrams);
 });
 
 it("records same-ingredient improvement from one-press technique and preserves comparable historical evaluations", () => {
@@ -290,7 +544,7 @@ it("edits twelve topping slots, rejects a thirteenth atomically, and restores un
   emptyToppings.slots = Array.from({ length: 12 }, () => null);
   const unlocked = new Set(["PRO001", "PRO002"]);
   const session = new PrototypeCookingSession(emptyToppings, stock, catalogue, rules, unlocked);
-  for (let index = 0; index < 12; index++) session.addTopping("ingredient.scallion", 2, { x: (index % 6) / 5, y: Math.floor(index / 6) });
+  for (let index = 0; index < 12; index++) session.addTopping("ingredient.scallion", 2, { x: 0.5, y: 0.5 });
   const full = session.snapshot;
   expect(full.recipe.slots).toHaveLength(12);
   expect(full.recipe.slots.every((slot, index) => slot?.slotId === index)).toBe(true);
@@ -305,16 +559,66 @@ it("edits twelve topping slots, rejects a thirteenth atomically, and restores un
   expect(session.snapshot.recipe.slots[11]?.ingredientId).toBe("ingredient.scallion");
 
   session.setToppingQuantity(0, 4);
-  session.setToppingPlacement(0, { x: 0.2, y: 0.3, rotationDeg: 45, scale: 1.2, locked: true });
+  session.setToppingPlacement(0, { x: 0.5, y: 0.5, rotationDeg: 45, scale: 1.2, locked: true });
   const port = new MemoryPrototypeCookingSavePort();
   session.save(port, "edit-slot");
   const loaded = PrototypeCookingSession.load(port, "edit-slot", catalogue, rules, unlocked);
   expect(loaded.snapshot.recipe.slots[0]?.quantityGrams).toBe(4);
-  expect(loaded.snapshot.recipe.slots[0]?.placement).toEqual({ x: 0.2, y: 0.3, rotationDeg: 45, scale: 1.2, locked: true });
+  expect(loaded.snapshot.recipe.slots[0]?.placement).toEqual({ x: 0.5, y: 0.5, rotationDeg: 45, scale: 1.2, locked: true });
   loaded.undo();
-  expect(loaded.snapshot.recipe.slots[0]?.placement.x).toBe(0);
+  expect(loaded.snapshot.recipe.slots[0]?.placement.x).toBe(0.5);
   loaded.undo();
   expect(loaded.snapshot.recipe.slots[0]?.quantityGrams).toBe(2);
+});
+
+it("rejects a newly added topping whose visible footprint crosses the vessel without changing state", () => {
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const before = session.snapshot;
+
+  expect(() => session.addTopping("ingredient.scallion", 8, { x: 0.93, y: 0.5 })).toThrow("topping_outside_vessel");
+  expect(session.snapshot).toEqual(before);
+});
+
+it("keeps a locked topping immovable until an explicit unlock", () => {
+  const emptyToppings = structuredClone(recipes[0]!);
+  emptyToppings.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(emptyToppings, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  session.addTopping("ingredient.scallion", 8, { x: 0.5, y: 0.5 });
+  session.setToppingLocked(0, true);
+  const locked = session.snapshot;
+  const lockedPlacement = locked.recipe.slots[0]!.placement;
+
+  expect(() => session.setToppingPlacement(0, { ...lockedPlacement, x: 0.6 })).toThrow("topping_locked");
+  // A caller cannot evade the lock by combining a move with an unlock in one command.
+  expect(() => session.setToppingPlacement(0, { ...lockedPlacement, x: 0.6, locked: false })).toThrow("topping_locked");
+  expect(session.snapshot).toEqual(locked);
+
+  session.setToppingLocked(0, false);
+  expect(session.setToppingPlacement(0, { ...lockedPlacement, x: 0.6, locked: false }).recipe.slots[0]?.placement.x).toBe(0.6);
+});
+
+it("adds a topping to the divided platter's smaller garnish well using its vessel-scaled footprint", () => {
+  const platterRecipe = structuredClone(recipes[0]!);
+  platterRecipe.vesselId = "vessel.divided_platter";
+  platterRecipe.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(platterRecipe, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  const added = session.addTopping("ingredient.scallion", 8, { x: 0.8, y: 0.57 });
+  expect(added.recipe.slots[0]?.placement).toMatchObject({ x: 0.8, y: 0.57 });
+
+  const beforeInvalidPlacement = session.snapshot;
+  expect(() => session.addTopping("ingredient.scallion", 8, { x: 0.5, y: 0.5 })).toThrow("topping_outside_vessel");
+  expect(session.snapshot).toEqual(beforeInvalidPlacement);
+});
+
+it("rejects dragging an existing topping beyond the vessel without changing the recipe or edit history", () => {
+  const emptyToppings = structuredClone(recipes[0]!);
+  emptyToppings.slots = Array.from({ length: 12 }, () => null);
+  const session = new PrototypeCookingSession(emptyToppings, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
+  session.addTopping("ingredient.scallion", 8);
+  const before = session.snapshot;
+
+  expect(() => session.setToppingPlacement(0, { ...before.recipe.slots[0]!.placement, x: 0.93 })).toThrow("topping_outside_vessel");
+  expect(session.snapshot).toEqual(before);
 });
 
 it("keeps tasting commits outside recipe undo and rejects non-topping or locked additions", () => {
