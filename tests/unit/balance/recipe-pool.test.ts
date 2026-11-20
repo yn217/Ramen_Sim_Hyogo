@@ -3,7 +3,7 @@ import ingredientsJson from "../../../data/ingredients/catalog.prototype.json" w
 import techniquesJson from "../../../data/techniques/catalog.prototype.json" with { type: "json" };
 import rulesJson from "../../../data/balance/cooking-prototype-rules.json" with { type: "json" };
 import { createPrototypeCatalog, type PrototypeRules } from "../../../src/systems/cooking/prototype/index.js";
-import { generateRecipePool } from "../../../src/systems/balance/recipe-pool.js";
+import { generateRecipePool, MAX_RECIPE_POOL_SIZE } from "../../../src/systems/balance/recipe-pool.js";
 import { mulberry32 } from "../../../src/systems/balance/determinism.js";
 
 const catalogue = createPrototypeCatalog(ingredientsJson, techniquesJson);
@@ -22,6 +22,10 @@ describe("BALSIM01 recipe pool input contract", () => {
       expect(() => generate(count)).toThrow("invalid_pool_count");
     },
   );
+
+  it("rejects a safe integer above the documented operational pool limit", () => {
+    expect(() => generate(MAX_RECIPE_POOL_SIZE + 1)).toThrow("invalid_pool_count");
+  });
 
   it.each([-0.01, 1, Number.NaN, Number.POSITIVE_INFINITY])(
     "rejects random source values outside [0, 1): %s",
