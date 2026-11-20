@@ -162,6 +162,34 @@ describe("economy save: round trip", () => {
 });
 
 describe("economy save: idempotency after load", () => {
+  it.each(["", " \t "])("rejects blank phase request IDs before they enter the save", (requestId) => {
+    const start = createCalendar();
+    const rejected = advancePhase(start, { requestId, gameDay: 1, expected: "explore" });
+
+    expect(rejected).toEqual({ ok: false, state: start, reason: "invalid_request_id" });
+    expect(rejected.state).toBe(start);
+    const shop = stocked(10, 10);
+    const port = new MemoryEconomySavePort();
+    saveEconomyDayState(port, "slot", stateOf(shop, rejected.state), EXPECT, NOW);
+    expect(loadEconomyDayState(port, "slot", EXPECT, shop.money)?.calendar).toEqual(start);
+  });
+
+  it("preserves earlier phase request IDs so a delayed retry stays idempotent after load", () => {
+    const start = createCalendar();
+    const first = advancePhase(start, { requestId: "explore-request", gameDay: 1, expected: "explore" });
+    if (!first.ok) throw new Error("setup");
+    const second = advancePhase(first.state, { requestId: "research-request", gameDay: 1, expected: "research" });
+    if (!second.ok) throw new Error("setup");
+
+    const shop = stocked(10, 10);
+    const port = new MemoryEconomySavePort();
+    saveEconomyDayState(port, "slot", stateOf(shop, second.state), EXPECT, NOW);
+    const loaded = loadEconomyDayState(port, "slot", EXPECT, shop.money)!;
+    const replay = advancePhase(loaded.calendar, { requestId: "explore-request", gameDay: 1, expected: "explore" });
+
+    expect(replay).toEqual({ ok: true, state: loaded.calendar, code: "already_applied" });
+  });
+
   it("returns already_applied for the same service night after load", () => {
     const { sim, calendar, shop } = committedNight();
     const port = new MemoryEconomySavePort();
