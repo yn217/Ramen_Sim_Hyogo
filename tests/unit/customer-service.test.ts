@@ -267,3 +267,35 @@ it("rejects invalid archetypes, menu items and duplicate IDs at construction", (
   expect(() => new CustomerService(archetypes, [{ ...menu[0]!, price: -1 }])).toThrow("invalid_menu_price");
   expect(() => new CustomerService(archetypes, [{ ...menu[0]!, requirements: { noodle: -1 } }])).toThrow("invalid_menu_requirements");
 });
+
+it("keeps the validated day-planning contract when source catalogue objects are edited later", () => {
+  const sourceArchetypes = structuredClone(archetypes);
+  const sourceMenu = structuredClone(menu);
+  const service = new CustomerService(sourceArchetypes, sourceMenu);
+  const expected = plan(service, { reputation: 25 });
+
+  sourceArchetypes[0]!.weights.umami = 10_000;
+  sourceArchetypes[0]!.regionPreferences.push("new-region");
+  sourceMenu[0]!.price = Number.MAX_SAFE_INTEGER;
+  sourceMenu[0]!.score.umami = 0;
+  sourceMenu[0]!.requirements.noodle = Number.MAX_SAFE_INTEGER;
+
+  expect(plan(service, { reputation: 25 })).toEqual(expected);
+});
+
+it("keeps constructor validation authoritative when source rules change afterward", () => {
+  const rules = {
+    version: "stable-v1",
+    baseCustomers: 3,
+    maxCustomers: 3,
+    reputationPerExtraCustomer: 10,
+    fairPricePerScorePoint: 1,
+  };
+  const service = new CustomerService(archetypes, menu, rules);
+  const expected = plan(service);
+
+  rules.baseCustomers = -1;
+  rules.version = "mutated-after-validation";
+
+  expect(plan(service)).toEqual(expected);
+});
