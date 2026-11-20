@@ -24,4 +24,18 @@ describe("DialogueRunner", () => {
     expect(runner.advance()).toBeNull();
     expect(runner.isComplete).toBe(true);
   });
+
+  it("keeps the validated dialogue graph stable when its owner later edits it", () => {
+    const source: DialogueDefinition = structuredClone(dialogue);
+    const runner = new DialogueRunner(source);
+
+    const first = source.nodes[0];
+    if (first?.type === "line") first.next = "c";
+    const choice = source.nodes.find((node) => node.type === "choice");
+    if (choice?.type === "choice") choice.options[0]!.next = "c";
+    source.nodes.splice(1, 1);
+
+    expect(runner.advance()).toMatchObject({ nodeId: "choice", type: "choice" });
+    expect(runner.choose("yes")).toMatchObject({ nodeId: "b", type: "line", textKey: "b" });
+  });
 });

@@ -28,6 +28,24 @@ describe("TutorialService", () => {
     expect(service.next({ scene: "cooking" } as unknown as GameState)).toMatchObject({ id: "taste" });
   });
 
+  it("does not expose validated tutorial definitions through the next-step view", () => {
+    const service = create();
+    const visibleStep = service.next(state)!;
+
+    // A presentation consumer may annotate or mutate its view; that must not
+    // rewrite the service-owned completion contract after catalog validation.
+    visibleStep.completion.key = "event.forged";
+    visibleStep.prerequisites.push("taste");
+
+    expect(service.next(state)).toMatchObject({
+      id: "dialogue",
+      completion: { type: "event_completed", key: "event.prologue" },
+      prerequisites: [],
+    });
+    service.onEventCompleted("event.prologue");
+    expect(service.complete("dialogue", state).completedStepIds).toEqual(["dialogue"]);
+  });
+
   it("supports explicit UI-confirm steps without treating UI clicks as command completion", () => {
     const service = create([{ ...steps[2]!, prerequisites: [] }]);
     expect(service.next({ scene: "map" } as unknown as GameState)?.id).toBe("map");

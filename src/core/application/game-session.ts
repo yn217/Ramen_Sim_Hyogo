@@ -271,6 +271,9 @@ export class GameSession {
   dispatch(command: GameCommand): CommandResult {
     const dispatched = dispatch(this.state, command, this.restock, this.shopSimulation);
     if (dispatched.result.ok) {
+      if (command.type === "RETRY_RECIPE" && dispatched.result.code === "applied" && dispatched.state.recipeEditorState) {
+        this.editor = GameSession.restoreEditor(dispatched.state.recipeEditorState);
+      }
       this.state = dispatched.state;
       this.state = { ...this.state, recipeEditorState: this.editor.state };
       if (dispatched.result.code === "applied") this.tutorial?.onCommandCommitted(command);

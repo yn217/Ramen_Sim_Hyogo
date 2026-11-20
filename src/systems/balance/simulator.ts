@@ -30,7 +30,7 @@ import {
 import { DEFAULT_PRICING_RULES, ShopSimulation, validateShopState } from "../economy/shop-simulation.js";
 import type { PrototypeCatalogue, PrototypeRules } from "../cooking/prototype/index.js";
 import { fingerprint, fnv1a, mulberry32 } from "./determinism.js";
-import { generateRecipePool, toMenuItem, type PoolEntry } from "./recipe-pool.js";
+import { generateRecipePool, MAX_RECIPE_POOL_SIZE, toMenuItem, type PoolEntry } from "./recipe-pool.js";
 
 export const STRATEGY_FAIR_PRICE_TOP_MENU = "fair_price_top_menu";
 const KNOWN_STRATEGIES: readonly string[] = [STRATEGY_FAIR_PRICE_TOP_MENU];
@@ -83,6 +83,8 @@ export interface SimulationReport {
     scenarioId: string;
     seed: number;
     gameDays: number;
+    initialMoney: number;
+    scenarioFlags: string[];
     strategyId: string;
     rulesVersion: string;
     dataHash: string;
@@ -132,7 +134,7 @@ export function validateScenario(scenario: BalanceScenario): void {
 
 export function validateConfig(config: SimulationConfig): void {
   if (config.schemaVersion !== 1) throw new Error("invalid_config:schemaVersion");
-  if (!Number.isSafeInteger(config.poolSize) || config.poolSize < 1) throw new Error("invalid_config:poolSize");
+  if (!Number.isSafeInteger(config.poolSize) || config.poolSize < 1 || config.poolSize > MAX_RECIPE_POOL_SIZE) throw new Error("invalid_config:poolSize");
   if (!Array.isArray(config.scoringPortionGrid) || config.scoringPortionGrid.length === 0 || config.scoringPortionGrid.some((p) => !(Number.isFinite(p) && p > 0))) {
     throw new Error("invalid_config:scoringPortionGrid");
   }
@@ -344,6 +346,8 @@ export function runBalanceSimulation(input: BalanceSimulationInput): SimulationR
       scenarioId: scenario.id,
       seed: scenario.seed,
       gameDays: scenario.gameDays,
+      initialMoney: scenario.initialMoney,
+      scenarioFlags: [...scenario.scenarioFlags],
       strategyId: scenario.strategyId,
       rulesVersion,
       dataHash,
@@ -396,7 +400,7 @@ export function formatReportMarkdown(reports: readonly SimulationReport[]): stri
     lines.push(`| ${r.scenarioId} | ${r.seed} | ${r.measurement.gameDays} | ${r.completedDays} | ${r.softLocks} | ${r.invariantViolations} | ${r.negativeInventory} | ${r.medianMoney} | ${r.revenue} | ${r.profit} | ${r.stockoutDays} | ${r.reputation} | ${r.fame} |`);
   }
   for (const r of reports) {
-    lines.push("", `## ${r.scenarioId}`, "", `- rulesVersion: \`${r.rulesVersion}\``, `- dataHash: \`${r.measurement.dataHash}\``, `- recipesScored: ${r.recipesScored}`, `- festivalOutcomes: champion ${r.festivalOutcomes.champion}, finalist ${r.festivalOutcomes.finalist}, encouraged ${r.festivalOutcomes.encouraged}`);
+    lines.push("", `## ${r.scenarioId}`, "", `- rulesVersion: \`${r.rulesVersion}\``, `- dataHash: \`${r.measurement.dataHash}\``, `- initialMoney: ${r.measurement.initialMoney}`, `- scenarioFlags: ${r.measurement.scenarioFlags.length ? r.measurement.scenarioFlags.join(", ") : "none"}`, `- recipesScored: ${r.recipesScored}`, `- festivalOutcomes: champion ${r.festivalOutcomes.champion}, finalist ${r.festivalOutcomes.finalist}, encouraged ${r.festivalOutcomes.encouraged}`);
     lines.push(`- warnings: ${r.warnings.length ? r.warnings.join("; ") : "none"}`);
   }
   return `${lines.join("\n")}\n`;

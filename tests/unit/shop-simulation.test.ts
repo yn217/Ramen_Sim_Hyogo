@@ -90,6 +90,25 @@ describe("ShopSimulation construction and menu lines", () => {
 });
 
 describe("ShopSimulation.commit", () => {
+  it("keeps ledger feedback intact when the returned sales record is changed", () => {
+    const sim = build();
+    const start = stocked(20, 20);
+    const plan = sim.planDay({ gameDay: 1, menuRevision: 1, seed: "isolated-feedback", state: start });
+    const first = sim.commit(start, plan);
+    const committed = structuredClone(first.state);
+    const record = structuredClone(first.record);
+    expect(first.record.feedback.length).toBeGreaterThan(0);
+    first.record.feedback[0]!.textKey = "caller.changed";
+    first.record.feedback.length = 0;
+
+    expect(first.state).toEqual(committed);
+    const replay = sim.commit(first.state, plan);
+    expect(replay.code).toBe("already_applied");
+    expect(replay.record).toEqual(record);
+    replay.record.feedback.length = 0;
+    expect(first.state).toEqual(committed);
+  });
+
   it("is deterministic: same plan and state give the same outcome", () => {
     const sim = build();
     const plan = sim.planDay({ gameDay: 2, menuRevision: 1, seed: "s", state: stocked(20, 20) });

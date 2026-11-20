@@ -101,6 +101,6 @@ export class RecipeHistory {
     const before = this.get(recipeId, beforeRevision);
     const after = this.get(recipeId, afterRevision);
     if (!before || !after) throw new Error("recipe_revision_not_found");
-    return { before, after, changes: [...after.changes] };
+    return { before, after, changes: diffRecipes(before.recipe, after.recipe) };
   }
 }
