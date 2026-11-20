@@ -68,6 +68,7 @@
   "proto.palette.topping": "Toppings",
   "proto.palette.aroma": "Aroma oil",
   "proto.palette.not_ready": "coming soon",
+  "proto.palette.pending.cooking_data_missing": "Not usable yet: cooking data has not been authored.",
   "proto.palette.prev": "Prev",
   "proto.palette.next": "Next",
   "proto.play.story_choose": "Choose Story",

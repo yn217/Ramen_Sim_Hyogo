@@ -220,8 +220,8 @@ export function TastingPresentation({ recipe, reducedMotion, gauges, rank, portr
       </div>
       {rank && state.phase === "result" ? <TastingReactionStage rank={rank} /> : null}
       {flashing ? <div className="tasting-flash" aria-hidden="true" /> : null}
-      {state.phase === "result" && !reducedMotion ? <TastingFxBurst key={state.runId} /> : null}
-      {!reducedMotion ? <TastingSpriteFx key={state.runId} phase={state.phase} average={averageOf(gauges)} reducedMotion={reducedMotion} /> : null}
+      {state.phase === "result" && !reducedMotion ? <TastingFxBurst key={`burst-${state.runId}`} /> : null}
+      {!reducedMotion ? <TastingSpriteFx key={`sprite-${state.runId}`} phase={state.phase} average={averageOf(gauges)} reducedMotion={reducedMotion} /> : null}
       <div className="tasting-koharu" aria-hidden="true"><img src={portraitSrc} alt="" draggable={false} /></div>
       <p className="tasting-bubble" role="status" aria-live="polite" data-role="tasting.bubble"><strong>{speakerName}</strong><span key={line} className="tasting-bubble-line">{line}</span></p>
       <section className="tasting-result" data-role="tasting.result" data-visible={state.phase === "result"} aria-hidden={state.phase !== "result"}>

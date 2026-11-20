@@ -57,6 +57,40 @@ describe("advancePhase", () => {
     expect(again).toEqual({ ok: true, state: first.state, code: "already_applied" });
   });
 
+  it("recognizes an earlier phase request replayed after a later transition", () => {
+    const first = advancePhase(createCalendar(), { requestId: "explore-request", gameDay: 1, expected: "explore" });
+    if (!first.ok) throw new Error("expected first transition");
+    const second = advancePhase(first.state, { requestId: "research-request", gameDay: 1, expected: "research" });
+    if (!second.ok) throw new Error("expected second transition");
+
+    const replay = advancePhase(second.state, { requestId: "explore-request", gameDay: 1, expected: "explore" });
+    expect(replay).toEqual({ ok: true, state: second.state, code: "already_applied" });
+  });
+
+  it("rejects reusing an applied request ID for a different transition", () => {
+    const first = advancePhase(createCalendar(), { requestId: "reused", gameDay: 1, expected: "explore" });
+    if (!first.ok) throw new Error("expected first transition");
+
+    expect(advancePhase(first.state, { requestId: "reused", gameDay: 1, expected: "research" })).toEqual({
+      ok: false,
+      state: first.state,
+      reason: "conflict",
+    });
+  });
+
+  it("recognizes an applied phase request after its day has closed", () => {
+    const first = advancePhase(createCalendar(), { requestId: "explore-request", gameDay: 1, expected: "explore" });
+    if (!first.ok) throw new Error("expected first transition");
+    const second = advancePhase(first.state, { requestId: "research-request", gameDay: 1, expected: "research" });
+    if (!second.ok) throw new Error("expected second transition");
+    const resultState: CalendarState = { ...second.state, phase: "result", dayRecords: { 1: emptyRecord(1) } };
+    const closed = closeDay(resultState, { transactionId: "close-1", gameDay: 1 });
+    if (!closed.ok) throw new Error("expected day close");
+
+    const replay = advancePhase(closed.state, { requestId: "explore-request", gameDay: 1, expected: "explore" });
+    expect(replay).toEqual({ ok: true, state: closed.state, code: "already_applied" });
+  });
+
   it("rejects a stale expected phase without advancing", () => {
     const result = advancePhase(createCalendar(), { requestId: "x", gameDay: 1, expected: "service" });
     expect(result).toMatchObject({ ok: false, reason: "wrong_phase" });

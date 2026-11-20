@@ -18,13 +18,21 @@ export interface PrototypeTastingPreview {
 }
 
 export const createPrototypeInventory = (quantitiesGrams: MassInventory = {}): PrototypeInventoryState => ({
-  quantitiesGrams: { ...quantitiesGrams },
+  quantitiesGrams: validatedMassInventory(quantitiesGrams),
   appliedTransactions: {},
 });
 
 const fingerprint = (recipe: PrototypeRecipe): string => JSON.stringify(recipe);
 const ownQuantity = (quantities: MassInventory, ingredientId: string): number =>
   Object.hasOwn(quantities, ingredientId) ? quantities[ingredientId]! : 0;
+
+function validatedMassInventory(quantities: MassInventory): MassInventory {
+  if (!quantities || typeof quantities !== "object" || Array.isArray(quantities)) throw new Error("invalid_inventory_quantity");
+  for (const quantity of Object.values(quantities)) {
+    if (!Number.isFinite(quantity) || quantity < 0) throw new Error("invalid_inventory_quantity");
+  }
+  return { ...quantities };
+}
 
 function requirementsOf(recipe: PrototypeRecipe, catalogue?: PrototypeCatalogue): MassInventory {
   if (recipe.slots.length !== 12) throw new Error("topping_slots_must_be_exactly_12");
@@ -42,6 +50,7 @@ function requirementsOf(recipe: PrototypeRecipe, catalogue?: PrototypeCatalogue)
 }
 
 export function previewPrototypeTasting(state: PrototypeInventoryState, recipe: PrototypeRecipe, catalogue?: PrototypeCatalogue, unlimited = false): PrototypeTastingPreview {
+  validatedMassInventory(state.quantitiesGrams);
   const requirements = requirementsOf(recipe, catalogue);
   let missing: MassInventory = {};
   if (!unlimited) {
@@ -54,6 +63,8 @@ export function previewPrototypeTasting(state: PrototypeInventoryState, recipe: 
 }
 
 export function confirmPrototypeTasting(state: PrototypeInventoryState, transactionId: string, recipe: PrototypeRecipe, catalogue?: PrototypeCatalogue, unlimited = false): PrototypeInventoryState {
+  if (typeof transactionId !== "string" || !transactionId.trim()) throw new Error("transaction_id_required");
+  validatedMassInventory(state.quantitiesGrams);
   const recipeFingerprint = fingerprint(recipe);
   const previous = Object.hasOwn(state.appliedTransactions, transactionId) ? state.appliedTransactions[transactionId] : undefined;
   if (previous) {
