@@ -16,7 +16,14 @@ describe("prototype cooking evaluator", () => {
       expectedCostCoins: number;
     }>;
 
-    for (const testCase of cases.filter((entry) => entry.kind === "exact_score")) {
+    const exactScoreCases = cases.filter((entry) => entry.kind === "exact_score");
+    expect(exactScoreCases.map((entry) => entry.id).sort()).toEqual([
+      "score_clear_chicken",
+      "score_roasted_onion",
+      "score_sea_breeze",
+    ]);
+
+    for (const testCase of exactScoreCases) {
       const recipe = recipes.find((entry) => entry.id === testCase.recipeId);
       expect(recipe, `${testCase.id} recipe`).toBeDefined();
       const result = evaluateRecipe(recipe!, catalogue, rules);
