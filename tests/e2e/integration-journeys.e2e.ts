@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 /**
  * Release-readiness journeys on the real app: free cooking and story mode through the SAME kitchen screen, at the three
@@ -6,7 +6,6 @@ import { expect, test, type Page } from "@playwright/test";
  * the story save never touches the free-cooking save, tasting consumes packs once, and resume keeps everything.
  */
 const SIZES = [{ width: 1920, height: 1080 }, { width: 1600, height: 900 }, { width: 1280, height: 720 }] as const;
-const SHOTS = "docs/ui-skin/screenshots/integration";
 
 const dialogue = (page: Page) => page.locator('[data-role="story.dialogue"]');
 async function readToEnd(page: Page): Promise<void> {
@@ -36,13 +35,13 @@ async function expectInsideViewport(page: Page, selector: string): Promise<void>
 
 const KITCHEN_CONTROLS = [".kitchen-taste", ".kitchen-save", ".dish-canvas", ".ks-tabs", ".ks-nav", ".ingredient-panel"];
 
-async function checkKitchenLayout(page: Page, name: string): Promise<void> {
+async function checkKitchenLayout(page: Page, name: string, testInfo: TestInfo): Promise<void> {
   await expectNoPageScroll(page);
   for (const selector of KITCHEN_CONTROLS) await expectInsideViewport(page, selector);
-  await page.screenshot({ path: `${SHOTS}/${name}-${page.viewportSize()!.width}x${page.viewportSize()!.height}.png` });
+  await page.screenshot({ path: testInfo.outputPath(`${name}-${page.viewportSize()!.width}x${page.viewportSize()!.height}.png`) });
 }
 
-test("free cooking journey at 1920x1080, 1600x900 and 1280x720: drop lands under the pointer, taste, save, reload", async ({ page }) => {
+test("free cooking journey at 1920x1080, 1600x900 and 1280x720: drop lands under the pointer, taste, save, reload", async ({ page }, testInfo) => {
   test.setTimeout(240_000);
   await page.goto("/");
   for (const size of SIZES) {
@@ -54,7 +53,7 @@ test("free cooking journey at 1920x1080, 1600x900 and 1280x720: drop lands under
     const dish = page.locator(".dish-canvas");
     const canvas = page.locator(".dish-canvas canvas");
     await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
-    await checkKitchenLayout(page, "free-start");
+    await checkKitchenLayout(page, "free-start", testInfo);
 
     // Palette drop: the new topping's recorded placement must match where the pointer was, at every resolution.
     const bounds = (await canvas.boundingBox())!;
@@ -78,7 +77,7 @@ test("free cooking journey at 1920x1080, 1600x900 and 1280x720: drop lands under
     await expect(page.getByRole("heading", { name: "試食履歴" })).toBeVisible();
     await expectNoPageScroll(page);
     await page.getByRole("button", { name: "保存", exact: true }).click();
-    await checkKitchenLayout(page, "free-tasted");
+    await checkKitchenLayout(page, "free-tasted", testInfo);
 
     await page.reload();
     await page.locator(".mode-card-button.primary").click();
@@ -86,7 +85,7 @@ test("free cooking journey at 1920x1080, 1600x900 and 1280x720: drop lands under
   }
 });
 
-test("story journey: prologue -> map -> event -> shared kitchen (no stock) -> shop -> taste once -> reload -> resume; free save untouched", async ({ page }) => {
+test("story journey: prologue -> map -> event -> shared kitchen (no stock) -> shop -> taste once -> reload -> resume; free save untouched", async ({ page }, testInfo) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/");
@@ -149,7 +148,7 @@ test("story journey: prologue -> map -> event -> shared kitchen (no stock) -> sh
   for (const size of SIZES) {
     await page.setViewportSize(size);
     await page.waitForTimeout(400);
-    await checkKitchenLayout(page, "story-kitchen");
+    await checkKitchenLayout(page, "story-kitchen", testInfo);
   }
   await page.setViewportSize({ width: 1920, height: 1080 });
 

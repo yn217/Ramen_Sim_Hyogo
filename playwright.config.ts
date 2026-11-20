@@ -8,10 +8,10 @@ const port = Number(process.env["PW_PORT"] ?? 5199);
 const devPort = Number(process.env["PW_DEV_PORT"] ?? 5198);
 const host = "127.0.0.1";
 /**
- * Specs that open the dev-only preview pages (ui-preview.html, shop-preview.html, dialogue-preview.html). Those pages are not part of
- * the production build, so they run against the Vite dev server; every other spec runs against the production build (`vite preview`).
+ * Specs that need dev-only pages or React development diagnostics use the Vite dev server.
+ * Every other spec runs against the production build (`vite preview`).
  */
-const DEV_PAGE_SPECS = ["dialogue-preview", "shop-day", "story-kitchen", "story-map", "story-transition", "story-reward-reveal", "tasting-effect-keys", "visual-shop", "visual-skin"].map((name) => new RegExp(`${name}\.e2e\.ts$`));
+const DEV_PAGE_SPECS = ["dialogue-preview", "shop-day", "story-kitchen", "story-map", "story-transition", "story-shot-shake", "story-reward-reveal", "tasting-effect-keys", "visual-shop", "visual-skin"].map((name) => new RegExp(`${name}\.e2e\.ts$`));
 
 export default defineConfig({
   testDir: "tests/e2e",

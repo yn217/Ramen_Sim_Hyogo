@@ -7,6 +7,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AssetTool,
   inspectAssetFiles,
+  inspectCompositeTuples,
+  inspectDeclaredIntegrity,
+  parsePipelineArgs,
   parseDeclaredFormat,
   readPngHeader,
   runAssetPipeline,
@@ -145,6 +148,102 @@ describe("ASSET03 per-asset inspection", () => {
   });
 });
 
+describe("ASSET03 noodle-soup composite tuple guard", () => {
+  const tuple = { vesselId: "vessel.bowl", surfaceRegion: "main", soupVisualAssetId: "BRO001", noodleVisualAssetId: "NDL001", cameraVersion: "oblique-v1" };
+
+  it("ignores a superseded historical candidate when its replacement is active", () => {
+    expect(inspectCompositeTuples([
+      { id: "NSC001", ...tuple, runtimeUse: false, supersededByAssetId: "NSC002" },
+      { id: "NSC002", ...tuple, runtimeUse: true },
+    ])).toEqual([]);
+  });
+
+  it("fails when one tuple has multiple runtime composites", () => {
+    const findings = inspectCompositeTuples([
+      { id: "NSC001", ...tuple, runtimeUse: true },
+      { id: "NSC002", ...tuple, runtimeUse: true },
+    ]);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: "error", code: "duplicate_runtime_composite_tuple" });
+  });
+
+  it("warns about unresolved draft regeneration without failing runtime", () => {
+    const findings = inspectCompositeTuples([
+      { id: "NSC001", ...tuple, runtimeUse: false },
+      { id: "NSC002", ...tuple, runtimeUse: false },
+    ]);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: "warning", code: "duplicate_composite_tuple" });
+  });
+
+  it.each([
+    ["a self-reference", [
+      { id: "NSC001", ...tuple, runtimeUse: false, supersededByAssetId: "NSC001" },
+      { id: "NSC002", ...tuple, runtimeUse: false },
+    ]],
+    ["a two-record cycle", [
+      { id: "NSC001", ...tuple, runtimeUse: false, supersededByAssetId: "NSC002" },
+      { id: "NSC002", ...tuple, runtimeUse: false, supersededByAssetId: "NSC001" },
+    ]],
+  ])("does not hide unresolved duplicates behind %s", (_label, candidates) => {
+    const findings = inspectCompositeTuples(candidates);
+
+    expect(findings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ severity: "error", code: "cyclic_composite_supersession" }),
+      expect.objectContaining({ severity: "warning", code: "duplicate_composite_tuple" }),
+    ]));
+  });
+
+  it("keeps different surface regions and camera versions as distinct tuples", () => {
+    expect(inspectCompositeTuples([
+      { id: "NSC001", ...tuple, runtimeUse: true },
+      { id: "NSC002", ...tuple, surfaceRegion: "side", runtimeUse: true },
+      { id: "NSC003", ...tuple, cameraVersion: "oblique-v2", runtimeUse: true },
+    ])).toEqual([]);
+  });
+});
+
+describe("ASSET03 manifest content integrity", () => {
+  it("rejects a declared checksum or byte count that differs from the delivered file", () => {
+    const findings = inspectDeclaredIntegrity({
+      id: "NSC900",
+      declared: { sha256: "a".repeat(64), bytes: 100 },
+      files: [{ path: "assets/nsc900.png", sha256: "b".repeat(64), bytes: 120 }],
+    });
+    expect(findings.map((finding) => finding.code)).toEqual(["declared_sha256_mismatch", "declared_bytes_mismatch"]);
+  });
+
+  it("rejects malformed declared integrity metadata", () => {
+    const findings = inspectDeclaredIntegrity({
+      id: "NSC901",
+      declared: { sha256: "not-a-hash", bytes: -1 },
+      files: [{ path: "assets/nsc901.png", sha256: "b".repeat(64), bytes: 1 }],
+    });
+    expect(findings.map((finding) => finding.code)).toEqual(["invalid_declared_sha256", "invalid_declared_bytes"]);
+  });
+
+  it("rejects a single-file digest declaration for a multi-file deliverable", () => {
+    const findings = inspectDeclaredIntegrity({
+      id: "EFX001",
+      declared: { sha256: "a".repeat(64) },
+      files: [
+        { path: "assets/effects/efx001/frame_000.png", sha256: "b".repeat(64), bytes: 10 },
+        { path: "assets/effects/efx001/frame_001.png", sha256: "c".repeat(64), bytes: 10 },
+      ],
+    });
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: "error", code: "ambiguous_declared_sha256_scope" });
+  });
+});
+
+describe("ASSET03 pipeline CLI options", () => {
+  it("keeps alpha inspection on by default and supports a header-only mode", () => {
+    expect(parsePipelineArgs([]).includeAlphaStats).toBe(true);
+    expect(parsePipelineArgs(["--headers-only", "--root", "."]).includeAlphaStats).toBe(false);
+    expect(parsePipelineArgs(["--out-dir", "build/assets-check"]).outputDirectory).toBe("build/assets-check");
+  });
+});
+
 describe("ASSET03 pipeline on repository fixtures", () => {
   const pixelsRgba = [
     255, 0, 0, 255, 0, 255, 0, 0,
@@ -183,6 +282,27 @@ describe("ASSET03 pipeline on repository fixtures", () => {
     const result = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: root });
     expect(result.ok).toBe(false);
     expect(result.findings.some((finding) => finding.code === "dimension_mismatch" && finding.severity === "error")).toBe(true);
+  });
+
+  it("fails the pipeline when one composite tuple has multiple runtime assets", async () => {
+    const shared = { vesselId: "vessel.bowl", soupVisualAssetId: "BRO001", noodleVisualAssetId: "NDL001", cameraVersion: "oblique-v1", runtimeUse: true };
+    const root = await repo([
+      { id: "NSC101", ...shared },
+      { id: "NSC102", ...shared },
+    ], {});
+    const result = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: root, includeAlphaStats: false });
+    expect(result.ok).toBe(false);
+    expect(result.findings).toContainEqual(expect.objectContaining({ severity: "error", code: "duplicate_runtime_composite_tuple" }));
+  });
+
+  it("fails the pipeline when declared checksum and byte count do not match the file", async () => {
+    const bytes = makePng(2, 2, pixelsRgba);
+    const root = await repo([
+      { id: "NSC103", status: "draft", deliverable: "assets/nsc103.png", format: "PNG RGBA 2x2", sha256: "a".repeat(64), bytes: bytes.length },
+    ], { "assets/nsc103.png": bytes });
+    const result = await runAssetPipeline({ manifestPath: "data/assets/asset-manifest.json", repositoryRoot: root, includeAlphaStats: false });
+    expect(result.ok).toBe(false);
+    expect(result.findings).toContainEqual(expect.objectContaining({ severity: "error", code: "declared_sha256_mismatch" }));
   });
 
   it("degrades alpha decoding failures to warnings through the injected port", async () => {
@@ -254,9 +374,9 @@ describe("ASSET03 pipeline on repository fixtures", () => {
     expect(result.summary.total).toBeGreaterThan(0);
     expect(result.summary.releaseEligible).toBe(0);
     expect(errors.length).toBeGreaterThan(0);
-    expect(errors.every((finding) => finding.code === "dimension_mismatch")).toBe(true);
-    expect(errors.some((finding) => finding.id === "BWL001")).toBe(true);
-    expect(errors.some((finding) => finding.id === "CH001")).toBe(true);
+    expect(errors.some((finding) => finding.code === "dimension_mismatch" && finding.id === "BWL001")).toBe(true);
+    expect(errors.some((finding) => finding.code === "dimension_mismatch" && finding.id === "CH001")).toBe(true);
+    expect(errors.some((finding) => finding.code === "invalid_declared_sha256" && finding.id === "NSC026")).toBe(true);
     expect(AssetTool.renderPipelineMarkdown(result)).toContain("errors found");
   }, 20_000);
 });

@@ -18,7 +18,10 @@ describe("event art plan preparation", () => {
       const packet = buildEventArtPlanPacket(plan);
       expect(packet.eventId).toBe(plan.eventId);
       expect(packet.assetId).toBeNull();
+      expect(packet.promptSource).toBe(`data/assets/event-art-plans.prototype.json#${sceneId}`);
+      expect(packet.promptSourceSha256).toMatch(/^[a-f0-9]{64}$/);
       expect(packet.promptSha256).toMatch(/^[a-f0-9]{64}$/);
+      expect(packet.promptSha256).not.toBe(packet.promptSourceSha256);
       expect(packet.generationAllowed).toBe(false);
       expect(packet.blockers).toContain("no approved assetId is explicitly linked to this scene");
       expect(packet.blockers).toContain("character/reference rights are not approved");
@@ -38,6 +41,26 @@ describe("event art plan preparation", () => {
       expect.stringContaining("unknown story event EV003"),
       expect.stringContaining("narrative.cause is required"),
     ]));
+  });
+
+  it("rejects stale prompt-source pointers and fingerprints the exact revisioned prompt source", async () => {
+    const plans = await load("data/assets/event-art-plans.prototype.json");
+    const story = await load("data/events/story-events.json");
+    const manifest = await load("data/assets/asset-manifest.json");
+    const broken = structuredClone(plans.plans);
+    broken[0].promptSource = "docs/assets/prompts/events.md#EV003";
+    expect(validateEventArtPlans({ plans: broken, events: story.events, assets: manifest.assets })).toEqual(expect.arrayContaining([
+      expect.stringContaining("promptSource must identify the canonical plan entry data/assets/event-art-plans.prototype.json#PRO002_peak"),
+    ]));
+
+    const [plan] = plans.plans;
+    const packet = buildEventArtPlanPacket(plan);
+    const changed = buildEventArtPlanPacket({ ...plan, productionPrompt: `${plan.productionPrompt} Revised.` });
+    const nextRevision = buildEventArtPlanPacket({ ...plan, promptRevision: "candidate-02" });
+    expect(changed.promptSha256).not.toBe(packet.promptSha256);
+    expect(changed.promptSourceSha256).not.toBe(packet.promptSourceSha256);
+    expect(nextRevision.promptSha256).toBe(packet.promptSha256);
+    expect(nextRevision.promptSourceSha256).not.toBe(packet.promptSourceSha256);
   });
 
   it("does not approve assets without rights, an explicit asset mapping, and output evidence", async () => {
