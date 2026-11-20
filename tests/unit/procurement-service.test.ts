@@ -94,7 +94,43 @@ it("rejects invalid quantities and replays a persisted purchase without a second
   expect(replay.state.shopStocks?.onion).toBe(2);
 });
 
-it.each(["", "   ", "\t\n"]) ("rejects an empty transaction ID (%j) before idempotency lookup without mutating state", (transactionId) => {
+it("replays an idempotent receipt after its offer is retired without charging or granting stock again", () => {
+  const initial = game();
+  const service = new CatalogProcurementService();
+  const request = { transactionId: "retired-offer-buy", offerId: "onion", quantity: 2 };
+  const first = service.purchase(initial, request);
+  expect(first.result).toMatchObject({ ok: true, receipt: { cost: 6, items: [{ id: "ingredient.onion", quantity: 2 }] } });
+
+  const retired = structuredClone(first.state);
+  delete retired.catalog.offers.onion;
+  const replay = service.purchase(retired, request);
+
+  expect(replay.result).toMatchObject({ ok: true, receipt: { transactionId: request.transactionId, cost: 6, items: [{ id: "ingredient.onion", quantity: 2 }] } });
+  expect(replay.state).toBe(retired);
+  expect(replay.state.inventory).toEqual(first.state.inventory);
+  expect(replay.state.shopStocks?.onion).toBe(first.state.shopStocks?.onion);
+});
+
+it("replays a saved purchase after load when the catalog no longer contains its offer", () => {
+  const port = new MemorySavePort();
+  const session = new GameSession(game(), port);
+  const command = { type: "BUY_INGREDIENTS" as const, transactionId: "saved-retired-offer", offerId: "onion", quantity: 2 };
+
+  expect(session.dispatch(command)).toMatchObject({ ok: true, receipt: { cost: 6 } });
+  session.save();
+
+  const persisted = port.read("slot-1")!;
+  delete persisted.state.catalog.offers.onion;
+  port.write("slot-1", persisted);
+  const loaded = GameSession.load(port);
+  const beforeReplay = structuredClone(loaded.snapshot);
+
+  expect(loaded.dispatch(command)).toMatchObject({ ok: true, code: "already_applied", receipt: { cost: 6 } });
+  expect(loaded.snapshot.inventory).toEqual(beforeReplay.inventory);
+  expect(loaded.snapshot.shopStocks).toEqual(beforeReplay.shopStocks);
+});
+
+it.each(["", "   ", "\t\n", " padded "]) ("rejects an empty or padded transaction ID (%j) before idempotency lookup without mutating state", (transactionId) => {
   const initial = game();
   const service = new CatalogProcurementService();
   // Even a matching persisted key must not turn an invalid ID into a replay.

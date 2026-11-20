@@ -25,6 +25,20 @@
       "prerequisiteIds": ["quest.main.prologue"]
     },
     {
+      "id": "quest.main.five_region_clears",
+      "titleKey": "quest.main.five_region_clears.title",
+      "descriptionKey": "quest.main.five_region_clears.description",
+      "type": "main",
+      "conditions": [
+        { "kind": "eventComplete", "eventId": "AW002" },
+        { "kind": "eventComplete", "eventId": "HA002" },
+        { "kind": "eventComplete", "eventId": "SE002" },
+        { "kind": "eventComplete", "eventId": "TA002" },
+        { "kind": "eventComplete", "eventId": "TB002" }
+      ],
+      "prerequisiteIds": ["quest.main.prologue"]
+    },
+    {
       "id": "quest.cooking.roast_onion",
       "titleKey": "quest.cooking.roast_onion.title",
       "descriptionKey": "quest.cooking.roast_onion.description",
@@ -38,7 +52,7 @@
       "descriptionKey": "quest.main.five_land_entry.description",
       "type": "main",
       "conditions": [{ "kind": "contestSubmitted", "contestId": "contest.five_land" }],
-      "prerequisiteIds": ["quest.main.five_regions"]
+      "prerequisiteIds": ["quest.main.five_region_clears"]
     }
   ]
 }
