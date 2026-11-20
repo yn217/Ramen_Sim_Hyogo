@@ -47,16 +47,20 @@ const definitions = {
 it("shows explanations only after unlock and does not expose locked knowledge through search", () => {
   const service = new JournalService(definitions);
   const snapshot = state();
-  const locked = service.list(snapshot).find((entry) => entry.sourceId === "ingredient.crab")!;
+  const locked = service.list(snapshot, { kind: "ingredient" }).find((entry) => !entry.unlocked)!;
   expect(locked.unlocked).toBe(false);
+  expect(locked.id).toBe("ingredient:undiscovered:1");
+  expect(locked.sourceId).toBe("undiscovered:1");
   expect(locked.titleKey).toBe("journal.undiscovered");
   expect(locked.bodyKey).toBeUndefined();
   expect(locked.tags).toEqual([]);
-  expect(service.list(snapshot, { query: "crab" })).toEqual([]);
+  expect(service.list(snapshot, { query: "ingredient.crab" })).toEqual([]);
+  expect(JSON.stringify(locked)).not.toContain("ingredient.crab");
+  expect(JSON.stringify(locked)).not.toContain("journal.ingredient.crab");
   expect(service.list(snapshot, { query: "journal.ingredient.onion" })).toHaveLength(1);
   const regions = service.list(snapshot, { kind: "region" });
   expect(regions.find((entry) => entry.sourceId === "region.aoko")).toMatchObject({ unlocked: true, discoveredAtGameDay: 1, bodyKey: "journal.region.aoko" });
-  const undiscoveredRegion = regions.find((entry) => entry.sourceId === "region.shionagi")!;
+  const undiscoveredRegion = regions.find((entry) => !entry.unlocked)!;
   expect(undiscoveredRegion).toMatchObject({ unlocked: false, titleKey: "journal.undiscovered" });
   expect(undiscoveredRegion).not.toHaveProperty("bodyKey");
   expect(service.list(snapshot, { kind: "ingredient" }).find((entry) => entry.sourceId === "ingredient.onion")?.discoveredAtGameDay).toBe(2);
@@ -99,6 +103,65 @@ it("projects saved recipes and tasting diagnostics into searchable entries witho
   expect(tips[0]).toMatchObject({ sourceId: "draft", bodyKey: "journal.diagnostic.improve_umami", discoveredAtGameDay: 3 });
   expect(service.list(snapshot, { kind: "tip", query: "umami" })).toEqual(tips);
   expect(snapshot).toEqual(before);
+});
+
+it("compares the selected saved recipe snapshots and returns detached score data", () => {
+  const service = new JournalService(definitions);
+  const snapshot = state();
+  const original = snapshot.recipeHistory![0]!;
+  const intermediate = structuredClone(original.recipe);
+  intermediate.toppings[1] = "ingredient.crab";
+  const finalRecipe = structuredClone(original.recipe);
+  snapshot.recipeHistory = [
+    original,
+    { ...original, id: "draft@2", revision: 2, recipe: intermediate, changes: ["topping:1"] },
+    { ...original, id: "draft@3", revision: 3, recipe: finalRecipe, changes: ["topping:1"] },
+  ];
+
+  const comparison = service.compare(snapshot, "draft", 1, 3);
+  expect(comparison).toMatchObject({ beforeRevision: 1, afterRevision: 3, changes: [], beforeScore: original.score, afterScore: original.score });
+  comparison.beforeScore!.diagnostics.push("caller mutation");
+  comparison.changes.push("caller mutation");
+  expect(original.score!.diagnostics).toEqual(["improve_umami"]);
+  expect(snapshot.recipeHistory![0]!.recipe.toppings[1]).toBeNull();
+  expect(() => service.compare(snapshot, "draft", 1, 4)).toThrow("recipe_revision_not_found");
+  expect(() => service.compare(snapshot, "draft", 0, 1)).toThrow("invalid_recipe_revision");
+});
+
+it("makes recipe evaluation-rule compatibility explicit instead of assuming legacy revisions match", () => {
+  const service = new JournalService(definitions);
+  const snapshot = state();
+  const original = snapshot.recipeHistory![0]!;
+  const withVersion = (id: string, revision: number, rulesVersion?: unknown) => Object.assign(
+    { ...original, id, revision },
+    rulesVersion === undefined ? {} : { rulesVersion },
+  ) as NonNullable<GameState["recipeHistory"]>[number];
+
+  snapshot.recipeHistory = [withVersion("draft@1", 1, "cook-rules-1"), withVersion("draft@2", 2, "cook-rules-1")];
+  expect(service.compare(snapshot, "draft", 1, 2).rulesVersionStatus).toBe("same");
+
+  snapshot.recipeHistory = [withVersion("draft@1", 1, "cook-rules-1"), withVersion("draft@2", 2, "cook-rules-2")];
+  expect(service.compare(snapshot, "draft", 1, 2).rulesVersionStatus).toBe("different");
+
+  snapshot.recipeHistory = [withVersion("draft@1", 1), withVersion("draft@2", 2, "cook-rules-2")];
+  expect(service.compare(snapshot, "draft", 1, 2).rulesVersionStatus).toBe("unknown");
+
+  snapshot.recipeHistory = [withVersion("draft@1", 1, "  "), withVersion("draft@2", 2, "cook-rules-2")];
+  expect(service.compare(snapshot, "draft", 1, 2).rulesVersionStatus).toBe("unknown");
+});
+
+it("creates a fresh idempotent command for retrying a saved recipe revision", () => {
+  const service = new JournalService(definitions);
+  expect(service.retryRecipe("retry-command", "draft", 1)).toEqual({
+    type: "RETRY_RECIPE",
+    transactionId: "retry-command",
+    recipeId: "draft",
+    revision: 1,
+  });
+  expect(() => service.retryRecipe(" ", "draft", 1)).toThrow("invalid_transaction_id");
+  expect(() => service.retryRecipe(" retry-command", "draft", 1)).toThrow("invalid_transaction_id");
+  expect(() => service.retryRecipe("retry-command ", "draft", 1)).toThrow("invalid_transaction_id");
+  expect(() => service.retryRecipe("retry-command", "draft", 0)).toThrow("invalid_recipe_revision");
 });
 
 it("rejects duplicate or incomplete knowledge definitions", () => {

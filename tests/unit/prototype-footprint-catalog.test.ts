@@ -40,6 +40,15 @@ it("uses the same divided-platter topping scale for arrangement scoring as Pixi 
   expect(prototypeArrangementFootprintsFor("vessel.indigo_bowl")["ingredient.scallion"]).toBe(base);
 });
 
+it("uses ingredient-specific draft render bounds for oversized topping art", () => {
+  const scallion = prototypePlatingFootprintFor({ ingredientId: "ingredient.scallion", variantState: "sliced", visualAssetId: "TOP027" });
+  const octopus = prototypePlatingFootprintFor({ ingredientId: "ingredient.octopus", variantState: "sliced", visualAssetId: "TOP026" });
+  expect(scallion.width).toBeCloseTo(0.13);
+  expect(scallion.height).toBeCloseTo(0.13);
+  expect(octopus.width).toBeCloseTo(0.14);
+  expect(octopus.height).toBeCloseTo(0.14);
+});
+
 it("uses measured sprite alpha and prototype render bounds to prefer separated placements", () => {
   const sourceRecipe = JSON.parse(readFileSync("data/recipes/examples.prototype.json", "utf8"))
     .recipes.find((recipe: PrototypeRecipe) => recipe.id === "recipe.prototype.sea_breeze") as PrototypeRecipe;
