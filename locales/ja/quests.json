@@ -9,9 +9,13 @@
         "title": "五国をめぐる旅",
         "description": "順番は自由。兵庫の五つの地域をすべて訪れよう。"
       },
+      "five_region_clears": {
+        "title": "五国の挑戦を乗り越える",
+        "description": "順番は自由。五つの地域の物語を達成しよう。"
+      },
       "five_land_entry": {
         "title": "五国ラーメン大会へ",
-        "description": "五つの地域を訪れたら、ラーメンを大会に出品しよう。"
+        "description": "五つの地域の物語を達成したら、ラーメンを大会に出品しよう。"
       }
     },
     "cooking": {

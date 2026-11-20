@@ -8,6 +8,7 @@ import { createPrototypeCatalog, evaluateRecipe, type PrototypeRecipe, type Prot
 import {
   formatReportMarkdown,
   runBalanceSimulation,
+  validateConfig,
   validateScenario,
   type BalanceScenario,
   type SimulationConfig,
@@ -27,6 +28,12 @@ const scenarioById = (id: string): BalanceScenario => {
 const run = (scenario: BalanceScenario) => runBalanceSimulation({ catalogue, rules, config, scenario });
 
 describe("BALSIM01 determinism", () => {
+  it("rejects an operationally excessive recipe pool size at the config boundary", () => {
+    const oversized = structuredClone(config);
+    oversized.poolSize = Number.MAX_SAFE_INTEGER;
+    expect(() => validateConfig(oversized)).toThrow("invalid_config:poolSize");
+  });
+
   it("returns an identical report for the same commit, seed and rules", () => {
     const first = run(scenarioById("sim.30d.seed1"));
     const second = run(scenarioById("sim.30d.seed1"));

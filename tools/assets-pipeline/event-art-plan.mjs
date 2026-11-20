@@ -19,6 +19,9 @@ export function validateEventArtPlans({ plans, events, assets }) {
     if (typeof plan.sceneId !== "string" || !plan.sceneId.trim() || sceneIds.has(plan.sceneId)) {
       issues.push(`${base}.sceneId must be non-empty and unique`);
     } else sceneIds.add(plan.sceneId);
+    const expectedPromptSource = `data/assets/event-art-plans.prototype.json#${plan.sceneId}`;
+    if (plan.promptSource !== expectedPromptSource) issues.push(`${base}.promptSource must identify the canonical plan entry ${expectedPromptSource}`);
+    if (typeof plan.promptRevision !== "string" || !plan.promptRevision.trim()) issues.push(`${base}.promptRevision is required`);
     if (plan.assetId !== null) {
       const asset = assetById.get(plan.assetId);
       if (!asset) issues.push(`${base}.assetId references unknown manifest asset ${String(plan.assetId)}`);
@@ -45,6 +48,12 @@ export function validateEventArtPlans({ plans, events, assets }) {
 export function buildEventArtPlanPacket(plan, generationBackend = null) {
   const prompt = plan.productionPrompt.trim();
   const promptSha256 = createHash("sha256").update(prompt, "utf8").digest("hex");
+  const promptSourceSha256 = createHash("sha256").update(JSON.stringify({
+    eventId: plan.eventId,
+    sceneId: plan.sceneId,
+    promptRevision: plan.promptRevision,
+    productionPrompt: plan.productionPrompt,
+  }), "utf8").digest("hex");
   const blockers = [];
   if (!plan.assetId) blockers.push("no approved assetId is explicitly linked to this scene");
   if (plan.rightsStatus !== "approved") blockers.push("character/reference rights are not approved");
@@ -57,6 +66,7 @@ export function buildEventArtPlanPacket(plan, generationBackend = null) {
     assetId: plan.assetId,
     promptRevision: plan.promptRevision,
     promptSource: plan.promptSource,
+    promptSourceSha256,
     prompt,
     promptSha256,
     generator: plan.generator,
