@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dispatch, type GameState } from "../../../src/core/state/index.js";
 import { emptyRecipe } from "../../../src/systems/cooking/domain.js";
 import { createInventory } from "../../../src/systems/ingredients/inventory.js";
+import { loadGame, MemorySavePort, saveGame } from "../../../src/systems/save/save.js";
 
 const state = (): GameState => ({ schemaVersion: 1, contentVersion: "test", gameDay: 1, inventory: { ...createInventory(100), quantities: { pork: 1 } }, recipe: { ...emptyRecipe(), toppings: ["pork", ...Array(11).fill(null)] }, recipeRevision: 1, catalog: { offers: { pork: { id: "pork", ingredientId: "pork", unitPrice: 10 } }, ingredients: {}, techniques: {} }, tasting: {}, appliedCommands: {} });
 
@@ -25,8 +26,11 @@ describe("core state commands", () => {
     };
     delete s.catalog.offers.pork;
     const inventoryBefore = structuredClone(s.inventory);
+    const port = new MemorySavePort();
+    saveGame(port, "retired-offer", s);
+    const loaded = loadGame(port, "retired-offer", s.schemaVersion)!;
 
-    const replay = dispatch(s, { type: "BUY_INGREDIENTS", transactionId: "tx-retired", offerId: "pork", quantity: 2 });
+    const replay = dispatch(loaded, { type: "BUY_INGREDIENTS", transactionId: "tx-retired", offerId: "pork", quantity: 2 });
 
     expect(replay.result).toMatchObject({
       ok: true,
