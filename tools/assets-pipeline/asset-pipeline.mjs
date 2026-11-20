@@ -113,6 +113,86 @@ export function inspectAssetFiles({ id, deliverable, declaredFormat, files }) {
 }
 
 /**
+ * Finds duplicate vessel × surface × broth × noodle × camera composites.
+ * Explicitly superseded, non-runtime records are treated as history; unresolved
+ * duplicates are warnings, while multiple runtime candidates are errors.
+ */
+export function inspectCompositeTuples(assets) {
+  if (!Array.isArray(assets)) return [];
+  const byId = new Map(assets.filter((asset) => typeof asset?.id === "string").map((asset) => [asset.id, asset]));
+  const groups = new Map();
+  for (const asset of assets) {
+    if (typeof asset?.id !== "string" ||
+        typeof asset.vesselId !== "string" ||
+        typeof asset.soupVisualAssetId !== "string" ||
+        typeof asset.noodleVisualAssetId !== "string") continue;
+    const tuple = compositeTuple(asset);
+    const key = compositeTupleKey(tuple);
+    if (!groups.has(key)) groups.set(key, { tuple, assets: [] });
+    groups.get(key).assets.push(asset);
+  }
+
+  const findings = [];
+  for (const { tuple, assets: candidates } of groups.values()) {
+    const key = compositeTupleKey(tuple);
+    const current = candidates.filter((asset) => {
+      const replacement = typeof asset.supersededByAssetId === "string" ? byId.get(asset.supersededByAssetId) : undefined;
+      return asset.runtimeUse === true || !replacement || compositeTupleKey(compositeTuple(replacement)) !== key;
+    });
+    if (current.length < 2) continue;
+    const runtimeCandidates = current.filter((asset) => asset.runtimeUse === true);
+    const ids = current.map((asset) => asset.id).sort(compare);
+    findings.push({
+      id: ids[0],
+      path: null,
+      severity: runtimeCandidates.length > 1 ? "error" : "warning",
+      code: runtimeCandidates.length > 1 ? "duplicate_runtime_composite_tuple" : "duplicate_composite_tuple",
+      detail: `${JSON.stringify(tuple)} has unresolved candidates ${ids.join(", ")}${runtimeCandidates.length > 1 ? `; runtime candidates: ${runtimeCandidates.map((asset) => asset.id).sort(compare).join(", ")}` : ""}`,
+    });
+  }
+  return findings.sort((left, right) => compare(left.id ?? "", right.id ?? ""));
+}
+
+/** Checks manifest-declared content identity against the bytes already hashed by the report. */
+export function inspectDeclaredIntegrity({ id, declared, files }) {
+  const findings = [];
+  const add = (code, detail) => findings.push({ id: id ?? null, path: files.length === 1 ? files[0].path : null, severity: "error", code, detail });
+  if (!declared || !Array.isArray(files) || files.length === 0) return findings;
+  if (declared.sha256 != null) {
+    if (typeof declared.sha256 !== "string" || !/^[a-f\d]{64}$/i.test(declared.sha256)) {
+      add("invalid_declared_sha256", "manifest sha256 must be a 64-character hexadecimal digest");
+    } else if (files.length !== 1) {
+      add("ambiguous_declared_sha256_scope", `manifest sha256 applies to one file, but the deliverable contains ${files.length}; no aggregate-hash contract is defined`);
+    } else if (files[0].sha256.toLowerCase() !== declared.sha256.toLowerCase()) {
+      add("declared_sha256_mismatch", `manifest declares ${declared.sha256.toLowerCase()}, file hashes to ${files[0].sha256.toLowerCase()}`);
+    }
+  }
+  if (declared.bytes != null) {
+    if (!Number.isSafeInteger(declared.bytes) || declared.bytes < 0) {
+      add("invalid_declared_bytes", "manifest bytes must be a non-negative safe integer");
+    } else {
+      const actualBytes = files.reduce((sum, file) => sum + file.bytes, 0);
+      if (actualBytes !== declared.bytes) add("declared_bytes_mismatch", `manifest declares ${declared.bytes} bytes, deliverables total ${actualBytes}`);
+    }
+  }
+  return findings;
+}
+
+function compositeTuple(asset) {
+  return {
+    vesselId: asset.vesselId,
+    surfaceRegion: typeof asset.surfaceRegion === "string" ? asset.surfaceRegion : "main",
+    soupVisualAssetId: asset.soupVisualAssetId,
+    noodleVisualAssetId: asset.noodleVisualAssetId,
+    cameraVersion: typeof asset.cameraVersion === "string" ? asset.cameraVersion : "unspecified",
+  };
+}
+
+function compositeTupleKey(tuple) {
+  return tuple ? JSON.stringify([tuple.vesselId, tuple.surfaceRegion, tuple.soupVisualAssetId, tuple.noodleVisualAssetId, tuple.cameraVersion]) : "";
+}
+
+/**
  * Runs the verification pipeline. Ports:
  * - decodeAlpha(bytes) -> {width,height,alpha}: pixel decoder (default: RGBA 8-bit PNG decoder)
  * - deriveMask(alpha,width,height) -> mask | null: optional occupancy-mask derivation
@@ -129,6 +209,7 @@ export async function runAssetPipeline({ manifestPath, repositoryRoot, decodeAlp
   const report = await buildAssetReport({ manifestPath: manifestAbsolute, repositoryRoot: root });
   const findings = [];
   const assets = [];
+  findings.push(...inspectCompositeTuples(Array.isArray(manifest.assets) ? manifest.assets : []));
 
   for (const entry of report.assets) {
     const declared = entry.id ? declaredById.get(entry.id) : undefined;
@@ -158,6 +239,7 @@ export async function runAssetPipeline({ manifestPath, repositoryRoot, decodeAlp
     }
     const assetFindings = inspectAssetFiles({ id: entry.id, deliverable: entry.deliverable, declaredFormat, files: inspections });
     findings.push(...assetFindings);
+    findings.push(...inspectDeclaredIntegrity({ id: entry.id, declared, files: inspections }));
     assets.push({
       id: entry.id,
       category: entry.category,
@@ -225,6 +307,8 @@ export const AssetTool = {
   readPngHeader,
   parseDeclaredFormat,
   inspectAssetFiles,
+  inspectCompositeTuples,
+  inspectDeclaredIntegrity,
   renderPipelineMarkdown,
 };
 
@@ -249,12 +333,13 @@ async function writeReports(root, outputDirectory, result) {
   return written;
 }
 
-function parseArgs(args) {
-  const result = { manifestPath: "data/assets/asset-manifest.json", outputDirectory: null };
+export function parsePipelineArgs(args) {
+  const result = { manifestPath: "data/assets/asset-manifest.json", outputDirectory: null, includeAlphaStats: true };
   for (let index = 0; index < args.length; index += 1) {
     if (args[index] === "--root" && args[index + 1]) result.repositoryRoot = args[++index];
     else if (args[index] === "--manifest" && args[index + 1]) result.manifestPath = args[++index];
     else if (args[index] === "--out-dir" && args[index + 1]) result.outputDirectory = args[++index];
+    else if (args[index] === "--headers-only") result.includeAlphaStats = false;
     else throw new Error(`Unknown or incomplete argument: ${args[index]}`);
   }
   if (!result.repositoryRoot) result.repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -263,9 +348,9 @@ function parseArgs(args) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const options = parseArgs(process.argv.slice(2));
+    const options = parsePipelineArgs(process.argv.slice(2));
     const root = await realpath(options.repositoryRoot);
-    const result = await runAssetPipeline({ manifestPath: options.manifestPath, repositoryRoot: root });
+    const result = await runAssetPipeline({ manifestPath: options.manifestPath, repositoryRoot: root, includeAlphaStats: options.includeAlphaStats });
     if (options.outputDirectory) {
       process.stdout.write(`${(await writeReports(root, options.outputDirectory, result)).join("\n")}\n`);
     } else {
