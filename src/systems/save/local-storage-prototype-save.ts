@@ -15,12 +15,17 @@ export class LocalStoragePrototypeCookingSavePort implements PrototypeCookingSav
       throw new Error("save_storage_read_failed");
     }
     if (serialized === null) return undefined;
+    let parsed: unknown;
     try {
-      // Structural/schema/evaluation checks intentionally belong to PrototypeCookingSession.load.
-      return JSON.parse(serialized) as PrototypeCookingSaveRecord;
+      parsed = JSON.parse(serialized);
     } catch {
       throw new Error("save_json_invalid");
     }
+    // The UI checks for an existing record before calling the session loader. Reject scalar/null JSON here
+    // so a corrupt slot cannot be mistaken for an empty slot and silently replaced by a new recipe.
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid_cooking_save");
+    // Nested structure, schema, and evaluation checks belong to PrototypeCookingSession.load.
+    return parsed as PrototypeCookingSaveRecord;
   }
 
   write(slotId: string, record: PrototypeCookingSaveRecord): void {

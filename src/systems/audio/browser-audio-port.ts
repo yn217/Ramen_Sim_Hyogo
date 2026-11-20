@@ -7,7 +7,8 @@ export interface AudioElementPort {
   currentTime: number;
   play(): Promise<void> | void;
   pause(): void;
-  addEventListener(type: "ended", listener: () => void, options?: { once?: boolean }): void;
+  addEventListener(type: "ended" | "error", listener: () => void, options?: { once?: boolean }): void;
+  removeEventListener(type: "ended" | "error", listener: () => void): void;
 }
 
 export type AudioElementFactory = () => AudioElementPort;
@@ -31,6 +32,7 @@ export class BrowserAudioPlaybackPort implements AudioPlaybackPort {
     let stopped = false;
     let endedListener: (() => void) | undefined;
     let failureListener: (() => void) | undefined;
+    let failed = false;
     const notifyEnded = (): void => endedListener?.();
     const notifyFailure = (): void => failureListener?.();
     element.addEventListener("ended", notifyEnded, { once: true });
@@ -38,13 +40,26 @@ export class BrowserAudioPlaybackPort implements AudioPlaybackPort {
     const stop = (): void => {
       if (stopped) return;
       stopped = true;
+      element.removeEventListener("ended", notifyEnded);
+      element.removeEventListener("error", fail);
+      endedListener = undefined;
+      failureListener = undefined;
       try { element.pause(); } catch { /* a detached media element is already silent */ }
       try { element.currentTime = 0; } catch { /* metadata may not have loaded */ }
     };
 
+    const fail = (): void => {
+      if (stopped || failed) return;
+      failed = true;
+      notifyFailure();
+      notifyEnded();
+      stop();
+    };
+    element.addEventListener("error", fail, { once: true });
+
     try {
       const result = element.play();
-      if (result && typeof result.then === "function") void result.catch(() => { stop(); notifyFailure(); notifyEnded(); });
+      if (result && typeof result.then === "function") void result.catch(fail);
     } catch (error) {
       stop();
       throw error;
