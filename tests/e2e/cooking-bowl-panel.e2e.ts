@@ -21,8 +21,42 @@ test(`bowl panel ${w}x${h}: all registered bowls switch to a loaded vessel`, asy
     const dish = page.locator(".dish-canvas");
     await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
     await expect(dish).not.toHaveAttribute("data-vessel-error");
+    await panel.locator('.bowl-card[data-bowl="BWL004"]').click();
+    await expect(panel).toHaveCount(0);
+    await expect(undo).toBeEnabled();
+    await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
+    await expect(dish).not.toHaveAttribute("data-vessel-error");
+    await page.getByRole("button", { name: "器を変える" }).click();
+    await expect(panel.locator('.bowl-card[data-bowl="BWL004"]')).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await undo.click();
+    await page.getByRole("button", { name: "器を変える" }).click();
+    await expect(panel.locator('.bowl-card[data-bowl="BWL001"]')).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
+
+    if (w === 1280) {
+      for (const bowl of ["BWL002", "BWL003", "BWL004", "BWL005", "BWL006", "BWL008", "BWL009", "BWL010", "BWL001"]) {
+        await page.getByRole("button", { name: "器を変える" }).click();
+        await panel.locator(`.bowl-card[data-bowl="${bowl}"]`).click();
+        await expect(panel).toHaveCount(0);
+        await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
+        await expect(dish).not.toHaveAttribute("data-vessel-error");
+      }
+
+      await page.getByRole("button", { name: "器を変える" }).click();
+      await panel.locator('.bowl-card[data-bowl="BWL005"]').click();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.getByRole("button", { name: "つづきから" }).click();
+      const tutorialSkip = page.getByRole("button", { name: "スキップ", exact: true });
+      if (await tutorialSkip.isVisible().catch(() => false)) await tutorialSkip.click();
+      await expect(dish).toHaveAttribute("data-dish-assets-loaded", "true");
+      await expect(dish).not.toHaveAttribute("data-vessel-error");
+      await page.getByRole("button", { name: "器を変える" }).click();
+      await expect(panel.locator('.bowl-card[data-bowl="BWL005"]')).toHaveAttribute("aria-pressed", "true");
+      await page.keyboard.press("Escape");
+    }
 
     // Changing to the explicit tsukemen fixture changes vessel compatibility as well;
     // a ramen draft must never be silently converted by clicking a serving set.

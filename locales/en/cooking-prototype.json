@@ -159,6 +159,7 @@
   "proto.play.error.insufficient": "Some ingredients are missing. You can keep editing, but need the missing stock to taste.",
   "proto.play.error.locked": "This ingredient or technique is not available yet.",
   "proto.play.error.outside": "That position is outside the vessel's plating area. The topping was returned.",
+  "proto.play.error.vessel_arrangement": "The current toppings cannot fit this vessel. Remove a topping or choose a different vessel, then try again.",
   "proto.play.error.generic": "That action could not be completed. Check the input and try again.",
   "proto.play.error.choose_onion": "Roasting is available for onion. Select an onion topping first.",
   "proto.play.settings_open": "Settings",

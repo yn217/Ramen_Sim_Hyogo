@@ -951,13 +951,32 @@ export function CookingWorkbenchScreen() {
     const session = sessionRef.current;
     const vesselId = vesselIdForSelection(option);
     if (!session || vesselId === null) return; // unsupported bowls never touch the recipe
-    setBowlPanelOpen(false);
-    if (session.snapshot.recipe.vesselId === vesselId) return;
+    if (session.snapshot.recipe.vesselId === vesselId) {
+      setBowlPanelOpen(false);
+      return;
+    }
     try {
-      session.setRecipe({ ...session.snapshot.recipe, vesselId });
+      const vessel = prototypeVesselForId(vesselId);
+      if (!vessel) throw new Error("unknown_vessel");
+      session.setVessel(vesselId, {
+        layoutVersion: prototypeArrangementCatalog.layoutVersion,
+        mask: vessel.placementMask,
+        templates: prototypeArrangementCatalog.vessels[vesselId] ?? [],
+        score: createArrangementGeometryScore({
+          footprints: prototypeArrangementFootprintsFor(vesselId),
+          vesselMask: vessel.placementMask,
+          resolution: 48,
+          weights: prototypeFootprintCatalog.geometryLossWeights,
+        }),
+      });
       persistAndRefresh(session);
       emitFx({ type: "vessel_changed", vesselId });
-    } catch { setNotice(text("proto.play.error.generic")); }
+      setBowlPanelOpen(false);
+    } catch (error) {
+      setNotice(error instanceof Error && error.message === "no_valid_auto_arrangement"
+        ? text("proto.play.error.vessel_arrangement")
+        : text("proto.play.error.generic"));
+    }
   }, [persistAndRefresh, text]);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<ZoomLevel>(100);
