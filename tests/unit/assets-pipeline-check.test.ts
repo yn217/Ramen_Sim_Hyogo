@@ -176,6 +176,24 @@ describe("ASSET03 noodle-soup composite tuple guard", () => {
     expect(findings[0]).toMatchObject({ severity: "warning", code: "duplicate_composite_tuple" });
   });
 
+  it.each([
+    ["a self-reference", [
+      { id: "NSC001", ...tuple, runtimeUse: false, supersededByAssetId: "NSC001" },
+      { id: "NSC002", ...tuple, runtimeUse: false },
+    ]],
+    ["a two-record cycle", [
+      { id: "NSC001", ...tuple, runtimeUse: false, supersededByAssetId: "NSC002" },
+      { id: "NSC002", ...tuple, runtimeUse: false, supersededByAssetId: "NSC001" },
+    ]],
+  ])("does not hide unresolved duplicates behind %s", (_label, candidates) => {
+    const findings = inspectCompositeTuples(candidates);
+
+    expect(findings).toEqual(expect.arrayContaining([
+      expect.objectContaining({ severity: "error", code: "cyclic_composite_supersession" }),
+      expect.objectContaining({ severity: "warning", code: "duplicate_composite_tuple" }),
+    ]));
+  });
+
   it("keeps different surface regions and camera versions as distinct tuples", () => {
     expect(inspectCompositeTuples([
       { id: "NSC001", ...tuple, runtimeUse: true },
