@@ -83,6 +83,8 @@ export interface SimulationReport {
     scenarioId: string;
     seed: number;
     gameDays: number;
+    initialMoney: number;
+    scenarioFlags: string[];
     strategyId: string;
     rulesVersion: string;
     dataHash: string;
@@ -344,6 +346,8 @@ export function runBalanceSimulation(input: BalanceSimulationInput): SimulationR
       scenarioId: scenario.id,
       seed: scenario.seed,
       gameDays: scenario.gameDays,
+      initialMoney: scenario.initialMoney,
+      scenarioFlags: [...scenario.scenarioFlags],
       strategyId: scenario.strategyId,
       rulesVersion,
       dataHash,
