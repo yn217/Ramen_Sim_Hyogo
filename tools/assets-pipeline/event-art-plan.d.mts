@@ -32,6 +32,7 @@ export function buildEventArtPlanPacket(plan: EventArtPlan, generationBackend?: 
   assetId: string | null;
   promptRevision: string;
   promptSource: string;
+  promptSourceSha256: string;
   prompt: string;
   promptSha256: string;
   generator: string | null;

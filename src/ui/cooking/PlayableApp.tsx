@@ -43,7 +43,15 @@ import { getSlotGridDestination } from "./slot-grid-navigation.js";
 import { IngredientPalette, type PaletteCardView } from "./IngredientPalette.js";
 import { paletteItems, type PaletteCategoryId } from "./palette-view-model.js";
 import { StepTabs } from "./StepTabs.js";
-import { BowlInfoPanel, BowlStage, CharacterSidebar, FlavorMemoPanel, GamePanelFrame, GameTopNav, MockFrame, IngredientCardGrid, RecipeSummaryPanel, UsedIngredientGrid } from "./CookingScreenParts.js";
+import {
+  BowlStage,
+  CharacterSidebar,
+  GamePanelFrame,
+  GameTopNav,
+  MockFrame,
+  RecipeSummaryPanel,
+  UsedIngredientGrid,
+} from "./CookingScreenParts.js";
 import { NineSliceFrame } from "../skin/primitives.js";
 import { FlatGauge, MockActionButton } from "./MockControls.js";
 import { SeasoningPanel, ToolButton, type SeasoningChoice } from "./KitchenParts.js";

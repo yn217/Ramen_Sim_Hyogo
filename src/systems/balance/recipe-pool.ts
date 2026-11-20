@@ -38,6 +38,9 @@ export interface PoolEntry {
 
 type Rng = () => number;
 
+/** The checked-in simulation uses 200 candidates; cap public requests at 5x that size. */
+export const MAX_RECIPE_POOL_SIZE = 1_000;
+
 const pick = <T>(items: readonly T[], rng: Rng): T => {
   if (items.length === 0) throw new Error("empty_pick_source");
   return items[Math.floor(rng() * items.length)]!;
@@ -163,15 +166,24 @@ export function generateRecipePool(
   rng: Rng,
   portionGrid: readonly number[],
 ): PoolEntry[] {
+  // This is a public generator as well as a simulator helper. Validate before
+  // entering the loop so Infinity/fractional counts cannot hang or silently
+  // produce a pool whose length differs from the requested count.
+  if (!Number.isSafeInteger(count) || count < 0 || count > MAX_RECIPE_POOL_SIZE) throw new Error("invalid_pool_count");
   for (const category of ["broth_source", "noodle", "seasoning", "topping"]) {
     if (idsByCategory(catalogue, category).length === 0) throw new Error(`pool_requires_category:${category}`);
   }
   if (portionGrid.length === 0 || portionGrid.some((portion) => !Number.isFinite(portion) || portion <= 0)) {
     throw new Error("invalid_portion_grid");
   }
+  const checkedRng: Rng = () => {
+    const value = rng();
+    if (!Number.isFinite(value) || value < 0 || value >= 1) throw new Error("invalid_pool_random_value");
+    return value;
+  };
   const entries: PoolEntry[] = [];
   for (let index = 0; index < count; index++) {
-    const recipe = buildRecipe(index, catalogue, rng, portionGrid);
+    const recipe = buildRecipe(index, catalogue, checkedRng, portionGrid);
     const evaluation = evaluateRecipe(recipe, catalogue, rules);
     const toppingPortions = recipe.slots.reduce((sum, slot) => sum + (slot ? slot.portion : 0), 0);
     const wholePortions = portionGrid.every((portion) => Number.isSafeInteger(portion));

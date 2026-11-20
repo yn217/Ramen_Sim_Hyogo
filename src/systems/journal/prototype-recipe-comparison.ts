@@ -21,6 +21,15 @@ export function comparePrototypeTastings(
   if (before.recipeId !== after.recipeId) throw new Error("recipe_id_mismatch");
 
   const sameRulesVersion = before.rulesVersion === after.rulesVersion;
+  // changesFromPrevious belongs to the preceding tasting, which may not be
+  // the entry selected as `before` (and may no longer exist in retained history).
+  const changes: string[] = [];
+  for (const field of ["broth", "noodles", "seasonings", "vesselId"] as const) {
+    if (JSON.stringify(before.recipe[field]) !== JSON.stringify(after.recipe[field])) changes.push(field);
+  }
+  for (let i = 0; i < 12; i++) {
+    if (JSON.stringify(before.recipe.slots[i]) !== JSON.stringify(after.recipe.slots[i])) changes.push(`slot:${i}`);
+  }
   const scoreDeltas = sameRulesVersion
     ? Object.fromEntries(Object.keys(before.evaluation.scores).map((key) => {
       const axis = key as keyof typeof before.evaluation.scores;
@@ -31,7 +40,7 @@ export function comparePrototypeTastings(
   return {
     before: structuredClone(before),
     after: structuredClone(after),
-    changes: [...after.changesFromPrevious],
+    changes,
     sameRulesVersion,
     ...(scoreDeltas ? { scoreDeltas } : {}),
   };

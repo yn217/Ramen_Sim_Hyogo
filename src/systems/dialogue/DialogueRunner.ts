@@ -10,9 +10,10 @@ export class DialogueRunner {
   private auto = false;
   private ended = false;
 
-  constructor(private readonly dialogue: DialogueDefinition) {
-    this.nodes = new Map(dialogue.nodes.map((node) => [node.id, node]));
-    this.nodeId = dialogue.startNode;
+  constructor(dialogue: DialogueDefinition) {
+    const snapshot = structuredClone(dialogue);
+    this.nodes = new Map(snapshot.nodes.map((node) => [node.id, node]));
+    this.nodeId = snapshot.startNode;
     this.assertNode(this.nodeId);
   }
 

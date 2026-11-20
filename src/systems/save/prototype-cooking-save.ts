@@ -53,10 +53,10 @@ export function loadPrototypeCooking(
 ): PrototypeCookingSaveRecord {
   if (!slotId.trim()) throw new Error("save_slot_required");
   const record = port.read(slotId);
-  if (!record) throw new Error("save_not_found");
+  if (record === undefined) throw new Error("save_not_found");
   // Check the raw persisted shape before accessing nested state during migration.
   // Storage adapters can return malformed data despite the static port type.
-  if (typeof record !== "object" || Array.isArray(record) ||
+  if (record === null || typeof record !== "object" || Array.isArray(record) ||
       !record.state || typeof record.state !== "object" || Array.isArray(record.state)) {
     throw new Error("invalid_cooking_save");
   }
