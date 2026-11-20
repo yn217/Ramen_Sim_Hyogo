@@ -8,9 +8,9 @@ export function loadVendorOffers(source: unknown, knownIngredientIds: ReadonlySe
   for (const [index, value] of source.entries()) {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`invalid_vendor_offer:${index}`);
     const item = value as Record<string, unknown>;
-    if (typeof item.id !== "string" || !item.id.trim() || Object.hasOwn(offers, item.id) ||
-      typeof item.vendorId !== "string" || !item.vendorId.trim() ||
-      typeof item.ingredientId !== "string" || !knownIngredientIds.has(item.ingredientId) ||
+    if (typeof item.id !== "string" || !item.id.trim() || item.id.trim() !== item.id || item.id === "__proto__" || Object.hasOwn(offers, item.id) ||
+      typeof item.vendorId !== "string" || !item.vendorId.trim() || item.vendorId.trim() !== item.vendorId ||
+      typeof item.ingredientId !== "string" || item.ingredientId === "__proto__" || !knownIngredientIds.has(item.ingredientId) ||
       !Number.isSafeInteger(item.unitPrice) || (item.unitPrice as number) < 0 ||
       (item.stock !== undefined && item.stock !== null && (!Number.isSafeInteger(item.stock) || (item.stock as number) < 0)) ||
       (item.available !== undefined && typeof item.available !== "boolean") ||

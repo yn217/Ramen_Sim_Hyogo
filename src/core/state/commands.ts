@@ -26,10 +26,7 @@ const procurement = new CatalogProcurementService();
 
 export function dispatch(state: GameState, command: GameCommand, restock?: BasicStockRestockService, service?: ShopSimulation): { state: GameState; result: CommandResult } {
   const key = command.transactionId;
-  const trimmedKey = key.trim();
-  if (!trimmedKey || (command.type === "RETRY_RECIPE" && trimmedKey !== key)) {
-    return { state, result: failure("invalid_transaction_id") };
-  }
+  if (typeof key !== "string" || key.length === 0 || key.trim() !== key) return { state, result: failure("invalid_transaction_id") };
   const previous = Object.hasOwn(state.appliedCommands, key) ? state.appliedCommands[key] : undefined;
   const fingerprint = JSON.stringify(command);
   if (previous) {

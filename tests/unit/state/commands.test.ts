@@ -43,4 +43,14 @@ describe("core state commands", () => {
     expect(result.result).toMatchObject({ ok: false, code: "insufficient_inventory:pork" });
     expect(result.state).toEqual(before);
   });
+
+  it("rejects padded transaction IDs before they can create an unsaveable purchase", () => {
+    const before = state();
+    const result = dispatch(before, { type: "BUY_INGREDIENTS", transactionId: " padded-tx ", offerId: "pork", quantity: 1 });
+
+    expect(result.result).toEqual({ ok: false, code: "invalid_transaction_id", events: [] });
+    expect(result.state).toBe(before);
+    expect(before.inventory.money).toBe(100);
+    expect(Object.keys(before.inventory.appliedTransactions)).toEqual([]);
+  });
 });
