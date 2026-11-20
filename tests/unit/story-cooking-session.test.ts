@@ -90,6 +90,19 @@ describe("StoryCookingSession (single story save, finite stock)", () => {
     expect(port.stock()["ingredient.noodles"]).toBe(5);
   });
 
+  it("does not commit or consume stock when a padded story-tasting ID fails save validation", () => {
+    const savePort = new MemorySavePort();
+    const port = seededPort(savePort);
+    const kitchen = open(deps(port, PROLOGUE));
+    const beforeRecord = JSON.stringify(record(savePort));
+    const beforeKitchen = structuredClone(kitchen.snapshot);
+
+    expect(kitchen.confirmTasting(" padded-story-taste ")).toEqual({ ok: false, reason: "invalid_save_record" });
+    expect(JSON.stringify(record(savePort))).toBe(beforeRecord);
+    expect(port.stock()["ingredient.noodles"]).toBe(5);
+    expect(kitchen.snapshot).toEqual(beforeKitchen);
+  });
+
   it("refuses to taste without enough packs and changes nothing", () => {
     const savePort = new MemorySavePort();
     const port = seededPort(savePort, { "ingredient.chicken_bones": 1, "ingredient.noodles": 0, "ingredient.scallion": 1 });

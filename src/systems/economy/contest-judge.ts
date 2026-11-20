@@ -176,9 +176,11 @@ const cloneResult = (result: ContestResult, replayed: boolean): ContestResult =>
 /** Stateful wrapper that makes submissions idempotent per submissionId. */
 export class ContestJudge {
   private readonly submissions = new Map<string, StoredSubmission>();
+  private readonly definition: ContestDefinition;
 
-  constructor(private readonly definition: ContestDefinition) {
-    validateContestDefinition(definition);
+  constructor(definition: ContestDefinition) {
+    this.definition = structuredClone(definition);
+    validateContestDefinition(this.definition);
   }
 
   submit(submission: ContestSubmission): ContestResult {

@@ -206,18 +206,25 @@ function contextualPreference(archetype: CustomerArchetype, item: MenuItem, cont
 }
 
 export class CustomerService {
+  private readonly archetypes: readonly CustomerArchetype[];
+  private readonly menu: readonly MenuItem[];
+  private readonly rules: CustomerRules;
+
   constructor(
-    private readonly archetypes: readonly CustomerArchetype[],
-    private readonly menu: readonly MenuItem[],
-    private readonly rules: CustomerRules = DEFAULT_CUSTOMER_RULES,
+    archetypes: readonly CustomerArchetype[],
+    menu: readonly MenuItem[],
+    rules: CustomerRules = DEFAULT_CUSTOMER_RULES,
   ) {
-    validateRules(rules);
-    const archetypeIds = new Set(archetypes.map((archetype) => archetype.id));
-    if (archetypeIds.size !== archetypes.length) throw new Error("duplicate_archetype_id");
-    archetypes.forEach(validateArchetype);
-    const recipeIds = new Set(menu.map((item) => item.recipeId));
-    if (recipeIds.size !== menu.length) throw new Error("duplicate_menu_recipe_id");
-    menu.forEach(validateMenuItem);
+    this.archetypes = structuredClone(archetypes);
+    this.menu = structuredClone(menu);
+    this.rules = structuredClone(rules);
+    validateRules(this.rules);
+    const archetypeIds = new Set(this.archetypes.map((archetype) => archetype.id));
+    if (archetypeIds.size !== this.archetypes.length) throw new Error("duplicate_archetype_id");
+    this.archetypes.forEach(validateArchetype);
+    const recipeIds = new Set(this.menu.map((item) => item.recipeId));
+    if (recipeIds.size !== this.menu.length) throw new Error("duplicate_menu_recipe_id");
+    this.menu.forEach(validateMenuItem);
   }
 
   planDay(input: { gameDay: number; menuRevision: number; seed: string; reputation?: number; context?: ServiceContext }): ServiceDayPlan {
@@ -260,7 +267,7 @@ export class CustomerService {
     const transactionId = `service:${plan.gameDay}:${plan.menuRevision}:${plan.seed}`;
     const existing = state.serviceDays[plan.gameDay];
     if (existing) {
-      if (existing.transactionId === transactionId) return { state, result: existing, code: "already_applied" };
+      if (existing.transactionId === transactionId) return { state, result: structuredClone(existing), code: "already_applied" };
       throw new Error("day_already_committed");
     }
 
@@ -323,6 +330,6 @@ export class CustomerService {
       reputation: Math.max(0, state.reputation + reputationDelta),
       serviceDays: { ...state.serviceDays, [plan.gameDay]: result },
     };
-    return { state: nextState, result, code: "applied" };
+    return { state: nextState, result: structuredClone(result), code: "applied" };
   }
 }

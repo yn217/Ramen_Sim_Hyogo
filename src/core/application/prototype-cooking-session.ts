@@ -57,11 +57,18 @@ export class PrototypeCookingSession {
     const record = loadPrototypeCooking(port, slotId, rules.rulesVersion);
     const storedState = record.state;
     if (!isPrototypeCookingSnapshotShape(storedState)) throw new Error("invalid_cooking_save");
-    const storedPolicy = record.state.inventoryPolicy ?? "finite";
-    const restoredPolicy = inventoryPolicy ?? storedPolicy;
-    const session = new PrototypeCookingSession(record.state.recipe, record.state.inventory.quantitiesGrams, catalogue, rules, unlockedEventIds, restoredPolicy);
-    session.restore({ ...record.state, inventoryPolicy: restoredPolicy, tastingHistory: record.state.tastingHistory ?? [], undoRecipes: record.state.undoRecipes ?? [], redoRecipes: record.state.redoRecipes ?? [] });
-    return session;
+    try {
+      const storedPolicy = record.state.inventoryPolicy ?? "finite";
+      const restoredPolicy = inventoryPolicy ?? storedPolicy;
+      const session = new PrototypeCookingSession(record.state.recipe, record.state.inventory.quantitiesGrams, catalogue, rules, unlockedEventIds, restoredPolicy);
+      session.restore({ ...record.state, inventoryPolicy: restoredPolicy, tastingHistory: record.state.tastingHistory ?? [], undoRecipes: record.state.undoRecipes ?? [], redoRecipes: record.state.redoRecipes ?? [] });
+      return session;
+    } catch (error) {
+      // Persisted JSON can pass the outer object check while omitting nested recipe fields.
+      // Normalize runtime shape failures at the save boundary; preserve deliberate domain errors.
+      if (error instanceof TypeError) throw new Error("invalid_cooking_save");
+      throw error;
+    }
   }
 
   get snapshot(): PrototypeCookingSnapshot { return structuredClone(this.state); }
@@ -400,7 +407,7 @@ export class PrototypeCookingSession {
       tastingHistory = [...tastingHistory, entry];
     }
     this.state = { ...this.state, inventory, lastEvaluation: evaluation, tastingHistory };
-    return evaluation;
+    return structuredClone(evaluation);
   }
 
   tastingFeedback(options: { customerPreference?: PreferenceProfile; policies?: TasteFeedbackPolicies } = {}): TasteFeedback {

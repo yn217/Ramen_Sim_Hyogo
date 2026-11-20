@@ -1,5 +1,8 @@
 import type { GameState } from "../../core/state/types.js";
+import type { GameCommand } from "../../core/state/commands.js";
 import type { RecipeHistoryEntry } from "../cooking/history/recipe-history.js";
+import { diffRecipes } from "../cooking/history/recipe-diff.js";
+import type { TasteScore } from "../cooking/domain.js";
 
 export type JournalKind = "recipe" | "ingredient" | "technique" | "region" | "tip";
 
@@ -34,6 +37,16 @@ export interface JournalEntry {
   bodyKey?: string;
   tags: string[];
   relatedLinks: JournalLink[];
+}
+
+export interface JournalRecipeComparison {
+  beforeRevision: number;
+  afterRevision: number;
+  changes: string[];
+  /** Older saved history may not carry evaluator provenance, so absence is not assumed to mean a match. */
+  rulesVersionStatus: "same" | "different" | "unknown";
+  beforeScore?: TasteScore;
+  afterScore?: TasteScore;
 }
 
 export interface JournalFilter {
@@ -72,9 +85,9 @@ export class JournalService {
     const recipeHistory = state.recipeHistory ?? [];
     const regionIds = new Set(this.regions.map((region) => region.id));
     const entries: JournalEntry[] = [
-      ...this.ingredients.map((definition) => knowledgeEntry("ingredient", definition, unlockedIngredients.has(definition.id), state.storyProgress?.ingredientUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => recipeUsesIngredient(entry, definition.id)), this.ingredientRegions.get(definition.id) ?? [], Object.values(state.catalog.offers).filter((offer) => offer.ingredientId === definition.id))),
-      ...this.techniques.map((definition) => knowledgeEntry("technique", definition, unlockedTechniques.has(definition.id), state.storyProgress?.techniqueUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => Object.values(entry.recipe.appliedTechniques).includes(definition.id)), this.techniqueRegions.get(definition.id) ?? [], [])),
-      ...this.regions.map((definition) => knowledgeEntry("region", definition, Boolean(visitedRegions[definition.id]), visitedRegions[definition.id]?.firstVisitedGameDay, regionIds, recipeHistory.filter((entry) => (this.regionResourceIds.get(definition.id) ?? []).some((id) => recipeUsesIngredient(entry, id) || Object.values(entry.recipe.appliedTechniques).includes(id))), [], [])),
+      ...this.ingredients.map((definition, index) => knowledgeEntry("ingredient", definition, unlockedIngredients.has(definition.id), state.storyProgress?.ingredientUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => recipeUsesIngredient(entry, definition.id)), this.ingredientRegions.get(definition.id) ?? [], Object.values(state.catalog.offers).filter((offer) => offer.ingredientId === definition.id), index)),
+      ...this.techniques.map((definition, index) => knowledgeEntry("technique", definition, unlockedTechniques.has(definition.id), state.storyProgress?.techniqueUnlockGameDays?.[definition.id], regionIds, recipeHistory.filter((entry) => Object.values(entry.recipe.appliedTechniques).includes(definition.id)), this.techniqueRegions.get(definition.id) ?? [], [], index)),
+      ...this.regions.map((definition, index) => knowledgeEntry("region", definition, Boolean(visitedRegions[definition.id]), visitedRegions[definition.id]?.firstVisitedGameDay, regionIds, recipeHistory.filter((entry) => (this.regionResourceIds.get(definition.id) ?? []).some((id) => recipeUsesIngredient(entry, id) || Object.values(entry.recipe.appliedTechniques).includes(id))), [], [], index)),
       ...recipeHistory.flatMap((entry) => recipeEntries(entry)),
     ];
 
@@ -88,6 +101,45 @@ export class JournalService {
         .some((value) => value.toLocaleLowerCase().includes(query));
     }).map((entry) => ({ ...entry, tags: [...entry.tags], relatedLinks: entry.relatedLinks.map((link) => ({ ...link })) }));
   }
+
+  /** Compare the two selected immutable history snapshots, not the later snapshot's previous-change note. */
+  compare(state: GameState, recipeId: string, revisionA: number, revisionB: number): JournalRecipeComparison {
+    if (typeof recipeId !== "string" || !recipeId.trim()) throw new Error("invalid_recipe_id");
+    if (![revisionA, revisionB].every((revision) => Number.isSafeInteger(revision) && revision >= 1)) throw new Error("invalid_recipe_revision");
+    const history = state.recipeHistory ?? [];
+    const before = history.find((entry) => entry.recipeId === recipeId && entry.revision === revisionA);
+    const after = history.find((entry) => entry.recipeId === recipeId && entry.revision === revisionB);
+    if (!before || !after) throw new Error("recipe_revision_not_found");
+    const beforeRulesVersion = historyRulesVersion(before);
+    const afterRulesVersion = historyRulesVersion(after);
+    return {
+      beforeRevision: revisionA,
+      afterRevision: revisionB,
+      changes: diffRecipes(before.recipe, after.recipe),
+      rulesVersionStatus: beforeRulesVersion === undefined || afterRulesVersion === undefined
+        ? "unknown"
+        : beforeRulesVersion === afterRulesVersion ? "same" : "different",
+      ...(before.score ? { beforeScore: cloneScore(before.score) } : {}),
+      ...(after.score ? { afterScore: cloneScore(after.score) } : {}),
+    };
+  }
+
+  /** Build the idempotent application command used to resume a saved tasting revision as a new draft. */
+  retryRecipe(transactionId: string, recipeId: string, revision: number): GameCommand {
+    if (typeof transactionId !== "string" || transactionId.length === 0 || transactionId.trim() !== transactionId) throw new Error("invalid_transaction_id");
+    if (!recipeId || recipeId.trim() !== recipeId) throw new Error("invalid_recipe_id");
+    if (!Number.isSafeInteger(revision) || revision < 1) throw new Error("invalid_recipe_revision");
+    return { type: "RETRY_RECIPE", transactionId, recipeId, revision };
+  }
+}
+
+function historyRulesVersion(entry: RecipeHistoryEntry): string | undefined {
+  const value = (entry as RecipeHistoryEntry & { rulesVersion?: unknown }).rulesVersion;
+  return typeof value === "string" && value.trim().length > 0 ? value : undefined;
+}
+
+function cloneScore(score: TasteScore): TasteScore {
+  return { ...score, diagnostics: [...score.diagnostics] };
 }
 
 function validateDefinitions(definitions: readonly JournalDefinition[]): JournalDefinition[] {
@@ -108,12 +160,14 @@ function knowledgeEntry(
   matchingRecipes: readonly RecipeHistoryEntry[],
   relatedRegionIds: readonly string[],
   matchingOffers: readonly { id: string; vendorId?: string }[],
+  lockedOrdinal: number,
 ): JournalEntry {
   const relatedLinks = unlocked ? linksForKnowledge(definition, regionIds, matchingRecipes, relatedRegionIds, matchingOffers) : [];
   return {
-    id: `${kind}:${definition.id}`,
+    // Locked catalog identifiers must not leak through devtools, search results, or UI keys.
+    id: unlocked ? `${kind}:${definition.id}` : `${kind}:undiscovered:${lockedOrdinal}`,
     kind,
-    sourceId: definition.id,
+    sourceId: unlocked ? definition.id : `undiscovered:${lockedOrdinal}`,
     ...(unlocked && discoveredAtGameDay !== undefined ? { discoveredAtGameDay } : {}),
     unlocked,
     titleKey: unlocked ? definition.nameKey : "journal.undiscovered",
