@@ -162,6 +162,18 @@ describe("economy save: round trip", () => {
 });
 
 describe("economy save: idempotency after load", () => {
+  it.each(["", " \t "])("rejects blank phase request IDs before they enter the save", (requestId) => {
+    const start = createCalendar();
+    const rejected = advancePhase(start, { requestId, gameDay: 1, expected: "explore" });
+
+    expect(rejected).toEqual({ ok: false, state: start, reason: "invalid_request_id" });
+    expect(rejected.state).toBe(start);
+    const shop = stocked(10, 10);
+    const port = new MemoryEconomySavePort();
+    saveEconomyDayState(port, "slot", stateOf(shop, rejected.state), EXPECT, NOW);
+    expect(loadEconomyDayState(port, "slot", EXPECT, shop.money)?.calendar).toEqual(start);
+  });
+
   it("preserves earlier phase request IDs so a delayed retry stays idempotent after load", () => {
     const start = createCalendar();
     const first = advancePhase(start, { requestId: "explore-request", gameDay: 1, expected: "explore" });

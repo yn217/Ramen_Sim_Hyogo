@@ -75,6 +75,7 @@ export type CalendarResult =
 
 export type CalendarRejection =
   | "invalid_day"
+  | "invalid_request_id"
   | "wrong_phase"
   | "work_in_progress"
   | "wrong_day"
@@ -114,6 +115,9 @@ export function advancePhase(
   state: CalendarState,
   request: { requestId: string; gameDay: number; expected: DayPhase },
 ): CalendarResult {
+  if (typeof request.requestId !== "string" || request.requestId.trim().length === 0) {
+    return { ok: false, state, reason: "invalid_request_id" };
+  }
   const priorRequest = state.appliedPhaseRequests?.find((entry) => entry.requestId === request.requestId);
   if (priorRequest) {
     return priorRequest.gameDay === request.gameDay && priorRequest.expected === request.expected
