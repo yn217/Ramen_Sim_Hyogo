@@ -68,6 +68,7 @@
   "proto.palette.topping": "具材",
   "proto.palette.aroma": "香味油",
   "proto.palette.not_ready": "準備中",
+  "proto.palette.pending.cooking_data_missing": "料理データが未登録のため使用できません。",
   "proto.palette.prev": "前へ",
   "proto.palette.next": "次へ",
   "proto.play.story_choose": "ストーリーを選ぶ",

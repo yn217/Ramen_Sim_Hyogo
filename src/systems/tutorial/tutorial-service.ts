@@ -105,7 +105,8 @@ export class TutorialService {
     const current = this.validateAgainstCatalog(progress);
     const finished = new Set([...current.completedStepIds, ...current.skippedStepIds]);
     const scene = this.selectContextScene(state);
-    return this.steps.find((step) => !finished.has(step.id) && step.contextScene === scene && step.prerequisites.every((id) => finished.has(id))) ?? null;
+    const step = this.steps.find((item) => !finished.has(item.id) && item.contextScene === scene && item.prerequisites.every((id) => finished.has(id)));
+    return step ? structuredClone(step) : null;
   }
 
   /** Records only an already committed game command. Failed or replayed no-op commands must not be sent here. */

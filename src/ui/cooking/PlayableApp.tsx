@@ -43,7 +43,15 @@ import { getSlotGridDestination } from "./slot-grid-navigation.js";
 import { IngredientPalette, type PaletteCardView } from "./IngredientPalette.js";
 import { paletteItems, type PaletteCategoryId } from "./palette-view-model.js";
 import { StepTabs } from "./StepTabs.js";
-import { BowlInfoPanel, BowlStage, CharacterSidebar, FlavorMemoPanel, GamePanelFrame, GameTopNav, MockFrame, IngredientCardGrid, RecipeSummaryPanel, UsedIngredientGrid } from "./CookingScreenParts.js";
+import {
+  BowlStage,
+  CharacterSidebar,
+  GamePanelFrame,
+  GameTopNav,
+  MockFrame,
+  RecipeSummaryPanel,
+  UsedIngredientGrid,
+} from "./CookingScreenParts.js";
 import { NineSliceFrame } from "../skin/primitives.js";
 import { FlatGauge, MockActionButton } from "./MockControls.js";
 import { SeasoningPanel, ToolButton, type SeasoningChoice } from "./KitchenParts.js";
@@ -133,9 +141,6 @@ function visualAssetUrl(assetId: string | undefined): string | undefined {
 type KitchenStep = "recipe" | "cooking" | "plating" | "tasting";
 const KITCHEN_STEP_SECTION: Readonly<Record<KitchenStep, string>> = { recipe: "ks-sec-recipe", cooking: "ks-sec-cooking", plating: "ks-sec-plating", tasting: "ks-sec-tasting" };
 
-/** Same-topping palette presses closer together than this are treated as one (double-click / key repeat). */
-const PALETTE_REPEAT_MS = 250;
-
 export function CookingWorkbenchScreen() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   // Large reading text (#85): one root attribute that the text-size stylesheet keys on.
@@ -190,8 +195,6 @@ export function CookingWorkbenchScreen() {
   // Brief per-slot reaction after an add / cook (Issue #81). View state only; cleared by a timer and ignored by the game rules.
   const [slotPulses, setSlotPulses] = useState<ReadonlyMap<number, SlotFeedback>>(new Map());
   const previousSlotsRef = useRef<PrototypeRecipe["slots"] | undefined>(undefined);
-  /** Last palette add, so a double-click or held Enter/Space does not stack copies of the same topping. */
-  const lastPaletteAddRef = useRef<{ id: string; at: number } | null>(null);
   // Sound cues for effects that the action handlers do not already play (#81). Silent until the audio files are committed.
   useFxEvents((event) => {
     const cue = event.type === "vessel_changed" ? "sfx.button_confirm"
@@ -1159,7 +1162,15 @@ export function CookingWorkbenchScreen() {
       : snapshot.inventoryPolicy === "unlimited" ? "" : `${formatQuantity(inventory?.[item.id] ?? 0)}g`;
     // The catalogue category decides the command: toppings take a slot, soup/noodle replace the base, seasoning adds a line.
     const byCategory: Record<string, Pick<PaletteCardView, "selected" | "locked" | "draggable" | "onSelect">> = {
-      topping: { selected: selectedIngredientId === item.id, locked: occupiedSlots >= 12, draggable: true, onSelect: () => { setSelectedIngredientId(item.id); const now = performance.now(); const last = lastPaletteAddRef.current; if (last && last.id === item.id && now - last.at < PALETTE_REPEAT_MS) return; lastPaletteAddRef.current = { id: item.id, at: now }; addToppingNow(item.id); } },
+      topping: {
+        selected: selectedIngredientId === item.id,
+        locked: occupiedSlots >= 12,
+        draggable: true,
+        onSelect: () => {
+          setSelectedIngredientId(item.id);
+          addToppingNow(item.id);
+        },
+      },
       seasoning: { selected: selectedSeasoningId === item.id, locked: seasoningCountLimits(item.id) === null, draggable: false, onSelect: () => selectSeasoning(item.id) },
       broth_source: { selected: activeRecipe.broth.sourceItems[0]?.ingredientId === item.id, locked: false, draggable: false, onSelect: () => changeBrothIngredient(item.id) },
       noodle: { selected: activeRecipe.noodles.ingredientId === item.id, locked: false, draggable: false, onSelect: () => changeNoodleIngredient(item.id) },

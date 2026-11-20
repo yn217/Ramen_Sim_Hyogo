@@ -63,6 +63,7 @@ it("keeps cancellation and outside-mask release non-mutating", () => {
 
 it("returns an outside-mask rejection when the anchor is inside but the visible topping footprint spills", () => {
   const emptyRecipe = structuredClone(recipe);
+  emptyRecipe.vesselId = "vessel.black_glaze_bowl";
   emptyRecipe.slots = Array.from({ length: 12 }, () => null);
   const session = new PrototypeCookingSession(emptyRecipe, { "ingredient.scallion": 20 }, catalogue, rules, new Set(["PRO001", "PRO002"]));
   session.addTopping("ingredient.scallion", 8);
@@ -71,8 +72,8 @@ it("returns an outside-mask rejection when the anchor is inside but the visible 
   const start = { x: viewport.left + 0.5 * viewport.width, y: viewport.top + 0.5 * viewport.height };
 
   drag.begin(0, start, viewport);
-  const preview = drag.move({ x: viewport.left + 0.89 * viewport.width, y: start.y }, mask);
-  expect(preview.x).toBeCloseTo(0.89);
+  const preview = drag.move({ x: viewport.left + 0.85 * viewport.width, y: start.y }, mask);
+  expect(preview.x).toBeCloseTo(0.85);
   expect(preview.x).toBeLessThan(mask.center.x + mask.radii.x); // anchor remains inside the bowl
 
   const result = drag.release(mask);

@@ -8,12 +8,21 @@ export interface IngredientSeed {
   readonly visualAssetId: string;
 }
 
-export interface FreeIngredientCatalogItem extends IngredientSeed {
-  /** Only `usable` entries have the numeric cooking data required by COOK. */
-  readonly availability: "usable" | "cooking_data_pending";
-  readonly category: string | null;
-  readonly cookingData: PrototypeIngredient | null;
-}
+export type FreeIngredientCatalogItem =
+  | (IngredientSeed & {
+      /** Only `usable` entries have the numeric cooking data required by COOK. */
+      readonly availability: "usable";
+      readonly category: string;
+      readonly cookingData: PrototypeIngredient;
+      readonly availabilityReasonKey?: never;
+    })
+  | (IngredientSeed & {
+      readonly availability: "cooking_data_pending";
+      readonly category: null;
+      readonly cookingData: null;
+      /** Localized explanation for why the named item cannot enter the evaluator yet. */
+      readonly availabilityReasonKey: "proto.palette.pending.cooking_data_missing";
+    });
 
 /**
  * Joins all named ingredient seeds with the playable cooking master without inventing missing balance data.
@@ -35,13 +44,22 @@ export function buildFreeIngredientCatalog(
   if (cookingById.size !== cookingCatalog.ingredients.length) throw new Error("duplicate_cooking_ingredient_id");
 
   const result: FreeIngredientCatalogItem[] = seeds.map((seed) => {
-    const cookingData = cookingById.get(seed.id) ?? null;
+    const cookingData = cookingById.get(seed.id);
+    if (!cookingData) {
+      return {
+        ...seed,
+        availability: "cooking_data_pending",
+        availabilityReasonKey: "proto.palette.pending.cooking_data_missing",
+        category: null,
+        cookingData: null,
+      };
+    }
     return {
       ...seed,
-      availability: cookingData ? "usable" : "cooking_data_pending",
-      category: cookingData?.category ?? null,
-      visualAssetId: cookingData?.visualAssetId ?? seed.visualAssetId,
-      cookingData: cookingData ? structuredClone(cookingData) : null,
+      availability: "usable",
+      category: cookingData.category,
+      visualAssetId: cookingData.visualAssetId,
+      cookingData: structuredClone(cookingData),
     };
   });
 

@@ -71,6 +71,17 @@ it("rejects a bowl switch atomically when a locked topping cannot fit", () => {
     }),
   })).toThrow("no_valid_auto_arrangement");
   expect(session.snapshot).toEqual(before);
+  expect(session.undo().recipe.slots[locked.slotId]?.placement.locked).toBe(false);
+  expect(session.redo().recipe).toEqual(before.recipe);
+});
+
+it("rejects a null persisted prototype save record with the stable invalid-save error", () => {
+  const port = {
+    read: () => null as never,
+    write: () => undefined,
+  };
+
+  expect(() => loadPrototypeCooking(port, "null-record", rules.rulesVersion)).toThrow("invalid_cooking_save");
 });
 
 it("edits broth source, broth volume, and noodles independently with history and save restoration", () => {
@@ -115,6 +126,7 @@ it("edits broth source, broth volume, and noodles independently with history and
 
 it("rejects a structurally incomplete cooking save with a stable error", () => {
   const port = new MemoryPrototypeCookingSavePort();
+  const validSession = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
   port.write("missing-inventory", {
     schemaVersion: 3,
     rulesVersion: rules.rulesVersion,
@@ -132,6 +144,15 @@ it("rejects a structurally incomplete cooking save with a stable error", () => {
     state: null as never,
   });
   expect(() => PrototypeCookingSession.load(port, "missing-state", catalogue, rules, new Set(["PRO001", "PRO002"])))
+    .toThrow("invalid_cooking_save");
+
+  port.write("malformed-recipe", {
+    schemaVersion: 3,
+    rulesVersion: rules.rulesVersion,
+    savedAt: "2026-10-21T00:00:00.000Z",
+    state: { ...validSession.snapshot, recipe: { style: "ramen" } } as never,
+  });
+  expect(() => PrototypeCookingSession.load(port, "malformed-recipe", catalogue, rules, new Set(["PRO001", "PRO002"])))
     .toThrow("invalid_cooking_save");
 });
 
@@ -357,6 +378,27 @@ it("rejects a tasting replay that reuses its transaction ID with a different imp
   expect(session.confirmTasting("reason-bound-taste", "proto.cooking.improvement.add_aroma").scores)
     .toEqual(committed.lastEvaluation?.scores);
   expect(session.snapshot).toEqual(committed);
+});
+
+it.each(["finite", "unlimited"] as const)("keeps a %s tasting save recoverable when callers modify the returned evaluation", (policy) => {
+  const unlocked = new Set(["PRO001", "PRO002"]);
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked, policy);
+  const result = session.confirmTasting("isolated-result");
+  const committed = session.snapshot;
+
+  result.scores.taste += 1;
+  result.flavor.umami += 1;
+  result.topDiagnostic.axis = "caller-owned";
+  result.totalIngredientCostCoins += 1;
+
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "isolated-result");
+  const loaded = PrototypeCookingSession.load(port, "isolated-result", catalogue, rules, unlocked);
+  expect(session.snapshot).toEqual(committed);
+  expect(loaded.snapshot).toEqual(committed);
+  expect(loaded.confirmTasting("isolated-result")).toEqual(committed.lastEvaluation);
+  expect(loaded.snapshot.inventory).toEqual(committed.inventory);
+  expect(loaded.snapshot.tastingHistory).toHaveLength(1);
 });
 
 it("exposes localized tasting feedback only after confirmation without changing score or inventory", () => {
