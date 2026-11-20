@@ -167,6 +167,9 @@ it("retries a saved recipe revision as a fresh draft without changing tasting hi
   const before = session.snapshot;
   const journal = new JournalService({ ingredients: [], techniques: [] });
   const command = journal.retryRecipe("retry-recipe-1", "ramen-retry", 1);
+  expect(session.dispatch({ ...command, transactionId: " retry-recipe-1 " }))
+    .toMatchObject({ ok: false, code: "invalid_transaction_id" });
+  expect(session.snapshot).toEqual(before);
   expect(session.dispatch(command)).toMatchObject({ ok: true, code: "applied" });
   const draft = session.snapshot;
   expect(draft.recipe.toppings[0]).toBe("onion");
@@ -186,6 +189,9 @@ it("retries a saved recipe revision as a fresh draft without changing tasting hi
   expect(loaded.snapshot.recipe.toppings[1]).toBeNull();
   expect(loaded.snapshot.recipeHistory).toEqual(before.recipeHistory);
   expect(loaded.snapshot.inventory).toEqual(before.inventory);
+  const loadedDraft = loaded.snapshot;
+  expect(loaded.dispatch(command)).toMatchObject({ ok: true, code: "already_applied" });
+  expect(loaded.snapshot).toEqual(loadedDraft);
 });
 
 it("rejects retrying a recipe revision that is not in saved history", () => {

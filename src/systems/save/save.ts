@@ -36,6 +36,9 @@ const validDomainEvent = (value: unknown): boolean => {
         value.items.every((item) => isRecordObject(item) && validId(item.ingredientId) && Number.isSafeInteger(item.quantity) && (item.quantity as number) > 0);
     case "RecipeTasted":
       return validId(value.recipeId) && validId(value.scoreId);
+    case "RecipeRetryStarted":
+      return validId(value.recipeId) && typeof value.revision === "number" &&
+        Number.isSafeInteger(value.revision) && value.revision > 0;
     case "ServiceDayCommitted":
       return Number.isSafeInteger(value.gameDay) && (value.gameDay as number) > 0 &&
         [value.revenue, value.servedCount, value.unservedCount].every((item) => Number.isSafeInteger(item) && (item as number) >= 0);

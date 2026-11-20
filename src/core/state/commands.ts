@@ -26,7 +26,10 @@ const procurement = new CatalogProcurementService();
 
 export function dispatch(state: GameState, command: GameCommand, restock?: BasicStockRestockService, service?: ShopSimulation): { state: GameState; result: CommandResult } {
   const key = command.transactionId;
-  if (!key.trim()) return { state, result: failure("invalid_transaction_id") };
+  const trimmedKey = key.trim();
+  if (!trimmedKey || (command.type === "RETRY_RECIPE" && trimmedKey !== key)) {
+    return { state, result: failure("invalid_transaction_id") };
+  }
   const previous = Object.hasOwn(state.appliedCommands, key) ? state.appliedCommands[key] : undefined;
   const fingerprint = JSON.stringify(command);
   if (previous) {
@@ -50,7 +53,7 @@ export function dispatch(state: GameState, command: GameCommand, restock?: Basic
       const event: DomainEvent = { type: "IngredientPurchased", transactionId: key, ingredientId: offer.ingredientId, quantity: command.quantity };
       result = { ok: true, code: "applied", transactionId: key, events: [event], receipt: purchase.result.receipt };
     } else if (command.type === "RETRY_RECIPE") {
-      if (!command.recipeId.trim()) return { state, result: failure("invalid_recipe_id") };
+      if (!command.recipeId || command.recipeId.trim() !== command.recipeId) return { state, result: failure("invalid_recipe_id") };
       if (!Number.isSafeInteger(command.revision) || command.revision < 1 || !Number.isSafeInteger(state.recipeRevision) || state.recipeRevision < 0 || state.recipeRevision >= Number.MAX_SAFE_INTEGER) {
         return { state, result: failure("invalid_recipe_revision") };
       }
