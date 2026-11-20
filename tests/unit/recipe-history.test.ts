@@ -26,3 +26,21 @@ it("creates a new immutable revision and compares improvement changes", () => {
   expect(comparison.changes).toEqual(["topping:0"]);
   expect(comparison.after.improvementReason).toBe("香りを足す");
 });
+
+it("compares selected revisions directly, including reversed and reverted changes", () => {
+  const a = emptyRecipe();
+  const b = addTopping(a, 0, "onion");
+  const c = addTopping(a, 1, "pork");
+  const history = new RecipeHistory()
+    .record({ recipeId: "r1", name: "draft", gameDay: 1, recipe: a })
+    .record({ recipeId: "r1", name: "draft", gameDay: 2, recipe: b })
+    .record({ recipeId: "r1", name: "draft", gameDay: 3, recipe: c })
+    .record({ recipeId: "r1", name: "draft", gameDay: 4, recipe: a });
+  const original = history.list();
+
+  expect(history.compare("r1", 1, 3).changes).toEqual(["topping:1"]);
+  expect(history.compare("r1", 3, 1).changes).toEqual(["topping:1"]);
+  expect(history.compare("r1", 1, 4).changes).toEqual([]);
+  expect(history.compare("r1", 3, 3).changes).toEqual([]);
+  expect(history.list()).toEqual(original);
+});

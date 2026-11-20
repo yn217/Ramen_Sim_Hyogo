@@ -15,14 +15,38 @@ const entry = (transactionId: string, rulesVersion: string, taste: number, chang
 
 it("compares saved recipe revisions and derives score deltas only for the same rules version", () => {
   const before = entry("before", "rules-1", 55);
-  const after = entry("after", "rules-1", 72, ["slot:0"]);
+  const after = entry("after", "rules-1", 72, ["noodles"]);
+  after.recipe.noodles.quantityGrams = 120;
   const comparison = comparePrototypeTastings([before, after], "before", "after");
 
   expect(comparison.sameRulesVersion).toBe(true);
   expect(comparison.scoreDeltas?.taste).toBe(17);
-  expect(comparison.changes).toEqual(["slot:0"]);
+  expect(comparison.changes).toEqual(["noodles"]);
   comparison.before.recipe.slots.push(null);
   expect(before.recipe.slots).toHaveLength(12);
+});
+
+it("compares the selected snapshots across an intermediate tasting and omits reverted changes", () => {
+  const a = entry("a", "rules-1", 50);
+  const b = entry("b", "rules-1", 60, ["noodles"]);
+  b.recipe.noodles.quantityGrams = 120;
+  const c = entry("c", "rules-1", 70, ["broth", "noodles"]);
+  c.recipe.broth.volumeMl = 400;
+  const history = [a, b, c];
+  const original = structuredClone(history);
+
+  expect(comparePrototypeTastings(history, "a", "c")).toMatchObject({ changes: ["broth"], scoreDeltas: { taste: 20 } });
+  expect(comparePrototypeTastings(history, "c", "a")).toMatchObject({ changes: ["broth"], scoreDeltas: { taste: -20 } });
+  expect(history).toEqual(original);
+});
+
+it("does not report intermediate edits when the selected recipe snapshots are identical", () => {
+  const a = entry("a", "rules-1", 50);
+  const b = entry("b", "rules-1", 60, ["noodles"]);
+  b.recipe.noodles.quantityGrams = 120;
+  const c = entry("c", "rules-1", 50, ["noodles"]);
+
+  expect(comparePrototypeTastings([a, b, c], "a", "c").changes).toEqual([]);
 });
 
 it("makes rule-version differences explicit and omits misleading score deltas", () => {

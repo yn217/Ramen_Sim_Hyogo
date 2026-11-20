@@ -52,6 +52,7 @@ export interface ModeStack {
 
 export function createModeStack(): ModeStack {
   const stack: LayerSpec[] = [];
+  const copyLayer = (layer: LayerSpec): LayerSpec => ({ ...layer });
 
   const topModalIndex = (): number => {
     for (let i = stack.length - 1; i >= 0; i--) {
@@ -62,9 +63,10 @@ export function createModeStack(): ModeStack {
 
   return {
     push(layer) {
-      if (!layer.id) return { ok: false, code: "empty_layer_id" };
-      if (stack.some((existing) => existing.id === layer.id)) return { ok: false, code: "duplicate_layer" };
-      stack.push(layer);
+      const ownedLayer = copyLayer(layer);
+      if (!ownedLayer.id) return { ok: false, code: "empty_layer_id" };
+      if (stack.some((existing) => existing.id === ownedLayer.id)) return { ok: false, code: "duplicate_layer" };
+      stack.push(ownedLayer);
       return { ok: true };
     },
 
@@ -84,11 +86,14 @@ export function createModeStack(): ModeStack {
       stack.length = 0;
     },
 
-    get layers() { return [...stack]; },
-    get top() { return stack[stack.length - 1]; },
+    get layers() { return stack.map(copyLayer); },
+    get top() {
+      const layer = stack[stack.length - 1];
+      return layer ? copyLayer(layer) : undefined;
+    },
     get topModal() {
       const index = topModalIndex();
-      return index < 0 ? undefined : (stack[index] as ModalLayerSpec);
+      return index < 0 ? undefined : (copyLayer(stack[index]!) as ModalLayerSpec);
     },
     get hasModal() { return topModalIndex() >= 0; },
     get sceneInputBlocked() { return topModalIndex() >= 0; },

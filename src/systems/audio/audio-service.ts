@@ -135,6 +135,7 @@ export class AudioService {
   private bgmCurrent: BgmTrack | null = null;
   private bgmFading: BgmTrack[] = [];
   private background = false;
+  private disposed = false;
   private seq = 0;
 
   constructor(options: AudioServiceOptions) {
@@ -149,6 +150,7 @@ export class AudioService {
 
   /** Plays a one-shot SFX/voice cue. BGM cues must go through transitionBgm. Never throws. */
   play(cueId: string, options: PlayOptions = {}): PlayHandle {
+    if (this.disposed) return SILENT_HANDLE;
     this.reconcile();
     const cue = this.cues.get(cueId);
     if (!cue || cue.kind === "bgm" || this.background) return SILENT_HANDLE;
@@ -198,11 +200,24 @@ export class AudioService {
    * With an ownerScene, the previous track is remembered so disposeScene can return to it.
    */
   transitionBgm(nextCueId: string, durationMs: number, options: BgmOptions = {}): void {
+    if (this.disposed) return;
     this.reconcile();
     const current = this.bgmCurrent;
     if (current !== null && current.cueId === nextCueId) {
+      const owner = options.ownerScene;
+      if (current.ownerScene !== owner) {
+        if (owner === undefined) {
+          // A global request takes ownership away from any scene and invalidates its return path.
+          this.bgmStack.length = 0;
+        } else {
+          // Remember the previous owner even though the cue itself need not restart. This lets
+          // an overlay using the same music return ownership to the scene beneath it.
+          this.bgmStack.push({ cueId: current.cueId, ownerScene: current.ownerScene });
+        }
+        current.ownerScene = owner;
+      }
       // Browsers may reject play() asynchronously after the logical transition. Keep the
-      // current scene, but let the next user-driven request retry the same BGM.
+      // current owner, but let the next user-driven request retry the same BGM.
       if (current.handle === null) {
         current.handle = this.startBgmHandle(nextCueId);
         this.observeBgmFailure(current);
@@ -222,6 +237,7 @@ export class AudioService {
   }
 
   setVolume(bus: VolumeBus, value: number): void {
+    if (this.disposed) return;
     this.reconcile();
     if (normalizeVolume(value) === undefined) return;
     this.mixer.setVolume(bus, value);
@@ -229,6 +245,7 @@ export class AudioService {
   }
 
   setMuted(muted: boolean): void {
+    if (this.disposed) return;
     this.reconcile();
     this.mixer.setMuted(muted);
     this.applyAllGains(this.clock.now());
@@ -236,6 +253,7 @@ export class AudioService {
 
   /** Background: stops SFX/voice, suppresses BGM gain, and rejects new one-shots until foreground. */
   pauseForBackground(isBackground: boolean): void {
+    if (this.disposed) return;
     this.reconcile();
     this.background = isBackground;
     if (isBackground) {
@@ -246,10 +264,15 @@ export class AudioService {
 
   /** Releases everything owned by a scene. If the owning scene held the BGM, returns to the previous track. */
   disposeScene(sceneId: string): void {
+    if (this.disposed) return;
     this.reconcile();
     for (const entry of [...this.sfxEntries]) {
       if (entry.ownerScene === sceneId) this.releaseSfx(entry);
     }
+    for (const track of this.bgmFading) {
+      if (track.ownerScene === sceneId) this.killBgm(track);
+    }
+    this.bgmFading = this.bgmFading.filter((track) => track.live);
     for (let i = this.bgmStack.length - 1; i >= 0; i--) {
       if (this.bgmStack[i]?.ownerScene === sceneId) this.bgmStack.splice(i, 1);
     }
@@ -257,7 +280,12 @@ export class AudioService {
     if (current !== null && current.ownerScene === sceneId) {
       const previous = this.bgmStack.pop();
       if (previous !== undefined) {
-        this.switchBgm(previous.cueId, 0, previous.ownerScene);
+        if (previous.cueId === current.cueId) {
+          // Same-cue scene ownership is logical only; keep the live handle to avoid a restart.
+          current.ownerScene = previous.ownerScene;
+        } else {
+          this.switchBgm(previous.cueId, 0, previous.ownerScene);
+        }
       } else {
         this.killBgm(current);
         this.bgmCurrent = null;
@@ -268,6 +296,8 @@ export class AudioService {
 
   /** Stops every owned playback when the application/audio adapter is disposed. */
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     for (const entry of [...this.sfxEntries]) this.releaseSfx(entry);
     if (this.bgmCurrent !== null) this.killBgm(this.bgmCurrent);
     for (const track of this.bgmFading) this.killBgm(track);
@@ -278,6 +308,7 @@ export class AudioService {
 
   /** Advances clock-driven fades and releases finished outgoing tracks. Safe to call at any cadence. */
   update(): void {
+    if (this.disposed) return;
     this.reconcile();
   }
 
@@ -286,6 +317,15 @@ export class AudioService {
   }
 
   snapshot(): AudioServiceSnapshot {
+    if (this.disposed) {
+      return {
+        bgm: null,
+        fadingBgm: [],
+        activeSfx: [],
+        background: this.background,
+        volumes: this.mixer.snapshot(),
+      };
+    }
     this.reconcile();
     const current = this.bgmCurrent;
     return {
