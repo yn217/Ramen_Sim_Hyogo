@@ -324,6 +324,27 @@ it("rejects a tasting replay that reuses its transaction ID with a different imp
   expect(session.snapshot).toEqual(committed);
 });
 
+it.each(["finite", "unlimited"] as const)("keeps a %s tasting save recoverable when callers modify the returned evaluation", (policy) => {
+  const unlocked = new Set(["PRO001", "PRO002"]);
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked, policy);
+  const result = session.confirmTasting("isolated-result");
+  const committed = session.snapshot;
+
+  result.scores.taste += 1;
+  result.flavor.umami += 1;
+  result.topDiagnostic.axis = "caller-owned";
+  result.totalIngredientCostCoins += 1;
+
+  const port = new MemoryPrototypeCookingSavePort();
+  session.save(port, "isolated-result");
+  const loaded = PrototypeCookingSession.load(port, "isolated-result", catalogue, rules, unlocked);
+  expect(session.snapshot).toEqual(committed);
+  expect(loaded.snapshot).toEqual(committed);
+  expect(loaded.confirmTasting("isolated-result")).toEqual(committed.lastEvaluation);
+  expect(loaded.snapshot.inventory).toEqual(committed.inventory);
+  expect(loaded.snapshot.tastingHistory).toHaveLength(1);
+});
+
 it("exposes localized tasting feedback only after confirmation without changing score or inventory", () => {
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
   expect(() => session.tastingFeedback()).toThrow("tasting_not_confirmed");
