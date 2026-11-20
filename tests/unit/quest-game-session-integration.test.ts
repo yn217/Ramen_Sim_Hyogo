@@ -62,7 +62,13 @@ it("persists one optional tracked quest through the game session save/load bound
 
 it("composes the validated prototype quest catalog into a normal game session", () => {
   const session = new GameSessionFactory({ savePort: new MemorySavePort() }).start("new_game", catalog);
-  expect(session.listQuests().map(({ id }) => id)).toHaveLength(4);
+  expect(session.listQuests().map(({ id }) => id)).toEqual([
+    "quest.main.prologue",
+    "quest.main.five_regions",
+    "quest.main.five_region_clears",
+    "quest.cooking.roast_onion",
+    "quest.main.five_land_entry",
+  ]);
   expect(session.listQuests()[0]).toMatchObject({ id: "quest.main.prologue", progress: 0, status: "available" });
   expect(session.listQuests()[0]).toMatchObject({ titleKey: "quest.main.prologue.title", descriptionKey: "quest.main.prologue.description", type: "main" });
 });

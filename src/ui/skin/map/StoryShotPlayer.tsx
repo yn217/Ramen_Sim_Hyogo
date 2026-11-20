@@ -48,8 +48,10 @@ export function StoryShotPlayer({ shots, text, onCue }: { shots: readonly ShotSp
 
   return (
     <div className="story-shot" data-role="story.shot" data-shot={shot.id} data-phase={shot.phase} aria-hidden="true">
-      <div key={shot.id} className="story-shot__frame" style={style}>
-        {url ? <img className="story-shot__cg" src={url} alt="" draggable={false} /> : roughId ? <RoughComposition id={roughId} /> : <div className="story-shot__empty" />}
+      <div className="story-shot__shake">
+        <div key={shot.id} className="story-shot__frame" style={style}>
+          {url ? <img className="story-shot__cg" src={url} alt="" draggable={false} /> : roughId ? <RoughComposition id={roughId} /> : <div className="story-shot__empty" />}
+        </div>
       </div>
       {shot.captionKey ? <p key={`${shot.id}-caption`} className="story-shot__caption">{text(shot.captionKey)}</p> : null}
       {roughId ? <span className="story-shot__badge">{text("story.shot.rough_badge") || "layout rough"}</span> : null}
