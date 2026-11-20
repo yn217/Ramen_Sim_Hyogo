@@ -19,6 +19,7 @@ export interface PrototypeFootprintCatalog {
     source: string;
     sourceWidth: number;
     sourceHeight: number;
+    renderBounds?: { width: number; height: number };
     mask: OccupiedBitmapMask;
   }>>;
 }
@@ -49,7 +50,9 @@ export function loadPrototypeFootprintCatalog(input: unknown): PrototypeFootprin
         typeof raw.assetId !== "string" || !raw.assetId.trim() || assetIds.has(raw.assetId) ||
         (assetKey && key !== `asset.${raw.assetId}`) ||
         typeof raw.source !== "string" || !raw.source.trim() ||
-        ![raw.sourceWidth, raw.sourceHeight].every((value) => Number.isSafeInteger(value) && value > 0)) {
+        ![raw.sourceWidth, raw.sourceHeight].every((value) => Number.isSafeInteger(value) && value > 0) ||
+        (raw.renderBounds !== undefined && (!raw.renderBounds ||
+          ![raw.renderBounds.width, raw.renderBounds.height].every((value) => Number.isFinite(value) && value > 0 && value <= 1)))) {
       throw new Error(`invalid_prototype_footprint:${key}`);
     }
     const mask = validateOccupiedBitmapMask(raw.mask);
@@ -64,8 +67,8 @@ export function loadPrototypeFootprintCatalog(input: unknown): PrototypeFootprin
 /** Geometry uses the same normalized sprite bounds that the prototype renderer applies. */
 export function toPrototypePlatingFootprints(catalog: PrototypeFootprintCatalog): Readonly<Record<string, PlatingFootprint>> {
   const byCatalogKey = Object.fromEntries(Object.entries(catalog.footprints).map(([key, entry]) => [key, {
-    width: catalog.prototypeRenderBounds.width,
-    height: catalog.prototypeRenderBounds.height,
+    width: entry.renderBounds?.width ?? catalog.prototypeRenderBounds.width,
+    height: entry.renderBounds?.height ?? catalog.prototypeRenderBounds.height,
     mask: entry.mask,
   }]));
   return Object.fromEntries([
