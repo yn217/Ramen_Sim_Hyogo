@@ -18,6 +18,15 @@ export interface AssetFileInspection {
   path: string;
   sha256: string;
   bytes: number;
+  audio?: {
+    status: "inspected" | "unsupported" | "invalid";
+    container: "ogg";
+    codec: string;
+    channelCount: number | null;
+    sampleRateHz: number | null;
+    durationSeconds: number | null;
+    issue?: string;
+  };
   header?: PngHeader;
   error?: string;
   alpha?: { transparentRatio: number; opaqueRatio: number };
