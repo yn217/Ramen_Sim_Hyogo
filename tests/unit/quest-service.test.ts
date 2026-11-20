@@ -29,3 +29,25 @@ it("rejects malformed quest identities, types and prerequisite references", () =
   expect(() => new QuestService([{ ...base, prerequisiteIds: ["quest.missing"] }])).toThrow("unknown_quest_prerequisite");
   expect(() => new QuestService([{ ...base, prerequisiteIds: [base.id] }])).toThrow("quest_dependency_cycle");
 });
+
+it("keeps validated quest definitions independent of later caller mutations", () => {
+  const definitions: QuestDefinition[] = [{
+    id: "quest.visit", titleKey: "quest.visit.title", descriptionKey: "quest.visit.description",
+    type: "main", prerequisiteIds: [], conditions: [{ kind: "regionVisit", regionId: "region.aoko" }],
+  }];
+  const service = new QuestService(definitions);
+  const completed = { ...facts, visitedRegionIds: ["region.aoko"] };
+  const expected = service.list(completed, "quest.visit");
+
+  const condition = definitions[0]!.conditions[0]!;
+  if (condition.kind === "regionVisit") condition.regionId = "region.changed";
+  definitions[0]!.titleKey = "changed.title";
+  expect(service.list(completed, "quest.visit")).toEqual(expected);
+
+  definitions[0]!.prerequisiteIds.push("quest.visit");
+  expect(service.list(completed, "quest.visit")).toEqual(expected);
+
+  definitions.length = 0;
+  expect(service.list(completed)).toEqual(expected);
+  expect(service.track("quest.visit")).toBe("quest.visit");
+});

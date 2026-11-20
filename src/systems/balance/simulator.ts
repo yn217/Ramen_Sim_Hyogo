@@ -30,7 +30,7 @@ import {
 import { DEFAULT_PRICING_RULES, ShopSimulation, validateShopState } from "../economy/shop-simulation.js";
 import type { PrototypeCatalogue, PrototypeRules } from "../cooking/prototype/index.js";
 import { fingerprint, fnv1a, mulberry32 } from "./determinism.js";
-import { generateRecipePool, toMenuItem, type PoolEntry } from "./recipe-pool.js";
+import { generateRecipePool, MAX_RECIPE_POOL_SIZE, toMenuItem, type PoolEntry } from "./recipe-pool.js";
 
 export const STRATEGY_FAIR_PRICE_TOP_MENU = "fair_price_top_menu";
 const KNOWN_STRATEGIES: readonly string[] = [STRATEGY_FAIR_PRICE_TOP_MENU];
@@ -134,7 +134,7 @@ export function validateScenario(scenario: BalanceScenario): void {
 
 export function validateConfig(config: SimulationConfig): void {
   if (config.schemaVersion !== 1) throw new Error("invalid_config:schemaVersion");
-  if (!Number.isSafeInteger(config.poolSize) || config.poolSize < 1) throw new Error("invalid_config:poolSize");
+  if (!Number.isSafeInteger(config.poolSize) || config.poolSize < 1 || config.poolSize > MAX_RECIPE_POOL_SIZE) throw new Error("invalid_config:poolSize");
   if (!Array.isArray(config.scoringPortionGrid) || config.scoringPortionGrid.length === 0 || config.scoringPortionGrid.some((p) => !(Number.isFinite(p) && p > 0))) {
     throw new Error("invalid_config:scoringPortionGrid");
   }

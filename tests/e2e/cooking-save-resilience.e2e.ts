@@ -58,30 +58,34 @@ test("free cooking keeps an unsaved draft until the player saves or explicitly d
   await expect(page.locator(".slot-counter")).toHaveText("1 / 12");
 });
 
-test("free cooking preserves corrupt saves until the player confirms starting over", async ({ page }) => {
-  const corruptSave = "{invalid cooking save";
-  await page.addInitScript((rawSave) => {
-    localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", rawSave);
-  }, corruptSave);
-  await page.goto("/");
-  await expect(page.getByText("保存データを読み込めません。新規開始で置き換えることができます。")).toBeVisible();
+for (const [caseName, corruptSave] of [
+  ["malformed JSON", "{invalid cooking save"],
+  ["JSON null", "null"],
+] as const) {
+  test(`free cooking preserves ${caseName} saves until the player confirms starting over`, async ({ page }) => {
+    await page.addInitScript((rawSave) => {
+      localStorage.setItem("ramen-sim-hyogo:prototype-cooking:browser-prototype", rawSave);
+    }, corruptSave);
+    await page.goto("/");
+    await expect(page.getByText("保存データを読み込めません。新規開始で置き換えることができます。")).toBeVisible();
 
-  const startButton = page.locator(".mode-card-button.primary");
-  const cancelOverwritePromise = page.waitForEvent("dialog");
-  const cancelClick = startButton.click();
-  const cancelOverwrite = await cancelOverwritePromise;
-  expect(cancelOverwrite.type()).toBe("confirm");
-  await cancelOverwrite.dismiss();
-  await cancelClick;
-  await expect(page.getByText("保存データを読み込めません。新規開始で置き換えることができます。")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype"))).toBe(corruptSave);
+    const startButton = page.locator(".mode-card-button.primary");
+    const cancelOverwritePromise = page.waitForEvent("dialog");
+    const cancelClick = startButton.click();
+    const cancelOverwrite = await cancelOverwritePromise;
+    expect(cancelOverwrite.type()).toBe("confirm");
+    await cancelOverwrite.dismiss();
+    await cancelClick;
+    await expect(page.getByText("保存データを読み込めません。新規開始で置き換えることができます。")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype"))).toBe(corruptSave);
 
-  const confirmOverwritePromise = page.waitForEvent("dialog");
-  const confirmClick = startButton.click();
-  const confirmOverwrite = await confirmOverwritePromise;
-  await confirmOverwrite.accept();
-  await confirmClick;
-  await expect(page.locator(".slot-counter")).toHaveText("1 / 12");
-  const replacement = await page.evaluate(() => JSON.parse(localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype") ?? "null"));
-  expect(replacement.schemaVersion).toBe(3);
-});
+    const confirmOverwritePromise = page.waitForEvent("dialog");
+    const confirmClick = startButton.click();
+    const confirmOverwrite = await confirmOverwritePromise;
+    await confirmOverwrite.accept();
+    await confirmClick;
+    await expect(page.locator(".slot-counter")).toHaveText("1 / 12");
+    const replacement = await page.evaluate(() => JSON.parse(localStorage.getItem("ramen-sim-hyogo:prototype-cooking:browser-prototype") ?? "null"));
+    expect(replacement.schemaVersion).toBe(3);
+  });
+}

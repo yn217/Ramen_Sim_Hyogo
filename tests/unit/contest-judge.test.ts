@@ -118,6 +118,23 @@ describe("validateContestDefinition", () => {
 });
 
 describe("ContestJudge", () => {
+  it("keeps validated contest rules stable when the caller later edits the definition", () => {
+    const source = structuredClone(contest);
+    const judge = new ContestJudge(source);
+    const expected = judge.submit(submission("baseline", 80, full));
+
+    source.rulesVersion = "mutated-after-validation";
+    source.weights.taste = 1;
+    source.weights.visual = 0;
+    source.tiers.finalistMinScore = 95;
+    source.tiers.championMinScore = 99;
+
+    expect(judge.submit(submission("after-edit", 80, full))).toEqual({
+      ...expected,
+      submissionId: "after-edit",
+    });
+  });
+
   it("returns the stored result on a repeated identical submission without recounting", () => {
     const judge = new ContestJudge(contest);
     const first = judge.submit(submission("s1", 80, full));

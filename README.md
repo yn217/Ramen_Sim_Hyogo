@@ -71,6 +71,8 @@ Viteが表示するローカルURLをブラウザーで開きます。タイト�
 
 試遊用の数値・在庫・3レシピは暫定データで、ストーリー上の解放を再現しません。料理画像・立ち絵・音声の一部は仮素材またはdraftであり、最新の斜め俯瞰仕様と全アセットの制作・権利検収は未完了です。正式経済・バランス・BGM/SEの配布可否や対応範囲も、各Issue・素材台帳で確認してください。
 
+配布準備のfail-closed監査は `npm run build-release:check` で実行できます。未承認素材や必須条件の不足が残る現在は、blockedとして終了コード1を返すのが正常です。これは `npm run build` の成否とは別で、配布可能という意味ではありません。JSON/Markdownレポートが必要なら `npm run build-release:check -- --out-dir build/release-check` を指定してください。
+
 ## 料理プロトタイプ用データ（設計フィクスチャ）
 
 [技法選択と盛り付けの操作仕様](docs/game-design/cooking-interactions.md) / [料理3例](docs/game-design/recipe-examples.md) / [6食材・3技法と検証式](docs/implementation/cooking-prototype-contract.md) / [序章からの操作導線](docs/game-design/first-15-minutes.md)。仮ルールで味スコア68→77→87、原価45→50→84 coinを期待する。**試作数値であり、完成版画像・最終バランス・全ての操作仕様の実装完了を示しません。**

@@ -19,6 +19,10 @@ describe("Free ingredient catalog projection", () => {
     expect(freeItems.filter((item) => item.availability === "usable").map((item) => item.id).sort())
       .toEqual(cookingCatalog.ingredients.map((item) => item.id).sort());
     expect(freeItems.filter((item) => item.availability === "cooking_data_pending")).toHaveLength(7);
+    expect(freeItems.filter((item) => item.availability === "cooking_data_pending")
+      .every((item) => item.availabilityReasonKey === "proto.palette.pending.cooking_data_missing")).toBe(true);
+    expect(freeItems.filter((item) => item.availability === "usable")
+      .every((item) => item.availabilityReasonKey === undefined)).toBe(true);
     expect(freeItems.filter((item) => item.availability === "usable").every((item) => item.category && item.cookingData)).toBe(true);
   });
 
@@ -26,6 +30,7 @@ describe("Free ingredient catalog projection", () => {
     const item = freeItems.find((entry) => entry.id === "ingredient.crab");
     expect(item).toMatchObject({
       availability: "cooking_data_pending",
+      availabilityReasonKey: "proto.palette.pending.cooking_data_missing",
       category: null,
       visualAssetId: "ING019",
       cookingData: null,
