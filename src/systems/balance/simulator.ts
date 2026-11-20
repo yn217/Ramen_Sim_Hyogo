@@ -400,7 +400,7 @@ export function formatReportMarkdown(reports: readonly SimulationReport[]): stri
     lines.push(`| ${r.scenarioId} | ${r.seed} | ${r.measurement.gameDays} | ${r.completedDays} | ${r.softLocks} | ${r.invariantViolations} | ${r.negativeInventory} | ${r.medianMoney} | ${r.revenue} | ${r.profit} | ${r.stockoutDays} | ${r.reputation} | ${r.fame} |`);
   }
   for (const r of reports) {
-    lines.push("", `## ${r.scenarioId}`, "", `- rulesVersion: \`${r.rulesVersion}\``, `- dataHash: \`${r.measurement.dataHash}\``, `- recipesScored: ${r.recipesScored}`, `- festivalOutcomes: champion ${r.festivalOutcomes.champion}, finalist ${r.festivalOutcomes.finalist}, encouraged ${r.festivalOutcomes.encouraged}`);
+    lines.push("", `## ${r.scenarioId}`, "", `- rulesVersion: \`${r.rulesVersion}\``, `- dataHash: \`${r.measurement.dataHash}\``, `- initialMoney: ${r.measurement.initialMoney}`, `- scenarioFlags: ${r.measurement.scenarioFlags.length ? r.measurement.scenarioFlags.join(", ") : "none"}`, `- recipesScored: ${r.recipesScored}`, `- festivalOutcomes: champion ${r.festivalOutcomes.champion}, finalist ${r.festivalOutcomes.finalist}, encouraged ${r.festivalOutcomes.encouraged}`);
     lines.push(`- warnings: ${r.warnings.length ? r.warnings.join("; ") : "none"}`);
   }
   return `${lines.join("\n")}\n`;

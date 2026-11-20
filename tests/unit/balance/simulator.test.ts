@@ -167,9 +167,17 @@ describe("BALSIM01 festivals and summaries", () => {
   });
 
   it("renders a Markdown summary containing the measurement scenario", () => {
-    const text = formatReportMarkdown([run(scenarioById("sim.30d.seed1"))]);
+    const scenario = scenarioById("sim.30d.seed1");
+    const text = formatReportMarkdown([run({
+      ...scenario,
+      initialMoney: scenario.initialMoney + 1,
+      scenarioFlags: ["zero-stock-start"],
+    })]);
     expect(text).toContain("sim.30d.seed1");
     expect(text).toContain("soft locks");
+    expect(text).toContain(`- initialMoney: ${scenario.initialMoney + 1}`);
+    expect(text).toContain("- scenarioFlags: zero-stock-start");
+    expect(formatReportMarkdown([run(scenario)])).toContain("- scenarioFlags: none");
   });
 
   it("rejects unknown strategies and out-of-range game days", () => {
