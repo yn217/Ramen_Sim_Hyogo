@@ -47,15 +47,17 @@ const validDomainEvent = (value: unknown): boolean => {
       return false;
   }
 };
-const validCommandResult = (value: unknown): boolean => {
+const validCommandResult = (transactionId: string, value: unknown): boolean => {
   if (!isRecordObject(value) || !Array.isArray(value.events)) return false;
+  if (value.transactionId !== undefined && (!validId(value.transactionId) || value.transactionId !== transactionId)) return false;
   if (value.ok === false) return typeof value.code === "string" && value.code.length > 0 && value.events.length === 0;
-  if (value.ok !== true || (value.code !== "applied" && value.code !== "already_applied") || !value.events.every(validDomainEvent)) return false;
-  if (value.transactionId !== undefined && !validId(value.transactionId)) return false;
+  if (value.ok !== true || (value.code !== "applied" && value.code !== "already_applied") ||
+      !value.events.every((event) => validDomainEvent(event) && event.transactionId === transactionId)) return false;
   if (value.score !== undefined && !validTasteScore(value.score)) return false;
   if (value.receipt !== undefined) {
     const receipt = value.receipt;
-    if (!isRecordObject(receipt) || !validId(receipt.transactionId) || !Number.isSafeInteger(receipt.cost) || (receipt.cost as number) < 0 ||
+    if (!isRecordObject(receipt) || !validId(receipt.transactionId) || receipt.transactionId !== transactionId ||
+        !Number.isSafeInteger(receipt.cost) || (receipt.cost as number) < 0 ||
         !Array.isArray(receipt.items) || !receipt.items.every((item) => isRecordObject(item) && validId(item.id) && Number.isSafeInteger(item.quantity) && (item.quantity as number) > 0)) return false;
   }
   return true;
@@ -131,7 +133,7 @@ const validShopOperations = (value: unknown): boolean => {
 function hasRequiredGameStateShape(value: unknown): value is GameState {
   if (!isRecordObject(value) || !isRecordObject(value.catalog) || !isRecordObject(value.recipe) ||
       !validTastingState(value.tasting) || !isRecordObject(value.appliedCommands) ||
-      !Object.entries(value.appliedCommands).every(([id, result]) => validId(id) && validCommandResult(result)) ||
+      !Object.entries(value.appliedCommands).every(([id, result]) => validId(id) && validCommandResult(id, result)) ||
       !validCommandInputMap(value.commandInputs)) return false;
   if (!validOfferMap(value.catalog.offers) || !validIngredientMap(value.catalog.ingredients) || !validTechniqueMap(value.catalog.techniques)) return false;
   if (!Number.isSafeInteger(value.schemaVersion) || typeof value.contentVersion !== "string" || !value.contentVersion.trim() ||
