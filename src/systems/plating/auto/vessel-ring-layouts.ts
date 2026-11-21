@@ -43,7 +43,9 @@ function makeRingTemplates(vesselId: string, mask: NormalizedPlatingMask): Arran
       (mask.radii.x * (1 - radius)) / 0.12,
       (mask.radii.y * (1 - radius)) / 0.17,
     );
-    const scale = Math.max(0.45, safeScale * 0.9);
+    // Keep the safety margin for narrow compartments. A global minimum can make a
+    // topping footprint larger than the surface and cause every candidate to fail.
+    const scale = safeScale * 0.9;
     const placements: Record<number, { x: number; y: number; rotationDeg: number; scale: number }> = {};
     for (let slotId = 0; slotId < 12; slotId += 1) {
       // Slot 1 is the natural center garnish position. The next six make an even
