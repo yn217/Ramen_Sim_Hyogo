@@ -14,6 +14,16 @@ const rules = json("data/balance/cooking-prototype-rules.json") as PrototypeRule
 const recipes = json("data/recipes/examples.prototype.json").recipes as PrototypeRecipe[];
 const stock = { "ingredient.chicken_bones": 300, "ingredient.noodles": 360, "ingredient.scallion": 20, "ingredient.onion": 60, "ingredient.octopus": 30, "ingredient.salt": 2 };
 
+it("keeps the session unlock policy stable when the caller later mutates its source set", () => {
+  const unlockedEvents = new Set(["PRO001", "PRO002"]);
+  const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlockedEvents);
+
+  unlockedEvents.add("AW001");
+
+  expect(() => session.addTopping("ingredient.onion", 15)).toThrow("ingredient_locked:ingredient.onion");
+  expect(session.snapshot.recipe.slots[1]).toBeNull();
+});
+
 it("rejects whitespace-only prototype save slots at the shared save boundary", () => {
   const port = new MemoryPrototypeCookingSavePort();
   const session = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
@@ -72,6 +82,7 @@ it("rejects a bowl switch atomically when a locked topping cannot fit", () => {
   })).toThrow("no_valid_auto_arrangement");
   expect(session.snapshot).toEqual(before);
   expect(session.undo().recipe.slots[locked.slotId]?.placement.locked).toBe(false);
+  expect(session.snapshot.recipe.vesselId).toBe(before.recipe.vesselId);
   expect(session.redo().recipe).toEqual(before.recipe);
 });
 
