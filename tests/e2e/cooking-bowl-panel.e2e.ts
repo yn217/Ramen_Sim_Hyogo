@@ -6,8 +6,10 @@ import recipeSource from "../../data/recipes/examples.prototype.json" with { typ
 import { PrototypeCookingSession } from "../../src/core/application/prototype-cooking-session.js";
 import { createPrototypeCatalog, type PrototypeRecipe, type PrototypeRules } from "../../src/systems/cooking/prototype/index.js";
 import { MemoryPrototypeCookingSavePort } from "../../src/systems/save/prototype-cooking-save.js";
+import { createFootprintContainmentTester } from "../../src/systems/plating/geometry/arrangement-geometry.js";
+import { prototypePlatingFootprintFor, prototypeVesselMaskFor } from "../../src/systems/plating/geometry/prototype-footprints.js";
 
-test("keeps the saved bowl and recipe when a smaller bowl cannot contain placed toppings", async ({ page }) => {
+test("rearranges and saves toppings when switching to a smaller bowl", async ({ page }) => {
   const catalogue = createPrototypeCatalog(ingredientSource, techniqueSource);
   const unlocked = new Set(catalogue.ingredients.map((item) => item.unlockEventId));
   const recipe = structuredClone((recipeSource as { recipes: PrototypeRecipe[] }).recipes[0]!);
@@ -28,10 +30,18 @@ test("keeps the saved bowl and recipe when a smaller bowl cannot contain placed 
   await expect(page.locator('[data-role="bowl-select"]')).toHaveCount(0);
   const savedRecipe = await page.evaluate((key) => {
     const raw = localStorage.getItem(key);
-    const record = raw ? JSON.parse(raw) as { state?: { recipe?: { vesselId?: string; slots?: Array<{ ingredientId?: string } | null> } } } : null;
-    return { vesselId: record?.state?.recipe?.vesselId, toppings: record?.state?.recipe?.slots?.filter(Boolean).map((slot) => slot?.ingredientId) ?? [] };
+    const record = raw ? JSON.parse(raw) as { state?: { recipe?: { vesselId?: string; slots?: Array<{ ingredientId: string; variantState: string; visualAssetId: string | null; placement: { x: number; y: number; rotationDeg: number; scale: number; locked: boolean } } | null> } } } : null;
+    return { vesselId: record?.state?.recipe?.vesselId, toppings: record?.state?.recipe?.slots?.filter(Boolean) ?? [] };
   }, storageKey);
-  expect(savedRecipe).toEqual({ vesselId: "vessel.indigo_bowl", toppings: ["ingredient.scallion"] });
+  expect(savedRecipe.vesselId).toBe("vessel.ivory_bowl");
+  expect(savedRecipe.toppings).toHaveLength(1);
+  expect(savedRecipe.toppings[0]?.ingredientId).toBe("ingredient.scallion");
+  expect(savedRecipe.toppings[0]?.placement).not.toMatchObject({ x: 0.8, y: 0.5 });
+  const fitsIvoryBowl = createFootprintContainmentTester(
+    prototypePlatingFootprintFor(savedRecipe.toppings[0]!, "vessel.ivory_bowl"),
+    prototypeVesselMaskFor("vessel.ivory_bowl")!,
+  );
+  expect(fitsIvoryBowl(savedRecipe.toppings[0]!.placement!)).toBe(true);
 });
 
 for (const [w, h] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
