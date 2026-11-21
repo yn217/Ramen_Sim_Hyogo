@@ -14,7 +14,7 @@ async function readToEnd(page: Page): Promise<void> {
   }
 }
 
-test("title enters story map and story progress survives free-cooking mode", async ({ page }) => {
+test("title enters story map and story progress survives free-cooking mode", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/");
 
@@ -45,7 +45,7 @@ test("title enters story map and story progress survives free-cooking mode", asy
   await expect(page.locator('[data-role="map.five"]')).toBeVisible();
   await page.locator('[data-region-id="region.shionagi"]').click();
   await expect(page.getByText("訪問 1/5")).toBeVisible();
-  await page.screenshot({ path: "docs/screenshots/story-mode-shell-ja.png", fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath("story-mode-shell-ja.png"), fullPage: true });
 });
 
 test("new story confirmation resets only story progress and preserves free cooking", async ({ page }) => {
