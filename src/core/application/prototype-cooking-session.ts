@@ -29,18 +29,22 @@ import { CURRENT_SEASONING_DOSE_MASTER_VERSION } from "../../systems/cooking/sea
 
 export class PrototypeCookingSession {
   private state: PrototypeCookingSnapshot;
+  private readonly catalogue: PrototypeCatalogue;
+  private readonly rules: PrototypeRules;
   private readonly unlockedEventIds: ReadonlySet<string>;
 
   constructor(
     recipe: PrototypeRecipe,
     initialInventoryGrams: MassInventory,
-    private readonly catalogue: PrototypeCatalogue,
-    private readonly rules: PrototypeRules,
+    catalogue: PrototypeCatalogue,
+    rules: PrototypeRules,
     unlockedEventIds: ReadonlySet<string>,
     inventoryPolicy: PrototypeCookingSnapshot["inventoryPolicy"] = "finite",
   ) {
+    this.catalogue = structuredClone(catalogue);
+    this.rules = structuredClone(rules);
     this.unlockedEventIds = new Set(unlockedEventIds);
-    validateRecipe(recipe, catalogue, rules);
+    validateRecipe(recipe, this.catalogue, this.rules);
     const initialRecipe = structuredClone(recipe);
     if (initialRecipe.seasonings.length === 0) initialRecipe.seasoningDoseMasterVersion ??= CURRENT_SEASONING_DOSE_MASTER_VERSION;
     this.state = { inventoryPolicy, recipe: initialRecipe, inventory: createPrototypeInventory(initialInventoryGrams), tastingHistory: [], undoRecipes: [], redoRecipes: [], revision: 0 };
