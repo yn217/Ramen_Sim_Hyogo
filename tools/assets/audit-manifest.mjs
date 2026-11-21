@@ -63,7 +63,10 @@ export async function auditManifest({ manifestPath, repositoryRoot }) {
     if (!physical.exists || (directory && physical.files.length === 0)) releaseBlockers.push("deliverable_not_present");
     if (asset?.releaseAllowed === false) releaseBlockers.push("manifest_release_prohibited");
     else if (asset?.releaseAllowed !== true) releaseBlockers.push("manifest_release_not_explicit");
-    if (asset?.licenseStatus != null && asset.licenseStatus !== "approved") releaseBlockers.push("license_not_approved");
+    if (asset?.licenseStatus !== "approved") {
+      const licenseStatusIsMissing = typeof asset?.licenseStatus !== "string" || asset.licenseStatus.trim().length === 0;
+      releaseBlockers.push(licenseStatusIsMissing ? "license_status_not_explicit" : "license_not_approved");
+    }
     if (asset?.placeholder === true) releaseBlockers.push("placeholder_not_release_ready");
     const eligible = releaseBlockers.length === 0 && issues.length === 0;
     const entry = {

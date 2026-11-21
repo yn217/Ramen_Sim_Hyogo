@@ -70,27 +70,42 @@ describe("ASSET03 read-only manifest audit", () => {
     await writeFile(path.join(root, "unverified-license.png"), "fixture");
     await writeFile(path.join(root, "missing-permission.png"), "fixture");
     await writeFile(path.join(root, "placeholder-approved.png"), "fixture");
+    await writeFile(path.join(root, "missing-license.png"), "fixture");
+    await writeFile(path.join(root, "empty-license.png"), "fixture");
     await putManifest(manifestPath, [
       { id: "PLACEHOLDER", status: "planned", deliverable: "placeholder.png", releaseAllowed: false, licenseStatus: "unverified" },
-      { id: "READY", status: "approved", deliverable: "approved.png", releaseAllowed: true },
+      { id: "READY", status: "approved", deliverable: "approved.png", releaseAllowed: true, licenseStatus: "approved" },
       { id: "LICENSE", status: "approved", deliverable: "unverified-license.png", releaseAllowed: true, licenseStatus: "unverified" },
-      { id: "PERMISSION", status: "approved", deliverable: "missing-permission.png" },
-      { id: "DECLARED_PLACEHOLDER", status: "approved", deliverable: "placeholder-approved.png", releaseAllowed: true, placeholder: true },
+      { id: "PERMISSION", status: "approved", deliverable: "missing-permission.png", licenseStatus: "approved" },
+      { id: "DECLARED_PLACEHOLDER", status: "approved", deliverable: "placeholder-approved.png", releaseAllowed: true, licenseStatus: "approved", placeholder: true },
+      { id: "MISSING_LICENSE", status: "approved", deliverable: "missing-license.png", releaseAllowed: true },
+      { id: "EMPTY_LICENSE", status: "approved", deliverable: "empty-license.png", releaseAllowed: true, licenseStatus: "  " },
     ]);
 
     const report = await auditManifest({ manifestPath, repositoryRoot: root });
-    expect(report.assets.map((asset) => asset.releaseEligible)).toEqual([false, true, false, false, false]);
+    expect(report.assets.map((asset) => asset.releaseEligible)).toEqual([false, true, false, false, false, false, false]);
     expect(report.assets[0]?.releaseBlockers).toEqual(expect.arrayContaining([
       "status_not_release_ready", "manifest_release_prohibited", "license_not_approved",
     ]));
     expect(report.assets[2]?.releaseBlockers).toContain("license_not_approved");
     expect(report.assets[3]?.releaseBlockers).toContain("manifest_release_not_explicit");
     expect(report.assets[4]?.releaseBlockers).toContain("placeholder_not_release_ready");
+    expect(report.assets[5]?.releaseBlockers).toContain("license_status_not_explicit");
+    expect(report.assets[6]?.releaseBlockers).toContain("license_status_not_explicit");
+
+    const previewResult = spawnSync(process.execPath, [
+      path.resolve("tools/assets/audit-manifest.mjs"), "--manifest", manifestPath, "--root", root,
+    ], { cwd: process.cwd(), encoding: "utf8" });
+    expect(previewResult.status).toBe(0);
+    expect(JSON.parse(previewResult.stdout).assets[5].releaseEligible).toBe(false);
 
     const result = spawnSync(process.execPath, [
       path.resolve("tools/assets/audit-manifest.mjs"), "--manifest", manifestPath, "--root", root, "--release",
     ], { cwd: process.cwd(), encoding: "utf8" });
     expect(result.status).toBe(1);
-    expect(JSON.parse(result.stdout).assets.map((asset: { releaseEligible: boolean }) => asset.releaseEligible)).toEqual([false, true, false, false, false]);
+    const releaseReport = JSON.parse(result.stdout);
+    expect(releaseReport.assets.map((asset: { releaseEligible: boolean }) => asset.releaseEligible)).toEqual([false, true, false, false, false, false, false]);
+    expect(releaseReport.assets[1].releaseBlockers).toEqual([]);
+    expect(releaseReport.assets[5].releaseBlockers).toContain("license_status_not_explicit");
   });
 });
