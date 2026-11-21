@@ -10,7 +10,7 @@ async function readToEnd(page: Page): Promise<void> {
   }
 }
 
-test("real app: prologue -> map -> cooking event -> story kitchen (rescue, taste) -> map -> event completes", async ({ page }) => {
+test("real app: prologue -> map -> cooking event -> story kitchen (rescue, taste) -> map -> event completes", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/");
   await page.getByRole("button", { name: /ストーリーを始める|ストーリーを選ぶ/ }).click();
@@ -52,5 +52,5 @@ test("real app: prologue -> map -> cooking event -> story kitchen (rescue, taste
   await readToEnd(page);
   expect(await page.locator('[data-role="map.events"]').innerText()).not.toBe(before);
 
-  await page.screenshot({ path: "docs/ui-skin/screenshots/story-journey/story-integration-map.png" });
+  await page.screenshot({ path: testInfo.outputPath("story-integration-map.png") });
 });

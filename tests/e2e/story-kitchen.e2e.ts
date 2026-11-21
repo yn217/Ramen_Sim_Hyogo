@@ -29,7 +29,7 @@ test("story pantry changes money or stock only after purchase confirmation", asy
   await expect(page.locator('[data-role="story.purchase-confirm"]')).toHaveCount(0);
 });
 
-test("story kitchen: rescue packs -> taste -> facts -> contest entry -> end day -> reload keeps everything", async ({ page }) => {
+test("story kitchen: rescue packs -> taste -> facts -> contest entry -> end day -> reload keeps everything", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(url);
   await expect(page.locator('[data-role="story.kitchen"]')).toBeVisible();
@@ -77,5 +77,5 @@ test("story kitchen: rescue packs -> taste -> facts -> contest entry -> end day 
   await expect(page.locator('[data-role="story.money"]')).toHaveText(moneyText);
   await expect(page.locator('[data-role="story.facts.contests"]')).toHaveText("contest.five_land");
   await expect(page.locator('[data-role="story.facts.techniques"]')).toContainText("tech.clear_stock");
-  await page.screenshot({ path: "docs/ui-skin/screenshots/story-journey/story-kitchen.png" });
+  await page.screenshot({ path: testInfo.outputPath("story-kitchen.png") });
 });

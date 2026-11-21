@@ -7,8 +7,6 @@ import { expect, test, type Page } from "@playwright/test";
  * "Bowl pixels" are the bright / blue rim and glaze colours; the dimmed harbour backdrop is dark and warm.
  */
 const SIZES = [{ width: 1920, height: 1080 }, { width: 1600, height: 900 }, { width: 1280, height: 720 }] as const;
-const SHOTS = "docs/ui-skin/screenshots/tasting-reveal/framing";
-
 type Rect = { x: number; y: number; width: number; height: number };
 
 async function revealAt(page: Page, size: { width: number; height: number }) {
@@ -57,7 +55,7 @@ for (const size of SIZES) {
     const canvas = (await page.locator('[data-role="tasting.stage"] .dish-canvas').boundingBox())!;
     const panel = (await page.locator('[data-role="tasting.result"]').boundingBox())!;
     const koharu = (await page.locator(".tasting-koharu").boundingBox())!;
-    const shot = await page.screenshot({ path: `${SHOTS}/settled-${size.width}x${size.height}.png` });
+    const shot = await page.screenshot({ path: test.info().outputPath(`settled-${size.width}x${size.height}.png`) });
     const band = { y0: canvas.y + canvas.height * 0.36, y1: canvas.y + canvas.height * 0.62 };
     const result = await analyse(page, shot, { columns: [
       { x: canvas.x + 3, ...band }, { x: canvas.x + canvas.width - 4, ...band },     // canvas edges

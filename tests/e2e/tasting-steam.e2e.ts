@@ -5,8 +5,6 @@ import { expect, test, type Page } from "@playwright/test";
  * stage of PR #52 there is no steam and this test correctly fails (pixel count constant across frames).
  */
 const SIZE = { width: 1920, height: 1080 } as const;
-const SHOTS = "docs/ui-skin/screenshots/tasting-reveal/framing";
-
 type Rect = { x: number; y: number; width: number; height: number };
 
 async function revealAt(page: Page, size: { width: number; height: number }) {
@@ -57,11 +55,11 @@ test("steam is visible above the soup while the camera moves, and still present 
   let at = 0;
   for (const ms of [300, 600, 1000, 1500]) {
     await advance(page, ms - at); at = ms;
-    const shot = await page.screenshot({ path: `${SHOTS}/steam-${ms}.png` });
+    const shot = await page.screenshot({ path: test.info().outputPath(`steam-${ms}.png`) });
     seen.push((await analyse(page, shot, { columns: [], region })).steam);
   }
   await advance(page, 6_000);
-  const settled = await page.screenshot({ path: `${SHOTS}/steam-settled.png` });
+  const settled = await page.screenshot({ path: test.info().outputPath("steam-settled.png") });
   seen.push((await analyse(page, settled, { columns: [], region })).steam);
   // Steam = soft light pixels in a region that is otherwise glaze/rim colour: some frame must show clearly more of them than frame 1.
   expect(Math.max(...seen.slice(1)), `steam pixel counts per frame: ${seen.join(", ")}`).toBeGreaterThan(seen[0]! + 150);
