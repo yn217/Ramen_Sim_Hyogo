@@ -128,7 +128,10 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const done = new Set(progress.completedEventIds);
   // Prologue: the next available prologue event plays automatically (until the player chooses "later"). Not while the save is unreadable.
   const nextPrologue = status === "ready" ? EVENTS.find((e) => e.chapter === "prologue" && !done.has(e.id) && e.requiresCompleted.every((id) => done.has(id))) : undefined;
-  const retryAcquisitionEventId = retryAcquisitionEventIds.at(-1);
+  const retryableAcquisitionEventIds = retryAcquisitionEventIds.filter((eventId) =>
+    Boolean(findStoryAcquisition(eventId)) && EVENTS.some((event) => event.id === eventId) && DIALOGUES.some((dialogue) => dialogue.eventId === eventId));
+  const unavailableAcquisitionRetryCount = retryAcquisitionEventIds.length - retryableAcquisitionEventIds.length;
+  const retryAcquisitionEventId = retryableAcquisitionEventIds.at(-1);
   const activeId = playing ?? (!prologueDeclined && nextPrologue ? nextPrologue.id : null);
   const activeDialogue = activeId ? DIALOGUES.find((d) => d.eventId === activeId) : undefined;
   const activeEvent = activeId ? EVENTS.find((e) => e.id === activeId) : undefined;
@@ -156,9 +159,12 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
           <button type="button" style={btn} onClick={() => { setHint(undefined); setPrologueDeclined(false); }}>{notices.resumePrologue}</button>
         </div>
       ) : null}
-      {retryAcquisitionEventId && retryAcquisitionEventId !== nextPrologue?.id && !activeId && !acquisition ? (
+      {!activeId && !acquisition && ((retryAcquisitionEventId && retryAcquisitionEventId !== nextPrologue?.id) || unavailableAcquisitionRetryCount > 0) ? (
         <div role="status" data-role="story.acquisition-retry" style={toast}>
-          <button type="button" style={btn} onClick={() => setPlaying(retryAcquisitionEventId)}>{notices.retryAcquisition}</button>
+          {unavailableAcquisitionRetryCount > 0 ? <p data-role="story.acquisition-retry-warning">{notices.unavailableAcquisitionRetry}</p> : null}
+          {retryAcquisitionEventId && retryAcquisitionEventId !== nextPrologue?.id ? (
+            <button type="button" style={btn} onClick={() => setPlaying(retryAcquisitionEventId)}>{notices.retryAcquisition}</button>
+          ) : null}
         </div>
       ) : null}
       {acquisition && acquisitionInfo && !acquisitionStarted ? (
