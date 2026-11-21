@@ -29,16 +29,17 @@ it("maps every current ingredient unlock event to the approved three-pack harves
   expect(acquisitionData.events.filter((entry) => entry.backgroundAssetId).map((entry) => entry.eventId)).toEqual(["AW001"]);
 });
 
-it("previews only stock that the atomic acquisition can actually grant", () => {
+it("previews the full optional bonus regardless of event unlock state", () => {
   const mapping = findStoryAcquisition("PRO001")!;
   expect(pendingStoryAcquisitionStock(mapping, [])).toEqual([
     { id: "ingredient.chicken_bones", amount: 3 },
     { id: "ingredient.noodles", amount: 3 },
   ]);
   expect(pendingStoryAcquisitionStock(mapping, ["ingredient.chicken_bones"])).toEqual([
+    { id: "ingredient.chicken_bones", amount: 3 },
     { id: "ingredient.noodles", amount: 3 },
   ]);
-  expect(pendingStoryAcquisitionStock(mapping, Object.keys(mapping.initialStock))).toEqual([]);
+  expect(pendingStoryAcquisitionStock(mapping, Object.keys(mapping.initialStock))).toHaveLength(2);
 });
 
 it.each(acquisitionData.events)("commits the configured acquisition and every bundled reward for $eventId", (mapping) => {
@@ -114,7 +115,7 @@ it("rejects unlocking two ingredients with only one initial stock grant", () => 
   expect(port.read("story")).toBeUndefined();
 });
 
-it("preserves a legacy partial unlock and grants only the newly unlocked ingredient", () => {
+it("preserves a legacy partial unlock and grants the full optional bonus bundle", () => {
   const port = new MemorySavePort();
   const state = createNewGame({ offers: {}, ingredients: {}, techniques: {} }, 100);
   state.storyProgress = {
@@ -127,7 +128,7 @@ it("preserves a legacy partial unlock and grants only the newly unlocked ingredi
   for (let seq = 1; seq <= 3; seq++) acquisition.submit({ seq, kind: "harvest", value: seq * 625 });
   acquisition.finish();
   expect(acquisition.commit("legacy-reward")).toEqual({ ok: true, code: "applied" });
-  expect(game.snapshot.inventory.quantities["ingredient.chicken_bones"]).toBeUndefined();
+  expect(game.snapshot.inventory.quantities["ingredient.chicken_bones"]).toBe(3);
   expect(game.snapshot.inventory.quantities["ingredient.noodles"]).toBe(3);
   expect(game.snapshot.storyProgress?.unlockedIngredientIds).toContain("ingredient.chicken_bones");
   expect(game.snapshot.storyProgress?.unlockedIngredientIds).toContain("ingredient.noodles");

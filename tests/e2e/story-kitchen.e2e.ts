@@ -2,6 +2,13 @@ import { expect, test } from "@playwright/test";
 
 const url = "/ui-preview.html?screen=storykitchen&seed=prologue&lang=ja";
 const owned = async (page: import("@playwright/test").Page, id: string) => Number(await page.locator(`[data-ingredient="${id}"]`).getAttribute("data-owned"));
+const buyPack = async (page: import("@playwright/test").Page, id: string) => {
+  await page.locator(`[data-role="story.buy.${id}"]`).click();
+  const dialog = page.locator('[data-role="story.purchase-confirm"]');
+  await expect(dialog).toBeVisible();
+  await dialog.locator('[data-role="story.purchase-confirm.accept"]').click();
+  await expect(dialog).toHaveCount(0);
+};
 
 test("story pantry changes money or stock only after purchase confirmation", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -54,14 +61,14 @@ test("story kitchen: rescue packs -> taste -> facts -> contest entry -> end day 
 
   // buy a pack with story money (price comes from the catalogue)
   const money = Number((await page.locator('[data-role="story.money"]').innerText()).replace(/\D/g, ""));
-  await page.locator('[data-role="story.buy.ingredient.noodles"]').click();
+  await buyPack(page, "ingredient.noodles");
   expect(await owned(page, "ingredient.noodles")).toBe(1);
   expect(Number((await page.locator('[data-role="story.money"]').innerText()).replace(/\D/g, ""))).toBeLessThan(money);
 
   // contest: not entered until the dish is served
   await expect(page.locator('[data-role="story.contest-result"]')).toContainText("未出品");
-  await page.locator('[data-role="story.buy.ingredient.chicken_bones"]').click();
-  await page.locator('[data-role="story.buy.ingredient.scallion"]').click();
+  await buyPack(page, "ingredient.chicken_bones");
+  await buyPack(page, "ingredient.scallion");
   await page.locator('[data-role="story.contest-entry"]').click();
   await expect(page.locator('[data-role="story.facts.contests"]')).toHaveText("contest.five_land");
   await expect(page.locator('[data-role="story.contest-result"]')).toContainText("contest-five-land-0.1.0");

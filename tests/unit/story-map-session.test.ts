@@ -5,16 +5,11 @@ import eventFile from "../../data/events/story-events.json" with { type: "json" 
 
 const regions = (regionFile as { regions: { id: string }[] }).regions;
 const events = (eventFile as { events: StoryMapSessionEvent[] }).events;
-// Most StoryMapSession tests exercise generic event/persistence behavior, not acquisition grants.
-const eventsWithoutIngredientAcquisitions = events.map((event) => {
-  const { rewards, ...rest } = event;
-  return { ...rest, ...(rewards ? { rewards: rewards.filter((reward) => reward.kind !== "unlockIngredient") } : {}) };
-});
 const memory = () => {
   const m = new Map<string, string>();
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m };
 };
-const session = (port: StoryProgressPort, day = 1, extra = {}) => new StoryMapSession(eventsWithoutIngredientAcquisitions, regions, port, { gameDay: day, ...extra });
+const session = (port: StoryProgressPort, day = 1, extra = {}) => new StoryMapSession(events, regions, port, { gameDay: day, ...extra });
 
 describe("story map session: commands", () => {
   it("applies a visit once and persists it; a reload restores it", () => {
@@ -63,7 +58,8 @@ describe("story map session: commands", () => {
     const s = new StoryMapSession(events, regions, createLocalStoragePort(storage));
     expect(s.playEvent("PRO001")).toMatchObject({ applied: true });
     expect(s.state().completedEventIds).toContain("PRO001");
-    expect(s.state().unlockedIngredientIds).not.toContain("ingredient.chicken_bones");
+    expect(s.state().unlockedIngredientIds).toContain("ingredient.chicken_bones");
+    expect(s.state().unlockedIngredientIds).toContain("ingredient.noodles");
     expect(s.playEvent("PRO002")).toMatchObject({ applied: true });
     expect(s.playEvent("PRO003")).toMatchObject({ applied: true });
     expect(s.state().flags).toContain("flag.regions_open");
@@ -199,7 +195,7 @@ describe("story map session: external ownership", () => {
 
 describe("story map session: events with a cooking / contest objective", () => {
   const withFacts = (facts: { completedRecipeExperiments: string[]; completedContestEntries: string[] }) =>
-    new StoryMapSession(eventsWithoutIngredientAcquisitions, regions, createLocalStoragePort(memory()), { gameDay: 1, objectiveFacts: () => facts });
+    new StoryMapSession(events, regions, createLocalStoragePort(memory()), { gameDay: 1, objectiveFacts: () => facts });
   const ready = (s: StoryMapSession) => { for (const id of ["PRO001", "PRO002"]) s.playEvent(id); };
 
   it("the dialogue alone cannot complete a recipe_experiment event; the cooking fact can", () => {
@@ -230,7 +226,7 @@ describe("story map session: events with a cooking / contest objective", () => {
 
 describe("story map session: seasonal events", () => {
   const calendar = { provisional: true, order: ["spring", "summer", "autumn", "winter"] as const, seasonLengthDays: 30, firstDaySeason: "spring" as const };
-  const make = (storage = memory(), day = 1) => new StoryMapSession(eventsWithoutIngredientAcquisitions, regions, createLocalStoragePort(storage), { gameDay: day, calendar, objectiveFacts: () => ({ completedRecipeExperiments: [], completedContestEntries: [] }) });
+  const make = (storage = memory(), day = 1) => new StoryMapSession(events, regions, createLocalStoragePort(storage), { gameDay: day, calendar, objectiveFacts: () => ({ completedRecipeExperiments: [], completedContestEntries: [] }) });
   /** Complete every ordinary dialogue event so SEA001's prerequisite (AW001) is met. */
   const prepare = (s: StoryMapSession) => {
     for (let pass = 0; pass < 40; pass += 1) for (const e of events) if (!(e as { repeat?: { mode?: string } }).repeat || (e as { repeat: { mode?: string } }).repeat.mode === "once") s.playEvent(e.id);

@@ -18,8 +18,7 @@ const progress = (unlocked: string[], money = 100): StoryProgress => ({
   occurrenceHistory: [], ingredientUnlockGameDays: {}, techniqueUnlockGameDays: {}, visitedRegions: {},
 });
 const openPort = (savePort: SavePort, unlocked = ["ingredient.chicken_bones", "ingredient.noodles", "ingredient.scallion"]) => {
-  // Unlocks reach a story save through acquisition. These fixtures start from an already-acquired legacy save so that
-  // the pantry commands are tested without bypassing the acquisition guard.
+  // The event-complete fixture intentionally leaves acquisition mini-game bonuses unclaimed.
   const items: Record<string, string> = { "ramen-sim.story-map.v1:slot1": JSON.stringify({ schemaVersion: 1, state: progress(unlocked) }) };
   const legacyStorage = { getItem: (key: string) => items[key] ?? null, setItem: () => undefined };
   const port = new GameSessionStoryProgressPort({ savePortFactory: () => savePort, legacyStorageFactory: () => legacyStorage });
@@ -30,13 +29,11 @@ const openPort = (savePort: SavePort, unlocked = ["ingredient.chicken_bones", "i
 const stateOf = (savePort: SavePort) => savePort.read(STORY_GAME_SAVE_SLOT)!.state;
 
 describe("story pantry (existing purchase / rescue commands)", () => {
-  it("cannot use rescue to bypass first acquisition, including a partly unlocked starter recipe", () => {
+  it("allows starter rescue after the prologue event without requiring its optional acquisition game", () => {
     const savePort = new MemorySavePort();
-    const port = openPort(savePort, ["ingredient.chicken_bones"]);
-    const before = stateOf(savePort);
-    expect(port.rescuePacks(catalogue, packsRequired(startingRecipe, catalogue))).toEqual({ ok: false, reason: "locked" });
-    expect(stateOf(savePort)).toEqual(before);
-    expect(port.stock()).toEqual({});
+    const port = openPort(savePort, []);
+    expect(port.rescuePacks(catalogue, packsRequired(startingRecipe, catalogue))).toMatchObject({ ok: true, code: "applied" });
+    expect(port.stock()).toMatchObject(packsRequired(startingRecipe, catalogue));
   });
   it("buys packs for the catalogue price with story money, once per transaction id", () => {
     const savePort = new MemorySavePort();
@@ -52,7 +49,7 @@ describe("story pantry (existing purchase / rescue commands)", () => {
     expect(stateOf(savePort).inventory.money).toBe(100 - 2 * noodles.costCoinsPerReference);
   });
 
-  it("refuses locked ingredients and missing funds without changing anything", () => {
+  it("refuses ingredients whose story event is incomplete and purchases without funds", () => {
     const savePort = new MemorySavePort();
     const port = openPort(savePort);
     const before = JSON.stringify(stateOf(savePort));
@@ -61,15 +58,15 @@ describe("story pantry (existing purchase / rescue commands)", () => {
     expect(JSON.stringify(stateOf(savePort))).toBe(before);
   });
 
-  it("does not allow an event-complete but still-locked ingredient to bypass its acquisition game", () => {
+  it("allows buying an event-unlocked ingredient even when the optional acquisition reward was skipped", () => {
     const savePort = new MemorySavePort();
     // A partial/legacy record can contain the event ID without the atomic acquisition unlock.
     const port = openPort(savePort, []);
     const before = JSON.stringify(stateOf(savePort));
     expect(port.buyPacks(catalogue, { ingredientId: "ingredient.noodles", quantity: 1, transactionId: "buy-without-acquisition" }))
-      .toEqual({ ok: false, reason: "locked" });
-    expect(JSON.stringify(stateOf(savePort))).toBe(before);
-    expect(port.money).toBe(100);
+      .toMatchObject({ ok: true, code: "applied" });
+    expect(JSON.stringify(stateOf(savePort))).not.toBe(before);
+    expect(port.stock()["ingredient.noodles"]).toBe(1);
   });
 
   it("a failed save neither charges money nor adds packs", () => {

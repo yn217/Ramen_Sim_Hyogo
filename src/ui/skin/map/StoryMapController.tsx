@@ -96,6 +96,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const [hint, setHint] = useState<string | undefined>(undefined);
   const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const [acquisition, setAcquisition] = useState<StoryAcquisitionSession<HarvestTimingState> | undefined>();
+  const [acquisitionStarted, setAcquisitionStarted] = useState(false);
   const [acquisitionInfo, setAcquisitionInfo] = useState<{ eventId: string; eventTitle: string; target: string; targetIngredientId: string; targetImage?: string; backgroundSrc?: string; rewards: { id: string; name: string; amount: number; image?: string }[] } | undefined>();
   const [acquisitionRevision, setAcquisitionRevision] = useState(0);
   const session = useMemo(
@@ -112,7 +113,10 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   useEffect(() => { setHint(undefined); }, [selected]);
   const [playing, setPlaying] = useState<string | null>(null);
   const [prologueDeclined, setPrologueDeclined] = useState(false);
-  const [retryAcquisitionEventId, setRetryAcquisitionEventId] = useState<string | undefined>();
+  const [retryAcquisitionEventIds, setRetryAcquisitionEventIds] = useState<string[]>(() => port.pendingAcquisitionEventIds?.() ?? []);
+  const rememberPendingAcquisition = (eventId: string): void => setRetryAcquisitionEventIds((current) =>
+    current.includes(eventId) ? current : [...current, eventId],
+  );
   const startedNewStory = useRef(false);
 
   const ja = lang === "ja";
@@ -124,6 +128,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   const done = new Set(progress.completedEventIds);
   // Prologue: the next available prologue event plays automatically (until the player chooses "later"). Not while the save is unreadable.
   const nextPrologue = status === "ready" ? EVENTS.find((e) => e.chapter === "prologue" && !done.has(e.id) && e.requiresCompleted.every((id) => done.has(id))) : undefined;
+  const retryAcquisitionEventId = retryAcquisitionEventIds.at(-1);
   const activeId = playing ?? (!prologueDeclined && nextPrologue ? nextPrologue.id : null);
   const activeDialogue = activeId ? DIALOGUES.find((d) => d.eventId === activeId) : undefined;
   const activeEvent = activeId ? EVENTS.find((e) => e.id === activeId) : undefined;
@@ -153,15 +158,27 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
       ) : null}
       {retryAcquisitionEventId && retryAcquisitionEventId !== nextPrologue?.id && !activeId && !acquisition ? (
         <div role="status" data-role="story.acquisition-retry" style={toast}>
-          <button type="button" style={btn} onClick={() => { const eventId = retryAcquisitionEventId; setRetryAcquisitionEventId(undefined); setPlaying(eventId); }}>{notices.retryAcquisition}</button>
+          <button type="button" style={btn} onClick={() => setPlaying(retryAcquisitionEventId)}>{notices.retryAcquisition}</button>
         </div>
       ) : null}
-      {acquisition && acquisitionInfo ? (
+      {acquisition && acquisitionInfo && !acquisitionStarted ? (
+        <div role="dialog" aria-modal="true" data-role="story.acquisition-choice" style={{ ...modal, color: "#4a2d17" }}>
+          <div style={{ ...toast, position: "static", transform: "none", width: "min(760px, 88vw)" }}>
+            <strong>{acquisitionInfo.target}</strong>
+            <p>{notices.acquisitionOptional}</p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "calc(var(--u) * 12)" }}>
+              <button type="button" style={btn} onClick={() => { rememberPendingAcquisition(acquisitionInfo.eventId); setAcquisition(undefined); setAcquisitionInfo(undefined); }}>{notices.skipAcquisition}</button>
+              <button type="button" style={btn} onClick={() => setAcquisitionStarted(true)}>{notices.playAcquisition}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {acquisition && acquisitionInfo && acquisitionStarted ? (
         <StoryEventPresentation key={`acquisition:${acquisitionInfo.eventTitle}`} lang={lang} eventTitle={acquisitionInfo.eventTitle} preset="minigame" mode="portrait" reducedMotion={prefersReduced}>
           <HarvestTimingScene acquisition={acquisition} lang={lang} targetName={acquisitionInfo.target} targetIngredientId={acquisitionInfo.targetIngredientId} rewards={acquisitionInfo.rewards}
             {...(acquisitionInfo.backgroundSrc ? { backgroundSrc: acquisitionInfo.backgroundSrc } : {})}
             {...(acquisitionInfo.targetImage ? { targetImage: acquisitionInfo.targetImage } : {})}
-            onCancel={() => { setRetryAcquisitionEventId(acquisitionInfo.eventId); setAcquisition(undefined); setAcquisitionInfo(undefined); setPlaying(null); }}
+            onCancel={() => { rememberPendingAcquisition(acquisitionInfo.eventId); setAcquisition(undefined); setAcquisitionInfo(undefined); setAcquisitionStarted(false); setPlaying(null); }}
             onCommitted={() => {
               const loaded = port.load();
               if (loaded.status !== "ok") { setSaveError("save_load_failed"); return; }
@@ -171,7 +188,8 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
               setAcquisitionRevision((value) => value + 1);
               setAcquisition(undefined);
               setAcquisitionInfo(undefined);
-              setRetryAcquisitionEventId(undefined);
+              setAcquisitionStarted(false);
+              setRetryAcquisitionEventIds((pending) => pending.filter((eventId) => eventId !== acquisitionInfo.eventId));
               setPlaying(null);
               setReward(summary);
             }} />
@@ -197,15 +215,15 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
             }
             if ((result.applied || result.reason === "already_applied") && activeEvent) {
               const current = session.state();
-              const hasPendingAcquisition = activeEvent.rewards?.some((item) =>
-                item.kind === "unlockIngredient" && item.id !== undefined && !current.unlockedIngredientIds.includes(item.id));
-              if (hasPendingAcquisition) {
+              const hasOptionalBonus = activeEvent.rewards?.some((item) => item.kind === "unlockIngredient");
+              if (hasOptionalBonus) {
                 const config = findStoryAcquisition(activeEvent.id);
                 const pending = port.createAcquisition?.(activeEvent, {
                   completedDialogues: activeEvent.dialogueId ? [activeEvent.dialogueId] : [],
                   ...(factsRef.current ?? NO_FACTS),
                 });
                 if (pending && config) {
+                  rememberPendingAcquisition(activeEvent.id);
                   const targetImage = ingredientImage(VISUALS[config.contextIngredientId]);
                   const backgroundSrc = config.backgroundAssetId ? HARVEST_BACKGROUND_BY_ASSET_ID[config.backgroundAssetId] : undefined;
                   setAcquisitionInfo({
@@ -221,6 +239,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
                     }),
                   });
                   setAcquisition(pending);
+                  setAcquisitionStarted(false);
                 } else {
                   // Missing mini-game content must never hold back the narrative.
                   setHint(notices.acquisitionUnavailable);
@@ -267,7 +286,7 @@ export function StoryMapController({ port, lang, gameDay, money, backgroundSrc, 
   return (
     <FiveRegionMapScreen reducedMotion={prefersReduced} vm={vm} {...(saveIdentity !== undefined ? { saveIdentity } : {})} selectedId={selected} onSelect={setSelected}
       onVisit={(id) => { session.visit(id); sync(); }}
-      onPlayEvent={(id) => { if (status === "ready") { setRetryAcquisitionEventId(undefined); setPlaying(id); } }}
+      onPlayEvent={(id) => { if (status === "ready") setPlaying(id); }}
       onRequestObjective={(event) => {
         // No display name exists for contests, so the event title stands in (an internal id is never shown).
         const what = event.techniqueId ? (dict[`story.technique.${event.techniqueId}`] ?? event.title) : event.title;

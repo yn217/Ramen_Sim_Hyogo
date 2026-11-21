@@ -47,9 +47,16 @@ export interface EventContext {
   completedContestEntries?: Iterable<string>;
 }
 
+/** Data needed by the owning save boundary to independently validate one Story event transition. */
+export interface EventCompletionProof {
+  eventId: string;
+  occurrenceId: string;
+  context: EventContext;
+}
+
 export interface EventResult {
   applied: boolean;
-  reason: "applied" | "already_applied" | "requirements_not_met" | "objective_not_met" | "invalid_reward" | "invalid_game_day" | "acquisition_required";
+  reason: "applied" | "already_applied" | "requirements_not_met" | "objective_not_met" | "invalid_reward" | "invalid_game_day";
   state: EventState;
 }
 

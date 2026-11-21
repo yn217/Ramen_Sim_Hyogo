@@ -187,6 +187,8 @@ const validStoryKitchenApplied = (value: unknown): boolean =>
   Object.entries(value).every(([transactionId, quantities]) =>
     validId(transactionId) && typeof quantities === "object" && quantities !== null && !Array.isArray(quantities) &&
     Object.entries(quantities).every(([ingredientId, quantity]) => validId(ingredientId) && Number.isSafeInteger(quantity) && (quantity as number) > 0));
+const validStoryPendingAcquisitions = (value: unknown): boolean =>
+  Array.isArray(value) && value.every(validId) && new Set(value).size === value.length;
 const validInventory = (value: unknown, allowMissingTransactionMap = false): boolean => {
   if (typeof value !== "object" || value === null) return false;
   const inventory = value as { money?: unknown; quantities?: unknown; nonTradeableQuantities?: unknown; appliedTransactions?: unknown };
@@ -223,7 +225,9 @@ export function saveGame(port: SavePort, slotId: string, state: GameState, now =
   const savedState = structuredClone(state);
   if (!validTrackedQuestId(savedState.trackedQuestId)) throw new Error("invalid_save_record");
   if (!validInventory(savedState.inventory)) throw new Error("invalid_save_record");
+  if (savedState.storyProgress !== undefined && !validStoryProgress(savedState.storyProgress)) throw new Error("invalid_save_record");
   if (savedState.storyKitchenApplied !== undefined && !validStoryKitchenApplied(savedState.storyKitchenApplied)) throw new Error("invalid_save_record");
+  if (savedState.storyPendingAcquisitionEventIds !== undefined && !validStoryPendingAcquisitions(savedState.storyPendingAcquisitionEventIds)) throw new Error("invalid_save_record");
   if (savedState.shopStocks !== undefined && !validShopStockMap(savedState.shopStocks)) throw new Error("invalid_save_record");
   if (savedState.shopOperations !== undefined && !validShopOperations(savedState.shopOperations)) throw new Error("invalid_save_record");
   if (savedState.tutorialProgress !== undefined) {
@@ -251,7 +255,12 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
   const state = structuredClone(saveRecord.state);
   if (!validTrackedQuestId(state.trackedQuestId)) throw new Error("invalid_save_record");
   if (!validInventory(state.inventory, saveRecord.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION)) throw new Error("invalid_save_record");
+  if (state.storyProgress !== undefined) {
+    const storyProgressError = getStoryProgressError(state.storyProgress);
+    if (storyProgressError) throw new Error(storyProgressError);
+  }
   if (state.storyKitchenApplied !== undefined && !validStoryKitchenApplied(state.storyKitchenApplied)) throw new Error("invalid_save_record");
+  if (state.storyPendingAcquisitionEventIds !== undefined && !validStoryPendingAcquisitions(state.storyPendingAcquisitionEventIds)) throw new Error("invalid_save_record");
   if (state.shopStocks !== undefined && !validShopStockMap(state.shopStocks)) throw new Error("invalid_save_record");
   if (saveRecord.schemaVersion === LEGACY_SAVE_SCHEMA_VERSION) {
     state.schemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
@@ -274,4 +283,37 @@ export function loadGame(port: SavePort, slotId: string, expectedSchemaVersion: 
   if (!validShopOperations(operations)) throw new Error("invalid_save_record");
   if (state.schemaVersion !== CURRENT_SAVE_SCHEMA_VERSION || state.contentVersion !== saveRecord.contentVersion) throw new Error("invalid_save_record");
   return state;
+}
+
+/** Validate persisted Story progress at the owning save boundary, including data merged from map-only writes. */
+function validStoryProgress(value: unknown): boolean {
+  return getStoryProgressError(value) === undefined;
+}
+
+/** Keep save-load diagnostics aligned with Story's recovery UI instead of collapsing them into a generic record error. */
+function getStoryProgressError(value: unknown): string | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return "invalid_lists";
+  const progress = value as Record<string, unknown>;
+  const isStringArray = (input: unknown): input is string[] => Array.isArray(input) && input.every((item) => typeof item === "string" && item.length > 0);
+  for (const field of ["completedEventIds", "unlockedIngredientIds", "unlockedTechniqueIds", "flags"] as const) {
+    if (!isStringArray(progress[field])) return "invalid_lists";
+  }
+  if (progress.occurrenceHistory !== undefined && !isStringArray(progress.occurrenceHistory)) return "invalid_lists";
+  for (const field of ["ingredientUnlockGameDays", "techniqueUnlockGameDays"] as const) {
+    const days = progress[field];
+    if (days === undefined) continue;
+    if (!days || typeof days !== "object" || Array.isArray(days)) return "invalid_unlock_days";
+    if (Object.entries(days).some(([id, day]) => !id || !Number.isSafeInteger(day) || (day as number) < 1)) return "invalid_unlock_days";
+  }
+  const visits = progress.visitedRegions;
+  if (visits === undefined) return undefined;
+  if (!visits || typeof visits !== "object" || Array.isArray(visits)) return "invalid_visits";
+  const validVisits = Object.entries(visits).every(([regionId, record]) => {
+    if (!regionId || !record || typeof record !== "object" || Array.isArray(record)) return false;
+    const visit = record as Record<string, unknown>;
+    return Number.isSafeInteger(visit.firstVisitedGameDay)
+      && (visit.firstVisitedGameDay as number) >= 1
+      && isStringArray(visit.visitIds);
+  });
+  return validVisits ? undefined : "invalid_visits";
 }

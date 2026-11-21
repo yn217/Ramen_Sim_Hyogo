@@ -3,6 +3,8 @@ import { createNewGame } from "../../src/systems/shell/title-menu.js";
 import { MemorySavePort } from "../../src/systems/save/save.js";
 import { applyInput, completeSession, createSession, startSession, type MiniGameDefinition } from "../../src/systems/minigames/domain.js";
 import type { GameEvent } from "../../src/systems/events/event-engine.js";
+import storyEvents from "../../data/events/story-events.json" with { type: "json" };
+import { STORY_ACQUISITIONS } from "../../src/core/application/story-acquisition-catalog.js";
 
 const catalog = { offers: {}, ingredients: {}, techniques: {} };
 const definition: MiniGameDefinition<number> = {
@@ -25,6 +27,31 @@ const event: GameEvent = {
   ],
 };
 
+it("keeps optional-acquisition unlock mappings aligned with actual Story event rewards", () => {
+  const catalog = (storyEvents as { events: GameEvent[] }).events;
+  const acquisitionEventIds = STORY_ACQUISITIONS.map((entry) => entry.eventId);
+  expect(new Set(acquisitionEventIds).size).toBe(acquisitionEventIds.length);
+  for (const acquisition of STORY_ACQUISITIONS) {
+    const source = catalog.find((candidate) => candidate.id === acquisition.eventId);
+    expect(source, `missing Story event ${acquisition.eventId}`).toBeDefined();
+    const rewards = new Set((source?.rewards ?? [])
+      .filter((reward) => reward.kind === "unlockIngredient")
+      .map((reward) => reward.id));
+    for (const ingredientId of Object.keys(acquisition.initialStock)) {
+      expect(rewards.has(ingredientId), `${acquisition.eventId} does not unlock ${ingredientId}`).toBe(true);
+    }
+    expect(Object.keys(acquisition.initialStock).sort()).toEqual([...rewards].sort());
+  }
+  for (const source of catalog) {
+    const unlocked = (source.rewards ?? []).filter((reward) => reward.kind === "unlockIngredient").map((reward) => reward.id);
+    if (unlocked.length) {
+      const acquisition = STORY_ACQUISITIONS.find((entry) => entry.eventId === source.id);
+      expect(acquisition, `missing optional acquisition mapping for ${source.id}`).toBeDefined();
+      expect(Object.keys(acquisition?.initialStock ?? {}).sort()).toEqual([...unlocked].sort());
+    }
+  }
+});
+
 function completedSession(sessionId = "session-1") {
   const created = createSession(definition, sessionId, context);
   if (!created.ok) throw new Error(created.code);
@@ -37,12 +64,14 @@ function completedSession(sessionId = "session-1") {
   return completed.value;
 }
 
-it("adds optional acquisition stock after the story event without replaying event rewards, and is idempotent after reload", () => {
+it("adds optional bonus stock after normal event unlocks without replaying event rewards, once after reload", () => {
   const port = new MemorySavePort();
-  const session = new GameSession(createNewGame(catalog, 10), port);
+  const initial = createNewGame(catalog, 10);
+  initial.storyPendingAcquisitionEventIds = ["PRO001"];
+  const session = new GameSession(initial, port);
   expect(session.completeEvent(event, "once", { completedDialogues: ["dialogue.PRO001"] }).applied).toBe(true);
   expect(session.snapshot.inventory.money).toBe(14);
-  expect(session.snapshot.storyProgress?.unlockedIngredientIds).not.toContain(context.ingredientId);
+  expect(session.snapshot.storyProgress?.unlockedIngredientIds).toContain(context.ingredientId);
   const completed = completedSession();
   const input = {
     transactionId: "acquire:PRO001:ingredient.onion",
@@ -63,11 +92,13 @@ it("adds optional acquisition stock after the story event without replaying even
   expect(session.snapshot.storyProgress?.unlockedIngredientIds).toContain(context.ingredientId);
   expect(session.snapshot.inventory.money).toBe(14);
   expect(session.snapshot.storyProgress?.completedEventIds).toEqual(["PRO001"]);
+  expect(session.snapshot.storyPendingAcquisitionEventIds).toEqual([]);
   expect(session.commitStoryAcquisition(input)).toEqual({ ok: true, code: "already_applied" });
   expect(session.snapshot.inventory.quantities[context.ingredientId]).toBe(3);
 
   const loaded = GameSession.load(port, "story");
   expect(loaded.snapshot.inventory.quantities[context.ingredientId]).toBe(3);
+  expect(loaded.snapshot.storyPendingAcquisitionEventIds).toEqual([]);
   expect(loaded.commitStoryAcquisition(input)).toEqual({ ok: true, code: "already_applied" });
   expect(loaded.snapshot.inventory.quantities[context.ingredientId]).toBe(3);
 });

@@ -15,6 +15,23 @@ it("round-trips a recipe draft without sharing mutable state", () => {
   expect(port.read("slot-1")?.savedAt).toBe("2026-10-12T00:00:00.000Z");
 });
 
+it("validates pending optional acquisition IDs and preserves old saves without the field", () => {
+  const port = new MemorySavePort();
+  saveGame(port, "pending", { ...state(), storyPendingAcquisitionEventIds: ["PRO001", "PRO002"] });
+  expect(loadGame(port, "pending", 1)?.storyPendingAcquisitionEventIds).toEqual(["PRO001", "PRO002"]);
+  saveGame(port, "legacy-without-pending", state());
+  expect(loadGame(port, "legacy-without-pending", 1)).not.toHaveProperty("storyPendingAcquisitionEventIds");
+
+  for (const invalid of [["PRO001", "PRO001"], [" "]] as unknown[]) {
+    expect(() => saveGame(port, "invalid-pending", { ...state(), storyPendingAcquisitionEventIds: invalid as string[] })).toThrow("invalid_save_record");
+    expect(port.read("invalid-pending")).toBeUndefined();
+  }
+  const record = port.read("pending")!;
+  record.state.storyPendingAcquisitionEventIds = ["PRO001", "PRO001"];
+  port.write("corrupt-pending", record);
+  expect(() => loadGame(port, "corrupt-pending", 1)).toThrow("invalid_save_record");
+});
+
 it("validates persisted tutorial progress on write and load while preserving pending committed facts", () => {
   const port = new MemorySavePort();
   const progress = {

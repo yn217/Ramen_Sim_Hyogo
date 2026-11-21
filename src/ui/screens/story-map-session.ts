@@ -1,5 +1,5 @@
 import { EventEngine, type EventResult, type EventState, type GameEvent } from "../../systems/events/event-engine.js";
-import type { EventContext } from "../../systems/events/event-engine.js";
+import type { EventCompletionProof, EventContext } from "../../systems/events/event-engine.js";
 import type { StoryAcquisitionSession } from "../../core/application/story-acquisition-session.js";
 import type { HarvestTimingState } from "../../systems/minigames/harvest-timing.js";
 import { seasonalOccurrence, type RegionalSeasonData } from "../../systems/map/regional-seasons.js";
@@ -24,16 +24,18 @@ export type StorySaveResult = { ok: true } | { ok: false; reason: string };
 export interface StoryProgressPort {
   /** Stable save identity used by display-only UI effects to distinguish a slot reload from gameplay progress. */
   readonly saveIdentity?: string;
+  /** Event IDs with a persisted optional acquisition bonus that has not been claimed. */
+  pendingAcquisitionEventIds?(): string[];
   createAcquisition?(event: GameEvent, context: EventContext): StoryAcquisitionSession<HarvestTimingState> | undefined;
   load(): StoryLoadResult;
-  save(state: StoryProgress): StorySaveResult;
+  save(state: StoryProgress, completion?: EventCompletionProof): StorySaveResult;
   /** Atomically replace the complete owning Story save with a fresh campaign. */
   reset?(state: StoryProgress): StorySaveResult;
   /** Keep a copy of unreadable data before it can be replaced. Called only after the player agreed to start fresh. */
   quarantine?(): void;
 }
 
-export type StoryMapCommandReason = EventResult["reason"] | RegionVisitResult["reason"] | "save_failed" | "save_corrupt" | "unknown_event" | "not_in_season" | "acquisition_required";
+export type StoryMapCommandReason = EventResult["reason"] | RegionVisitResult["reason"] | "save_failed" | "save_corrupt" | "unknown_event" | "not_in_season";
 export interface StoryMapCommandResult { applied: boolean; reason: StoryMapCommandReason; state: StoryProgress }
 
 /** Facts the game (cooking / contest systems) holds; the map never invents them. */
@@ -219,19 +221,20 @@ export class StoryMapSession {
     // Seasonal events: only while running, and each year/season is its own occurrence (an earlier year never blocks this one).
     const occurrence = this.options.calendar ? seasonalOccurrence((event as { repeat?: { mode?: string; season?: string; occurrenceKey?: string } }).repeat, this.options.calendar, this.gameDay) : null;
     if (occurrence && !occurrence.active) return { applied: false, reason: "not_in_season", state: before };
-    // Ingredient acquisition is a separate optional side activity; complete the narrative rewards now.
-    const storyEvent = { ...event, rewards: (event.rewards ?? []).filter((reward) => reward.kind !== "unlockIngredient") };
-    const result = trial.complete(storyEvent, occurrence?.occurrenceId ?? "once", {
+    // Story events and their ingredient unlocks always progress without requiring the optional mini-game.
+    const occurrenceId = occurrence?.occurrenceId ?? "once";
+    const context: EventContext = {
       gameDay: this.gameDay,
       completedDialogues: event.dialogueId ? [event.dialogueId] : [],
       ...(facts ? { completedRecipeExperiments: facts.completedRecipeExperiments, completedContestEntries: facts.completedContestEntries } : {}),
-    });
+    };
+    const result = trial.complete(event, occurrenceId, context);
     if (!result.applied) return { applied: false, reason: result.reason, state: before };
-    return this.commit(before, trial.getState(), "applied");
+    return this.commit(before, trial.getState(), "applied", { eventId: event.id, occurrenceId, context });
   }
 
-  private commit(before: StoryProgress, next: StoryProgress, reason: "applied"): StoryMapCommandResult {
-    const saved = this.port.save(next);
+  private commit(before: StoryProgress, next: StoryProgress, reason: "applied", completion?: EventCompletionProof): StoryMapCommandResult {
+    const saved = this.port.save(next, completion);
     if (!saved.ok) {
       this.fail(saved.reason);
       return { applied: false, reason: "save_failed", state: before };
