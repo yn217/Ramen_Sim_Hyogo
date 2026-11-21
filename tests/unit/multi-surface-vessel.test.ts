@@ -50,6 +50,12 @@ it("keeps the divided platter's front garnish above the rim but tsukemen topping
   expect(surfaceRegionRendersAboveFrontRim(prototypeVesselForId("vessel.tsukemen_set")?.surfaceRegions, "toppings")).toBe(false);
 });
 
+it("composes the condiment saucer as a foreground accessory to the ramen bowl", () => {
+  const saucerSet = prototypeVesselForId("vessel.condiment_saucer_set");
+  expect(saucerSet?.underlayAssetId).toBe("BWL031");
+  expect(saucerSet?.underlayAboveVessel).toBe(true);
+});
+
 it("uses a copied fallback area when regions are absent or omit the requested role", () => {
   expect(surfaceRegionForRole(undefined, "broth", fallback)).toEqual(fallback);
   expect(surfaceRegionForRole([regions[0]!], "broth", fallback)).toEqual(fallback);

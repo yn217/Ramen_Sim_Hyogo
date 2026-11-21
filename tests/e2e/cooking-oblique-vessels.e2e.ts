@@ -10,6 +10,7 @@ import { projectBowlPoint } from "../../src/ui/cooking/plating-canvas-geometry.j
 import { prototypeVesselForId } from "../../src/ui/cooking/prototype-data.js";
 
 const obliqueVessels = [
+  { assetId: "BWL001", vesselId: "vessel.indigo_bowl" },
   { assetId: "BWL002", vesselId: "vessel.ivory_bowl" },
   { assetId: "BWL003", vesselId: "vessel.black_glaze_bowl" },
   { assetId: "BWL004", vesselId: "vessel.french_soup_plate" },
@@ -23,7 +24,7 @@ const obliqueVessels = [
 
 for (const { assetId, vesselId } of obliqueVessels) {
   for (const [width, height] of [[1920, 1080], [1600, 900], [1280, 720]] as const) {
-    test(`${assetId} oblique bowl renders its registered mask and preserves drag coordinates at ${width}x${height}`, async ({ page }) => {
+    test(`${assetId} oblique vessel uses its occlusion path and preserves drag coordinates at ${width}x${height}`, async ({ page }) => {
     // Continue is exposed for the well-known browser prototype save slot.
     // Playwright gives each test an isolated browser context, so this key is safe to reuse.
     const saveSlotId = "browser-prototype";
@@ -51,7 +52,6 @@ for (const { assetId, vesselId } of obliqueVessels) {
 
     const host = page.locator(".dish-canvas");
     await expect(host).toHaveAttribute("data-dish-assets-loaded", "true");
-    await expect(host).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
     await expect(host).not.toHaveAttribute("data-vessel-error");
     await expect(host.locator("canvas")).toBeVisible();
     await expect(host).not.toHaveAttribute("data-texture-error");
@@ -60,6 +60,8 @@ for (const { assetId, vesselId } of obliqueVessels) {
     const vessel = prototypeVesselForId(vesselId);
     if (!bounds) throw new Error("missing_dish_canvas_bounds");
     if (!vessel) throw new Error(`missing_registered_vessel:${vesselId}`);
+    const expectedOcclusionSource = vessel.frontOcclusionMaskPath ? "normalized-vector-path" : "registered-mask-asset";
+    await expect(host).toHaveAttribute("data-vessel-occlusion-source", expectedOcclusionSource);
     const target = vessel.placementMask.center;
     const [dropX, dropY] = projectBowlPoint(target, bounds.width, bounds.height, vessel);
     if (vesselId === "vessel.serving_tray" && width === 1600) {
@@ -115,7 +117,7 @@ for (const { assetId, vesselId } of obliqueVessels) {
     await page.getByRole("button", { name: "つづきから" }).click();
     const restoredHost = page.locator(".dish-canvas");
     await expect(restoredHost).toHaveAttribute("data-dish-assets-loaded", "true");
-    await expect(restoredHost).toHaveAttribute("data-vessel-occlusion-source", "registered-mask-asset");
+    await expect(restoredHost).toHaveAttribute("data-vessel-occlusion-source", expectedOcclusionSource);
     await expect(restoredHost).not.toHaveAttribute("data-vessel-error");
     const restoredPlacement = await readSavedPlacement();
     if (!restoredPlacement) throw new Error("saved_placement_missing_after_resume");

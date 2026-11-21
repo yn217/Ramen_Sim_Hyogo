@@ -9,7 +9,7 @@ import { createFootprintContainmentTester, type PlatingFootprint } from "../../s
 import { createSpriteFootprintHitTester } from "../../systems/plating/geometry/normalized-mask.js";
 import { BROTH_SURFACE_SCALE, bowlBrothSurfaceInCanvas, bowlLiquidSurfaceInCanvas, bowlOpeningInCanvas, bowlOpeningSize, bowlOpeningViewport, fitAlphaContentToRect, fitObliqueDish, noodleSpriteSize, obliqueBowlArtBounds, placementMaskForVessel, projectBowlPoint, tastingSteamAnchorsInCanvas } from "./plating-canvas-geometry.js";
 import { resolveBrothAsset, resolveEffectAsset, resolveNoodleAsset, resolveNoodleSoupComposite, resolveToppingAsset, resolveVesselLayerAsset } from "./plating-asset-resolver.js";
-import { surfaceRegionRendersAboveFrontRim } from "./multi-surface-vessel.js";
+import { surfaceRegionRenderScaleForRole, surfaceRegionRendersAboveFrontRim } from "./multi-surface-vessel.js";
 import { startTastingReveal } from "./tasting-reveal-fx.js";
 import { startPlatingMotion, type PlatingMotionPose } from "./plating-motion.js";
 import type { TastingStageProps } from "./tasting-presentation.js";
@@ -612,7 +612,8 @@ function drawDish(
   host.dataset.vesselOcclusionSource = vessel.frontOcclusionMaskPath
     ? "normalized-vector-path"
     : bowlFrontTexture && bowlTexture ? "registered-mask-asset" : bowlTexture ? "same-texture-mask" : "fallback-geometry";
-  if (underlayTexture) {
+  const addUnderlay = () => {
+    if (!underlayTexture) return;
     const underlay = new Sprite(underlayTexture);
     underlay.eventMode = "none";
     underlay.anchor.set(0.5);
@@ -624,7 +625,8 @@ function drawDish(
       dishLayout.bowlCenterY + size * (vessel.underlayOffset?.y ?? 0),
     );
     app.stage.addChild(underlay);
-  }
+  };
+  if (!vessel.underlayAboveVessel) addUnderlay();
   if (bowlTexture) {
     const bowl = new Sprite(bowlTexture);
     bowl.anchor.set(0.5);
@@ -635,6 +637,7 @@ function drawDish(
   } else {
     drawFallbackBowlBack(app, cx, dishLayout.bowlCenterY, size * artBounds.width, size * artBounds.height);
   }
+  if (vessel.underlayAboveVessel) addUnderlay();
 
   if (!isTsukemenSet && compositeTexture && compositeAsset
     && (!compositeAsset.geometryMask || compositeGeometryMaskTexture)) {
@@ -762,7 +765,8 @@ function drawDish(
     // Preserve the noodle sprite's authored oblique ratio; independent width/height scaling distorted
     // the strands into a flat, overly wide nest. Keep it clipped to the registered liquid ellipse.
     const liquidSurface = bowlLiquidSurfaceInCanvas(width, height, vessel);
-    const noodleSize = noodleSpriteSize(liquidSurface.width, noodleTexture.width, noodleTexture.height);
+    const noodleWidth = liquidSurface.width * surfaceRegionRenderScaleForRole(vessel.surfaceRegions, "noodles");
+    const noodleSize = noodleSpriteSize(noodleWidth, noodleTexture.width, noodleTexture.height);
     noodles.width = noodleSize.width;
     noodles.height = noodleSize.height;
     noodles.position.set(liquidSurface.centerX, liquidSurface.centerY + liquidSurface.height * 0.035);

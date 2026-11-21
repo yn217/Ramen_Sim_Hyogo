@@ -59,6 +59,8 @@ export interface PrototypeVessel {
   underlayScale?: number;
   /** Optional underlay center offset in main-vessel-width units. */
   underlayOffset?: { x: number; y: number };
+  /** Render a side accessory above the vessel body instead of underneath it. */
+  underlayAboveVessel?: boolean;
   frontOcclusionMaskAssetId?: string;
   /** Vessel-specific curved front edge in normalized canvas coordinates, used when an image mask hides too much food. */
   frontOcclusionMaskPath?: {
