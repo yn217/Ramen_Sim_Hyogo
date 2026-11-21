@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { containsNormalizedMaskPoint } from "../../src/systems/plating/geometry/normalized-mask.js";
 import { addMaskDerivedRamenLayouts } from "../../src/systems/plating/auto/vessel-ring-layouts.js";
 import type { ArrangementTemplateCatalog } from "../../src/systems/plating/auto/template-catalog.js";
+import { autoArrangeRecipe } from "../../src/systems/plating/auto/auto-arrange.js";
+import { createArrangementGeometryScore, type PlatingFootprint } from "../../src/systems/plating/geometry/arrangement-geometry.js";
+import type { PrototypeRecipe } from "../../src/systems/cooking/prototype/index.js";
 
 describe("mask-derived vessel auto-layouts", () => {
   it("provides deterministic candidates for ordinary ramen vessels, but not multi-surface sets", () => {
@@ -52,5 +55,57 @@ describe("mask-derived vessel auto-layouts", () => {
       }
     }
     expect(catalog.vessels["vessel.ivory"]).toBeUndefined();
+  });
+
+  it("fits a topping into a narrow compartment when the safe scale is below the legacy floor", () => {
+    const mask = { center: { x: 0.8, y: 0.57 }, radii: { x: 0.05, y: 0.03 } };
+    const catalog: ArrangementTemplateCatalog = {
+      schemaVersion: 1,
+      status: "prototype_layout_draft",
+      layoutVersion: "test-layout-1",
+      vessels: {},
+    };
+    const templates = addMaskDerivedRamenLayouts(catalog, [{
+      id: "vessel.narrow-garnish-well",
+      allowedStyles: ["ramen"],
+      placementMask: mask,
+      hasIndependentToppingSurface: true,
+      toppingSurfaceMask: mask,
+    }]).vessels["vessel.narrow-garnish-well"]!;
+    const footprint: PlatingFootprint = {
+      mask: { width: 1, height: 1, rows: ["1"] },
+      // 0.24×0.34 prototype bounds at the authored 0.42 garnish render scale.
+      width: 0.24 * 0.42,
+      height: 0.34 * 0.42,
+    };
+    const score = createArrangementGeometryScore({
+      footprints: { "ingredient.garnish": footprint },
+      vesselMask: mask,
+      resolution: 32,
+      weights: { overlap: 1, outsideVessel: 4 },
+    });
+    const recipe: PrototypeRecipe = {
+      id: "small-garnish-well",
+      style: "ramen",
+      broth: { sourceItems: [], volumeMl: 300, visualAssetId: "BRO001" },
+      noodles: { ingredientId: "ingredient.noodles", quantityGrams: 120, visualAssetId: "NDL001" },
+      seasonings: [],
+      slots: Array.from({ length: 12 }, (_, slotId) => slotId === 1 ? ({
+        slotId,
+        ingredientId: "ingredient.garnish",
+        quantityGrams: 8,
+        portion: 1,
+        techniqueId: null,
+        variantState: "raw",
+        visualAssetId: null,
+        placement: { x: 0.5, y: 0.5, rotationDeg: 0, scale: 1, locked: false },
+      }) : null),
+      vesselId: "vessel.narrow-garnish-well",
+    };
+
+    const result = autoArrangeRecipe(recipe, { layoutVersion: "test-layout-1", mask, templates, score });
+    expect(templates.map((template) => template.id)).toContain(result.templateId);
+    expect(result.recipe.slots[1]!.placement.scale).toBeLessThan(0.45);
+    expect(score.isFeasible?.(result.recipe, { 1: result.recipe.slots[1]!.placement })).toBe(true);
   });
 });
