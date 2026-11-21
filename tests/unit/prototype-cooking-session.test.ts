@@ -135,6 +135,35 @@ it("edits broth source, broth volume, and noodles independently with history and
   expect(loaded.snapshot.recipe.noodles).toEqual(edited.noodles);
 });
 
+it("keeps an active cooking session isolated from later caller edits to its catalogue and scoring rules", () => {
+  const callerCatalogue = structuredClone(catalogue);
+  const callerRules = structuredClone(rules);
+  const unlocked = new Set(["PRO001", "PRO002", "AW001", "AW002"]);
+  const expectedSession = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, unlocked, "unlimited");
+  const session = new PrototypeCookingSession(recipes[0]!, stock, callerCatalogue, callerRules, unlocked, "unlimited");
+  const before = session.preview().evaluation;
+  const scallion = callerCatalogue.ingredients.find((item) => item.id === "ingredient.scallion")!;
+  const originalVisualAssetId = scallion.visualAssetId;
+  const roastOnion = callerCatalogue.techniques.find((item) => item.id === "tech.roast_onion")!;
+
+  scallion.visualAssetId = "CALLER_MUTATED_ASSET";
+  roastOnion.flavorDeltaPerReference.sweet = 100_000;
+  callerRules.baseTaste = 0;
+  callerRules.idealFlavor.umami = 100_000;
+
+  expect(session.preview().evaluation).toEqual(before);
+  const edited = session.addTopping("ingredient.scallion", scallion.referenceQuantityGrams);
+  expectedSession.addTopping("ingredient.scallion", catalogue.ingredients.find((item) => item.id === "ingredient.scallion")!.referenceQuantityGrams);
+  expect(edited.recipe.slots.filter((slot) => slot?.ingredientId === scallion.id).at(-1)?.visualAssetId).toBe(originalVisualAssetId);
+
+  const onion = session.addTopping("ingredient.onion", 15).recipe.slots.find((slot) => slot?.ingredientId === "ingredient.onion")!;
+  expectedSession.addTopping("ingredient.onion", 15);
+  session.applyTechnique({ kind: "topping", slotId: onion.slotId }, "tech.roast_onion");
+  expectedSession.applyTechnique({ kind: "topping", slotId: onion.slotId }, "tech.roast_onion");
+  expect(session.snapshot.recipe.slots[onion.slotId]).toEqual(expectedSession.snapshot.recipe.slots[onion.slotId]);
+  expect(session.preview().evaluation).toEqual(expectedSession.preview().evaluation);
+});
+
 it("rejects a structurally incomplete cooking save with a stable error", () => {
   const port = new MemoryPrototypeCookingSavePort();
   const validSession = new PrototypeCookingSession(recipes[0]!, stock, catalogue, rules, new Set(["PRO001", "PRO002"]));
