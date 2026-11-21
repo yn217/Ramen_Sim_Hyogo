@@ -26,6 +26,8 @@
     { "id": "sim.30d.seed2", "seed": 2, "gameDays": 30, "initialMoney": 1000, "scenarioFlags": [], "strategyId": "fair_price_top_menu" },
     { "id": "sim.30d.seed3", "seed": 3, "gameDays": 30, "initialMoney": 1000, "scenarioFlags": [], "strategyId": "fair_price_top_menu" },
     { "id": "sim.60d.seed4", "seed": 4, "gameDays": 60, "initialMoney": 1000, "scenarioFlags": [], "strategyId": "fair_price_top_menu" },
-    { "id": "sim.120d.seed5", "seed": 5, "gameDays": 120, "initialMoney": 1000, "scenarioFlags": [], "strategyId": "fair_price_top_menu" }
+    { "id": "sim.120d.seed5", "seed": 5, "gameDays": 120, "initialMoney": 1000, "scenarioFlags": [], "strategyId": "fair_price_top_menu" },
+    { "id": "sim.30d.zero-cash-control", "seed": 1, "gameDays": 30, "initialMoney": 0, "scenarioFlags": [], "strategyId": "fair_price_top_menu" },
+    { "id": "sim.30d.zero-cash-rescue", "seed": 1, "gameDays": 30, "initialMoney": 0, "scenarioFlags": [], "strategyId": "fair_price_top_menu_with_daily_rescue" }
   ]
 }
