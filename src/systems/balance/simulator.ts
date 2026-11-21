@@ -10,8 +10,9 @@
  * - TRADE01 (procurement-service, basic-stock-restock) is GameState-based and is not
  *   reused. The simulator applies the same integer, all-or-nothing purchase rule at the
  *   ShopState level, and records every spend in a ledger.
- * - Rescue supply (BasicStockRestockService) is not used. A stalled economy is reported
- *   as a soft lock rather than hidden by a free grant.
+ * - The default strategy does not use rescue and reports stalled economies as soft locks.
+ *   The explicit daily-rescue strategy uses BasicStockRestockService for its draft
+ *   top-ranked-menu recovery target; rescue grants stock only and never money.
  * - Festival tier thresholds are draft values (contest-judge notes say they are not
  *   authored yet) and are reported as a warning.
  * - Same catalog, config, scenario and commit always give an identical report.
@@ -29,11 +30,16 @@ import {
 } from "../economy/customer-service.js";
 import { DEFAULT_PRICING_RULES, ShopSimulation, validateShopState } from "../economy/shop-simulation.js";
 import type { PrototypeCatalogue, PrototypeRules } from "../cooking/prototype/index.js";
+import { emptyRecipe } from "../cooking/domain.js";
+import type { GameState } from "../../core/state/types.js";
+import { createInventory } from "../ingredients/inventory.js";
+import { BasicStockRestockService } from "../trade/basic-stock-restock.js";
 import { fingerprint, fnv1a, mulberry32 } from "./determinism.js";
 import { generateRecipePool, MAX_RECIPE_POOL_SIZE, toMenuItem, type PoolEntry } from "./recipe-pool.js";
 
 export const STRATEGY_FAIR_PRICE_TOP_MENU = "fair_price_top_menu";
-const KNOWN_STRATEGIES: readonly string[] = [STRATEGY_FAIR_PRICE_TOP_MENU];
+export const STRATEGY_FAIR_PRICE_TOP_MENU_WITH_RESCUE = "fair_price_top_menu_with_daily_rescue";
+const KNOWN_STRATEGIES: readonly string[] = [STRATEGY_FAIR_PRICE_TOP_MENU, STRATEGY_FAIR_PRICE_TOP_MENU_WITH_RESCUE];
 const MAX_GAME_DAYS = 365;
 /** Draft thresholds: a bulk recipe dominates when at least half of the top-10 use this many topping portions. */
 const BULK_PORTIONS = 6;
@@ -102,6 +108,8 @@ export interface SimulationReport {
   finalMoney: number;
   purchases: number;
   purchaseSpend: number;
+  rescueDays: number;
+  rescueUnits: number;
   revenue: number;
   costOfGoods: number;
   profit: number;
@@ -214,6 +222,8 @@ export function runBalanceSimulation(input: BalanceSimulationInput): SimulationR
   let shop: ShopState = createShopState(scenario.initialMoney);
   let spent = 0;
   let purchases = 0;
+  let rescueDays = 0;
+  let rescueUnits = 0;
   let revenue = 0;
   let costOfGoods = 0;
   let servedCount = 0;
@@ -229,6 +239,24 @@ export function runBalanceSimulation(input: BalanceSimulationInput): SimulationR
   const festivalOutcomes = { champion: 0, finalist: 0, encouraged: 0 };
   const moneyByDay: number[] = [];
   let completedDays = 0;
+  const usesRescue = scenario.strategyId === STRATEGY_FAIR_PRICE_TOP_MENU_WITH_RESCUE;
+  // The top-ranked menu recipe is an explicit draft recovery target for this scenario.
+  // It exercises the same idempotent, non-tradeable rescue service used by gameplay.
+  const rescue = usesRescue ? new BasicStockRestockService({
+    schemaVersion: 1,
+    requiredRecipeQuantities: menu[0]!.requirements,
+  }) : undefined;
+  const rescueState: GameState = {
+    schemaVersion: 1,
+    contentVersion: "balance-simulation",
+    gameDay: 1,
+    inventory: createInventory(scenario.initialMoney),
+    recipe: emptyRecipe(),
+    recipeRevision: 0,
+    catalog: { offers: {}, ingredients: {}, techniques: {} },
+    tasting: {},
+    appliedCommands: {},
+  };
 
   for (let day = 1; day <= scenario.gameDays; day++) {
     const toResearch = advancePhase(calendar, { requestId: `research:${day}`, gameDay: day, expected: "explore" });
@@ -242,6 +270,22 @@ export function runBalanceSimulation(input: BalanceSimulationInput): SimulationR
     shop = restocked.state;
     spent += restocked.spent;
     purchases += restocked.bought;
+
+    if (rescue) {
+      rescueState.gameDay = day;
+      rescueState.inventory.money = shop.money;
+      rescueState.inventory.quantities = { ...shop.quantities };
+      const recovered = rescue.apply(rescueState, day);
+      if (!recovered.result.ok) {
+        invariantViolations++;
+      } else {
+        const grant = recovered.result.code === "restocked" ? recovered.result.quantities : {};
+        rescueDays += recovered.result.code === "restocked" ? 1 : 0;
+        rescueUnits += Object.values(grant).reduce((sum, quantity) => sum + quantity, 0);
+        Object.assign(rescueState, recovered.state);
+        shop = { ...shop, money: rescueState.inventory.money, quantities: { ...rescueState.inventory.quantities } };
+      }
+    }
 
     const toService = advancePhase(calendar, { requestId: `service:${day}`, gameDay: day, expected: "research" });
     if (!toService.ok) {
@@ -257,6 +301,15 @@ export function runBalanceSimulation(input: BalanceSimulationInput): SimulationR
     }
     calendar = outcome.calendar;
     shop = outcome.shop;
+    if (rescue) {
+      rescueState.inventory.money = shop.money;
+      rescueState.inventory.quantities = { ...shop.quantities };
+      // The shop simulator consumes aggregate stock; conservatively treat consumed
+      // units as rescue stock first so the non-tradeable ledger never exceeds stock.
+      for (const [id, quantity] of Object.entries(rescueState.inventory.nonTradeableQuantities ?? {})) {
+        rescueState.inventory.nonTradeableQuantities![id] = Math.min(quantity, shop.quantities[id] ?? 0);
+      }
+    }
     const record = outcome.record;
     if (record.serviceStatus === "failed") {
       failedServiceDays++;
@@ -310,7 +363,9 @@ export function runBalanceSimulation(input: BalanceSimulationInput): SimulationR
     const canServeAnyItem = menu.some((item) => Object.entries(item.requirements).every(([id, amount]) => (shop.quantities[id] ?? 0) >= amount));
     if (shop.money < minDishCost && !canServeAnyItem) {
       stalledDays++;
-      softLocks++;
+      // Rescue is attempted again at the next day's start; this is a stall, not a
+      // terminal soft lock. The rescue itself never grants money.
+      if (!rescue) softLocks++;
     }
     moneyByDay.push(shop.money);
   }
@@ -365,6 +420,8 @@ export function runBalanceSimulation(input: BalanceSimulationInput): SimulationR
     finalMoney: shop.money,
     purchases,
     purchaseSpend: spent,
+    rescueDays,
+    rescueUnits,
     revenue,
     costOfGoods,
     profit: revenue - costOfGoods,
@@ -393,14 +450,14 @@ export function formatReportMarkdown(reports: readonly SimulationReport[]): stri
   const lines = [
     "# BALSIM01 balance simulation",
     "",
-    "| scenario | seed | days | completed | soft locks | invariant violations | negative inventory | median money | revenue | profit | stockout days | reputation | fame |",
-    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    "| scenario | seed | days | completed | soft locks | invariant violations | negative inventory | median money | revenue | profit | stockout days | rescue days | rescue units | reputation | fame |",
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
   ];
   for (const r of reports) {
-    lines.push(`| ${r.scenarioId} | ${r.seed} | ${r.measurement.gameDays} | ${r.completedDays} | ${r.softLocks} | ${r.invariantViolations} | ${r.negativeInventory} | ${r.medianMoney} | ${r.revenue} | ${r.profit} | ${r.stockoutDays} | ${r.reputation} | ${r.fame} |`);
+    lines.push(`| ${r.scenarioId} | ${r.seed} | ${r.measurement.gameDays} | ${r.completedDays} | ${r.softLocks} | ${r.invariantViolations} | ${r.negativeInventory} | ${r.medianMoney} | ${r.revenue} | ${r.profit} | ${r.stockoutDays} | ${r.rescueDays} | ${r.rescueUnits} | ${r.reputation} | ${r.fame} |`);
   }
   for (const r of reports) {
-    lines.push("", `## ${r.scenarioId}`, "", `- rulesVersion: \`${r.rulesVersion}\``, `- dataHash: \`${r.measurement.dataHash}\``, `- initialMoney: ${r.measurement.initialMoney}`, `- scenarioFlags: ${r.measurement.scenarioFlags.length ? r.measurement.scenarioFlags.join(", ") : "none"}`, `- recipesScored: ${r.recipesScored}`, `- festivalOutcomes: champion ${r.festivalOutcomes.champion}, finalist ${r.festivalOutcomes.finalist}, encouraged ${r.festivalOutcomes.encouraged}`);
+    lines.push("", `## ${r.scenarioId}`, "", `- rulesVersion: \`${r.rulesVersion}\``, `- dataHash: \`${r.measurement.dataHash}\``, `- initialMoney: ${r.measurement.initialMoney}`, `- scenarioFlags: ${r.measurement.scenarioFlags.length ? r.measurement.scenarioFlags.join(", ") : "none"}`, `- recipesScored: ${r.recipesScored}`, `- rescuePolicy: ${r.measurement.strategyId === STRATEGY_FAIR_PRICE_TOP_MENU_WITH_RESCUE ? "draft top-ranked menu recipe; see strategyId" : "disabled"}`, `- festivalOutcomes: champion ${r.festivalOutcomes.champion}, finalist ${r.festivalOutcomes.finalist}, encouraged ${r.festivalOutcomes.encouraged}`);
     lines.push(`- warnings: ${r.warnings.length ? r.warnings.join("; ") : "none"}`);
   }
   return `${lines.join("\n")}\n`;

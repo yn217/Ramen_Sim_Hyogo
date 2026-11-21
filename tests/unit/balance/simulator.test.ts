@@ -102,6 +102,23 @@ describe("BALSIM01 invariants across seeds", () => {
     expect(report.softLocks).toBe(0);
   });
 
+  it("keeps the zero-cash story recovery scenario playable without granting money", () => {
+    const control = run(scenarioById("sim.30d.zero-cash-control"));
+    const report = run(scenarioById("sim.30d.zero-cash-rescue"));
+    expect(control.completedDays).toBe(30);
+    expect(control.softLocks).toBeGreaterThan(0);
+    expect(control.stalledDays).toBeGreaterThan(0);
+    expect(report.completedDays).toBe(30);
+    expect(report.softLocks).toBe(0);
+    expect(report.failedServiceDays).toBe(0);
+    expect(report.negativeInventory).toBe(0);
+    expect(report.invariantViolations).toBe(0);
+    expect(report.rescueDays).toBeGreaterThan(0);
+    expect(report.rescueUnits).toBeGreaterThan(0);
+    expect(report.measurement.strategyId).toBe("fair_price_top_menu_with_daily_rescue");
+    expect(report.finalMoney).toBe(report.revenue - report.purchaseSpend);
+  });
+
   it("keeps the aggregate ledger consistent with money and sales", () => {
     const report = run(scenarioById("sim.30d.seed1"));
     expect(report.profit).toBe(report.revenue - report.costOfGoods);
